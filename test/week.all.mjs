@@ -6,7 +6,7 @@
 import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
-import { generateWeek, weekStats, lineKcal, lineLabel, DAYS_S } from '../src/week.js';
+import { generateWeek, weekStats, lineKcal, lineLabel, DAYS_S } from '../src/week/index.js';
 const db = makeDB(FOODS);
 let bad = 0;
 const fail = (m) => {

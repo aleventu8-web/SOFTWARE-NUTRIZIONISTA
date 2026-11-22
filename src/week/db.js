@@ -2,8 +2,8 @@
 // Il gruppo decide due cose: da quali righe del protocollo l'alimento può uscire (e quindi con quale grammatura) e in quale elenco compare quando lo scegli a mano.
 // La frequenza decide quanto spesso lo usa la generazione automatica; «Mai» = non esce da solo ma resta scegliibile a mano.
 // Funzioni pure: nessuna dipendenza dal browser (usate dall'app e dai test in Node).
-import { uid } from './engine.js';
-import { foodKey, slug } from './text.js';
+import { uid } from '../engine.js';
+import { foodKey, slug } from '../text.js';
 
 export const FQ = [
   { k: 0, label: 'Mai in automatico', short: 'Mai', w: 0 },

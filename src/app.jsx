@@ -9,10 +9,10 @@ import { reducer, ops } from './store.js';
 import { makeDB, calcDoc, uid, cloneWithNewIds, equalizeAlts } from './engine.js';
 import { docFromProtocol } from './doc.js';
 import { makePdfBlob, saveFile } from './pdf.js';
-import { WeekView } from './ui/week.jsx';
-import { generateWeek, weekOps, buildModel, regramWeek, weekSigOf } from './week.js';
-import { defaultWdb, sanitizeWdb, wdbIsDefault } from './weekdb.js';
-import { makeWeekPdf } from './weekpdf.js';
+import { WeekView } from './ui/week/index.jsx';
+import { generateWeek, weekOps, buildModel, regramWeek, weekSigOf } from './week/index.js';
+import { defaultWdb, sanitizeWdb, wdbIsDefault } from './week/db.js';
+import { makeWeekPdf } from './week/pdf.js';
 import { REG } from './registry.js';
 
 const LS = {

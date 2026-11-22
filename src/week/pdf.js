@@ -1,8 +1,8 @@
 // PDF del piano settimanale: UNA pagina A4 orizzontale, 7 giorni × pasti, senza note e senza calorie.
 // Il corpo del testo si adatta (da 9,5 a 5,5 pt) finché tutto sta in una pagina.
-import { clean, PDF_FONT, ensurePdfMake } from './pdf.js';
-import { DAYS, lineParts } from './week.js';
-import { INK, MUTED, ACC, TINT } from './pdftheme.js';
+import { clean, PDF_FONT, ensurePdfMake } from '../pdf.js';
+import { DAYS, lineParts } from './lines.js';
+import { INK, MUTED, ACC, TINT } from '../pdftheme.js';
 
 // griglia: linee e fondo un po' diversi da quelli del PDF paziente
 const LINE = '#dfe6e2',

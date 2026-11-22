@@ -2,7 +2,7 @@
 import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
-import { generateWeek, weekStats, lineText, DAYS_S, buildModel } from '../src/week.js';
+import { generateWeek, weekStats, lineText, DAYS_S, buildModel } from '../src/week/index.js';
 const db = makeDB(FOODS);
 const only = process.argv[2];
 const variant = process.argv[3];

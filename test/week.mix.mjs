@@ -6,8 +6,8 @@
 import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
-import { generateWeek, altsForLine, weekOps, regramWeek, fullPortion, shareOf, lineKcal } from '../src/week.js';
-import { defaultWdb } from '../src/weekdb.js';
+import { generateWeek, altsForLine, weekOps, regramWeek, fullPortion, shareOf, lineKcal } from '../src/week/index.js';
+import { defaultWdb } from '../src/week/db.js';
 const db = makeDB(FOODS);
 let bad = 0,
   nOk = 0;
