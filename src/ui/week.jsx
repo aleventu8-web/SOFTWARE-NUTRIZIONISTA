@@ -1,6 +1,7 @@
 import { React, useState, useMemo, useRef, useEffect, useLayoutEffect } from '../react-shim.js';
-import { Ic, Modal, Menu, norm } from './common.jsx';
-import { searchFoods } from './rows.jsx';
+import { Ic, Modal, Menu } from './common.jsx';
+import { FoodSearchInput } from './foodsearch.jsx';
+import { norm } from '../text.js';
 import { displayName, fmtNum, plural, unitInfo, parseQty } from '../engine.js';
 import {
   DAYS,
@@ -80,116 +81,31 @@ function WeekEmpty({ doc, db, calc, wdb, onCreate, onDb, gen }) {
 }
 
 // ---------------------------------------------------------------- nome alimento con ricerca nel database
-function NameField({ line, db, variant, onPick, onFree, autoFocus, placeholder = 'Cerca un alimento…' }) {
-  const [text, setText] = useState(null);
-  const [hi, setHi] = useState(0);
-  const [box, setBox] = useState(null);
-  const ref = useRef(null);
-  const tRef = useRef(null);
-  tRef.current = text;
-  useEffect(() => {
-    if (autoFocus && ref.current) ref.current.focus();
-  }, []);
-  const shown = line.n || '';
-  const editing = text !== null;
-  const matches = editing ? searchFoods(db.foods, text, variant) : [];
-  const place = () => {
-    if (!ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    const h = 8 * 38 + 8;
-    setBox({
-      left: r.left,
-      top: r.bottom + h > window.innerHeight ? Math.max(8, r.top - h - 2) : r.bottom + 2,
-      width: Math.max(r.width, 340),
-    });
-  };
-  const commit = (t) => {
-    if (t === null) return;
-    const v = t.trim();
-    if (v !== '' && norm(v) !== norm(shown)) {
-      const ex = db.foods.find((f) => norm(f.name) === norm(v) || norm(displayName(f, variant).name) === norm(v));
-      if (ex) onPick(ex);
-      else onFree(v);
-    }
-    setText(null);
-  };
+function NameField({ line, db, variant, onPick, onFree, autoFocus, placeholder }) {
+  const unlinked = line.q != null && !line.f;
   return (
-    <div className={'wk-name' + (line.q != null && !line.f ? ' unlinked' : '')}>
-      <input
-        ref={ref}
-        data-line-name
-        value={editing ? text : shown}
-        placeholder={placeholder}
-        aria-label="Alimento"
-        onFocus={(e) => {
-          setHi(0);
-          place();
-          e.target.select();
-        }}
-        onChange={(e) => {
-          setText(e.target.value);
-          setHi(0);
-          place();
-        }}
-        onBlur={() =>
-          setTimeout(() => {
-            if (ref.current && document.activeElement !== ref.current && tRef.current !== null) commit(tRef.current);
-          }, 130)
-        }
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setHi((h) => Math.min(h + 1, matches.length - 1));
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setHi((h) => Math.max(h - 1, 0));
-          } else if (e.key === 'Enter' || e.key === 'Tab') {
-            if (editing && text.trim() !== '' && norm(text) !== norm(shown) && matches[hi]) {
-              e.preventDefault();
-              onPick(matches[hi]);
-              setText(null);
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              commit(text);
-            }
-          } else if (e.key === 'Escape') {
-            e.stopPropagation();
-            setText(null);
-            ref.current.blur();
-          }
-        }}
-      />
-      {line.q != null && !line.f && (
-        <span
-          className="chip-warn"
-          title="Non collegato al database: calorie non calcolate. Scrivi per cercare un alimento."
-        >
-          <Ic n="warn" s={13} />
-        </span>
-      )}
-      {editing && text !== '' && matches.length > 0 && box && (
-        <ul className="ac" style={{ left: box.left, top: box.top, width: box.width }} role="listbox">
-          {matches.map((f, i) => (
-            <li
-              key={f.id}
-              role="option"
-              aria-selected={i === hi}
-              className={i === hi ? 'on' : ''}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                onPick(f);
-                setText(null);
-              }}
-              onMouseEnter={() => setHi(i)}
-            >
-              <span className="ac-n">{displayName(f, variant).name}</span>
-              <span className="ac-c">{f.cat}</span>
-              <span className="ac-k">{fmtNum(f.per100.kcal, 0)} kcal</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <FoodSearchInput
+      db={db}
+      variant={variant}
+      className={'wk-name' + (unlinked ? ' unlinked' : '')}
+      shown={line.n || ''}
+      placeholder={placeholder}
+      inputProps={{ 'data-line-name': true }}
+      autoFocus={autoFocus}
+      stopEscape
+      onPick={onPick}
+      onFree={onFree}
+      badge={
+        unlinked && (
+          <span
+            className="chip-warn"
+            title="Non collegato al database: calorie non calcolate. Scrivi per cercare un alimento."
+          >
+            <Ic n="warn" s={13} />
+          </span>
+        )
+      }
+    />
   );
 }
 

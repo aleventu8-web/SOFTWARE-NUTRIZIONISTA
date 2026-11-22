@@ -210,4 +210,3 @@ export function Modal({ title, onClose, children, wide, foot }) {
     </div>
   );
 }
-export const norm = (s) => (s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');

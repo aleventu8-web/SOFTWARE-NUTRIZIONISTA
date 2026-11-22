@@ -1,7 +1,7 @@
 import { React, useState, useEffect, useMemo, useReducer, useRef, createRoot } from './react-shim.js';
 import { Ctx, Ic, Menu, Modal, Toast } from './ui/common.jsx';
 import { BlockList } from './ui/blocks.jsx';
-import { norm } from './ui/common.jsx';
+import { norm } from './text.js';
 import { NotesModal } from './ui/notes.jsx';
 import { Home } from './ui/home.jsx';
 import { PatientDoc, Summary, LibraryModal, FoodsManager } from './ui/views.jsx';

@@ -1,5 +1,6 @@
 import { React, useState, useMemo, useRef } from '../react-shim.js';
-import { Ic, norm } from './common.jsx';
+import { Ic } from './common.jsx';
+import { norm } from '../text.js';
 
 const fmt = (iso) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');

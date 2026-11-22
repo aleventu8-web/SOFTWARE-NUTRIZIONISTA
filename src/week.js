@@ -3,14 +3,10 @@
 // Funzioni pure (nessuna dipendenza dal browser): usate dall'app e dai test in Node.
 import { displayName, fmtNum, plural, unitInfo, uid } from './engine.js';
 import { fqWeight, groupsOfRow, groupOf, effGroup, defaultWdb } from './weekdb.js';
+import { norm } from './text.js';
 
 export const DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 export const DAYS_S = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
-const nz = (s) =>
-  String(s == null ? '' : s)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '');
 const cap1 = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 const r5 = (x) => Math.max(5, Math.round(x / 5) * 5);
 
@@ -51,7 +47,7 @@ const KETO = [
 const FAT_FISH = ['sgombr', 'sardin', 'alic', 'acciug', 'aring', 'salmon'];
 const HG_FISH = ['pesce spada', 'tonno rosso', 'verdesca', 'luccio', 'squalo', 'cernia'];
 const stem = (t) =>
-  nz(t)
+  norm(t)
     .trim()
     .replace(/[aeio]$/, '');
 
@@ -83,7 +79,7 @@ export function parseSchema(doc) {
   const rules = [];
   const lists = { fatfish: [...FAT_FISH], hgfish: [...HG_FISH] };
   for (const raw of lines) {
-    const s = nz(raw);
+    const s = norm(raw);
     const m =
       /(?:(\d+)\s*[-–]\s*(\d+)|max(?:imo)?\.?\s*(\d+)|\b(\d+))\s*volt[ae]\s+(a settimana|alla settimana|al giorno|a giorno|ogni giorno)\s*(.*)$/.exec(
         s,
@@ -104,7 +100,7 @@ export function parseSchema(doc) {
     const par = /\(([^)]*)\)/.exec(s);
     if (par && (key === 'fatfish' || key === 'hgfish'))
       for (const t of par[1].split(','))
-        if (nz(t).trim().length > 3) lists[key].push(key === 'hgfish' ? nz(t).trim() : stem(t));
+        if (norm(t).trim().length > 3) lists[key].push(key === 'hgfish' ? norm(t).trim() : stem(t));
   }
   if (rules.length) return { rules, lists, source: 'protocollo' };
   return {
@@ -125,7 +121,7 @@ export function parseSchema(doc) {
 const FISH =
   /\b(pesce|merluzz\w*|nasell\w*|sogliol\w*|platess\w*|orat\w*|branzin\w*|spigol\w*|persic\w*|rombo|trot\w*|trigli\w*|dentic\w*|sarag\w*|pagell\w*|rana pescatrice|tonno|salmon\w*|sgombr\w*|sardin\w*|alic\w*|acciug\w*|aring\w*|baccal\w*|stoccafiss\w*|gamber\w*|scamp\w*|mazzancoll\w*|calamar\w*|sepp\w*|polp\w*|cozz\w*|vongol\w*|capesant\w*|ostric\w*|molluschi|crostacei|cernia|luccio|squalo|verdesca)\b/;
 export function tagsOfName(name, lists) {
-  const s = nz(name);
+  const s = norm(name);
   const t = new Set();
   if (!s) return t;
   const L = lists || { fatfish: FAT_FISH, hgfish: HG_FISH };
@@ -204,7 +200,7 @@ export function parseTable(doc) {
   for (const b of doc.general || []) {
     if (b.type !== 'table' || !b.rows || !b.rows[0] || !/animale/i.test(b.rows[0][0] || '')) continue;
     for (const r of b.rows.slice(1)) {
-      const a = nz(r[0]).trim();
+      const a = norm(r[0]).trim();
       if (!T[a]) continue;
       T[a] = { m: splitCell(r[1]), d: splitCell(r[2]), g: splitCell(r[3]) };
     }
@@ -240,8 +236,8 @@ export const tidy = (s) =>
     .trim();
 // "2 uova", "1 banana" (il nome coincide con l'unità) oppure "Pane integrale 30 g"
 const sameWord = (n, u) => {
-  const a = nz(n).replace(/[^a-z]/g, ''),
-    b = nz(u).replace(/[^a-z]/g, '');
+  const a = norm(n).replace(/[^a-z]/g, ''),
+    b = norm(u).replace(/[^a-z]/g, '');
   return (
     !!a &&
     !!b &&
@@ -272,7 +268,7 @@ const rank = (l) =>
     ? 3
     : /^verdure/i.test(l.n)
       ? 2
-      : /^t[eè] o infuso|^caff/i.test(nz(l.n)) || l.n === 'Tè o infuso'
+      : /^t[eè] o infuso|^caff/i.test(norm(l.n)) || l.n === 'Tè o infuso'
         ? 4
         : 0;
 
@@ -335,7 +331,7 @@ export function buildModel(doc, db, calc, wdb) {
     if (row.hidden) return null;
     const r = calc.byRow[row.id];
     const food = r && r.food;
-    if (!food) return DRINK.test(nz(row.label)) ? [mk([mkLine({ n: 'Tè o infuso', t: '' })])] : null;
+    if (!food) return DRINK.test(norm(row.label)) ? [mk([mkLine({ n: 'Tè o infuso', t: '' })])] : null;
     // le righe scritte nel protocollo restano anche se la variante le segna "non previste" (il PDF standard le mostra comunque)
     const dn = displayName(food, variant);
     const own = dn.unavailable ? food.name : dn.name;
@@ -374,7 +370,7 @@ export function buildModel(doc, db, calc, wdb) {
           q = shown;
           u = unit;
           pu = 1;
-        } else if (f2.id === food.id && KEEP_UNIT.test(nz(unit))) {
+        } else if (f2.id === food.id && KEEP_UNIT.test(norm(unit))) {
           q = shown;
           u = plural(food, unit, shown);
           pu = unitInfo(food, unit).grams;
@@ -442,7 +438,7 @@ export function buildModel(doc, db, calc, wdb) {
         const cands = [];
         for (const row of c.rows || []) cands.push(...(rowCands(row) || []));
         if (!cands.length) continue;
-        const key = nz(String(c.title || 'scelta').replace(/\(.*?\)/g, '')).trim() || 'scelta';
+        const key = norm(String(c.title || 'scelta').replace(/\(.*?\)/g, '')).trim() || 'scelta';
         keyByBlock[c.id] = key;
         out.push(fin(cands.length === 1 ? { kind: 'fixed', cands } : { kind: 'choice', key, blockId: c.id, cands }));
       }
@@ -1089,12 +1085,15 @@ function regramCell(sl, cell) {
   const find = (bx, names) => {
     // il candidato con le stesse righe (stessi nomi), altrimenti null
     const list = cat.get(bx || '') || [];
-    const want = names.map(nz).sort().join('|');
+    const want = names
+      .map((x) => norm(x))
+      .sort()
+      .join('|');
     return (
       list.find(
         (cd) =>
           cd.lines
-            .map((l) => nz(l.n))
+            .map((l) => norm(l.n))
             .sort()
             .join('|') === want,
       ) || null
@@ -1106,7 +1105,7 @@ function regramCell(sl, cell) {
       q = 0;
     for (const cd of cat.get('') || [])
       for (const x of cd.lines)
-        if (x.q != null && nz(x.n) === nz(n)) {
+        if (x.q != null && norm(x.n) === norm(n)) {
           if (!first) first = x;
           if (x.u === first.u && x.pu === first.pu) q += x.q;
         }
@@ -1116,7 +1115,7 @@ function regramCell(sl, cell) {
     if (!bx) return fixedLine(n);
     const list = cat.get(bx || '') || [];
     for (const cd of list) {
-      const l = cd.lines.find((x) => nz(x.n) === nz(n) && x.q != null);
+      const l = cd.lines.find((x) => norm(x.n) === norm(n) && x.q != null);
       if (l) return l;
     }
     return null;
@@ -1155,7 +1154,7 @@ function regramCell(sl, cell) {
         )
       : null;
     for (const l of g) {
-      const r = cd ? cd.lines.find((x) => nz(x.n) === nz(l.n) && x.q != null) : line1(bx, l.n);
+      const r = cd ? cd.lines.find((x) => norm(x.n) === norm(l.n) && x.q != null) : line1(bx, l.n);
       if (!r) continue;
       l.q = r.q;
       l.u = r.u;
@@ -1177,7 +1176,7 @@ export function regramWeek(doc, db, calc, week, wdb, only) {
 // quantità intera (porzione del protocollo) dell'alimento di una riga, per sapere quanto vale il 100% quando si aggiunge un altro alimento in proporzione
 export function fullPortion(alts, line) {
   const a = (alts || []).find(
-    (x) => x.lines && x.lines.length === 1 && nz(x.lines[0].n) === nz(line.n) && x.lines[0].q != null,
+    (x) => x.lines && x.lines.length === 1 && norm(x.lines[0].n) === norm(line.n) && x.lines[0].q != null,
   );
   return a ? a.lines[0].q : line.q;
 }

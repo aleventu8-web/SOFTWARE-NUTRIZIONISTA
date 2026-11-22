@@ -2,8 +2,9 @@ import { React, useState, useContext, useEffect, Fragment, createContext } from 
 import { Ctx, Ic, Menu, AutoTextarea } from './common.jsx';
 import { RowsTable } from './rows.jsx';
 import { ops, newBlock } from '../store.js';
-import { fmtNum, equalizeAlts } from '../engine.js';
+import { fmtNum, equalizeAlts, findBlock } from '../engine.js';
 
+const blockOf = (d, id) => findBlock(d, id).block; // il blocco con quell'id dentro il documento
 let dragId = null;
 const DropCtx = createContext(null); // dove si trova il blocco: {containerId, index}
 
@@ -318,17 +319,17 @@ function TableBlock({ b, list, index }) {
   const cols = Math.max(1, ...b.rows.map((r) => r.length));
   const setCell = (i, j, v) =>
     edit((d) => {
-      const x = require_block(d, b.id);
+      const x = blockOf(d, b.id);
       x.rows[i][j] = v;
     }, `cell:${b.id}:${i}:${j}`);
   const addRow = () =>
     edit((d) => {
-      const x = require_block(d, b.id);
+      const x = blockOf(d, b.id);
       x.rows.push(Array(cols).fill(''));
     });
   const addCol = () =>
     edit((d) => {
-      const x = require_block(d, b.id);
+      const x = blockOf(d, b.id);
       x.rows.forEach((r) => {
         while (r.length < cols) r.push('');
         r.push('');
@@ -336,12 +337,12 @@ function TableBlock({ b, list, index }) {
     });
   const delRow = () =>
     edit((d) => {
-      const x = require_block(d, b.id);
+      const x = blockOf(d, b.id);
       if (x.rows.length > 1) x.rows.pop();
     });
   const delCol = () =>
     edit((d) => {
-      const x = require_block(d, b.id);
+      const x = blockOf(d, b.id);
       if (cols > 1) x.rows.forEach((r) => r.pop());
     });
   return (
@@ -398,11 +399,9 @@ function TableBlock({ b, list, index }) {
     </Shell>
   );
 }
-import { findBlock } from '../engine.js';
-const require_block = (d, id) => findBlock(d, id).block;
-
 function FoodsBlock({ b, list, index }) {
-  const { calc } = useContext(Ctx);
+  const { calc, dispatch } = useContext(Ctx);
+  const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const t = calc.byBlock[b.id] && calc.byBlock[b.id].tot;
   return (
     <Shell
@@ -446,7 +445,7 @@ function ExchangeBlock({ b, list, index }) {
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const setRule = (rule) =>
     edit((d) => {
-      const x = require_block(d, b.id);
+      const x = blockOf(d, b.id);
       x.rule = rule;
       const ref = x.refId || (x.rows[0] && x.rows[0].id);
       x.refId = ref;

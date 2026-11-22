@@ -3,6 +3,7 @@
 // La frequenza decide quanto spesso lo usa la generazione automatica; «Mai» = non esce da solo ma resta scegliibile a mano.
 // Funzioni pure: nessuna dipendenza dal browser (usate dall'app e dai test in Node).
 import { uid } from './engine.js';
+import { foodKey, slug } from './text.js';
 
 export const FQ = [
   { k: 0, label: 'Mai in automatico', short: 'Mai', w: 0 },
@@ -181,13 +182,6 @@ export function groupsOfRow(foodId) {
 
 // ------------------------------------------------------------------ contenuto predefinito
 // I(gruppo, nome, frequenza, alimento del database per le calorie (o null = calorie del gruppo), porzione di riferimento in g, filtro varianti)
-const slug = (s) =>
-  String(s)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 const GF = { only: ['sg', 'fm'] },
   NOGLU = { not: ['sg', 'fm'] };
 const I = (g, n, fq, f, p, extra = {}) => ({ id: `w-${g}-${slug(n)}`, g, n, f: f || null, fq, p: p || null, ...extra });
@@ -356,27 +350,19 @@ export const itemsOfGroup = (wdb, k) => (wdb ? wdb.items : []).filter((x) => x.g
 
 // ------------------------------------------------------------------ classi di pesce e carne secondo la tabella del protocollo
 // Il protocollo può avere una tabella «vedi tabella» (animale → tagli magri/medi/grassi) che classifica un alimento diversamente dal database: in quel caso vale il protocollo.
-const nz = (s) =>
-  String(s == null ? '' : s)
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/\bin scatola\b\s*/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
 const ANIMAL = /^(.+?) di (manzo|maiale|agnello|vitello|pollo|tacchino|coniglio)$/;
 export function effGroup(item, table) {
   const g = item.g;
   if (!table || !(g.startsWith('pesce-') || g.startsWith('carne-'))) return g;
-  const s = nz(item.n);
+  const s = foodKey(item.n);
   if (g.startsWith('pesce-')) {
     for (const cls of ['m', 'd', 'g'])
       for (const k of ['pesci', 'molluschi'])
-        if (((table[k] || {})[cls] || []).some((x) => nz(x) === s)) return 'pesce-' + cls;
+        if (((table[k] || {})[cls] || []).some((x) => foodKey(x) === s)) return 'pesce-' + cls;
     return g;
   }
   const m = ANIMAL.exec(s);
   const t = m && table[m[2]];
-  if (t) for (const cls of ['m', 'd', 'g']) if ((t[cls] || []).some((x) => nz(x) === m[1])) return 'carne-' + cls;
+  if (t) for (const cls of ['m', 'd', 'g']) if ((t[cls] || []).some((x) => foodKey(x) === m[1])) return 'carne-' + cls;
   return g;
 }

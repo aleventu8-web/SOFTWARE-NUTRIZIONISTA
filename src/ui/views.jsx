@@ -1,5 +1,6 @@
 import { React, useState, useMemo, useContext, Fragment } from '../react-shim.js';
-import { Ctx, Ic, Modal, norm } from './common.jsx';
+import { Ctx, Ic, Modal } from './common.jsx';
+import { norm } from '../text.js';
 import {
   displayName,
   fmtNum,

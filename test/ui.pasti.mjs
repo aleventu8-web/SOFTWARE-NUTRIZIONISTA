@@ -174,6 +174,21 @@ console.log(
 );
 
 await page.getByRole('tab', { name: 'Professionista' }).click();
+
+// EE. «Elenco di alimenti»: dato un titolo compare la nota in corsivo e si può scrivere (prima dava un errore e la modifica andava persa)
+const nErr = h.errors.length;
+const lastSlot = page.locator('.blist[data-container="plan"] > .slot').last();
+await lastSlot.hover();
+await lastSlot.locator('.slot-add button').click();
+await page.locator('.menu-pop .menu-item', { hasText: 'Elenco di alimenti' }).click();
+const listBlock = page.locator('.blist[data-container="plan"] > .block.b-foods').last();
+await listBlock.locator('input.title-in').fill('Verdure');
+await listBlock.locator('textarea.t-note').fill('Anche surgelate');
+await page.waitForTimeout(150);
+ok(
+  (await listBlock.locator('textarea.t-note').inputValue()) === 'Anche surgelate' && h.errors.length === nErr,
+  'EE. «Elenco di alimenti»: la nota sotto il titolo si scrive senza errori',
+);
 console.log('errori console:', h.errors);
 await h.close();
 process.exit(h.fails() ? 1 : 0);

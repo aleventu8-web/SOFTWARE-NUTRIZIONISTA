@@ -1,5 +1,6 @@
 // Esportazione PDF per il paziente (pdfmake). Non contiene MAI calorie o macronutrienti.
 import { displayName, qtyText, nutriLine, ALT_COUNT_NOTE } from './engine.js';
+import { INK, MUTED, ACC, TINT } from './pdftheme.js';
 
 const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]/gu;
 export const clean = (s) =>
@@ -11,11 +12,7 @@ export const clean = (s) =>
     .trim();
 
 export const PDF_FONT = { name: 'Roboto' };
-const INK = '#1f2a2e',
-  MUTED = '#6b767a',
-  ACC = '#1f6f5c',
-  LINE = '#e3e8e5',
-  TINT = '#eaf3ef';
+const LINE = '#e3e8e5';
 
 function rowsFor(doc, calc, rows, withGrams) {
   const out = [];

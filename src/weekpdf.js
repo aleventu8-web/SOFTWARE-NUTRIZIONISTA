@@ -2,12 +2,10 @@
 // Il corpo del testo si adatta (da 9,5 a 5,5 pt) finché tutto sta in una pagina.
 import { clean, PDF_FONT, ensurePdfMake } from './pdf.js';
 import { DAYS, lineParts } from './week.js';
+import { INK, MUTED, ACC, TINT } from './pdftheme.js';
 
-const INK = '#1f2a2e',
-  MUTED = '#6b767a',
-  ACC = '#1f6f5c',
-  LINE = '#dfe6e2',
-  TINT = '#eaf3ef',
+// griglia: linee e fondo un po' diversi da quelli del PDF paziente
+const LINE = '#dfe6e2',
   TINT2 = '#f5f9f7';
 export const WEEK_LEGEND = 'Pesi a crudo e al netto degli scarti, salvo dove indicato (es. legumi cotti).';
 const NB = '\u00A0';

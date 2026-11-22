@@ -1,148 +1,41 @@
 import { React, useState, useRef, useContext } from '../react-shim.js';
-import { Ctx, Ic, Menu, norm } from './common.jsx';
+import { Ctx, Ic, Menu } from './common.jsx';
+import { FoodSearchInput } from './foodsearch.jsx';
 import { ops, emptyRow } from '../store.js';
 import { displayName, parseQty, fmtNum, plural, unitInfo } from '../engine.js';
 
 const STEPS_G = [1, 5, 10, 25, 50];
 const STEPS_U = [0.25, 0.5, 1];
 
-// ---- ricerca alimenti ------------------------------------------------------
-export function searchFoods(foods, q, variant, limit = 8) {
-  const toks = norm(q).split(/\s+/).filter(Boolean);
-  if (!toks.length) return [];
-  const out = [];
-  for (const f of foods) {
-    const dn = displayName(f, variant).name;
-    const hay = norm(f.name + ' ' + dn + ' ' + (f.cat || ''));
-    if (!toks.every((t) => hay.includes(t))) continue;
-    const n = norm(f.name);
-    let s = 0;
-    if (n.startsWith(toks[0])) s -= 10;
-    else if (n.split(/[\s(/]/).some((w) => w.startsWith(toks[0]))) s -= 5;
-    s += n.length / 100;
-    out.push([s, f]);
-  }
-  out.sort((a, b) => a[0] - b[0]);
-  return out.slice(0, limit).map((x) => x[1]);
-}
-
+// ---- alimento: campo di ricerca della riga ---------------------------------
 function FoodInput({ row, food, cellId, onPick, onFree, onNext }) {
   const { db, variant, view } = useContext(Ctx);
-  const dn = food ? displayName(food, variant) : null;
-  const shown = food ? dn.name : row.label || '';
-  // text === null: nessuna modifica in corso, si mostra sempre il valore attuale (così non resta mai un'istantanea vecchia)
-  const [text, setText] = useState(null);
-  const [hi, setHi] = useState(0);
-  const [box, setBox] = useState(null);
-  const ref = useRef(null);
-  const tRef = useRef(null);
-  tRef.current = text;
-  const editing = text !== null;
-  const matches = editing ? searchFoods(db.foods, text, variant) : [];
-  const place = () => {
-    if (!ref.current) return;
-    const r = ref.current.getBoundingClientRect();
-    const h = 8 * 38 + 8;
-    setBox({
-      left: r.left,
-      top: r.bottom + h > window.innerHeight ? Math.max(8, r.top - h - 2) : r.bottom + 2,
-      width: Math.max(r.width, 340),
-    });
-  };
-  const commit = (t) => {
-    if (t === null) return;
-    const v = t.trim();
-    if (v === '') {
-      if (shown) onFree('');
-    } else if (norm(v) === norm(shown)) {
-      /* invariato */
-    } else {
-      const ex = db.foods.find((f) => norm(f.name) === norm(v) || norm(displayName(f, variant).name) === norm(v));
-      if (ex) onPick(ex);
-      else onFree(v);
-    }
-    setText(null);
-  };
-  const pick = (f) => {
-    onPick(f);
-    setText(null);
-    setTimeout(() => onNext && onNext(), 0);
-  };
+  const shown = food ? displayName(food, variant).name : row.label || '';
   return (
-    <div className={'food-in' + (food ? '' : row.free ? ' is-free' : shown ? ' unlinked' : '')}>
-      <input
-        ref={ref}
-        data-cell={cellId + ':f'}
-        value={editing ? text : shown}
-        placeholder="Cerca un alimento…"
-        aria-label="Alimento"
-        onFocus={(e) => {
-          setHi(0);
-          place();
-          e.target.select();
-        }}
-        onChange={(e) => {
-          setText(e.target.value);
-          setHi(0);
-          place();
-        }}
-        onBlur={() =>
-          setTimeout(() => {
-            if (ref.current && document.activeElement !== ref.current && tRef.current !== null) commit(tRef.current);
-          }, 130)
-        }
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowDown') {
-            e.preventDefault();
-            setHi((h) => Math.min(h + 1, matches.length - 1));
-          } else if (e.key === 'ArrowUp') {
-            e.preventDefault();
-            setHi((h) => Math.max(h - 1, 0));
-          } else if (e.key === 'Enter' || e.key === 'Tab') {
-            if (editing && text.trim() !== '' && norm(text) !== norm(shown) && matches[hi]) {
-              e.preventDefault();
-              pick(matches[hi]);
-            } else if (e.key === 'Enter') {
-              e.preventDefault();
-              commit(text);
-              setTimeout(() => onNext && onNext(), 0);
-            }
-          } else if (e.key === 'Escape') {
-            setText(null);
-            ref.current.blur();
-          }
-        }}
-      />
-      {!food && shown && !row.free && view === 'pro' && (
-        <span
-          className="chip-warn"
-          title="Non collegato al database: calorie e macro non calcolati. Scrivi per cercare un alimento."
-        >
-          <Ic n="warn" s={13} />
-        </span>
-      )}
-      {editing && text !== '' && matches.length > 0 && box && (
-        <ul className="ac" style={{ left: box.left, top: box.top, width: box.width }} role="listbox">
-          {matches.map((f, i) => (
-            <li
-              key={f.id}
-              role="option"
-              aria-selected={i === hi}
-              className={i === hi ? 'on' : ''}
-              onMouseDown={(e) => {
-                e.preventDefault();
-                pick(f);
-              }}
-              onMouseEnter={() => setHi(i)}
-            >
-              <span className="ac-n">{displayName(f, variant).name}</span>
-              <span className="ac-c">{f.cat}</span>
-              <span className="ac-k">{fmtNum(f.per100.kcal, 0)} kcal</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <FoodSearchInput
+      db={db}
+      variant={variant}
+      className={'food-in' + (food ? '' : row.free ? ' is-free' : shown ? ' unlinked' : '')}
+      shown={shown}
+      inputProps={{ 'data-cell': cellId + ':f' }}
+      onPick={onPick}
+      onFree={onFree}
+      onClear={() => onFree('')}
+      onDone={onNext}
+      badge={
+        !food &&
+        shown &&
+        !row.free &&
+        view === 'pro' && (
+          <span
+            className="chip-warn"
+            title="Non collegato al database: calorie e macro non calcolati. Scrivi per cercare un alimento."
+          >
+            <Ic n="warn" s={13} />
+          </span>
+        )
+      }
+    />
   );
 }
 
