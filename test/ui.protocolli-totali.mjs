@@ -1,15 +1,13 @@
+// Tutti i protocolli di serie: totale giornaliero come l'Excel, vista paziente senza valori nutrizionali, esportazione e reimportazione del piano.
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
+import { PROTOCOLS } from '../data/load.mjs';
 const h = await launch();
 const { page, ok } = h;
 const num = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
 const total = async () => num(await page.locator('.summary .sum-kcal b').first().innerText());
 await page.click('button:has-text("Ho capito")');
-const protoNames = JSON.parse(fs.readFileSync(new URL('../dist/data/protocols.json', import.meta.url))).map((p) => [
-  p.id,
-  p.name,
-  p.kcal,
-]);
+const protoNames = PROTOCOLS.map((p) => [p.id, p.name, p.kcal]);
 const BAD1 = /kcal|kilocal|Totale|macro/i;
 const BAD2 = /(^|[ \t])[PGC] \d+[,.]?\d*([ \t]|$)/m;
 const BAD = { exec: (s) => BAD1.exec(s) || BAD2.exec(s) };

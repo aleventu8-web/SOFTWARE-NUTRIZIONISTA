@@ -2,10 +2,8 @@ import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
-export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-export const out = path.join(root, 'test/out');
-fs.mkdirSync(out, { recursive: true });
+import { root, out } from './paths.mjs';
+export { root, out };
 const dist = path.join(root, process.env.DIST || 'dist'); // DIST=dist-cdn prova il pacchetto pubblicato (pdfmake dal CDN simulato in locale)
 const MIME = {
   '.html': 'text/html; charset=utf-8',

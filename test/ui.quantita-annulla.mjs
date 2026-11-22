@@ -1,3 +1,4 @@
+// Quantità e porzioni (g ↔ porzioni), aggiunta di righe con la ricerca alimenti, totale giornaliero, annulla/ripeti con Ctrl+Z.
 import { launch, out } from './harness.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';

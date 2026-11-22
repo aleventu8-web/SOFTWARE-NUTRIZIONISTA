@@ -1,3 +1,4 @@
+// Motore di calcolo: totali e macro di ogni protocollo contro i valori dell'Excel (test/xl.json) e lettura delle quantità.
 import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc, parseQty, nutrientsOf, fmtNum } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
@@ -8,6 +9,18 @@ let bad = 0,
   checked = 0,
   maxd = 0;
 const lab = ['kcal', 'pro', 'fat', 'cho'];
+// Sei colazioni in cui il risultato dell'app differisce DI PROPOSITO dal totale dell'Excel: o il totale Excel è sbagliato
+// (manca una riga, vedi «diagnosi» in fondo) oppure i valori degli alimenti sono stati corretti nella revisione del
+// 21/11/2026. Qualsiasi altro scostamento è un errore; se uno di questi torna a coincidere, va tolto da qui.
+const KNOWN_DIFF = new Set([
+  'med-1300:o22',
+  'med-1300:o34',
+  'med-1300:o40',
+  'med-1500:o17',
+  'med-1500:o46',
+  'med-1500:o53',
+]);
+const seenDiff = new Set();
 function find(blocks, id) {
   for (const b of blocks) {
     if (b.id === id) return b;
@@ -46,6 +59,10 @@ for (const p of PROTOCOLS) {
     lab.forEach((k, i) => {
       if (v[i] == null) return;
       const d = Math.abs(got[k] - v[i]);
+      if (KNOWN_DIFF.has(`${p.id}:${id}`)) {
+        if (d > 0.6) seenDiff.add(`${p.id}:${id}`);
+        return;
+      }
       worst = Math.max(worst, d);
       const tol = Number.isInteger(v[i]) && v[0] > 300 && Number.isInteger(v[0]) ? 0.6 : 0.08;
       if (d > tol) {
@@ -62,10 +79,16 @@ for (const p of PROTOCOLS) {
     `${p.id.padEnd(10)} confrontati ${String(n).padStart(3)} valori-Excel · differenze fuori tolleranza: ${nb} · Δ max ${worst.toFixed(2)} · giorno app: ${fmtNum(c.day.kcal, 1)} kcal P${fmtNum(c.day.pro, 1)} G${fmtNum(c.day.fat, 1)} C${fmtNum(c.day.cho, 1)} · avvisi ${c.warnings.length}`,
   );
 }
+const stale = [...KNOWN_DIFF].filter((k) => !seenDiff.has(k));
+if (stale.length) {
+  bad += stale.length;
+  console.log(`  ✗ scostamenti noti che non ci sono più (toglierli da KNOWN_DIFF): ${stale.join(', ')}`);
+}
 console.log(
   checked,
   'blocchi confrontati;',
   bad ? `${bad} FUORI TOLLERANZA` : 'tutti entro tolleranza',
+  `(${seenDiff.size} scostamenti noti dall'Excel esclusi)`,
   '· Δ max',
   maxd.toFixed(3),
 );

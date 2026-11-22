@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { root, out } from './paths.mjs';
 import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
@@ -10,7 +12,7 @@ import { fitWeekPdf, WEEK_LEGEND } from '../src/weekpdf.js';
 import { PDF_FONT } from '../src/pdf.js';
 const require = createRequire(import.meta.url);
 const pdfMake = require('pdfmake/build/pdfmake.min.js');
-pdfMake.vfs = JSON.parse(fs.readFileSync('dist/data/poppins-vfs.json', 'utf8'));
+pdfMake.vfs = JSON.parse(fs.readFileSync(path.join(root, 'dist/data/poppins-vfs.json'), 'utf8'));
 pdfMake.fonts = {
   Poppins: {
     normal: 'Poppins-Regular.ttf',
@@ -23,7 +25,6 @@ PDF_FONT.name = 'Poppins';
 const db = makeDB(FOODS);
 let bad = 0;
 const norm = (s) => s.replace(/\s+/g, ' ').toLowerCase();
-fs.mkdirSync('test/out', { recursive: true });
 for (const p of PROTOCOLS) {
   if (!p.plan.length) continue;
   const doc = docFromProtocol(p);
@@ -40,7 +41,7 @@ for (const p of PROTOCOLS) {
     prac: { name: 'Dott. Alessio Venturelli', title: 'Biologo Nutrizionista' },
   });
   const ms = Date.now() - t0;
-  const file = `test/out/week-${p.id}.pdf`;
+  const file = path.join(out, `week-${p.id}.pdf`);
   fs.writeFileSync(file, r.buf);
   const txt = execFileSync('pdftotext', ['-layout', file, '-'], { encoding: 'utf8' });
   const pages = txt.split('\f').filter((x, i, a) => i < a.length - 1 || x.trim()).length;

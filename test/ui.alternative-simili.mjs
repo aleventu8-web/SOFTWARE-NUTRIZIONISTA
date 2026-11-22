@@ -1,3 +1,4 @@
+// «Rendi simili»: avvicina le calorie tra le alternative (anche su un singolo pasto), totale invariato, annulla.
 import { launch } from './harness.mjs';
 const h = await launch({ width: 1440, height: 1000 });
 const { page, ok } = h;
@@ -54,6 +55,6 @@ const one = await spreads();
 ok(rel(one[0]).k < rel(before[0]).k, 'CZ. "Rendi simili" sul singolo pasto');
 ok(h.errors.length === 0, 'DA. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow11: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
+console.log('ui.alternative-simili: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

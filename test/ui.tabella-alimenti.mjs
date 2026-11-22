@@ -1,3 +1,4 @@
+// Tabella alimenti: modifica, avviso «non ancora esportate», esportazione e importazione (anche di un file non valido).
 import { launch, out } from './harness.mjs';
 import { FOODS } from '../data/load.mjs';
 import fs from 'node:fs';
@@ -52,6 +53,6 @@ await page.waitForFunction(() => /non valido/.test(document.querySelector('.fm-m
 ok(true, 'AA. file non valido rifiutato con messaggio');
 ok(h.errors.length === 0, 'AB. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow6: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
+console.log('ui.tabella-alimenti: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

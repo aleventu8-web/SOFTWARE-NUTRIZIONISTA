@@ -1,3 +1,4 @@
+// Aspetto e PDF: font Poppins, interruzione di pagina, regola isoproteica, PDF senza titoli orfani né calorie.
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -63,6 +64,6 @@ ok(!/kcal|Totale|macro/i.test(txt), 'S. PDF senza calorie/macro');
 ok(!/MUFFIN/i.test(txt), 'T. nessun muffin');
 h.errors.length && console.log(h.errors);
 ok(h.errors.length === 0, 'U. nessun errore in console');
-console.log('flow5: ' + (h.fails() ? 'FAIL ' + h.fails() : 'tutto ok'));
+console.log('ui.pdf-aspetto: ' + (h.fails() ? 'FAIL ' + h.fails() : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

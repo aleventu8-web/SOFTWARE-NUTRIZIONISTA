@@ -555,6 +555,6 @@ await page.waitForTimeout(200);
 ok(h.errors.length === 0, 'F1. nessun errore in console');
 h.errors.length && console.log(h.errors);
 await page.screenshot({ path: path.join(out, 'week-flow13.png') });
-console.log('flow13: ' + (h.fails() ? h.fails() + ' FAIL' : 'tutto ok'));
+console.log('ui.settimana-proporzioni-db: ' + (h.fails() ? h.fails() + ' FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

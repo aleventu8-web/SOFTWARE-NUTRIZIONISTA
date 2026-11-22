@@ -450,6 +450,6 @@ ok(
 );
 ok(h.errors.length === 0, 'DD. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow12: ' + (h.fails() ? h.fails() + ' FAIL' : 'tutto ok'));
+console.log('ui.settimana: ' + (h.fails() ? h.fails() + ' FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

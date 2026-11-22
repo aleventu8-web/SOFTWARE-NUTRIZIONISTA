@@ -1,3 +1,4 @@
+// Libreria note: note precompilate e del protocollo, modifica, presenza nel PDF, ripristino, note proprie.
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -130,6 +131,6 @@ ok(
 );
 ok(h.errors.length === 0, 'CN. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow10: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
+console.log('ui.note: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

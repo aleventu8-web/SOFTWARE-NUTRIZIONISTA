@@ -1,3 +1,4 @@
+// Cartelle dei pazienti: salvataggio dei piani, riapertura, nuovo controllo, esportazione e importazione.
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -98,6 +99,6 @@ await page.waitForTimeout(400);
 ok((await page.locator('.zcard').count()) === 2, 'BS. importazione ripristina la cartella, senza duplicare le altre');
 ok(h.errors.length === 0, 'BT. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow9: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
+console.log('ui.cartelle-pazienti: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

@@ -1,3 +1,4 @@
+// Calorie facoltative: assenti di default nella vista paziente e nel PDF, attivabili con l'interruttore.
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -61,6 +62,6 @@ ok(!/kcal|Totale giornaliero/.test(t2), 'AH. disattivando, il PDF torna senza ca
 await page.click('button:has-text("Professionista")').catch(() => {});
 ok(h.errors.length === 0, 'AI. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow7: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
+console.log('ui.calorie-paziente: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

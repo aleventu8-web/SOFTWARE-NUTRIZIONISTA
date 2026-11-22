@@ -1,3 +1,4 @@
+// Gruppi di scambio: riga di riferimento, quantità automatiche e valori manuali, cambio del riferimento.
 import { launch, out } from './harness.mjs';
 const h = await launch();
 const { page, ok } = h;

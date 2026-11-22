@@ -2,13 +2,15 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { root, out } from './paths.mjs';
 import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc, displayName } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import { buildPdfDef, clean } from '../src/pdf.js';
 const require = createRequire(import.meta.url);
 const pdfMake = require('pdfmake/build/pdfmake.min.js');
-pdfMake.vfs = JSON.parse(fs.readFileSync('dist/data/poppins-vfs.json', 'utf8'));
+pdfMake.vfs = JSON.parse(fs.readFileSync(path.join(root, 'dist/data/poppins-vfs.json'), 'utf8'));
 pdfMake.fonts = {
   Poppins: {
     normal: 'Poppins-Regular.ttf',
@@ -32,9 +34,9 @@ for (const p of PROTOCOLS) {
   const def = buildPdfDef({ doc, calc, withGrams: true, prac: { name: 'Dott. Test', title: 'Biologo' } });
   def.footer = (c, t) => ({ text: `Pagina ${c} di ${t}`, margin: [44, 14, 44, 0] });
   const buf = await new Promise((r) => pdfMake.createPdf(def).getBuffer(r));
-  fs.writeFileSync('test/out/all.pdf', buf);
-  if (p === PROTOCOLS[0]) fs.writeFileSync('test/out/nutri1.pdf', buf);
-  const txt = execFileSync('pdftotext', ['-layout', 'test/out/all.pdf', '-'], { encoding: 'utf8' });
+  fs.writeFileSync(path.join(out, 'all.pdf'), buf);
+  if (p === PROTOCOLS[0]) fs.writeFileSync(path.join(out, 'nutri1.pdf'), buf);
+  const txt = execFileSync('pdftotext', ['-layout', path.join(out, 'all.pdf'), '-'], { encoding: 'utf8' });
   const pages = txt.split('\f').filter((x, i, a) => i < a.length - 1 || x.trim());
   const T = norm(txt);
   const missing = [];

@@ -1,3 +1,4 @@
+// Home «Nuova visita»: protocolli di serie e propri (duplica, modifica, rinomina, elimina, ripristina, importa/esporta, riordina).
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -191,6 +192,6 @@ ok(
 await page.click('[data-home]');
 ok(h.errors.length === 0, 'BD. nessun errore in console');
 h.errors.length && console.log(h.errors);
-console.log('flow8: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
+console.log('ui.home-protocolli: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

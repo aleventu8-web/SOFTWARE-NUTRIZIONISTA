@@ -1,3 +1,4 @@
+// Pasti e alternative: aggiungere, duplicare, spostare, eliminare, annullare il trascinamento; vista paziente e PDF di base.
 import { launch, out } from './harness.mjs';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
