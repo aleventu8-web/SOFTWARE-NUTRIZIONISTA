@@ -1,5 +1,5 @@
 // Documento aperto + database alimenti + cronologia per annulla/ripeti, con salvataggio automatico nel browser.
-import { useReducer, useEffect } from '../react-shim.js';
+import { useReducer, useEffect, useRef } from '../react-shim.js';
 import { reducer } from '../store.js';
 import { docFromProtocol } from '../doc.js';
 import { REG } from '../registry.js';
@@ -52,6 +52,22 @@ export function useDocState() {
       return () => clearTimeout(t);
     }
   }, [foods]);
+  // chiudendo la scheda o passando ad altro non si aspetta il ritardo di mezzo secondo: si salva subito
+  const latest = useRef(state);
+  latest.current = state;
+  useEffect(() => {
+    const flush = () => {
+      lsSet(LS.doc, latest.current.doc);
+      if (latest.current.foods !== REG.foods) lsSet(LS.foods, latest.current.foods);
+    };
+    const hide = () => document.visibilityState === 'hidden' && flush();
+    document.addEventListener('visibilitychange', hide);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', hide);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
   // Ctrl+Z annulla, Ctrl+Maiusc+Z (o Ctrl+Y) ripete
   useEffect(() => {
     const k = (e) => {

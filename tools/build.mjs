@@ -1,6 +1,7 @@
 // Compila l'app in dist/: index.html (CSS+JS inline), data/*.json (database e protocolli), vendor/ (pdfmake, caricato solo all'esportazione).
 import { build, transformSync } from 'esbuild';
 import fs from 'node:fs';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,7 +49,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Software Dieta · prototipo</title>
-<style>${css}</style>
+${CDN ? '' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#1f6f5c">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'}<style>${css}</style>
 </head>
 <body>
 <div id="root"><p style="font:14px system-ui;padding:24px;color:#647174">Caricamento…</p></div>
@@ -79,6 +80,25 @@ fs.writeFileSync(
     'Poppins-SemiBoldItalic.ttf': tt('600SemiBold_Italic', 'Poppins_600SemiBold_Italic.ttf'),
   }),
 );
+// App installabile e utilizzabile offline (solo nella versione completa: serve avere in locale anche pdfmake)
+if (!CDN) {
+  for (const f of fs.readdirSync(path.join(root, 'src/pwa')))
+    if (f !== 'sw.js') fs.copyFileSync(path.join(root, 'src/pwa', f), path.join(dist, f));
+  const files = fs
+    .readdirSync(dist, { recursive: true, withFileTypes: true })
+    .filter((e) => e.isFile())
+    .map((e) => path.relative(dist, path.join(e.parentPath, e.name)).split(path.sep).join('/'))
+    .sort();
+  const h = crypto.createHash('sha256');
+  for (const f of files) h.update(f).update(fs.readFileSync(path.join(dist, f)));
+  fs.writeFileSync(
+    path.join(dist, 'sw.js'),
+    fs
+      .readFileSync(path.join(root, 'src/pwa/sw.js'), 'utf8')
+      .replace('__VERSION__', h.digest('hex').slice(0, 12))
+      .replace('__FILES__', JSON.stringify(['./', ...files])),
+  );
+}
 const kb = (p) => (fs.statSync(path.join(dist, p)).size / 1024).toFixed(0) + ' KB';
 console.log(
   CDN ? 'dist-cdn:' : 'dist:',

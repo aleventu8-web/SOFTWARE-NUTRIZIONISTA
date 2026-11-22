@@ -24,11 +24,15 @@ export const lsGet = (k) => {
     return null;
   }
 };
+let onSaveFail = null; // chi vuole essere avvisato quando il browser non riesce a salvare
+export const setSaveFailHandler = (f) => {
+  onSaveFail = f;
+};
 export const lsSet = (k, v) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
   } catch (e) {
-    /* spazio esaurito o storage non disponibile */
+    if (onSaveFail) onSaveFail(); // spazio esaurito o storage non disponibile
   }
 };
 export const sigOf = (x) => {

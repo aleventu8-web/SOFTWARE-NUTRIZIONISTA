@@ -1,5 +1,5 @@
 // Applicazione: compone lo stato (src/app/*), le schermate (src/ui/*) e le finestre di dialogo.
-import { React, useState, useMemo, createRoot } from './react-shim.js';
+import { React, useState, useMemo, useEffect, createRoot } from './react-shim.js';
 import { Ctx, Toast } from './ui/common.jsx';
 import { NotesModal } from './ui/notes.jsx';
 import { Home } from './ui/home.jsx';
@@ -14,7 +14,8 @@ import { docFromProtocol } from './doc.js';
 import { sanitizeWdb, defaultWdb } from './week/db.js';
 import { REG } from './registry.js';
 import { todayIso } from './dates.js';
-import { LS, lsGet, lsSet, sigOf, useStored } from './storage.js';
+import { LS, lsGet, lsSet, sigOf, useStored, setSaveFailHandler } from './storage.js';
+import { startOffline } from './offline.js';
 import { useDocState } from './app/docstate.js';
 import { useToast } from './app/toast.js';
 import { useProtocols } from './app/protocols.js';
@@ -51,6 +52,13 @@ function App() {
   const [fold, setFold] = useState({ n: 0, v: false });
   const [withGrams, setWithGrams] = useState(true);
 
+  // se il browser non riesce a salvare (spazio esaurito) lo si dice subito: bisogna esportare i dati
+  useEffect(() => {
+    setSaveFailHandler(() =>
+      toast('Attenzione: il browser non riesce a salvare. Esporta il piano (File → Salva piano) per non perderlo'),
+    );
+    return () => setSaveFailHandler(null);
+  });
   const openPlan = (d, msg) => {
     dispatch({ type: 'replace', doc: d });
     setView('pro');
@@ -283,6 +291,7 @@ async function boot() {
     REG.foods = foods;
     REG.protocols = protocols;
     root.render(<App />);
+    startOffline();
   } catch (e) {
     root.render(
       <div className="boot-err">

@@ -1,10 +1,10 @@
 // Cartelle dei pazienti: ogni piano aperto con un nome si salva da solo nella cartella; riaprire, continuare, eliminare, esportare, importare.
-import { useState, useEffect } from '../react-shim.js';
+import { useState, useEffect, useRef } from '../react-shim.js';
 import { uid, cloneWithNewIds } from '../engine.js';
 import { saveFile } from '../pdf.js';
 import { norm } from '../text.js';
 import { todayIso, fmtDate } from '../dates.js';
-import { LS, lsRaw, lsRawSet, sigOf, useStored } from '../storage.js';
+import { LS, lsRaw, lsRawSet, lsSet, sigOf, useStored } from '../storage.js';
 import { planFromProtocol, isPatient, lastPlanOf, putPlan } from './plans.js';
 import { saveError } from './exports.js';
 
@@ -71,6 +71,23 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     }, 700);
     return () => clearTimeout(t);
   }, [doc, screen, editProto]); // eslint-disable-line react-hooks/exhaustive-deps
+  // alla chiusura della scheda il piano si salva subito nella cartella, senza aspettare il ritardo
+  const now = useRef(null);
+  now.current = { patients, doc, calc, screen, editProto, upsertPlan };
+  useEffect(() => {
+    const flush = () => {
+      const c = now.current;
+      if (document.visibilityState !== 'hidden' || c.screen !== 'work' || c.editProto || !c.doc.patient.name.trim())
+        return;
+      lsSet(LS.pat, c.upsertPlan(c.patients, c.doc, c.calc.day.kcal));
+    };
+    document.addEventListener('visibilitychange', flush);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      document.removeEventListener('visibilitychange', flush);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
   const exportPat = async () => {
     try {
       await saveFile(

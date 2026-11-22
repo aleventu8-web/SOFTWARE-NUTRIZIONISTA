@@ -116,6 +116,15 @@ I test sono in `test/` e si lanciano con `npm test`. `run_all.mjs` trova da solo
 
 Prima di cambiare il codice senza cambiarne il comportamento, conviene lanciare `npm run check` (nomi inutilizzati o mancanti) e `npm test`.
 
+## Installazione e uso senza connessione
+
+La versione `dist/` è un'app installabile (PWA): ha un manifesto (`src/pwa/manifest.webmanifest`), le icone e un service worker (`src/pwa/sw.js`) che tiene in cache tutti i file, libreria dei PDF compresa. `tools/build.mjs` genera l'elenco dei file e cambia nome alla cache a ogni compilazione, così gli aggiornamenti arrivano da soli.
+
+Per installarla serve servirla da `https://` oppure da `localhost`; poi nel browser si usa «Installa app» (icona nella barra dell'indirizzo, o menu → «Installa Software Dieta»). Una volta installata si apre dal desktop anche senza server e senza rete. L'indirizzo (e la porta, se è `localhost`) deve restare lo stesso: i dati sono legati a quell'indirizzo.
+La versione `dist-cdn/` (pubblicata come artifact di Claude) non è installabile.
+
+Salvataggio: ogni modifica si salva da sola nel browser dopo mezzo secondo e subito alla chiusura o al cambio di scheda; all'avvio si chiede al browser di non cancellare i dati (`navigator.storage.persist`) e, se il salvataggio non riesce, compare un avviso. Il browser resta comunque l'unico posto dei dati: per una copia di sicurezza si usano «Salva piano» e le esportazioni di pazienti e protocolli dalla home.
+
 ## Pubblicazione
 
 La cartella da pubblicare è `dist-cdn/` (`index.html` con stile e codice incorporati, più `data/`): va servita da un server web statico. `dist/` è la stessa cosa con pdfmake incluso in `vendor/`, per usarla senza connessione.
