@@ -1,0 +1,49 @@
+import { FOODS, PROTOCOLS } from '../src/data.js';
+import { makeDB, calcDoc, parseQty, nutrientsOf, fmtNum } from '../src/engine.js';
+import { docFromProtocol } from '../src/doc.js';
+import fs from 'node:fs';
+const XL = JSON.parse(fs.readFileSync(new URL('./xl.json', import.meta.url)));
+const db = makeDB(FOODS);
+let bad = 0, checked = 0, maxd = 0;
+const lab = ['kcal', 'pro', 'fat', 'cho'];
+function find(blocks, id) { for (const b of blocks) { if (b.id === id) return b; for (const k of ['children']) if (b[k]) { const r = find(b[k], id); if (r) return r; } if (b.options) for (const o of b.options) { if (o.id === id) return o; const r = find(o.children, id); if (r) return r; } } return null; }
+for (const p of PROTOCOLS) {
+  const doc = docFromProtocol(p);
+  const c = calcDoc(db, doc);
+  const xl = XL[p.id] || {};
+  let n = 0, nb = 0, worst = 0;
+  for (const [id, v] of Object.entries(xl)) {
+    if (!v || v.every((x) => x == null)) continue;
+    let got;
+    if (id === '_day') got = c.day;
+    else if (c.byOption[id]) got = c.byOption[id].tot;
+    else if (c.byBlock[id]) { const b = c.byBlock[id]; const blk = find(doc.plan, id); got = blk && blk.type === 'exchange' ? b.avg : b.tot; }
+    else continue;
+    n++;
+    lab.forEach((k, i) => {
+      if (v[i] == null) return;
+      const d = Math.abs(got[k] - v[i]); worst = Math.max(worst, d);
+      const tol = Number.isInteger(v[i]) && v[0] > 300 && Number.isInteger(v[0]) ? 0.6 : 0.08;
+      if (d > tol) { nb++; if (nb <= 6) console.log(`  ✗ ${p.id} ${id} ${k}: excel ${v[i]} vs app ${got[k].toFixed(2)} (Δ ${d.toFixed(2)})`); }
+    });
+  }
+  checked += n; bad += nb; maxd = Math.max(maxd, worst);
+  console.log(`${p.id.padEnd(10)} confrontati ${String(n).padStart(3)} valori-Excel · differenze fuori tolleranza: ${nb} · Δ max ${worst.toFixed(2)} · giorno app: ${fmtNum(c.day.kcal, 1)} kcal P${fmtNum(c.day.pro, 1)} G${fmtNum(c.day.fat, 1)} C${fmtNum(c.day.cho, 1)} · avvisi ${c.warnings.length}`);
+}
+console.log(checked, 'blocchi confrontati;', bad ? `${bad} FUORI TOLLERANZA` : 'tutti entro tolleranza', '· Δ max', maxd.toFixed(3));
+// parser quantità
+const olio = FOODS.find((f) => f.id === 'f-olio-evo'), latte = FOODS.find((f) => f.id === 'f-latte-scremato');
+const T = (s, f, u) => JSON.stringify(parseQty(s, f, u));
+console.log(T('150', olio, 'g'), T('2 cucchiai', olio), T('1/2 tazza', latte), T('un cucchiaio', olio), T('1,5 cucchiai', olio), T('3', olio, 'cucchiaio'), T('200ml', latte), T('2 tazze', olio));
+// diagnosi: quale riga manca nei totali Excel che non tornano?
+function* opts(list) { for (const b of list) { if (b.type === 'alts') for (const o of b.options) yield o; if (b.children) yield* opts(b.children); } }
+for (const p of PROTOCOLS) {
+  const doc = docFromProtocol(p); const c = calcDoc(db, doc); const xl = XL[p.id] || {};
+  for (const o of opts(doc.plan)) {
+    const v = xl[o.id]; if (!v || v[0] == null) continue; const got = c.byOption[o.id].tot;
+    if (Math.abs(got.kcal - v[0]) <= 0.6) continue;
+    const d = got.kcal - v[0];
+    for (const b of o.children) for (const r of (b.rows || [])) { const rr = c.byRow[r.id]; if (rr && Math.abs(rr.nutr.kcal - d) < 0.7) console.log(`  → ${p.id} "${o.title}": il totale Excel (${v[0]}) esclude la riga "${rr.food.name}" (${fmtNum(rr.grams, 0)} g, ${fmtNum(rr.nutr.kcal, 1)} kcal)`); }
+  }
+}
+process.exit(bad ? 1 : 0);

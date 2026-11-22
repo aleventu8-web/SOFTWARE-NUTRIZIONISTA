@@ -1,0 +1,8162 @@
+{
+ "MED 1300": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Linee guida generali",
+     "Puoi aggiungere spezie ed erbe aromatiche a piacere ai tuoi pasti.",
+     "Puoi aggiungere verdure a piacere.",
+     "Non esagerare con sale e zucchero.",
+     "Il peso si riferisce sempre all'alimento crudo.",
+     "Puoi bere caffè o tè se sei abituato/a.",
+     "Il pranzo e la cena possono essere invertiti.",
+     "Prestare particolare attenzione alle grammature di olio e frutta secca.",
+     "Puoi usare alimenti surgelati (non conditi, ad esempio filetti di pesce o verdure) e in scatola (sciacquare bene).",
+     "Se vuoi inserire una volta a settimana la pizza, lo puoi fare senza problemi.",
+     "È importante variare il più possibile la scelta degli alimenti consentiti, cambiando fonti di carboidrati e proteine durante la settimana."
+    ]
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "0-1 volte a settimana carni processate (salumi, affettati, inclusi bresaola e prosciutto crudo sgrassato):",
+     "1-2 volta a settimana carne rossa (manzo, vitello, maiale, agnello)",
+     "2-3 volte a settimana carne bianca (pollo, tacchino, coniglio)",
+     "2-3 volte a settimana pesce grasso ricco di omega-3 (sgombro, sardine, alici, aringhe, salmone)",
+     "2-4 volte a settimana pesce magro (sogliola, merluzzo, nasello, orata, branzino, platessa)",
+     "3-4 volte a settimana uova",
+     "2-3 volte a settimana formaggi freschi",
+     "1-2 volte al giorno latte e yogurt",
+     "max 1 volta a settimana pesci ad alto contenuto di mercurio (pesce spada, tonno rosso, verdesca, luccio, squalo, cernia)",
+     "4-7 volte a settimana legumi"
+    ]
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "p",
+    "text": "Quali pesci scegliere? quali tagli di carne preparare?"
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "p",
+    "text": "In questa tabella sono classificati i pesci e i vari tagli di carne in base al contenuto di grassi, nella dieta verrà indicato cosa prediligere."
+   },
+   {
+    "id": "b6",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Animale",
+      "Tagli/pesci Magri",
+      "Tagli/pesci Medi",
+      "Tagli/pesci Grassi"
+     ],
+     [
+      "",
+      "(fino al 3% di grassi)",
+      "(3-10% di grassi)",
+      "(oltre il 10% di grassi)"
+     ],
+     [
+      "Manzo",
+      "Filetto, Fesa, Sottofesa, Girello, Noce",
+      "Controfiletto, Scamone, Spalla",
+      "Costata, Pancia, Biancostato, Collo"
+     ],
+     [
+      "Maiale",
+      "Lonza, Filetto",
+      "Coscia, Carré",
+      "Pancetta, Spalla, Coppa"
+     ],
+     [
+      "Agnello",
+      "Filetto, Cosciotto (senza grasso superficiale)",
+      "Carré",
+      "Pancia, Spalla"
+     ],
+     [
+      "Vitello",
+      "Fesa, Girello",
+      "Lombata, Scamone",
+      "Petto, Pancia"
+     ],
+     [
+      "Pollo",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Tacchino",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Coniglio",
+      "Cosciotti, Sella",
+      "",
+      ""
+     ],
+     [
+      "Cavallo",
+      "Fesa, Lombata, Filetto",
+      "",
+      ""
+     ],
+     [
+      "Molluschi",
+      "Seppia, Polpo, Calamaro,Gamberetti",
+      "Cozze, Vongole",
+      "Capesante, Ostriche"
+     ],
+     [
+      "Pesci",
+      "Merluzzo, Nasello, Spigola, Sogliola, Platessa, Cernia, Luccio, Rana pescatrice, Tonno in scatola al naturale",
+      "Sgombro, Triglia, Pagello, Dentice, Sarago, Trota, Orata, Tonno",
+      "Salmone, Sardine, Aringa, Pesce Spada, Ricciola, Anguilla"
+     ]
+    ]
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b8",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b9",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o10",
+      "title": "Yogurt con frutta",
+      "children": [
+       {
+        "id": "b12",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r11",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r13",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r14",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r15",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       203.6,
+       15.6,
+       6.0,
+       21.8
+      ]
+     },
+     {
+      "id": "o16",
+      "title": "Colazione con latte",
+      "children": [
+       {
+        "id": "b18",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r17",
+          "foodId": "f-latte-scremato",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r19",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r20",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r21",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       274.0,
+       13.1,
+       8.8,
+       35.6
+      ]
+     },
+     {
+      "id": "o22",
+      "title": "Uova & frutta",
+      "children": [
+       {
+        "id": "b24",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r23",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r25",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r26",
+          "foodId": "f-uova",
+          "unit": "uovo",
+          "qty": 2.0
+         },
+         {
+          "id": "r27",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       216.7,
+       16.4,
+       16.4,
+       0.8
+      ]
+     },
+     {
+      "id": "o28",
+      "title": "Fiocchi di latte & fette",
+      "children": [
+       {
+        "id": "b30",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r29",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r31",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r32",
+          "foodId": "f-fiocchi-di-latte",
+          "unit": "g",
+          "qty": 70.0
+         },
+         {
+          "id": "r33",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       217.8,
+       11.3,
+       4.0,
+       34.2
+      ]
+     },
+     {
+      "id": "o34",
+      "title": "Frullato energetico",
+      "children": [
+       {
+        "id": "b36",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r35",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r37",
+          "foodId": "f-latte-scremato",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r38",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r39",
+          "foodId": "f-cacao-amaro",
+          "unit": "g",
+          "qty": 5.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       192.1,
+       11.4,
+       3.2,
+       29.5
+      ]
+     },
+     {
+      "id": "o40",
+      "title": "Vegetariana salata",
+      "children": [
+       {
+        "id": "b42",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r41",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r43",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 60.0
+         },
+         {
+          "id": "r44",
+          "foodId": "f-hummus-di-legumi",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r45",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       186.3,
+       9.1,
+       4.1,
+       28.3
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b46",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini (mattina & pomeriggio)"
+   },
+   {
+    "id": "b47",
+    "type": "text",
+    "kind": "p",
+    "text": "Puoi anche invertire gli spuntini, mangiando a metà mattina lo spuntino del pomeriggio e viceversa."
+   },
+   {
+    "id": "b51",
+    "type": "meal",
+    "title": "Spuntino mattina",
+    "children": [
+     {
+      "id": "b50",
+      "type": "foods",
+      "title": null,
+      "rows": [
+       {
+        "id": "r49",
+        "foodId": "f-frutta-secca",
+        "unit": "g",
+        "qty": 10.0
+       }
+      ]
+     }
+    ],
+    "xl": [
+     63.2,
+     1.5,
+     6.0,
+     0.8
+    ]
+   },
+   {
+    "id": "b55",
+    "type": "meal",
+    "title": "Spuntino pomeriggio",
+    "children": [
+     {
+      "id": "b54",
+      "type": "foods",
+      "title": null,
+      "rows": [
+       {
+        "id": "r53",
+        "foodId": "f-frutta",
+        "unit": "porzione",
+        "qty": 1.0
+       }
+      ]
+     }
+    ],
+    "xl": [
+     62.4,
+     0.6,
+     0.0,
+     15.0
+    ]
+   },
+   {
+    "id": "b56",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b57",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b58",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b59",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       210.2,
+       6.0,
+       1.4,
+       43.5
+      ],
+      "rows": [
+       {
+        "id": "r60",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 60.0,
+        "auto": false
+       },
+       {
+        "id": "r61",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 85.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r62",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 290.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r63",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 55.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r64",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r60"
+     },
+     {
+      "id": "b65",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r66",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10.0
+       }
+      ]
+     },
+     {
+      "id": "b67",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r68",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b69",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       181.3,
+       22.4,
+       8.4,
+       4.1
+      ],
+      "rows": [
+       {
+        "id": "r70",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": false
+       },
+       {
+        "id": "r71",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 220.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r72",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 145.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r73",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 105.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r74",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r75",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": 45.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r76",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r77",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 205.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r78",
+        "foodId": "f-burger-di-soia",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r79",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": 125.0,
+        "auto": true,
+        "step": 25
+       },
+       {
+        "id": "r80",
+        "foodId": "f-seitan",
+        "unit": "g",
+        "qty": 110.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r70"
+     }
+    ],
+    "xl": [
+     541.0,
+     32.0,
+     20.0,
+     58.0
+    ]
+   },
+   {
+    "id": "b81",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b82",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b83",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       105.1,
+       3.0,
+       0.7,
+       21.7
+      ],
+      "rows": [
+       {
+        "id": "r84",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa-per",
+        "unit": "g",
+        "qty": 30.0,
+        "auto": false
+       },
+       {
+        "id": "r85",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 45.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r86",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 145.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r87",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 30.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r88",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 70.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r84"
+     },
+     {
+      "id": "b89",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r90",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 7.0
+       }
+      ]
+     },
+     {
+      "id": "b91",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r92",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b93",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       226.6,
+       28.0,
+       10.5,
+       5.1
+      ],
+      "rows": [
+       {
+        "id": "r94",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": false
+       },
+       {
+        "id": "r95",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 280.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r96",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 180.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r97",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 130.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r98",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r99",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": 55.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r100",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 3.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r101",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 255.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r102",
+        "foodId": "f-burger-di-soia",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r103",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": 175.0,
+        "auto": true,
+        "step": 25
+       },
+       {
+        "id": "r104",
+        "foodId": "f-seitan",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r94"
+     }
+    ],
+    "xl": [
+     454.0,
+     35.0,
+     19.0,
+     37.0
+    ]
+   }
+  ],
+  "notes": [
+   {
+    "id": "b105",
+    "type": "text",
+    "kind": "h3",
+    "text": "timing:"
+   },
+   {
+    "id": "b106",
+    "type": "text",
+    "kind": "p",
+    "text": "in cut i carbo vanno messi piu pre allenamento perche lo scopo è mantenere le performance mentre in bulk i carbo meglio metterli post perchè c'è un affioramento dei glut 4 e quindi sensibilità insulinica piu alta"
+   },
+   {
+    "id": "b107",
+    "type": "text",
+    "kind": "h3",
+    "text": "Idee di pranzi:"
+   },
+   {
+    "id": "b108",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Riso 40 g + Petto di pollo 150 g + Verdure 200 g + Olio EVO 10 g",
+     "Pasta 40 g + Alici 210 g + Verdure 200 g + Olio EVO 10 g",
+     "Riso 40 g + Tonno al naturale 52 g + Piselli cotti 150 g + Verdure 200 g + Olio 10 g",
+     "Riso 40 g + Mozzarella 100 g + Verdure 200 g + Olio EVO 10 g",
+     "Riso 40 g + Fagioli cotti 100 g + 1 uovo + Verdure 200 g + Olio EVO 10 g",
+     "Minestra con verdure + 190g di legumi cotti + Fiori d'acqua 40 g + Olio EVO 10 g",
+     "Pane integrale 55 g + 2 uova con 10 g di parmigiano + Verdure 200 g + Olio EVO 10 g",
+     "Patate 190 g + Polpo 210 g + Verdure 200 g + Olio EVO 10 g"
+    ]
+   },
+   {
+    "id": "b109",
+    "type": "text",
+    "kind": "h3",
+    "text": "Obiettivi:"
+   },
+   {
+    "id": "b110",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Raggiungere >5000 passi al giorno",
+     "Bere > 1,5L di acqua al giorno"
+    ]
+   }
+  ],
+  "xlDay": [
+   1325.0,
+   85.0,
+   51.0,
+   132.0
+  ],
+  "rep": {
+   "name": "MED 1300",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "MED 1500": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Linee guida generali",
+     "Puoi aggiungere spezie ed erbe aromatiche a piacere ai tuoi pasti.",
+     "Puoi aggiungere verdure a piacere.",
+     "Non esagerare con sale e zucchero.",
+     "Il peso si riferisce sempre all'alimento crudo.",
+     "Puoi bere caffè o tè se sei abituato/a.",
+     "Il pranzo e la cena possono essere invertiti.",
+     "Prestare particolare attenzione alle grammature di olio e frutta secca.",
+     "Puoi usare alimenti surgelati (non conditi, ad esempio filetti di pesce o verdure) e in scatola (sciacquare bene).",
+     "Se vuoi inserire una volta a settimana la pizza, lo puoi fare senza problemi.",
+     "È importante variare il più possibile la scelta degli alimenti consentiti, cambiando fonti di carboidrati e proteine durante la settimana."
+    ]
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "0-1 volte a settimana carni processate (salumi, affettati, inclusi bresaola e prosciutto crudo sgrassato):",
+     "1-2 volta a settimana carne rossa (manzo, vitello, maiale, agnello)",
+     "2-3 volte a settimana carne bianca (pollo, tacchino, coniglio)",
+     "2-3 volte a settimana pesce grasso ricco di omega-3 (sgombro, sardine, alici, aringhe, salmone)",
+     "2-4 volte a settimana pesce magro (sogliola, merluzzo, nasello, orata, branzino, platessa)",
+     "3-4 volte a settimana uova",
+     "2-3 volte a settimana formaggi freschi",
+     "1-2 volte al giorno latte e yogurt",
+     "max 1 volta a settimana pesci ad alto contenuto di mercurio (pesce spada, tonno rosso, verdesca, luccio, squalo, cernia)",
+     "4-7 volte a settimana legumi"
+    ]
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "p",
+    "text": "Quali pesci scegliere? quali tagli di carne preparare?"
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "p",
+    "text": "In questa tabella sono classificati i pesci e i vari tagli di carne in base al contenuto di grassi, nella dieta verrà indicato cosa prediligere."
+   },
+   {
+    "id": "b6",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Animale",
+      "Tagli/pesci Magri",
+      "Tagli/pesci Medi",
+      "Tagli/pesci Grassi"
+     ],
+     [
+      "",
+      "(fino al 3% di grassi)",
+      "(3-10% di grassi)",
+      "(oltre il 10% di grassi)"
+     ],
+     [
+      "Manzo",
+      "Filetto, Fesa, Sottofesa, Girello, Noce",
+      "Controfiletto, Scamone, Spalla",
+      "Costata, Pancia, Biancostato, Collo"
+     ],
+     [
+      "Maiale",
+      "Lonza, Filetto",
+      "Coscia, Carré",
+      "Pancetta, Spalla, Coppa"
+     ],
+     [
+      "Agnello",
+      "Filetto, Cosciotto (senza grasso superficiale)",
+      "Carré",
+      "Pancia, Spalla"
+     ],
+     [
+      "Vitello",
+      "Fesa, Girello",
+      "Lombata, Scamone",
+      "Petto, Pancia"
+     ],
+     [
+      "Pollo",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Tacchino",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Coniglio",
+      "Cosciotti, Sella",
+      "",
+      ""
+     ],
+     [
+      "Cavallo",
+      "Fesa, Lombata, Filetto",
+      "",
+      ""
+     ],
+     [
+      "Molluschi",
+      "Seppia, Polpo, Calamaro,Gamberetti",
+      "Cozze, Vongole",
+      "Capesante, Ostriche"
+     ],
+     [
+      "Pesci",
+      "Merluzzo, Nasello, Spigola, Sogliola, Platessa, Cernia, Luccio, Rana pescatrice, Tonno in scatola al naturale",
+      "Sgombro, Triglia, Pagello, Dentice, Sarago, Trota, Orata, Tonno",
+      "Salmone, Sardine, Aringa, Pesce Spada, Ricciola, Anguilla"
+     ]
+    ]
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b8",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b9",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o10",
+      "title": "Yogurt & cereali",
+      "children": [
+       {
+        "id": "b12",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r11",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r13",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r14",
+          "foodId": "f-fiocchi-d-avena-o-altri-cereali-con-10-di-",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r15",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r16",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       275.0,
+       18.2,
+       3.6,
+       42.5
+      ]
+     },
+     {
+      "id": "o17",
+      "title": "Colazione con latte",
+      "children": [
+       {
+        "id": "b19",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r18",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r20",
+          "foodId": "f-latte-scremato-o-vegetale",
+          "unit": "g",
+          "qty": 250.0
+         },
+         {
+          "id": "r21",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r22",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r23",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       270.8,
+       12.5,
+       2.0,
+       50.8
+      ]
+     },
+     {
+      "id": "o24",
+      "title": "Frittata di albume",
+      "children": [
+       {
+        "id": "b26",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r25",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r27",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 25.0
+         },
+         {
+          "id": "r28",
+          "foodId": "f-albume-in-brick-per-comodita",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r29",
+          "foodId": "f-formaggio-stagionato",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r30",
+          "foodId": "f-olio-evo",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r31",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       272.4,
+       22.6,
+       9.4,
+       24.5
+      ]
+     },
+     {
+      "id": "o32",
+      "title": "Pancake",
+      "children": [
+       {
+        "id": "b34",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r33",
+          "foodId": "f-farina-di-avena",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r35",
+          "foodId": "f-albume-in-brick-per-comodita",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r36",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r37",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 15.0
+         },
+         {
+          "id": "r38",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       282.2,
+       21.5,
+       8.6,
+       29.6
+      ]
+     },
+     {
+      "id": "o39",
+      "title": "Fiocchi di latte & fette",
+      "children": [
+       {
+        "id": "b41",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r40",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r42",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r43",
+          "foodId": "f-fiocchi-di-latte",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r44",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r45",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       400.5,
+       18.3,
+       7.0,
+       66.0
+      ]
+     },
+     {
+      "id": "o46",
+      "title": "Vegetariana salata",
+      "children": [
+       {
+        "id": "b48",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r47",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r49",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 60.0
+         },
+         {
+          "id": "r50",
+          "foodId": "f-hummus-di-legumi",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r51",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r52",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       375.1,
+       12.7,
+       16.1,
+       44.9
+      ]
+     },
+     {
+      "id": "o53",
+      "title": "Frullato energetico",
+      "children": [
+       {
+        "id": "b55",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r54",
+          "foodId": "f-banana",
+          "unit": "banana",
+          "qty": 1.0
+         },
+         {
+          "id": "r56",
+          "foodId": "f-latte-scremato",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r57",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r58",
+          "foodId": "f-burro-di-arachidi",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r59",
+          "foodId": "f-cacao-amaro",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       443.4,
+       17.1,
+       13.4,
+       63.7
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b60",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini (mattina & pomeriggio)"
+   },
+   {
+    "id": "b61",
+    "type": "text",
+    "kind": "p",
+    "text": "Puoi anche invertire gli spuntini, mangiando a metà mattina lo spuntino del pomeriggio e viceversa."
+   },
+   {
+    "id": "b65",
+    "type": "meal",
+    "title": "Spuntino mattina",
+    "children": [
+     {
+      "id": "b64",
+      "type": "foods",
+      "title": null,
+      "rows": [
+       {
+        "id": "r63",
+        "foodId": "f-frutta",
+        "unit": "porzione",
+        "qty": 1.0
+       }
+      ]
+     }
+    ],
+    "xl": [
+     62.4,
+     0.6,
+     0.0,
+     15.0
+    ]
+   },
+   {
+    "id": "b66",
+    "type": "alts",
+    "title": "Spuntino pomeriggio",
+    "count": "first",
+    "options": [
+     {
+      "id": "o67",
+      "title": "Yogurt & Cereali",
+      "children": [
+       {
+        "id": "b69",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r68",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r70",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r71",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       211.3,
+       16.5,
+       1.3,
+       33.4
+      ]
+     },
+     {
+      "id": "o72",
+      "title": "Toast (max 2 volte a settimana)",
+      "children": [
+       {
+        "id": "b74",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r73",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 45.0
+         },
+         {
+          "id": "r75",
+          "foodId": "f-bresaola-o-fesa-di-tacchino",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r76",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       241.2,
+       20.5,
+       3.5,
+       32.0
+      ]
+     },
+     {
+      "id": "o77",
+      "title": "Philadelphia & Miele",
+      "children": [
+       {
+        "id": "b79",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r78",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r80",
+          "foodId": "f-philadelphia-proteica",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r81",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       204.3,
+       13.3,
+       3.7,
+       29.5
+      ]
+     }
+    ]
+   },
+   {
+    "id": "b82",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b83",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b84",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b85",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       245.3,
+       7.0,
+       1.6,
+       50.7
+      ],
+      "rows": [
+       {
+        "id": "r86",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 70.0,
+        "auto": false
+       },
+       {
+        "id": "r87",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r88",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 335.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r89",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 65.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r90",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r86"
+     },
+     {
+      "id": "b91",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r92",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10.0
+       }
+      ]
+     },
+     {
+      "id": "b93",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r94",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b95",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       170.0,
+       21.1,
+       7.9,
+       3.6
+      ],
+      "rows": [
+       {
+        "id": "r96",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": false
+       },
+       {
+        "id": "r97",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 210.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r98",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r99",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r100",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r101",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": 45.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r102",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r103",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 190.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r104",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": 125.0,
+        "auto": true,
+        "step": 25
+       },
+       {
+        "id": "r105",
+        "foodId": "f-seitan",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r96"
+     }
+    ],
+    "xl": [
+     565.0,
+     32.0,
+     20.0,
+     64.0
+    ]
+   },
+   {
+    "id": "b106",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b107",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b108",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       245.3,
+       7.0,
+       1.6,
+       50.7
+      ],
+      "rows": [
+       {
+        "id": "r109",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 70.0,
+        "auto": false
+       },
+       {
+        "id": "r110",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r111",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 335.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r112",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 65.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r113",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r109"
+     },
+     {
+      "id": "b114",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r115",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10.0
+       }
+      ]
+     },
+     {
+      "id": "b116",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r117",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b118",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       170.0,
+       21.1,
+       7.9,
+       3.6
+      ],
+      "rows": [
+       {
+        "id": "r119",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": false
+       },
+       {
+        "id": "r120",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 210.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r121",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r122",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r123",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r124",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": 45.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r125",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r126",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 190.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r127",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": 125.0,
+        "auto": true,
+        "step": 25
+       },
+       {
+        "id": "r128",
+        "foodId": "f-seitan",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r119"
+     }
+    ],
+    "xl": [
+     565.0,
+     32.0,
+     20.0,
+     64.0
+    ]
+   }
+  ],
+  "notes": [],
+  "xlDay": [
+   1678.0,
+   100.0,
+   45.0,
+   220.0
+  ],
+  "rep": {
+   "name": "MED 1500",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "Bodybuilding 1": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Linee guida generali",
+     "Puoi aggiungere spezie ed erbe aromatiche a piacere ai tuoi pasti.",
+     "Puoi aggiungere verdure a piacere.",
+     "Non esagerare con sale e zucchero.",
+     "Il peso si riferisce sempre all'alimento crudo.",
+     "Puoi bere caffè o tè se sei abituato/a.",
+     "Il pranzo e la cena possono essere invertiti.",
+     "Prestare particolare attenzione alle grammature di olio e frutta secca.",
+     "Puoi usare alimenti surgelati (non conditi, ad esempio filetti di pesce o verdure) e in scatola (sciacquare bene).",
+     "Se vuoi inserire una volta a settimana la pizza, lo puoi fare senza problemi.",
+     "È importante variare il più possibile la scelta degli alimenti consentiti, cambiando fonti di carboidrati e proteine durante la settimana."
+    ]
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "0-1 volte a settimana carni processate (salumi, affettati, inclusi bresaola e prosciutto crudo sgrassato):",
+     "1-2 volta a settimana carne rossa (manzo, vitello, maiale, agnello)",
+     "2-3 volte a settimana carne bianca (pollo, tacchino, coniglio)",
+     "2-3 volte a settimana pesce grasso ricco di omega-3 (sgombro, sardine, alici, aringhe, salmone)",
+     "2-4 volte a settimana pesce magro (sogliola, merluzzo, nasello, orata, branzino, platessa)",
+     "3-4 volte a settimana uova",
+     "2-3 volte a settimana formaggi freschi",
+     "1-2 volte al giorno latte e yogurt",
+     "max 1 volta a settimana pesci ad alto contenuto di mercurio (pesce spada, tonno rosso, verdesca, luccio, squalo, cernia)",
+     "4-7 volte a settimana legumi"
+    ]
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "p",
+    "text": "Quali pesci scegliere? quali tagli di carne preparare?"
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "p",
+    "text": "In questa tabella sono classificati i pesci e i vari tagli di carne in base al contenuto di grassi, nella dieta verrà indicato cosa prediligere."
+   },
+   {
+    "id": "b6",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Animale",
+      "Tagli/pesci Magri",
+      "Tagli/pesci Medi",
+      "Tagli/pesci Grassi"
+     ],
+     [
+      "",
+      "(fino al 3% di grassi)",
+      "(3-10% di grassi)",
+      "(oltre il 10% di grassi)"
+     ],
+     [
+      "Manzo",
+      "Filetto, Fesa, Sottofesa, Girello, Noce",
+      "Controfiletto, Scamone, Spalla",
+      "Costata, Pancia, Biancostato, Collo"
+     ],
+     [
+      "Maiale",
+      "Lonza, Filetto",
+      "Coscia, Carré",
+      "Pancetta, Spalla, Coppa"
+     ],
+     [
+      "Agnello",
+      "Filetto, Cosciotto (senza grasso superficiale)",
+      "Carré",
+      "Pancia, Spalla"
+     ],
+     [
+      "Vitello",
+      "Fesa, Girello",
+      "Lombata, Scamone",
+      "Petto, Pancia"
+     ],
+     [
+      "Pollo",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Tacchino",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Coniglio",
+      "Cosciotti, Sella",
+      "",
+      ""
+     ],
+     [
+      "Cavallo",
+      "Fesa, Lombata, Filetto",
+      "",
+      ""
+     ],
+     [
+      "Molluschi",
+      "Seppia, Polpo, Calamaro,Gamberetti",
+      "Cozze, Vongole",
+      "Capesante, Ostriche"
+     ],
+     [
+      "Pesci",
+      "Merluzzo, Nasello, Spigola, Sogliola, Platessa, Cernia, Luccio, Rana pescatrice, Tonno in scatola al naturale",
+      "Sgombro, Triglia, Pagello, Dentice, Sarago, Trota, Orata, Tonno",
+      "Salmone, Sardine, Aringa, Pesce Spada, Ricciola, Anguilla"
+     ]
+    ]
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b8",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b9",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o10",
+      "title": "Colazione mediterranea",
+      "children": [
+       {
+        "id": "b12",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r11",
+          "foodId": "f-latte-proteico",
+          "unit": "g",
+          "qty": 333.0
+         }
+        ]
+       },
+       {
+        "id": "b13",
+        "type": "text",
+        "kind": "note",
+        "text": "oppure 200ml di latte scremato e 20g di proteine in polvere isolate"
+       },
+       {
+        "id": "b15",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r14",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r16",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       310.6,
+       30.5,
+       10.6,
+       23.2
+      ]
+     },
+     {
+      "id": "o17",
+      "title": "Pancake",
+      "children": [
+       {
+        "id": "b19",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r18",
+          "foodId": "f-farina-di-avena",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r20",
+          "foodId": "f-albume-in-brick-per-comodita",
+          "unit": "g",
+          "qty": 220.0
+         },
+         {
+          "id": "r21",
+          "foodId": "f-dolcificante-aroma",
+          "unit": "g",
+          "qty": null
+         },
+         {
+          "id": "r22",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r23",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r24",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       307.6,
+       29.6,
+       6.5,
+       32.8
+      ]
+     },
+     {
+      "id": "o25",
+      "title": "Yogurt con frutta",
+      "children": [
+       {
+        "id": "b27",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r26",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r28",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 250.0
+         },
+         {
+          "id": "r29",
+          "foodId": "f-fiocchi-d-avena-o-altri-cereali-con-10-di-",
+          "unit": "g",
+          "qty": 25.0
+         },
+         {
+          "id": "r30",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 5.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       309.8,
+       26.6,
+       3.5,
+       43.0
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b31",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini (mattina & pomeriggio)"
+   },
+   {
+    "id": "b32",
+    "type": "alts",
+    "title": "Spuntino mattina",
+    "count": "first",
+    "options": [
+     {
+      "id": "o33",
+      "title": "Dessert proteico",
+      "children": [
+       {
+        "id": "b35",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r34",
+          "foodId": "f-dessert-proteico-milk-pro",
+          "unit": "vasetto",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       161.2,
+       20.0,
+       2.8,
+       14.0
+      ]
+     },
+     {
+      "id": "o36",
+      "title": "Shake proteico",
+      "children": [
+       {
+        "id": "b38",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r37",
+          "foodId": "f-proteine-in-polvere-concentrate",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r39",
+          "foodId": "f-gallette-o-fette-biscottate",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r40",
+          "foodId": "f-acqua",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       146.8,
+       23.6,
+       1.3,
+       10.3
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b41",
+    "type": "alts",
+    "title": "Spuntino pomeriggio",
+    "count": "first",
+    "options": [
+     {
+      "id": "o42",
+      "title": "Yogurt & Cereali",
+      "children": [
+       {
+        "id": "b44",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r43",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 250.0
+         },
+         {
+          "id": "r45",
+          "foodId": "f-cornflakes-o-riso-soffiato",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r46",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       313.7,
+       25.0,
+       0.4,
+       52.6
+      ]
+     },
+     {
+      "id": "o47",
+      "title": "Toast Proteico (max 2 volte a settimana)",
+      "children": [
+       {
+        "id": "b49",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r48",
+          "foodId": "f-pane-bianco",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r50",
+          "foodId": "f-bresaola-o-fesa-di-tacchino",
+          "unit": "g",
+          "qty": 80.0
+         },
+         {
+          "id": "r51",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       310.3,
+       28.7,
+       1.9,
+       44.8
+      ]
+     },
+     {
+      "id": "o52",
+      "title": "Fiocchi & Miele",
+      "children": [
+       {
+        "id": "b54",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r53",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r55",
+          "foodId": "f-fiocchi-di-latte",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r56",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       318.2,
+       26.3,
+       9.2,
+       32.6
+      ]
+     },
+     {
+      "id": "o57",
+      "title": "Shake di proteine",
+      "children": [
+       {
+        "id": "b59",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r58",
+          "foodId": "f-proteine-in-polvere-concentrate",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r60",
+          "foodId": "f-acqua",
+          "unit": "g",
+          "qty": null
+         },
+         {
+          "id": "r61",
+          "foodId": "f-cornflakes-o-riso-soffiato",
+          "unit": "g",
+          "qty": 50.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       298.5,
+       26.0,
+       1.6,
+       45.2
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b62",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b63",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b64",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b65",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       210.2,
+       6.0,
+       1.4,
+       43.5
+      ],
+      "note": "Se prepari i legumi, usane metà e abbina mezza porzione di un’altra fonte di carboidrati. Esempio: 120g di legumi cotti e 30g di pasta.",
+      "rows": [
+       {
+        "id": "r66",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 60.0,
+        "auto": false
+       },
+       {
+        "id": "r67",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 85.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r68",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 290.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r69",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 55.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r70",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r71",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 240.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r66"
+     },
+     {
+      "id": "b72",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r73",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10.0
+       }
+      ]
+     },
+     {
+      "id": "b74",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r75",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b76",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       283.3,
+       40.2,
+       12.2,
+       3.1
+      ],
+      "rows": [
+       {
+        "id": "r77",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": false
+       },
+       {
+        "id": "r78",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 350.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r79",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 225.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r80",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r81",
+        "foodId": "f-ricotta-proteica",
+        "unit": "g",
+        "qty": 300.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r82",
+        "foodId": "f-mozzarella-proteica",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r83",
+        "foodId": "f-fiocchi-di-latte",
+        "unit": "g",
+        "qty": 300.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r84",
+        "foodId": "f-mozzarella-proteica",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r85",
+        "foodId": "f-albume-2-uova",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r77"
+     }
+    ],
+    "xl": [
+     643.0,
+     50.0,
+     24.0,
+     57.0
+    ]
+   },
+   {
+    "id": "b86",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b87",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r88",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10.0
+       }
+      ]
+     },
+     {
+      "id": "b89",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r90",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b91",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       283.3,
+       39.7,
+       12.4,
+       3.2
+      ],
+      "rows": [
+       {
+        "id": "r92",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": false
+       },
+       {
+        "id": "r93",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 350.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r94",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 225.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r95",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r96",
+        "foodId": "f-ricotta-proteica",
+        "unit": "g",
+        "qty": 300.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r97",
+        "foodId": "f-fiocchi-di-latte",
+        "unit": "g",
+        "qty": 300.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r98",
+        "foodId": "f-mozzarella-proteica",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r99",
+        "foodId": "f-albume-2-uova",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r92"
+     }
+    ],
+    "xl": [
+     433.0,
+     44.0,
+     23.0,
+     13.0
+    ]
+   },
+   {
+    "id": "b100",
+    "type": "text",
+    "kind": "h2",
+    "text": "I giorni in cui ti alleni"
+   },
+   {
+    "id": "b101",
+    "type": "meal",
+    "title": "Pasto post-allenamento",
+    "children": [
+     {
+      "id": "b102",
+      "type": "exchange",
+      "title": "Se ti alleni prima di pranzo o cena aggiungi uno dei seguenti carboidrati al pasto",
+      "xl": [
+       210.2,
+       6.0,
+       1.4,
+       43.5
+      ],
+      "rows": [
+       {
+        "id": "r103",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 60.0,
+        "auto": false
+       },
+       {
+        "id": "r104",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 85.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r105",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 290.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r106",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 55.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r107",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r103"
+     }
+    ],
+    "inTotal": false
+   }
+  ],
+  "notes": [
+   {
+    "id": "b108",
+    "type": "text",
+    "kind": "h3",
+    "text": "NOTE:"
+   },
+   {
+    "id": "b109",
+    "type": "text",
+    "kind": "p",
+    "text": "Vicino all’allenamento prediligi fonti proteiche magre.\nGli spuntini del pomeriggio possono essere consumati anche 1–2 ore prima dell’allenamento"
+   },
+   {
+    "id": "b110",
+    "type": "text",
+    "kind": "p",
+    "text": "Idratazione per lo sport\n2–3 ore prima dell’allenamento: circa 500 ml di acqua\n30 minuti prima: circa 300 ml\nDurante l’allenamento: bere in base all’intensità e alla sudorazione, mantenendo una buona idratazione\nDopo l’allenamento: reintegrare i liquidi è importante per il recupero\n\nIdratazione durante la giornata\nAlmeno 3 litri totali, da aumentare in caso di maggiore movimento, caldo o sudorazione elevata"
+   }
+  ],
+  "xlDay": [
+   1861.0,
+   170.0,
+   61.0,
+   160.0
+  ],
+  "rep": {
+   "name": "Bodybuilding 1",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "Bodybuilding 2": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Linee guida generali",
+     "Puoi aggiungere spezie ed erbe aromatiche a piacere ai tuoi pasti.",
+     "Puoi aggiungere verdure a piacere.",
+     "Non esagerare con sale e zucchero.",
+     "Il peso si riferisce sempre all'alimento crudo.",
+     "Puoi bere caffè o tè se sei abituato/a.",
+     "Il pranzo e la cena possono essere invertiti.",
+     "Prestare particolare attenzione alle grammature di olio e frutta secca.",
+     "Puoi usare alimenti surgelati (non conditi, ad esempio filetti di pesce o verdure) e in scatola (sciacquare bene).",
+     "Se vuoi inserire una volta a settimana la pizza, lo puoi fare senza problemi.",
+     "È importante variare il più possibile la scelta degli alimenti consentiti, cambiando fonti di carboidrati e proteine durante la settimana."
+    ]
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "0-1 volte a settimana carni processate (salumi, affettati, inclusi bresaola e prosciutto crudo sgrassato):",
+     "1-2 volta a settimana carne rossa (manzo, vitello, maiale, agnello)",
+     "2-3 volte a settimana carne bianca (pollo, tacchino, coniglio)",
+     "2-3 volte a settimana pesce grasso ricco di omega-3 (sgombro, sardine, alici, aringhe, salmone)",
+     "2-4 volte a settimana pesce magro (sogliola, merluzzo, nasello, orata, branzino, platessa)",
+     "3-4 volte a settimana uova",
+     "2-3 volte a settimana formaggi freschi",
+     "1-2 volte al giorno latte e yogurt",
+     "max 1 volta a settimana pesci ad alto contenuto di mercurio (pesce spada, tonno rosso, verdesca, luccio, squalo, cernia)",
+     "4-7 volte a settimana legumi"
+    ]
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "p",
+    "text": "Quali pesci scegliere? quali tagli di carne preparare?"
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "p",
+    "text": "In questa tabella sono classificati i pesci e i vari tagli di carne in base al contenuto di grassi, nella dieta verrà indicato cosa prediligere."
+   },
+   {
+    "id": "b6",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Animale",
+      "Tagli/pesci Magri",
+      "Tagli/pesci Medi",
+      "Tagli/pesci Grassi"
+     ],
+     [
+      "",
+      "(fino al 3% di grassi)",
+      "(3-10% di grassi)",
+      "(oltre il 10% di grassi)"
+     ],
+     [
+      "Manzo",
+      "Filetto, Fesa, Sottofesa, Girello, Noce",
+      "Controfiletto, Scamone, Spalla",
+      "Costata, Pancia, Biancostato, Collo"
+     ],
+     [
+      "Maiale",
+      "Lonza, Filetto",
+      "Coscia, Carré",
+      "Pancetta, Spalla, Coppa"
+     ],
+     [
+      "Agnello",
+      "Filetto, Cosciotto (senza grasso superficiale)",
+      "Carré",
+      "Pancia, Spalla"
+     ],
+     [
+      "Vitello",
+      "Fesa, Girello",
+      "Lombata, Scamone",
+      "Petto, Pancia"
+     ],
+     [
+      "Pollo",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Tacchino",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Coniglio",
+      "Cosciotti, Sella",
+      "",
+      ""
+     ],
+     [
+      "Cavallo",
+      "Fesa, Lombata, Filetto",
+      "",
+      ""
+     ],
+     [
+      "Molluschi",
+      "Seppia, Polpo, Calamaro,Gamberetti",
+      "Cozze, Vongole",
+      "Capesante, Ostriche"
+     ],
+     [
+      "Pesci",
+      "Merluzzo, Nasello, Spigola, Sogliola, Platessa, Cernia, Luccio, Rana pescatrice, Tonno in scatola al naturale",
+      "Sgombro, Triglia, Pagello, Dentice, Sarago, Trota, Orata, Tonno",
+      "Salmone, Sardine, Aringa, Pesce Spada, Ricciola, Anguilla"
+     ]
+    ]
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b8",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b9",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o10",
+      "title": "Colazione mediterranea",
+      "children": [
+       {
+        "id": "b12",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r11",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r13",
+          "foodId": "f-latte-proteico",
+          "unit": "g",
+          "qty": 333.0
+         }
+        ]
+       },
+       {
+        "id": "b14",
+        "type": "text",
+        "kind": "note",
+        "text": "oppure 200ml di latte scremato e 20g di proteine in polvere isolate"
+       },
+       {
+        "id": "b16",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r15",
+          "foodId": "f-gallette-o-fette-biscottate",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r17",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r18",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       400.5,
+       30.3,
+       9.7,
+       48.0
+      ]
+     },
+     {
+      "id": "o19",
+      "title": "Pancake",
+      "children": [
+       {
+        "id": "b21",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r20",
+          "foodId": "f-farina-00",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r22",
+          "foodId": "f-albume-in-brick-per-comodita",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r23",
+          "foodId": "f-dolcificante-aroma",
+          "unit": "g",
+          "qty": null
+         },
+         {
+          "id": "r24",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r25",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r26",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       422.7,
+       30.9,
+       13.0,
+       45.6
+      ]
+     },
+     {
+      "id": "o27",
+      "title": "Yogurt con frutta",
+      "children": [
+       {
+        "id": "b29",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r28",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r30",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 250.0
+         },
+         {
+          "id": "r31",
+          "foodId": "f-fiocchi-d-avena-o-altri-cereali-con-10-di-",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r32",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       392.9,
+       29.0,
+       6.8,
+       53.9
+      ]
+     },
+     {
+      "id": "o33",
+      "title": "Porridge",
+      "children": [
+       {
+        "id": "b34",
+        "type": "text",
+        "kind": "p",
+        "text": "Prepara la sera prima:"
+       },
+       {
+        "id": "b36",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r35",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r37",
+          "foodId": "f-latte-proteico",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r38",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         }
+        ]
+       },
+       {
+        "id": "b39",
+        "type": "text",
+        "kind": "p",
+        "text": "Mischia tutto e fai riposare in frigorifero."
+       },
+       {
+        "id": "b40",
+        "type": "text",
+        "kind": "p",
+        "text": "Il giorno dopo puoi guarnire con:"
+       },
+       {
+        "id": "b42",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r41",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r43",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       497.1,
+       31.1,
+       16.3,
+       56.6
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b44",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini (mattina & pomeriggio)"
+   },
+   {
+    "id": "b45",
+    "type": "alts",
+    "title": "Spuntino mattina",
+    "count": "first",
+    "options": [
+     {
+      "id": "o46",
+      "title": "Dessert proteico",
+      "children": [
+       {
+        "id": "b48",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r47",
+          "foodId": "f-dessert-proteico-milk-pro",
+          "unit": "vasetto",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       161.2,
+       20.0,
+       2.8,
+       14.0
+      ]
+     },
+     {
+      "id": "o49",
+      "title": "Shake proteico",
+      "children": [
+       {
+        "id": "b51",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r50",
+          "foodId": "f-proteine-in-polvere-concentrate",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r52",
+          "foodId": "f-acqua",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       109.8,
+       22.8,
+       1.1,
+       2.2
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b53",
+    "type": "alts",
+    "title": "Spuntino pomeriggio",
+    "count": "first",
+    "options": [
+     {
+      "id": "o54",
+      "title": "Yogurt & Cereali",
+      "children": [
+       {
+        "id": "b56",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r55",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 250.0
+         },
+         {
+          "id": "r57",
+          "foodId": "f-cornflakes-o-riso-soffiato",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r58",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       313.7,
+       25.0,
+       0.4,
+       52.6
+      ]
+     },
+     {
+      "id": "o59",
+      "title": "Toast Proteico (max 2 volte a settimana)",
+      "children": [
+       {
+        "id": "b61",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r60",
+          "foodId": "f-pane-bianco",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r62",
+          "foodId": "f-bresaola-o-fesa-di-tacchino",
+          "unit": "g",
+          "qty": 80.0
+         },
+         {
+          "id": "r63",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       310.3,
+       28.7,
+       1.9,
+       44.8
+      ]
+     },
+     {
+      "id": "o64",
+      "title": "Fiocchi & Miele",
+      "children": [
+       {
+        "id": "b66",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r65",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r67",
+          "foodId": "f-fiocchi-di-latte",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r68",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       318.2,
+       26.3,
+       9.2,
+       32.6
+      ]
+     },
+     {
+      "id": "o69",
+      "title": "Shake di proteine",
+      "children": [
+       {
+        "id": "b71",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r70",
+          "foodId": "f-proteine-in-polvere-concentrate",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r72",
+          "foodId": "f-acqua",
+          "unit": "g",
+          "qty": null
+         },
+         {
+          "id": "r73",
+          "foodId": "f-cornflakes-o-riso-soffiato",
+          "unit": "g",
+          "qty": 40.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       260.8,
+       25.3,
+       1.5,
+       36.6
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b74",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b75",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b76",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b77",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       350.4,
+       10.0,
+       2.3,
+       72.5
+      ],
+      "note": "Se prepari i legumi, usane metà e abbina mezza porzione di un’altra fonte di carboidrati. Esempio: 200g di legumi cotti e 50g di pasta.",
+      "rows": [
+       {
+        "id": "r78",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": false
+       },
+       {
+        "id": "r79",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 145.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r80",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 480.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r81",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r82",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 225.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r83",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 400.0,
+        "auto": true,
+        "step": 50
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r78"
+     },
+     {
+      "id": "b84",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r85",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 15.0
+       }
+      ]
+     },
+     {
+      "id": "b86",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r87",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b88",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       244.5,
+       34.3,
+       10.7,
+       2.7
+      ],
+      "rows": [
+       {
+        "id": "r89",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 300.0,
+        "auto": false
+       },
+       {
+        "id": "r90",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 195.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r91",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 140.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r92",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 215.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r93",
+        "foodId": "f-ricotta-proteica",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r94",
+        "foodId": "f-fiocchi-di-latte",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r95",
+        "foodId": "f-mozzarella-proteica",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r96",
+        "foodId": "f-albume-2-uova",
+        "unit": "g",
+        "qty": 175.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r89"
+     }
+    ],
+    "xl": [
+     790.0,
+     48.0,
+     28.0,
+     85.0
+    ]
+   },
+   {
+    "id": "b97",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b98",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b99",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       210.2,
+       6.0,
+       1.4,
+       43.5
+      ],
+      "note": "Se prepari i legumi, usane metà e abbina mezza porzione di un’altra fonte di carboidrati. Esempio: 120g di legumi cotti e 30g di pasta.",
+      "rows": [
+       {
+        "id": "r100",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 60.0,
+        "auto": false
+       },
+       {
+        "id": "r101",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 85.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r102",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 290.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r103",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 55.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r104",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r105",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 240.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r100"
+     },
+     {
+      "id": "b106",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r107",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 15.0
+       }
+      ]
+     },
+     {
+      "id": "b108",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r109",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b110",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       244.5,
+       34.3,
+       10.7,
+       2.7
+      ],
+      "rows": [
+       {
+        "id": "r111",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 300.0,
+        "auto": false
+       },
+       {
+        "id": "r112",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 195.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r113",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 140.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r114",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 215.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r115",
+        "foodId": "f-ricotta-proteica",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r116",
+        "foodId": "f-fiocchi-di-latte",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r117",
+        "foodId": "f-mozzarella-proteica",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r118",
+        "foodId": "f-albume-2-uova",
+        "unit": "g",
+        "qty": 175.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r111"
+     }
+    ],
+    "xl": [
+     649.0,
+     44.0,
+     27.0,
+     56.0
+    ]
+   },
+   {
+    "id": "b119",
+    "type": "text",
+    "kind": "h2",
+    "text": "I giorni in cui ti alleni"
+   },
+   {
+    "id": "b120",
+    "type": "meal",
+    "title": "Pasto post-allenamento",
+    "children": [
+     {
+      "id": "b121",
+      "type": "exchange",
+      "title": "Se ti alleni prima di pranzo o cena aggiungi uno dei seguenti carboidrati al pasto",
+      "xl": [
+       210.2,
+       6.0,
+       1.4,
+       43.5
+      ],
+      "rows": [
+       {
+        "id": "r122",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 60.0,
+        "auto": false
+       },
+       {
+        "id": "r123",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 85.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r124",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 290.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r125",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 55.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r126",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 135.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r122"
+     }
+    ],
+    "inTotal": false
+   }
+  ],
+  "notes": [
+   {
+    "id": "b127",
+    "type": "text",
+    "kind": "h3",
+    "text": "NOTE:"
+   },
+   {
+    "id": "b128",
+    "type": "text",
+    "kind": "p",
+    "text": "Vicino all’allenamento prediligi fonti proteiche magre.\nGli spuntini del pomeriggio possono essere consumati anche 1–2 ore prima dell’allenamento"
+   },
+   {
+    "id": "b129",
+    "type": "text",
+    "kind": "p",
+    "text": "Idratazione per lo sport\n2–3 ore prima dell’allenamento: circa 500 ml di acqua\n30 minuti prima: circa 300 ml\nDurante l’allenamento: bere in base all’intensità e alla sudorazione, mantenendo una buona idratazione\nDopo l’allenamento: reintegrare i liquidi è importante per il recupero\n\nIdratazione durante la giornata\nAlmeno 3 litri totali, da aumentare in caso di maggiore movimento, caldo o sudorazione elevata"
+   }
+  ],
+  "xlDay": [
+   2314.0,
+   168.0,
+   69.0,
+   256.0
+  ],
+  "rep": {
+   "name": "Bodybuilding 2",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "CHETO (1)": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "h3",
+    "text": "Linee guida generali"
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Puoi aggiungere spezie ed erbe aromatiche a piacere ai tuoi pasti.",
+     "Il peso si riferisce sempre all'alimento crudo (se non specificato).",
+     "Puoi bere caffè o tè se sei abituato/a (non zuccherati).",
+     "Il pranzo e la cena possono essere invertiti.",
+     "Sono indicati due spuntini che possono essere fatti in momenti diversi della giornata, a tuo piacimento.",
+     "Puoi usare alimenti surgelati (non conditi, ad esempio filetti di pesce o verdure) e in scatola (sciacquare bene).",
+     "È importante variare il più possibile la scelta degli alimenti consentiti."
+    ]
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "0-2 volte a settimana affettati magri",
+     "0-1 volta a settimana carne rossa",
+     "4-5 volte a settimana carne bianca",
+     "3-4 volte a settimana uova",
+     "3-4 volte a settimana formaggi freschi",
+     "Pesce anche tutti i giorni, preferibilmente di piccole dimensioni"
+    ]
+   },
+   {
+    "id": "b6",
+    "type": "text",
+    "kind": "h3",
+    "text": "Indicazioni dieta chetogenica"
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "p",
+    "text": "La dieta chetogenica è un regime alimentare che prevede un ridotto apporto di carboidrati, un elevato consumo di grassi e un moderato apporto di proteine. Questo tipo di dieta spinge il corpo a entrare in uno stato me'TAB cheto'olico chiamato chetosi, in cui vengono utilizzati i grassi come fonte energetica principale, producendo corpi chetonici."
+   },
+   {
+    "id": "b8",
+    "type": "text",
+    "kind": "p",
+    "text": "La dieta chetogenica è un regime alimentare che non va protratto nel tempo, in questo caso procederemo per circa 30 giorni. In questi 30 giorni è importante evitare quindi tutti gli alimenti contenenti alte quantità di carboidrati. Il consumo di carboidrati dovrebbe essere generalmente inferiore a 20-50 g al giorno per facilitare l’ingresso in chetosi. È quindi importante evitare gli alimenti che li contengono."
+   },
+   {
+    "id": "b9",
+    "type": "text",
+    "kind": "h3",
+    "text": "ALIMENTI DA EVITARE:"
+   },
+   {
+    "id": "b10",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Cereali e derivati (pasta, pane, pizza, farine, couscous, quinoa, mais etc.)",
+     "Legumi (piselli, ceci, lenticchie, fagioli etc.)",
+     "Tuberi (patate, patate dolci, purè, gnocchi)",
+     "Dolci e zuccheri (merendine, cioccolato, zucchero etc.)",
+     "Bevande zuccherate e alcolici (succhi, bibite, vino, birra, superalcolici etc.)",
+     "Frutta con tanti zuccheri (banane, mele, uva, mango, ananas, arance etc.)",
+     "Frutta secca zuccherina (fichi secchi, datteri, uvetta, albicocche secche etc.)",
+     "Latte (sia intero che scremato o parzialmente scremato)",
+     "Salse dolci (ketchup, salsa barbecue, salse per insalate pronte)",
+     "Verdure amidacee (carote, zucca, barbabietola)."
+    ]
+   },
+   {
+    "id": "b11",
+    "type": "text",
+    "kind": "h3",
+    "text": "ALIMENTI CONCESSI:"
+   },
+   {
+    "id": "b12",
+    "type": "text",
+    "kind": "h3",
+    "text": "Alcuni frutti:"
+   },
+   {
+    "id": "b13",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "🫐 Frutti di bosco (lamponi, mirtilli, fragole e more)",
+     "🥑 Avocado (molti grassi buoni e pochissimi carboidrati)",
+     "🍋 Limoni e lime (aggiungono sapore e vitamina C con pochi zuccheri)",
+     "🥥 Cocco (sia la polpa che il latte di cocco)"
+    ]
+   },
+   {
+    "id": "b14",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Formaggi (mozzarella, brie, ricotta, crescenza, camembert e formaggi stagionati come grana, parmigiano o pecorino)",
+     "Panna intera",
+     "Yogurt greco bianco (senza zuccheri)",
+     "Burro e olio",
+     "Bevande senza zuccheri (bevande zero, tè, caffè)",
+     "Aceto (non balsamico)"
+    ]
+   },
+   {
+    "id": "b15",
+    "type": "text",
+    "kind": "h3",
+    "text": "POSSIBILI EFFETTI COLLATERALI:"
+   },
+   {
+    "id": "b16",
+    "type": "text",
+    "kind": "p",
+    "text": "Nei primi giorni, è possibile avvertire sintomi come stanchezza, nausea e irritabilità, noti come \"influenza chetogenica\". Sono temporanei e si risolvono spesso con un’adeguata idratazione."
+   },
+   {
+    "id": "b17",
+    "type": "text",
+    "kind": "p",
+    "text": "A tal proposito è importante bere almeno 3L di acqua al giorno."
+   },
+   {
+    "id": "b18",
+    "type": "text",
+    "kind": "p",
+    "text": "Seguendo la dieta chetogenica si consiglia di aumentare leggermente l’utilizzo di sale. Questa dieta riduce livelli di insulina, ormone che stimola i reni a trattenere sodio. Con meno insulina prodotta i reni espellono più sodio."
+   },
+   {
+    "id": "b19",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b20",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b21",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o22",
+      "title": "Yogurt Cheto",
+      "children": [
+       {
+        "id": "b24",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r23",
+          "foodId": "f-yogurt-bianco-intero",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r25",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r26",
+          "foodId": "f-semi-di-lino-tritati",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r27",
+          "foodId": "f-frutti-di-bosco-o-altra-frutta-concessa",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r28",
+          "foodId": "f-cannella-facoltativo",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o29",
+      "title": "Smoothie Chetogenico",
+      "children": [
+       {
+        "id": "b31",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r30",
+          "foodId": "f-avocado",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r32",
+          "foodId": "f-latte-di-mandorla-cocco-non-zuccherati",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r33",
+          "foodId": "f-spinaci-o-frutti-di-bosco",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r34",
+          "foodId": "f-semi-di-lino-tritati",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r35",
+          "foodId": "f-eritritolo-per-dolcificare-qb",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o36",
+      "title": "Chia Pudding & Cacao",
+      "children": [
+       {
+        "id": "b38",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r37",
+          "foodId": "f-semi-di-chia",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r39",
+          "foodId": "f-latte-di-mandorla-cocco-non-zuccherati",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r40",
+          "foodId": "f-cacao-amaro",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r41",
+          "foodId": "f-frutti-di-bosco-o-altra-frutta-concessa",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r42",
+          "foodId": "f-eritritolo-per-dolcificare-qb",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o43",
+      "title": "Uova e Avocado",
+      "children": [
+       {
+        "id": "b45",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r44",
+          "foodId": "f-uova",
+          "unit": "g",
+          "qty": 120.0
+         },
+         {
+          "id": "r46",
+          "foodId": "f-olio-evo",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r47",
+          "foodId": "f-avocado",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r48",
+          "foodId": null,
+          "label": "Sale e pepe qb.",
+          "free": true,
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale. Se ci sono ingredienti non graditi si possono eliminare aumentando la porzione di un altro ingrediente."
+   },
+   {
+    "id": "b49",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini consigliati"
+   },
+   {
+    "id": "b50",
+    "type": "text",
+    "kind": "p",
+    "text": "I 2 spuntini della giornata possono essere fatti in momenti diversi, gestendoli in autonomia sia all’inizio che alla fine dei pasti principali o lontano da essi, ad esempio come merenda mattutina o spuntino pomeridiano."
+   },
+   {
+    "id": "b51",
+    "type": "exchange",
+    "title": "1 SPUNTINO (scegli una delle 2 opzioni)",
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "rows": [
+     {
+      "id": "r52",
+      "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+      "unit": "g",
+      "qty": 20.0,
+      "auto": false
+     },
+     {
+      "id": "r53",
+      "foodId": "f-cioccolato-fondente-75",
+      "unit": "g",
+      "qty": 20.0,
+      "auto": false
+     }
+    ],
+    "rule": "free",
+    "count": "avg",
+    "refId": "r52"
+   },
+   {
+    "id": "b54",
+    "type": "exchange",
+    "title": "2 SPUNTINO (scegli una delle 2 opzioni)",
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "rows": [
+     {
+      "id": "r55",
+      "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+      "unit": "g",
+      "qty": 20.0,
+      "auto": false
+     },
+     {
+      "id": "r56",
+      "foodId": "f-cioccolato-fondente-75",
+      "unit": "g",
+      "qty": 20.0,
+      "auto": false
+     }
+    ],
+    "rule": "free",
+    "count": "avg",
+    "refId": "r55"
+   },
+   {
+    "id": "b57",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b58",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b59",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r60",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 20.0
+       }
+      ]
+     },
+     {
+      "id": "b61",
+      "type": "foods",
+      "title": "Verdure: MAX 200g (spinaci, asparagi, broccoli, ecc).\nNO patate, NO legumi (mais, piselli, fagioli etc). Pomodoro, carote, barbabietola e zucca sono da consumare in quantità ridotta, puoi abbinare altre verdure per raggiungere i 200g (es. 150g pomodori e 50g di insalata).",
+      "rows": [
+       {
+        "id": "r62",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b63",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r64",
+        "foodId": "f-carne-qualsiasi-taglio",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": false
+       },
+       {
+        "id": "r65",
+        "foodId": "f-pesce-qualsiasi-tipo",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r66",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r67",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r68",
+        "foodId": "f-affettati-es-prosciutto-cotto",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r69",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r64"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "id": "b70",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b71",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r72",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 20.0
+       }
+      ]
+     },
+     {
+      "id": "b73",
+      "type": "foods",
+      "title": "Verdure: MAX 200g (spinaci, asparagi, broccoli, ecc).\nNO patate, NO legumi (mais, piselli, fagioli etc). Pomodoro, carote, barbabietola e zucca sono da consumare in quantità ridotta, puoi abbinare altre verdure per raggiungere i 200g (es. 150g pomodori e 50g di insalata).",
+      "rows": [
+       {
+        "id": "r74",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b75",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r76",
+        "foodId": "f-carne-qualsiasi-taglio",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": false
+       },
+       {
+        "id": "r77",
+        "foodId": "f-pesce-qualsiasi-tipo",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r78",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r79",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r80",
+        "foodId": "f-affettati-es-prosciutto-cotto",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r81",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r76"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "notes": [],
+  "xlDay": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "rep": {
+   "name": "CHETO (1)",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "CHETO (2)": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "h3",
+    "text": "Indicazioni dieta di transizione post-chetogenica:"
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "p",
+    "text": "L’obiettivo è reintrodurre i carboidrati in modo controllato, evitando picchi glicemici e mantenendo i benefici metabolici della chetogenica."
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "h3",
+    "text": "Cosa evitare nella transizione:"
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Zuccheri aggiunti e dolci industriali.",
+     "Cereali raffinati (pane bianco, pasta non integrale).",
+     "Bevande zuccherate o alcolici."
+    ]
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Questo piano aiuta a riabituare l’organismo a gestire i carboidrati senza stress metabolici, perciò è importante assumere le fonti di carboidrati nelle corrette grammature.",
+     "Il piano alimentare e le indicazioni restano come quelle della dieta chetogenica base ma cambiano solamente alcuni alimenti."
+    ]
+   },
+   {
+    "id": "b6",
+    "type": "text",
+    "kind": "p",
+    "text": "Tutti i cambiamenti sono evidenziati in giallo."
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "p",
+    "text": "Questa fase di transizione dura in media 2–4 settimane, ma può essere adattata in base alla risposta individuale."
+   },
+   {
+    "id": "b8",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b9",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b10",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o11",
+      "title": "Yogurt Cheto",
+      "children": [
+       {
+        "id": "b13",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r12",
+          "foodId": "f-yogurt-bianco-intero",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r14",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r15",
+          "foodId": "f-semi-di-lino-tritati",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r16",
+          "foodId": "f-frutta",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r17",
+          "foodId": "f-cannella-facoltativo",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o18",
+      "title": "Smoothie Chetogenico",
+      "children": [
+       {
+        "id": "b20",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r19",
+          "foodId": "f-avocado",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r21",
+          "foodId": "f-latte-di-mandorla-cocco-non-zuccherati",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r22",
+          "foodId": "f-spinaci-o-frutti-di-bosco",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r23",
+          "foodId": "f-semi-di-lino-tritati",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r24",
+          "foodId": "f-eritritolo-per-dolcificare-qb",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o25",
+      "title": "Chia Pudding & Cacao",
+      "children": [
+       {
+        "id": "b27",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r26",
+          "foodId": "f-semi-di-chia",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r28",
+          "foodId": "f-latte-di-mandorla-cocco-non-zuccherati",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r29",
+          "foodId": "f-cacao-amaro",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r30",
+          "foodId": "f-frutta",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r31",
+          "foodId": "f-eritritolo-per-dolcificare-qb",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o32",
+      "title": "Uova e Avocado",
+      "children": [
+       {
+        "id": "b34",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r33",
+          "foodId": "f-uova",
+          "unit": "g",
+          "qty": 120.0
+         },
+         {
+          "id": "r35",
+          "foodId": "f-olio-evo",
+          "unit": "g",
+          "qty": 5.0
+         },
+         {
+          "id": "r36",
+          "foodId": "f-avocado",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r37",
+          "foodId": null,
+          "label": "Sale e pepe qb.",
+          "free": true,
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale. Se ci sono ingredienti non graditi si possono eliminare aumentando la porzione di un altro ingrediente."
+   },
+   {
+    "id": "b38",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini consigliati"
+   },
+   {
+    "id": "b39",
+    "type": "text",
+    "kind": "p",
+    "text": "I 2 spuntini della giornata possono essere fatti in momenti diversi, gestendoli in autonomia sia all’inizio che alla fine dei pasti principali o lontano da essi, ad esempio come merenda mattutina o spuntino pomeridiano."
+   },
+   {
+    "id": "b40",
+    "type": "exchange",
+    "title": "1 SPUNTINO (scegli una delle 2 opzioni)",
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "rows": [
+     {
+      "id": "r41",
+      "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+      "unit": "g",
+      "qty": 15.0,
+      "auto": false
+     },
+     {
+      "id": "r42",
+      "foodId": "f-frutta",
+      "unit": "porzione",
+      "qty": 1.0,
+      "auto": false
+     }
+    ],
+    "rule": "free",
+    "count": "avg",
+    "refId": "r41"
+   },
+   {
+    "id": "b43",
+    "type": "exchange",
+    "title": "2 SPUNTINO (scegli una delle 2 opzioni)",
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ],
+    "rows": [
+     {
+      "id": "r44",
+      "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+      "unit": "g",
+      "qty": 15.0,
+      "auto": false
+     },
+     {
+      "id": "r45",
+      "foodId": "f-frutta",
+      "unit": "porzione",
+      "qty": 1.0,
+      "auto": false
+     }
+    ],
+    "rule": "free",
+    "count": "avg",
+    "refId": "r44"
+   },
+   {
+    "id": "b46",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b47",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b48",
+      "type": "exchange",
+      "title": "Fonti di carboidrati aggiuntive (scegli una tra le seguenti)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r49",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 130.0,
+        "auto": false
+       },
+       {
+        "id": "r50",
+        "foodId": "f-crackers",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r51",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r49"
+     },
+     {
+      "id": "b52",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r53",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 20.0
+       }
+      ]
+     },
+     {
+      "id": "b54",
+      "type": "foods",
+      "title": "Verdure: MAX 200g (spinaci, asparagi, broccoli, ecc).\nNO patate, NO legumi (mais, piselli, fagioli etc). Pomodoro, carote, barbabietola e zucca sono da consumare in quantità ridotta, puoi abbinare altre verdure per raggiungere i 200g (es. 150g pomodori e 50g di insalata).",
+      "rows": [
+       {
+        "id": "r55",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b56",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r57",
+        "foodId": "f-carne-qualsiasi-taglio",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": false
+       },
+       {
+        "id": "r58",
+        "foodId": "f-pesce-qualsiasi-tipo",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r59",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r60",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r61",
+        "foodId": "f-affettati-es-prosciutto-cotto",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r62",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r57"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "id": "b63",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b64",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r65",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 20.0
+       }
+      ]
+     },
+     {
+      "id": "b66",
+      "type": "foods",
+      "title": "Verdure: MAX 200g (spinaci, asparagi, broccoli, ecc).\nNO patate, NO legumi (mais, piselli, fagioli etc). Pomodoro, carote, barbabietola e zucca sono da consumare in quantità ridotta, puoi abbinare altre verdure per raggiungere i 200g (es. 150g pomodori e 50g di insalata).",
+      "rows": [
+       {
+        "id": "r67",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b68",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r69",
+        "foodId": "f-carne-qualsiasi-taglio",
+        "unit": "g",
+        "qty": 150.0,
+        "auto": false
+       },
+       {
+        "id": "r70",
+        "foodId": "f-pesce-qualsiasi-tipo",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r71",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r72",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r73",
+        "foodId": "f-affettati-es-prosciutto-cotto",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r74",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r69"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "notes": [],
+  "xlDay": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "rep": {
+   "name": "CHETO (2)",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "FODMAP 1": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "h3",
+    "text": "INDICAZIONI DIETETICHE – DIETA A BASSO CONTENUTO DI FODMAP"
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "p",
+    "text": "Cosa sono i FODMAP?"
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "p",
+    "text": "I FODMAP sono un gruppo di carboidrati a catena corta che vengono scarsamente assorbiti nell’intestino tenue e possono fermentare nel colon, causando disturbi digestivi come gonfiore, gas, diarrea o stitichezza, soprattutto nelle persone con sindrome dell'intestino irritabile (IBS) o altri disturbi gastrointestinali funzionali."
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "h3",
+    "text": "L’acronimo FODMAP sta per:"
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Fermentabili – Subiscono fermentazione nell’intestino.",
+     "Oligosaccaridi – Fruttani e galatto-oligosaccaridi (GOS), presenti in grano, segale, cipolla, aglio, legumi.",
+     "Disaccaridi – Lattosio, presente in latte e derivati freschi.",
+     "Monosaccaridi – Fruttosio in eccesso rispetto al glucosio, presente in mele, miele, mango.",
+     "And",
+     "Polioli – Sorbitolo, mannitolo, xilitolo, maltitolo (presenti in dolcificanti, alcuni frutti e verdure come ciliegie, cavolfiore)."
+    ]
+   },
+   {
+    "id": "b6",
+    "type": "text",
+    "kind": "p",
+    "text": "La dieta FODMAP è un protocollo nutrizionale strutturato in tre fasi, utile per la gestione dei sintomi della sindrome dell’intestino irritabile (IBS) e di altri disturbi gastrointestinali funzionali."
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "p",
+    "text": "FASE 1 (ELIMINAZIONE): Per circa 4-6 settimane si escludono gli alimenti ricchi di FODMAP, per ridurre i sintomi gastrointestinali."
+   },
+   {
+    "id": "b8",
+    "type": "text",
+    "kind": "p",
+    "text": "FASE 2 (REINTRODUZIONE): Gli alimenti esclusi vengono reinseriti gradualmente, testando le reazioni individuali e identificando quelli che scatenano i sintomi."
+   },
+   {
+    "id": "b9",
+    "type": "text",
+    "kind": "p",
+    "text": "FASE 3 (MANTENIMENTO): Si crea una dieta equilibrata e sostenibile, limitando solo i cibi che causano sintomi, senza escludere inutilmente gli altri."
+   },
+   {
+    "id": "b10",
+    "type": "text",
+    "kind": "h3",
+    "text": "ALIMENTI CONSENTITI E DA EVITARE:"
+   },
+   {
+    "id": "b11",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Cereali e altri carboidrati",
+      "Latticini e alternative"
+     ],
+     [
+      "Consentiti: Riso, mais, quinoa, miglio, grano saraceno, pasta e pane senza glutine, patate, tapioca, avena senza glutine (max 40 g).",
+      "Consentiti: Latte senza lattosio, formaggi stagionati (parmigiano, pecorino, grana, emmental), yogurt senza lattosio, latte di mandorla senza zuccheri (max 200 ml), latte di riso senza zuccheri."
+     ],
+     [
+      "Da evitare: Frumento, segale, orzo (soprattutto in pane, pasta, cereali da colazione), prodotti integrali ricchi di fruttani.",
+      "Da evitare: Latte vaccino, di capra e pecora, Yogurt e formaggi freschi con lattosio (ricotta, mozzarella tradizionale, stracchino, crescenza, quark, spalmabili)."
+     ],
+     [
+      "Frutta",
+      "Verdura"
+     ],
+     [
+      "Consentita (in porzioni controllate): Banane poco mature, fragole, kiwi, ananas, agrumi (arance, mandarini, limone), melone, uva (max 10 acini).",
+      "Consentita: Zucchine, carote, patate, melanzane, lattuga, rucola, peperoni, pomodori, cetrioli, spinaci, fagiolini, zucca (max 40 g), finocchi (max 40 g)."
+     ],
+     [
+      "Da evitare: Mele, pere, pesche, albicocche, ciliegie, anguria, mango, avocado, susine, fichi, datteri, prugne secche.",
+      "Da evitare: Cipolle, aglio, cavolfiore, cavoli, broccoli, porri, asparagi, funghi, cavoletti di bruxelles, cavolo nero, topinambur."
+     ],
+     [
+      "Legumi e proteine",
+      "Frutta secca"
+     ],
+     [
+      "Consentiti: Carne e pesce freschi, uova, tofu, tempeh.",
+      "Consentite (max 30 g): Noci di macadamia, noci del brasile, noci comuni, semi di lino (max 15 g), arachidi (max 20g), mandorle (max 10)"
+     ],
+     [
+      "Da evitare: Legumi (ceci, lenticchie, fagioli, piselli, soia).",
+      "Da evitare: Anacardi, pistacchi."
+     ],
+     [
+      "Bevande",
+      "Caramelle e dolcificanti"
+     ],
+     [
+      "Consentite: Acqua, caffè e tè (senza latte e zucchero), tisane senza dolcificanti, piccole quantità di vino rosso secco (max 1 bicchiere).",
+      "Consentite: zucchero, sciroppo d’acero, stevia."
+     ],
+     [
+      "Da evitare: Bevande gassate, succhi di frutta, latte vaccino, alcolici, bevande energetiche.",
+      "Da evitare: Caramelle, chewing gum, dolcificanti in bustina con -olo nel nome (sorbitolo, mannitolo…), prodotti dietetici/low carb che usano polioli al posto dello zucchero, miele."
+     ]
+    ]
+   },
+   {
+    "id": "b12",
+    "type": "text",
+    "kind": "h3",
+    "text": "Ulteriori indicazioni:"
+   },
+   {
+    "id": "b13",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "✅ Consumare pasti regolari ed evitare eccessi",
+     "✅ Masticare lentamente per migliorare la digestione",
+     "✅ Bere almeno 2 litri di acqua al giorno",
+     "✅ Ridurre il consumo di cibi processati e ricchi di zuccheri"
+    ]
+   },
+   {
+    "id": "b14",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Questa dieta è temporanea ma deve essere seguita in modo rigido.",
+     "L’obiettivo non è l’eliminazione permanente dei FODMAP, ma identificare le tolleranze individuali per migliorare il benessere intestinale."
+    ]
+   },
+   {
+    "id": "b15",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Quali pesci scegliere? quali tagli di carne preparare?",
+     "In questa tabella sono classificati i pesci e i vari tagli di carne in base al contenuto di grassi, nella dieta verrà indicato cosa prediligere."
+    ]
+   },
+   {
+    "id": "b16",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Animale",
+      "Tagli/pesci Magri",
+      "Tagli/pesci Medi",
+      "Tagli/pesci Grassi"
+     ],
+     [
+      "",
+      "(fino al 3% di grassi)",
+      "(3-10% di grassi)",
+      "(oltre il 10% di grassi)"
+     ],
+     [
+      "Manzo",
+      "Filetto, Fesa, Sottofesa, Girello, Noce",
+      "Controfiletto, Scamone, Spalla",
+      "Costata, Pancia, Biancostato, Collo"
+     ],
+     [
+      "Maiale",
+      "Lonza, Filetto",
+      "Coscia, Carré",
+      "Pancetta, Spalla, Coppa"
+     ],
+     [
+      "Agnello",
+      "Filetto, Cosciotto (senza grasso superficiale)",
+      "Carré",
+      "Pancia, Spalla"
+     ],
+     [
+      "Vitello",
+      "Fesa, Girello",
+      "Lombata, Scamone",
+      "Petto, Pancia"
+     ],
+     [
+      "Pollo",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Tacchino",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Coniglio",
+      "Cosciotti, Sella",
+      "",
+      ""
+     ],
+     [
+      "Cavallo",
+      "Fesa, Lombata, Filetto",
+      "",
+      ""
+     ],
+     [
+      "Pesci",
+      "Merluzzo, Nasello, Orata, Spigola, Sogliola, Platessa, Cernia, Luccio, Rana pescatrice",
+      "Sgombro, Triglia, Pagello, Dentice, Sarago, Trota",
+      "Salmone, Tonno, Sardine, Aringa, Pesce Spada, Ricciola, Anguilla"
+     ],
+     [
+      "Molluschi",
+      "Seppia, Polpo, Calamaro",
+      "Cozze, Vongole",
+      "Capesante, Ostriche"
+     ]
+    ]
+   },
+   {
+    "id": "b17",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "150 g frutta = 1 porzione",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b18",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o19",
+      "title": "Colazione con uova",
+      "children": [
+       {
+        "id": "b21",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r20",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r22",
+          "foodId": "f-uova",
+          "unit": "uovo",
+          "qty": 2.0
+         },
+         {
+          "id": "r23",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 40.0
+         },
+         {
+          "id": "r24",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o25",
+      "title": "Yogurt & Cereali",
+      "children": [
+       {
+        "id": "b27",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r26",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r28",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r29",
+          "foodId": "f-riso-soffiato",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r30",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r31",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o32",
+      "title": "Skyr & Cereali",
+      "children": [
+       {
+        "id": "b34",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r33",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r35",
+          "foodId": "f-skyr",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r36",
+          "foodId": "f-riso-soffiato",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r37",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r38",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b39",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini (mattina & pomeriggio)"
+   },
+   {
+    "id": "b40",
+    "type": "text",
+    "kind": "p",
+    "text": "Puoi anche invertire gli spuntini, mangiando a metà mattina lo spuntino del pomeriggio e viceversa."
+   },
+   {
+    "id": "b44",
+    "type": "meal",
+    "title": "Spuntino mattina",
+    "children": [
+     {
+      "id": "b43",
+      "type": "foods",
+      "title": null,
+      "rows": [
+       {
+        "id": "r42",
+        "foodId": "f-frutta",
+        "unit": "porzione",
+        "qty": 1.0
+       }
+      ]
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "id": "b45",
+    "type": "alts",
+    "title": "Spuntino pomeriggio",
+    "count": "first",
+    "options": [
+     {
+      "id": "o46",
+      "title": "Yogurt & Cereali",
+      "children": [
+       {
+        "id": "b48",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r47",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r49",
+          "foodId": "f-riso-soffiato",
+          "unit": "g",
+          "qty": 20.0
+         },
+         {
+          "id": "r50",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o51",
+      "title": "Smoothie",
+      "children": [
+       {
+        "id": "b53",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r52",
+          "foodId": "f-latte-proteico",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r54",
+          "foodId": "f-frutta-secca",
+          "unit": "g",
+          "qty": 10.0
+         },
+         {
+          "id": "r55",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     }
+    ]
+   },
+   {
+    "id": "b56",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b57",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b58",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b59",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r60",
+        "foodId": "f-riso",
+        "unit": "g",
+        "qty": 50.0,
+        "auto": false
+       },
+       {
+        "id": "r61",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r62",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r63",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r60"
+     },
+     {
+      "id": "b64",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r65",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 5.0
+       }
+      ]
+     },
+     {
+      "id": "b66",
+      "type": "foods",
+      "title": "Verdure: solo tra quelle concesse, indicativamente 150g (cerca di variare)\n(NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.)",
+      "rows": [
+       {
+        "id": "r67",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure (solo consentite)"
+     },
+     {
+      "id": "b68",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r69",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": false
+       },
+       {
+        "id": "r70",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r71",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 115.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r72",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 180.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r73",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r74",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r75",
+        "foodId": "f-tempeh",
+        "unit": "g",
+        "qty": 120.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r76",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r69"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "id": "b77",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b78",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b79",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r80",
+        "foodId": "f-riso",
+        "unit": "g",
+        "qty": 60.0,
+        "auto": false
+       },
+       {
+        "id": "r81",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r82",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r83",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "repaired": true,
+      "refId": "r80"
+     },
+     {
+      "id": "b84",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r85",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 5.0
+       }
+      ]
+     },
+     {
+      "id": "b86",
+      "type": "foods",
+      "title": "Verdure: solo tra quelle concesse, indicativamente 150g (cerca di variare)\n(NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.)",
+      "rows": [
+       {
+        "id": "r87",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure (solo consentite)"
+     },
+     {
+      "id": "b88",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r89",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 250.0,
+        "auto": false
+       },
+       {
+        "id": "r90",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 160.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r91",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 115.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r92",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 180.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r93",
+        "foodId": "f-formaggio-stagionato",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r94",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r95",
+        "foodId": "f-tempeh",
+        "unit": "g",
+        "qty": 120.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r96",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r89"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "notes": [],
+  "xlDay": [
+   null,
+   null,
+   null,
+   null
+  ],
+  "rep": {
+   "name": "FODMAP 1",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "FODMAP 2": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "h3",
+    "text": "DIETA FODMAP - FASE 2 (REINTRODUZIONE)"
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "p",
+    "text": "Questa è una fase di test che permette di capire quali gruppi di FODMAP sono tollerati e in quali quantità."
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "h3",
+    "text": "Ogni persona ha una sensibilità diversa e la reintroduzione serve a:"
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "identificare quali gruppi causano sintomi",
+     "capire la quantità tollerata",
+     "evitare restrizioni inutili",
+     "migliorare la qualità della dieta nel lungo termine"
+    ]
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "p",
+    "text": "Si testa un solo gruppo FODMAP alla volta\nOgni gruppo ha un alimento “test” rappresentativo.\n\nEsempi:\n\nFruttosio in eccesso → miele\nFruttani → pane di grano\nGOS → legumi\nPolioli (sorbitolo, mannitolo) → albicocca e funghi\nLattosio → latte"
+   },
+   {
+    "id": "b6",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Cosa fare?",
+     "Mantieni la stessa alimentazione della fase 1 e aggiungi soltanto gli alimenti indicati nei giorni previsti, nelle quantità riportate. \nSe compaiono sintomi, annota con precisione cosa è successo, in che modo si è manifestato e dopo quanto tempo."
+    ]
+   },
+   {
+    "id": "b7",
+    "type": "text",
+    "kind": "h3",
+    "text": "TEST 1"
+   },
+   {
+    "id": "b8",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Giorno 1",
+      "FRUTTANI",
+      "15 g",
+      "PANE BIANCO NORMALE"
+     ],
+     [
+      "Giorno 2",
+      "FRUTTANI",
+      "30 g",
+      "PANE BIANCO NORMALE"
+     ],
+     [
+      "Giorno 3",
+      "FRUTTANI",
+      "60 g",
+      "PANE BIANCO NORMALE"
+     ]
+    ]
+   },
+   {
+    "id": "b9",
+    "type": "text",
+    "kind": "p",
+    "text": "Attendi almeno 3 giorni consecutivi completamente asintomatici"
+   },
+   {
+    "id": "b10",
+    "type": "text",
+    "kind": "h3",
+    "text": "TEST 2"
+   },
+   {
+    "id": "b11",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Giorno 1",
+      "FRUTTOSIO",
+      "5 g",
+      "MIELE"
+     ],
+     [
+      "Giorno 2",
+      "FRUTTOSIO",
+      "10 g",
+      "MIELE"
+     ],
+     [
+      "Giorno 3",
+      "FRUTTOSIO",
+      "15 g",
+      "MIELE"
+     ]
+    ]
+   },
+   {
+    "id": "b12",
+    "type": "text",
+    "kind": "p",
+    "text": "Attendi almeno 3 giorni consecutivi completamente asintomatici"
+   },
+   {
+    "id": "b13",
+    "type": "text",
+    "kind": "h3",
+    "text": "TEST 3"
+   },
+   {
+    "id": "b14",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Giorno 1",
+      "GOS",
+      "20 g",
+      "CECI COTTI"
+     ],
+     [
+      "Giorno 2",
+      "GOS",
+      "40 g",
+      "CECI COTTI"
+     ],
+     [
+      "Giorno 3",
+      "GOS",
+      "60 g",
+      "CECI COTTI"
+     ]
+    ]
+   },
+   {
+    "id": "b15",
+    "type": "text",
+    "kind": "p",
+    "text": "Attendi almeno 3 giorni consecutivi completamente asintomatici"
+   },
+   {
+    "id": "b16",
+    "type": "text",
+    "kind": "h3",
+    "text": "TEST 5"
+   },
+   {
+    "id": "b17",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Giorno 1",
+      "SORBITOLO",
+      "20 g",
+      "ALBICOCCA / MELE"
+     ],
+     [
+      "Giorno 2",
+      "SORBITOLO",
+      "40 g",
+      "ALBICOCCA / MELE"
+     ],
+     [
+      "Giorno 3",
+      "SORBITOLO",
+      "80 g",
+      "ALBICOCCA / MELE"
+     ]
+    ]
+   },
+   {
+    "id": "b18",
+    "type": "text",
+    "kind": "p",
+    "text": "Attendi almeno 3 giorni consecutivi completamente asintomatici"
+   },
+   {
+    "id": "b19",
+    "type": "text",
+    "kind": "h3",
+    "text": "TEST 6"
+   },
+   {
+    "id": "b20",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Giorno 1",
+      "MANNITOLO",
+      "20 g",
+      "FUNGHI CHAMPIGNON"
+     ],
+     [
+      "Giorno 2",
+      "MANNITOLO",
+      "50 g",
+      "FUNGHI CHAMPIGNON"
+     ],
+     [
+      "Giorno 3",
+      "MANNITOLO",
+      "80 g",
+      "FUNGHI CHAMPIGNON"
+     ]
+    ]
+   },
+   {
+    "id": "b21",
+    "type": "text",
+    "kind": "p",
+    "text": "Attendi almeno 3 giorni consecutivi completamente asintomatici"
+   },
+   {
+    "id": "b22",
+    "type": "text",
+    "kind": "h3",
+    "text": "TEST 7"
+   },
+   {
+    "id": "b23",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "Giorno 1",
+      "LATTOSIO",
+      "50 g",
+      "LATTE VACCINO"
+     ],
+     [
+      "Giorno 2",
+      "LATTOSIO",
+      "100 g",
+      "LATTE VACCINO"
+     ],
+     [
+      "Giorno 3",
+      "LATTOSIO",
+      "150 g",
+      "LATTE VACCINO"
+     ]
+    ]
+   },
+   {
+    "id": "b24",
+    "type": "text",
+    "kind": "p",
+    "text": "Quando interrompere il test:\n\nIl test va interrotto quando si verifica una delle seguenti condizioni:"
+   },
+   {
+    "id": "b25",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Dolore addominale ≥7/10",
+     "Diarrea importante o urgenza marcata",
+     "Distensione severa con discomfort significativo",
+     "Comparsa di sintomi extra-intestinali rilevanti (cefalea intensa, marcata stanchezza, nausea importante)"
+    ]
+   },
+   {
+    "id": "b26",
+    "type": "text",
+    "kind": "p",
+    "text": "Se i sintomi sono lievi (≤4/10), è possibile completare la giornata di test ma non aumentare la dose il giorno successivo.\nSe i sintomi sono moderati (5–6/10), interrompere la progressione e registrare la dose come “dose soglia”."
+   },
+   {
+    "id": "b27",
+    "type": "text",
+    "kind": "p",
+    "text": "Se un gruppo risulta non tollerato:\n\nNon significa eliminazione definitiva, significa che la soglia di tolleranza attuale è bassa.\n\nStrategia:\nRidurre la quantità sotto tale soglia.\nRiprovare la reintroduzione dopo 4–8 settimane, se il quadro clinico è migliorato.\nL’obiettivo non è eliminare per sempre, ma espandere progressivamente la tolleranza."
+   },
+   {
+    "id": "b28",
+    "type": "text",
+    "kind": "h3",
+    "text": "TABELLA REINTRODUTTIVA"
+   },
+   {
+    "id": "b29",
+    "type": "text",
+    "kind": "p",
+    "text": "Test fruttani"
+   },
+   {
+    "id": "b30",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre gradualmente:"
+   },
+   {
+    "id": "b31",
+    "type": "text",
+    "kind": "p",
+    "text": "pane di frumento, pasta di frumento, pizza, focaccia, cracker e biscotti con farina di grano, farro, orzo, segale, cous cous, cipolla, aglio, porri, scalogno, asparagi, carciofi"
+   },
+   {
+    "id": "b32",
+    "type": "text",
+    "kind": "p",
+    "text": "Test fruttosio"
+   },
+   {
+    "id": "b33",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre gradualmente:"
+   },
+   {
+    "id": "b34",
+    "type": "text",
+    "kind": "p",
+    "text": "mango, anguria, fichi, miele, sciroppo di agave, succhi di frutta"
+   },
+   {
+    "id": "b35",
+    "type": "text",
+    "kind": "p",
+    "text": "Test GOS (legumi)"
+   },
+   {
+    "id": "b36",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre gradualmente:"
+   },
+   {
+    "id": "b37",
+    "type": "text",
+    "kind": "p",
+    "text": "ceci, lenticchie, fagioli (borlotti, cannellini, rossi), piselli, fave, soia"
+   },
+   {
+    "id": "b38",
+    "type": "text",
+    "kind": "p",
+    "text": "Test sorbitolo"
+   },
+   {
+    "id": "b39",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre gradualmente:"
+   },
+   {
+    "id": "b40",
+    "type": "text",
+    "kind": "p",
+    "text": "albicocche, pesche, prugne, ciliegie, mele, pere, caramelle senza zucchero con sorbitolo, chewing gum senza zucchero"
+   },
+   {
+    "id": "b41",
+    "type": "text",
+    "kind": "p",
+    "text": "Test mannitolo"
+   },
+   {
+    "id": "b42",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre gradualmente:"
+   },
+   {
+    "id": "b43",
+    "type": "text",
+    "kind": "p",
+    "text": "funghi, cavolfiore, sedano, patata dolce"
+   },
+   {
+    "id": "b44",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre gradualmente:"
+   },
+   {
+    "id": "b45",
+    "type": "text",
+    "kind": "h3",
+    "text": "Se il test è tollerato puoi reintrodurre:"
+   },
+   {
+    "id": "b46",
+    "type": "text",
+    "kind": "p",
+    "text": "latte e derivati"
+   }
+  ],
+  "plan": [],
+  "notes": [],
+  "xlDay": null,
+  "rep": {
+   "name": "FODMAP 2",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "ENDURANCE": {
+  "general": [
+   {
+    "id": "b1",
+    "type": "text",
+    "kind": "h3",
+    "text": "Linee guida generali"
+   },
+   {
+    "id": "b2",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Puoi aggiungere spezie ed erbe aromatiche a piacere ai tuoi pasti.",
+     "Puoi aggiungere verdure a piacere.",
+     "Non esagerare con sale e zucchero.",
+     "Il peso si riferisce sempre all'alimento crudo.",
+     "Puoi bere caffè o tè se sei abituato/a.",
+     "Il pranzo e la cena possono essere invertiti.",
+     "Prestare particolare attenzione alle grammature di olio e frutta secca.",
+     "Puoi usare alimenti surgelati (non conditi, ad esempio filetti di pesce o verdure) e in scatola (sciacquare bene).",
+     "Se vuoi inserire una volta a settimana la pizza, lo puoi fare senza problemi.",
+     "È importante variare il più possibile la scelta degli alimenti consentiti, cambiando fonti di carboidrati e proteine durante la settimana."
+    ]
+   },
+   {
+    "id": "b3",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prova a seguire, in linea generale, questo schema:"
+   },
+   {
+    "id": "b4",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "0-1 volte a settimana carni processate (salumi, affettati, inclusi bresaola e prosciutto crudo sgrassato):",
+     "1-2 volta a settimana carne rossa (manzo, vitello, maiale, agnello)",
+     "2-3 volte a settimana carne bianca (pollo, tacchino, coniglio)",
+     "2-3 volte a settimana pesce grasso ricco di omega-3 (sgombro, sardine, alici, aringhe, salmone)",
+     "2-4 volte a settimana pesce magro (sogliola, merluzzo, nasello, orata, branzino, platessa)",
+     "3-4 volte a settimana uova",
+     "2-3 volte a settimana formaggi freschi",
+     "1-2 volte al giorno latte e yogurt",
+     "max 1 volta a settimana pesci ad alto contenuto di mercurio (pesce spada, tonno rosso, verdesca, luccio, squalo, cernia di grossa taglia, anguilla)",
+     "4-7 volte a settimana legumi"
+    ]
+   },
+   {
+    "id": "b5",
+    "type": "text",
+    "kind": "p",
+    "text": "Quali pesci scegliere? quali tagli di carne preparare?"
+   },
+   {
+    "id": "b6",
+    "type": "text",
+    "kind": "p",
+    "text": "In questa tabella sono classificati i pesci e i vari tagli di carne in base al contenuto di grassi, nella dieta verrà indicato cosa prediligere."
+   },
+   {
+    "id": "b7",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Animale",
+      "Tagli/pesci Magri",
+      "Tagli/pesci Medi",
+      "Tagli/pesci Grassi"
+     ],
+     [
+      "",
+      "(fino al 3% di grassi)",
+      "(3-10% di grassi)",
+      "(oltre il 10% di grassi)"
+     ],
+     [
+      "Manzo",
+      "Filetto, Fesa, Sottofesa, Girello, Noce",
+      "Controfiletto, Scamone, Spalla",
+      "Costata, Pancia, Biancostato, Collo"
+     ],
+     [
+      "Maiale",
+      "Lonza, Filetto",
+      "Coscia, Carré",
+      "Pancetta, Spalla, Coppa"
+     ],
+     [
+      "Agnello",
+      "Filetto, Cosciotto (senza grasso superficiale)",
+      "Carré",
+      "Pancia, Spalla"
+     ],
+     [
+      "Vitello",
+      "Fesa, Girello",
+      "Lombata, Scamone",
+      "Petto, Pancia"
+     ],
+     [
+      "Pollo",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Tacchino",
+      "Petto",
+      "Cosce",
+      "Ali"
+     ],
+     [
+      "Coniglio",
+      "Cosciotti, Sella",
+      "",
+      ""
+     ],
+     [
+      "Cavallo",
+      "Fesa, Lombata, Filetto",
+      "",
+      ""
+     ],
+     [
+      "Molluschi",
+      "Seppia, Polpo, Calamaro,Gamberetti",
+      "Cozze, Vongole",
+      "Capesante, Ostriche"
+     ],
+     [
+      "Pesci",
+      "Merluzzo, Nasello, Spigola, Sogliola, Platessa, Cernia, Luccio, Rana pescatrice, Tonno in scatola al naturale",
+      "Sgombro, Triglia, Pagello, Dentice, Sarago, Trota, Orata, Tonno",
+      "Salmone, Sardine, Aringa, Pesce Spada, Ricciola, Anguilla"
+     ]
+    ]
+   },
+   {
+    "id": "b8",
+    "type": "text",
+    "kind": "h3",
+    "text": "LEGENDA:"
+   },
+   {
+    "id": "b9",
+    "type": "table",
+    "header": false,
+    "rows": [
+     [
+      "10 g marmellata = 1 cucchiaio",
+      "10 g fette biscottate/gallette = 1 fetta"
+     ],
+     [
+      "150 g frutta = 1 porzione",
+      "10 g frutta secca = 8 mandorle/2 noci"
+     ],
+     [
+      "50 g pane = 1 panino piccolo",
+      "1 g legumi secchi = 3g cotti"
+     ],
+     [
+      "200 ml latte = 1 bicchiere pieno",
+      "1 g pasta cruda = 2,5-3g cotta"
+     ],
+     [
+      "10 ml olio = 1 cucchiaio",
+      "1 g riso crudo = 3-3,5g cotto"
+     ]
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "b10",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "options": [
+     {
+      "id": "o11",
+      "title": "Colazione mediterranea",
+      "children": [
+       {
+        "id": "b13",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r12",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r14",
+          "foodId": "f-latte-di-soia-non-zuccherato",
+          "unit": "g",
+          "qty": 200.0
+         },
+         {
+          "id": "r15",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r16",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 30.0
+         },
+         {
+          "id": "r17",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 20.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       596.4,
+       21.6,
+       21.4,
+       79.4
+      ]
+     },
+     {
+      "id": "o18",
+      "title": "Uova & pane",
+      "children": [
+       {
+        "id": "b20",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r19",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r21",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 120.0
+         },
+         {
+          "id": "r22",
+          "foodId": "f-uova",
+          "unit": "uovo",
+          "qty": 2.0
+         },
+         {
+          "id": "r23",
+          "foodId": "f-avocado",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r24",
+          "foodId": "f-bevanda-te-o-infuso",
+          "unit": "g",
+          "qty": null
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "o25",
+      "title": "Yogurt con frutta",
+      "children": [
+       {
+        "id": "b27",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r26",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         },
+         {
+          "id": "r28",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r29",
+          "foodId": "f-fiocchi-d-avena-o-altri-cereali-con-10-di-",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r30",
+          "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
+          "unit": "g",
+          "qty": 20.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b31",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini (mattina & pomeriggio)"
+   },
+   {
+    "id": "b32",
+    "type": "text",
+    "kind": "p",
+    "text": "Puoi anche invertire gli spuntini, mangiando a metà mattina lo spuntino del pomeriggio e viceversa."
+   },
+   {
+    "id": "b37",
+    "type": "meal",
+    "title": "Spuntino mattina",
+    "children": [
+     {
+      "id": "b35",
+      "type": "foods",
+      "title": null,
+      "rows": [
+       {
+        "id": "r34",
+        "foodId": "f-frutta-secca",
+        "unit": "g",
+        "qty": 20.0
+       },
+       {
+        "id": "r36",
+        "foodId": "f-frutta",
+        "unit": "porzione",
+        "qty": 1.0
+       }
+      ]
+     }
+    ],
+    "xl": [
+     188.8,
+     3.6,
+     12.0,
+     16.6
+    ]
+   },
+   {
+    "id": "b38",
+    "type": "alts",
+    "title": "Spuntino pomeriggio",
+    "count": "first",
+    "options": [
+     {
+      "id": "o39",
+      "title": "Yogurt & Cereali",
+      "children": [
+       {
+        "id": "b41",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r40",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150.0
+         },
+         {
+          "id": "r42",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r43",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       324.4,
+       19.2,
+       3.0,
+       55.2
+      ]
+     },
+     {
+      "id": "o44",
+      "title": "Toast Proteico",
+      "children": [
+       {
+        "id": "b46",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r45",
+          "foodId": "f-pane-bianco",
+          "unit": "g",
+          "qty": 75.0
+         },
+         {
+          "id": "r47",
+          "foodId": "f-bresaola-o-fesa-di-tacchino",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r48",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       337.6,
+       21.7,
+       1.4,
+       59.6
+      ]
+     },
+     {
+      "id": "o49",
+      "title": "Ricotta & Miele",
+      "children": [
+       {
+        "id": "b51",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "r50",
+          "foodId": "f-fette-biscottate",
+          "unit": "g",
+          "qty": 50.0
+         },
+         {
+          "id": "r52",
+          "foodId": "f-ricotta-light",
+          "unit": "g",
+          "qty": 100.0
+         },
+         {
+          "id": "r53",
+          "foodId": "f-miele",
+          "unit": "g",
+          "qty": 10.0
+         }
+        ]
+       }
+      ],
+      "xl": [
+       379.4,
+       15.7,
+       12.0,
+       52.2
+      ]
+     }
+    ],
+    "intro": "Scegli tra le seguenti opzioni in base al tuo gusto personale:"
+   },
+   {
+    "id": "b54",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali (pranzo e cena)"
+   },
+   {
+    "id": "b55",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "b56",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b57",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       420.5,
+       12.0,
+       2.7,
+       87.0
+      ],
+      "rows": [
+       {
+        "id": "r58",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 120.0,
+        "auto": false
+       },
+       {
+        "id": "r59",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 170.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r60",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 575.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r61",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 115.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r62",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 270.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r58"
+     },
+     {
+      "id": "b63",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r64",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 15.0
+       }
+      ]
+     },
+     {
+      "id": "b65",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r66",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b67",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r68",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": false
+       },
+       {
+        "id": "r69",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 130.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r70",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r71",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 145.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r72",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r73",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r74",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r75",
+        "foodId": "f-burger-di-soia",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r76",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": 125.0,
+        "auto": true,
+        "step": 25
+       },
+       {
+        "id": "r77",
+        "foodId": "f-seitan",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r68"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   },
+   {
+    "id": "b78",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "b79",
+      "type": "text",
+      "kind": "p",
+      "text": "Puoi ridurre leggermente una fonte per aggiungerne un’altra dello stesso gruppo: ad esempio ¾ di pasta + ¼ di pane (carboidrati), oppure metà porzione di carne + metà formaggio (proteine). Così vari senza eccedere."
+     },
+     {
+      "id": "b80",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "xl": [
+       420.5,
+       12.0,
+       2.7,
+       87.0
+      ],
+      "rows": [
+       {
+        "id": "r81",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 120.0,
+        "auto": false
+       },
+       {
+        "id": "r82",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 170.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r83",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 575.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r84",
+        "foodId": "f-gallette-crackers-grissini-fette-biscottat",
+        "unit": "g",
+        "qty": 115.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r85",
+        "foodId": "f-gnocchi",
+        "unit": "g",
+        "qty": 270.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r81"
+     },
+     {
+      "id": "b86",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "r87",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 15.0
+       }
+      ]
+     },
+     {
+      "id": "b88",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g (NON sono verdure le patate, l’avocado e i legumi tra cui piselli, fagioli, lenticchie, ceci etc.).",
+      "rows": [
+       {
+        "id": "r89",
+        "foodId": "f-verdure",
+        "hidden": true,
+        "unit": "g",
+        "qty": 200.0
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "b90",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "xl": [
+       null,
+       null,
+       null,
+       null
+      ],
+      "rows": [
+       {
+        "id": "r91",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": false
+       },
+       {
+        "id": "r92",
+        "foodId": "f-pesce-medio-vedi-tabella",
+        "unit": "g",
+        "qty": 130.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r93",
+        "foodId": "f-pesce-grasso-vedi-tabella",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r94",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 145.0,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r95",
+        "foodId": "f-formaggio-fresco-fiocchi-di-latte-ricotta-",
+        "unit": "g",
+        "qty": null,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "r96",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2.0,
+        "auto": true,
+        "step": 1
+       },
+       {
+        "id": "r97",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 200.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r98",
+        "foodId": "f-burger-di-soia",
+        "unit": "g",
+        "qty": 100.0,
+        "auto": true,
+        "step": 50
+       },
+       {
+        "id": "r99",
+        "foodId": "f-tofu-naturale",
+        "unit": "g",
+        "qty": 125.0,
+        "auto": true,
+        "step": 25
+       },
+       {
+        "id": "r100",
+        "foodId": "f-seitan",
+        "unit": "g",
+        "qty": 95.0,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "r91"
+     }
+    ],
+    "xl": [
+     null,
+     null,
+     null,
+     null
+    ]
+   }
+  ],
+  "notes": [
+   {
+    "id": "b101",
+    "type": "text",
+    "kind": "h3",
+    "text": "Nutrizione peri-allenamento"
+   },
+   {
+    "id": "b102",
+    "type": "text",
+    "kind": "h3",
+    "text": "1. Sessioni brevi e leggere (<60 min, intensità bassa‑moderata)"
+   },
+   {
+    "id": "b103",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Pre (2h prima): pasto leggero con CHO a basso-medio IG. \nNel tuo caso puoi usare come pre-allenamento lo spuntino del pomeriggio aggiungendo 30g di fette biscottate o 50g di pane.",
+     "Durante: solo acqua, non servono carboidrati extra.",
+     "Post (entro 30–60 min): pasto normale con CHO + proteine. \nEs: riso + petto di pollo + verdure + olio EVO."
+    ]
+   },
+   {
+    "id": "b104",
+    "type": "text",
+    "kind": "p",
+    "text": "2. Sessioni di intensità (interval training, tempo, salite, lavori tecnici impegnativi)"
+   },
+   {
+    "id": "b105",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Pre (2–3h prima): pasto con CHO a medio IG + piccola quota proteica. \nUsa il pranzo come pasto pre-allenamento.",
+     "Durante: acqua. Se >60 min, qualche sorso di bevanda con elettroliti.",
+     "Post: recupero proteico prioritario. \nPuoi usare lo spuntino del pomeriggio aggiungendo 30g di fette biscottate o 50g di pane."
+    ]
+   },
+   {
+    "id": "b106",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "3. Lungo (>60 min)",
+     "Questa seduta richiede una strategia specifica di carico glucidico e integrazione."
+    ]
+   },
+   {
+    "id": "b107",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Sera prima: cena ricca di carboidrati. \nDimezza le fonti proteiche e aggiungi 1/2 di carboidrati.\nAd esempio: 180 g di pasta e 100 g di merluzzo",
+     "Pre (2–3h prima): colazione ricca di carboidrati.\nad esempio: porridge di avena (100 g) + banana + miele",
+     "Durante (>60 min): 30–60 g CHO/ora tramite gel, bevande o alimenti facilmente digeribili (datteri, gelatine di frutta).",
+     "Post: finestra di recupero. Pasto ricco entro 60 min: \nAggiungi 1/2 di carboidrati e mantieni le stesse fonti proteiche\nAd esempio: 180 g di pasta e 200 g di merluzzo"
+    ]
+   },
+   {
+    "id": "b108",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Idratazione ed elettroliti",
+     "L’idratazione è un fattore critico di performance spesso sottovalutato. Una perdita del 2% del peso corporeo in sudore può ridurre la prestazione del 10–20%."
+    ]
+   },
+   {
+    "id": "b109",
+    "type": "text",
+    "kind": "h3",
+    "text": "Linee guida quotidiane"
+   },
+   {
+    "id": "b110",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Obiettivo giornaliero: almeno 2–2.5 litri di acqua (esclusi allenamenti).",
+     "Controllare il colore delle urine: giallo paglierino chiaro = OK",
+     "Bere costantemente durante la giornata, non solo per l'allenamento."
+    ]
+   },
+   {
+    "id": "b111",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prima dell’allenamento"
+   },
+   {
+    "id": "b112",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "5–7 ml/kg di acqua nelle 2–4 ore precedenti.\nNel tuo caso circa 400 ml",
+     "Se previsto allenamento lungo o in giornata calda: aggiungere un pizzico di sale (1–2 g) nell’acqua."
+    ]
+   },
+   {
+    "id": "b113",
+    "type": "text",
+    "kind": "h3",
+    "text": "Durante l’allenamento"
+   },
+   {
+    "id": "b114",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Corsa <60 min: acqua a piccoli sorsi ogni 15–20 min (150–200 ml/volta).",
+     "Corsa >60 min: bevanda con elettroliti + carboidrati (30–60 g/h).",
+     "Evita di bere grandi quantità tutte insieme: rischio fastidi gastrointestinali."
+    ]
+   },
+   {
+    "id": "b115",
+    "type": "text",
+    "kind": "h3",
+    "text": "Dopo l’allenamento"
+   },
+   {
+    "id": "b116",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Reintegrare il 150% dei liquidi persi. Es: se perdi 0.5 kg, bevi circa 750 ml nelle 2–4 ore successive.",
+     "Aggiungi sale al pasto post-allenamento (sale da cucina) per favorire la ritenzione idrica."
+    ]
+   },
+   {
+    "id": "b117",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Elettroliti",
+     "Il sodio è l’elettrolita più importante per l’atleta di endurance. Non bisogna temere il sale nella dieta sportiva: la sudorazione ne causa perdite significative (circa 1–2 g di sodio per litro di sudore)."
+    ]
+   },
+   {
+    "id": "b118",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Nella dieta quotidiana: non ridurre eccessivamente il sale da cucina.",
+     "In gara/lungo: utilizzare integratori salini o compresse di elettroliti.",
+     "Potassio e magnesio: garantiti da frutta, verdura, frutta secca e legumi in una dieta varia."
+    ]
+   },
+   {
+    "id": "b119",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Protocollo caffeina",
+     "La caffeina è uno degli aiuti ergogenici più studiati e con il miglior livello di evidenza per la performance di endurance (Livello A, IOC/ISSN)."
+    ]
+   },
+   {
+    "id": "b120",
+    "type": "text",
+    "kind": "h3",
+    "text": "Dosaggio efficace"
+   },
+   {
+    "id": "b121",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Range ottimale: 3–6 mg/kg di peso corporeo, assunti 30–60 min prima dell’esercizio.",
+     "Per te da 192 a 384, equivalenti a circa 2–5 caffè espresso."
+    ]
+   },
+   {
+    "id": "b122",
+    "type": "text",
+    "kind": "h3",
+    "text": "Protocollo di inserimento graduale"
+   },
+   {
+    "id": "b123",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Settimana",
+      "Dosaggio",
+      "Quando"
+     ],
+     [
+      "1–2",
+      "~80 mg (1 caffè)",
+      "30 min pre-corsa"
+     ],
+     [
+      "3–4",
+      "~160–240 mg (2-3 caffè)",
+      "30–45 min pre-corsa"
+     ],
+     [
+      "5+",
+      "~240–400 mg (3-5 caffè)",
+      "45–60 min pre-lungo/gara"
+     ]
+    ]
+   },
+   {
+    "id": "b124",
+    "type": "text",
+    "kind": "h3",
+    "text": "Raccomandazioni"
+   },
+   {
+    "id": "b125",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Testare SEMPRE in allenamento, MAI in gara per la prima volta.",
+     "Se ti alleni nel tardo pomeriggio: limita la caffeina o usala solo nelle sedute mattutine per non compromettere il sonno.",
+     "In gara/lungo >90 min: valutare una seconda dose ridotta (~50–100 mg) intorno al km 15.",
+     "Nei giorni di riposo: mantenere il consumo abituale per evitare astinenza."
+    ]
+   },
+   {
+    "id": "b126",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Gestione del glicogeno",
+     "Il glicogeno muscolare è il serbatoio energetico principale per la corsa a intensità medio-alta. Un atleta può immagazzinare dai 300 ai 700g di glicogeno (muscolare + epatico)."
+    ]
+   },
+   {
+    "id": "b127",
+    "type": "text",
+    "kind": "h3",
+    "text": "Carico di carboidrati pre-lungo"
+   },
+   {
+    "id": "b128",
+    "type": "text",
+    "kind": "h3",
+    "text": "Ripristino post-allenamento"
+   },
+   {
+    "id": "b129",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Periodizzazione nutrizionale e settimane di scarico",
+     "La nutrizione deve seguire la periodizzazione dell’allenamento. Non ogni giorno richiede lo stesso apporto."
+    ]
+   },
+   {
+    "id": "b130",
+    "type": "text",
+    "kind": "h3",
+    "text": "Modulazione settimanale"
+   },
+   {
+    "id": "b131",
+    "type": "table",
+    "header": true,
+    "rows": [
+     [
+      "Giornata",
+      "CHO (g/kg)",
+      "PRO (g/kg)",
+      "Kcal stimate"
+     ],
+     [
+      "Riposo",
+      "3–4",
+      "1.6",
+      "2.300–2.500"
+     ],
+     [
+      "Palestra",
+      "4–5",
+      "1.8",
+      "2.600–2.800"
+     ],
+     [
+      "Corsa lenta",
+      "5–6",
+      "1.6",
+      "2.700–2.900"
+     ],
+     [
+      "Ripetute",
+      "5–7",
+      "1.6–1.8",
+      "2.800–3.000"
+     ],
+     [
+      "Lungo",
+      "7–10",
+      "1.6",
+      "3.000–3.200"
+     ]
+    ]
+   },
+   {
+    "id": "b132",
+    "type": "text",
+    "kind": "h3",
+    "text": "Settimane di scarico (ogni 3–4 settimane)"
+   },
+   {
+    "id": "b133",
+    "type": "text",
+    "kind": "p",
+    "text": "Nella settimana di scarico si riduce il volume di allenamento del 30–40%. \nLa nutrizione si adatta di conseguenza:"
+   },
+   {
+    "id": "b134",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Ridurre i carboidrati proporzionalmente al minor carico (~4–5 g/kg).",
+     "Mantenere invariato l’apporto proteico (1.6–1.8 g/kg).",
+     "Aumentare leggermente grassi e verdure.",
+     "Priorità al sonno e al recupero: il corpo consolida gli adattamenti."
+    ]
+   },
+   {
+    "id": "b135",
+    "type": "text",
+    "kind": "h3",
+    "text": "Note conclusive e prossimi passi"
+   },
+   {
+    "id": "b136",
+    "type": "text",
+    "kind": "p",
+    "text": "Questo piano è un punto di partenza. La nutrizione sportiva è un processo dinamico: andrà aggiustato in base alla Sua risposta, ai feedback sulle sensazioni in allenamento e ai dati di composizione corporea che raccoglieremo insieme."
+   },
+   {
+    "id": "b137",
+    "type": "text",
+    "kind": "h3",
+    "text": "Prossimi controlli"
+   },
+   {
+    "id": "b138",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "Rivalutazione peso e composizione corporea dopo 4 settimane.",
+     "Diario alimentare di 3 giorni (1 riposo, 1 corsa, 1 lungo) da portare al prossimo incontro.",
+     "Monitorare: sensazioni in allenamento, qualità del sonno, regolarità intestinale."
+    ]
+   },
+   {
+    "id": "b139",
+    "type": "text",
+    "kind": "h3",
+    "text": "Avvertenze importanti"
+   },
+   {
+    "id": "b140",
+    "type": "text",
+    "kind": "p",
+    "text": "Questo piano non sostituisce il parere del medico curante. Per qualsiasi integrazione specifica (ferro, vitamina D, omega-3) è necessaria una valutazione ematochimica."
+   },
+   {
+    "id": "b141",
+    "type": "text",
+    "kind": "p",
+    "text": "Un ultimo pensiero: Lei ha tutte le carte in regola per raggiungere i Suoi obiettivi. La costanza nei piccoli gesti quotidiani — bere abbastanza, mangiare con regolarità, dormire bene — farà la differenza più di qualsiasi integratore. Sono con Lei in questo percorso."
+   },
+   {
+    "id": "b142",
+    "type": "text",
+    "kind": "p",
+    "text": "Resto a disposizione per qualsiasi dubbio o chiarimento."
+   },
+   {
+    "id": "b143",
+    "type": "text",
+    "kind": "h3",
+    "text": "Dott. Martini"
+   },
+   {
+    "id": "b144",
+    "type": "text",
+    "kind": "h3",
+    "text": "Nutrizionista Sportivo — Scienze della Nutrizione Umana"
+   }
+  ],
+  "xlDay": null,
+  "rep": {
+   "name": "ENDURANCE",
+   "unresolved": [],
+   "notes": []
+  }
+ },
+ "_manual": [
+  {
+   "sheetName": "Frutta secca o cacao amaro",
+   "food": "Frutta secca",
+   "n": 2
+  },
+  {
+   "sheetName": "pesce o molluschi (qualsiasi tipo)",
+   "food": "Pesce (qualsiasi tipo)",
+   "n": 4
+  },
+  {
+   "sheetName": "Formaggio fresco (mozzarella, ricotta, stracchino, feta, ecc.)",
+   "food": "Formaggio fresco (fiocchi di latte, ricotta light, mozzarella, stracchino, quark, altri light o proteici)",
+   "n": 4
+  },
+  {
+   "sheetName": "Porzione di frutta (solo consentita)",
+   "food": "Frutta",
+   "n": 6
+  },
+  {
+   "sheetName": "Pane senza glutine (se fatto con farina di riso, mais, amaranto, quinoa o grano saraceno)",
+   "food": "Pane (meglio se integrale)",
+   "n": 3
+  },
+  {
+   "sheetName": "Frutta secca (solo quella consentita)",
+   "food": "Frutta secca",
+   "n": 2
+  },
+  {
+   "sheetName": "Frutta secca o crema di frutta secca 100% (solo quella consentita)",
+   "food": "Frutta secca",
+   "n": 1
+  },
+  {
+   "sheetName": "gallette di riso o quinoa",
+   "food": "Gallette/crackers/grissini/fette biscottate",
+   "n": 2
+  },
+  {
+   "sheetName": "Tofu",
+   "food": "Tofu naturale",
+   "n": 2
+  },
+  {
+   "sheetName": "Formaggio fresco (fiocchi di latte, ricotta light, mozzarella, stracchino, quark, altri formaggi light o proteici)",
+   "food": "Formaggio fresco (fiocchi di latte, ricotta light, mozzarella, stracchino, quark, altri light o proteici)",
+   "n": 2
+  }
+ ]
+}
