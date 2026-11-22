@@ -1,0 +1,22 @@
+name: Test
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Installa Chromium per i test dell'interfaccia
+        run: npx playwright-core install --with-deps chromium
+      - name: Test
+        run: |
+          export CHROME_PATH="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"
+          npm test
