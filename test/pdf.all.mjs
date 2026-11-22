@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { FOODS, PROTOCOLS } from '../src/data.js';
+import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc, displayName } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import { buildPdfDef, clean } from '../src/pdf.js';

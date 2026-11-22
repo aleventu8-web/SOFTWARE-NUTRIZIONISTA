@@ -3,7 +3,7 @@
 //  - nessuna riga senza alimento collegato (calorie sempre calcolabili) né quantità non valide
 //  - le calorie medie sono vicine a quelle del protocollo; nessuna frequenza supera il massimo del protocollo oltre la tolleranza
 //  - il risultato è riproducibile con lo stesso seme
-import { FOODS, PROTOCOLS } from '../src/data.js';
+import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import { generateWeek, weekStats, lineKcal, lineLabel, DAYS_S } from '../src/week.js';

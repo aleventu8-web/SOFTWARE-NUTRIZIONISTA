@@ -3,7 +3,7 @@
 //  - la quantità di una riga cambia → le altre si ridistribuiscono; porzione intera → l'altra riga esce; alimento tolto → l'altro torna intero
 //  - «rigenera grammature»: stessi alimenti e stessi giorni, quantità riportate al protocollo, quote delle porzioni miste mantenute
 //  - la generazione automatica non usa più grissini/crackers/gallette/fette a pranzo e cena e rispetta le frequenze del database
-import { FOODS, PROTOCOLS } from '../src/data.js';
+import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import { generateWeek, altsForLine, weekOps, regramWeek, fullPortion, shareOf, lineKcal } from '../src/week.js';

@@ -13,16 +13,14 @@ const lunch = await page.evaluate(() => {
 const L = page.locator(`[data-block="${lunch}"]`);
 const grp = L.locator('.b-exchange').first();
 const rowsOf = async (g) =>
-  g
-    .locator('.row')
-    .evaluateAll((rs) =>
-      rs.map((r) => ({
-        name: r.querySelector('input[data-cell$=":f"]').value,
-        qty: r.querySelector('input[data-cell$=":q"]').value,
-        auto: r.querySelector('.qty-in').classList.contains('is-auto'),
-        ref: r.classList.contains('is-ref'),
-      })),
-    );
+  g.locator('.row').evaluateAll((rs) =>
+    rs.map((r) => ({
+      name: r.querySelector('input[data-cell$=":f"]').value,
+      qty: r.querySelector('input[data-cell$=":q"]').value,
+      auto: r.querySelector('.qty-in').classList.contains('is-auto'),
+      ref: r.classList.contains('is-ref'),
+    })),
+  );
 const before = await rowsOf(grp);
 console.log(
   'prima:',

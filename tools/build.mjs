@@ -2,7 +2,7 @@
 import { build, transformSync } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CDN = process.argv.includes('--cdn'); // versione da pubblicare: pdfmake da cdnjs, niente cartella vendor/
@@ -58,9 +58,11 @@ const html = `<!DOCTYPE html>
 `;
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 
-const { FOODS, PROTOCOLS } = await import(pathToFileURL(path.join(root, 'src/data.js')).href);
-fs.writeFileSync(path.join(dist, 'data/foods.json'), JSON.stringify(FOODS));
-fs.writeFileSync(path.join(dist, 'data/protocols.json'), JSON.stringify(PROTOCOLS));
+// Alimenti e protocolli: la fonte è data/*.json (leggibile, modificabile); nel pacchetto vanno in forma compatta
+for (const name of ['foods', 'protocols']) {
+  const src = JSON.parse(fs.readFileSync(path.join(root, `data/${name}.json`), 'utf8'));
+  fs.writeFileSync(path.join(dist, `data/${name}.json`), JSON.stringify(src));
+}
 if (!CDN)
   for (const f of ['pdfmake.min.js', 'vfs_fonts.js'])
     fs.copyFileSync(path.join(root, 'node_modules/pdfmake/build', f), path.join(dist, 'vendor', f));

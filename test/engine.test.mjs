@@ -1,4 +1,4 @@
-import { FOODS, PROTOCOLS } from '../src/data.js';
+import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc, parseQty, nutrientsOf, fmtNum } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import fs from 'node:fs';

@@ -1,4 +1,5 @@
 import { launch, out } from './harness.mjs';
+import { FOODS } from '../data/load.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 const h = await launch({ width: 1440, height: 1000 });
@@ -23,22 +24,22 @@ await dl.saveAs(f);
 const j = JSON.parse(fs.readFileSync(f, 'utf8'));
 ok(
   /^alimenti_\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()) &&
-    j.foods.length === 195 &&
+    j.foods.length === FOODS.length &&
     j.foods.some((x) => x.name.endsWith('TEST')),
-  'X. file esportato con data, 195 alimenti e la modifica',
+  'X. file esportato con data, tutti gli alimenti e la modifica',
 );
 ok((await page.locator('.fm-dirty').count()) === 0, "Y. dopo l'esportazione l'avviso sparisce");
 // ripristino: carico la tabella originale e poi reimporto quella modificata
-const orig195 = JSON.parse(JSON.stringify(j));
-orig195.foods.forEach((x) => {
+const restored = JSON.parse(JSON.stringify(j));
+restored.foods.forEach((x) => {
   x.name = x.name.replace(' TEST', '');
 });
 const f2 = path.join(out, 'alimenti_orig.json');
-fs.writeFileSync(f2, JSON.stringify(orig195));
+fs.writeFileSync(f2, JSON.stringify(restored));
 await page.setInputFiles('.fm-io input[type=file]', f2);
 await page.waitForSelector('.fm-msg');
 ok(
-  /Importati 195/.test(await page.locator('.fm-msg').innerText()) &&
+  new RegExp('Importati ' + FOODS.length).test(await page.locator('.fm-msg').innerText()) &&
     (await page
       .locator('.fm-list')
       .innerText()

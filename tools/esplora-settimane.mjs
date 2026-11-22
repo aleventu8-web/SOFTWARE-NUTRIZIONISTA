@@ -1,5 +1,5 @@
 // esplorazione: genera una settimana per ogni protocollo e la stampa (uso manuale)
-import { FOODS, PROTOCOLS } from '../src/data.js';
+import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import { generateWeek, weekStats, lineText, DAYS_S, buildModel } from '../src/week.js';

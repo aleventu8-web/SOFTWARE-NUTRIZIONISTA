@@ -3,5 +3,5 @@ dist/
 dist-cdn/
 test/out/
 data/
-src/data.js
 package-lock.json
+tools/legacy-excel-import/
