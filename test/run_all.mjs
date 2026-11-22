@@ -1,10 +1,11 @@
 // Esegue tutti i test in sequenza e stampa un riepilogo. Esce con codice 1 se qualcosa fallisce o va in timeout.
-// Uso: npm test                       (prima serve la compilazione: npm run build)
+// Uso: npm test                       (compila e poi esegue tutto)
 //      npm test -- week ui.note       (solo i test il cui nome contiene una di queste parole)
-// Per provare il pacchetto pubblicato: npm run build:cdn && DIST=dist-cdn npm test
+// Per provare il pacchetto pubblicato: DIST=dist-cdn npm test
 // Ogni file di test è autonomo (node test/<nome>.mjs) e inizia con un commento che dice cosa verifica.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import path from 'node:path';
 import { root } from './paths.mjs';
 
 const SKIP = new Set(['harness.mjs', 'paths.mjs', 'run_all.mjs']);
@@ -21,6 +22,18 @@ const files = fs
 if (!files.length) {
   console.log('Nessun test corrisponde a: ' + filters.join(', '));
   process.exit(1);
+}
+
+// i test (tranne quello del motore) leggono dist/: se manca, si dice cosa fare invece di fallire con un errore oscuro
+if (files.some((f) => f !== 'engine.test.mjs')) {
+  const need = ['dist', ...(process.env.DIST && process.env.DIST !== 'dist' ? [process.env.DIST] : [])];
+  for (const d of need)
+    if (!fs.existsSync(path.join(root, d, 'index.html'))) {
+      console.log(
+        `Manca ${d}/: compila prima con «npm run ${d === 'dist' ? 'build' : 'build:cdn'}», oppure lancia «npm test», che compila da solo.`,
+      );
+      process.exit(1);
+    }
 }
 
 const title = (f) =>

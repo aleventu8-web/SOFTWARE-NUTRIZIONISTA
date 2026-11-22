@@ -20,7 +20,7 @@ Servono Node 20 o più recente e `npm install` la prima volta.
 | -------------------------- | -------------------------------------------------------------------------- |
 | `npm run build`            | compila in `dist/` (pdfmake incluso in `dist/vendor/`)                     |
 | `npm run build:cdn`        | compila in `dist-cdn/` (pdfmake da cdnjs: è la versione da pubblicare)     |
-| `npm test`                 | tutti i test, circa 4 minuti (prima serve `npm run build`)                 |
+| `npm test`                 | compila e lancia tutti i test, circa 4 minuti                              |
 | `npm test -- week ui.note` | solo i test il cui nome contiene una di queste parole                      |
 | `DIST=dist-cdn npm test`   | gli stessi test sul pacchetto da pubblicare                                |
 | `npm run check`            | cerca nomi inutilizzati o mancanti in `src/` (import, variabili, funzioni) |
