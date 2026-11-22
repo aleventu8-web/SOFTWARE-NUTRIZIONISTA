@@ -125,6 +125,10 @@ La versione `dist-cdn/` (pubblicata come artifact di Claude) non è installabile
 
 Salvataggio: ogni modifica si salva da sola nel browser dopo mezzo secondo e subito alla chiusura o al cambio di scheda; all'avvio si chiede al browser di non cancellare i dati (`navigator.storage.persist`) e, se il salvataggio non riesce, compare un avviso. Il browser resta comunque l'unico posto dei dati: per una copia di sicurezza si usano «Salva piano» e le esportazioni di pazienti e protocolli dalla home.
 
+## Programma per Windows
+
+`npm run build`, poi `npm i --no-save --platform=win32 --arch=x64 electron@33` e `node tools/build-desktop.mjs`: crea `dist-desktop/Software Dieta/` con `Software Dieta.exe` (Electron, codice in `tools/desktop/`). L'app gira in una finestra con tutti i file inclusi, senza rete né server; i dati restano nel profilo dell'utente.
+
 ## Pubblicazione
 
 La cartella da pubblicare è `dist-cdn/` (`index.html` con stile e codice incorporati, più `data/`): va servita da un server web statico. `dist/` è la stessa cosa con pdfmake incluso in `vendor/`, per usarla senza connessione.

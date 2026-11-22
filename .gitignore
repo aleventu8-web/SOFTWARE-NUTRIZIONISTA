@@ -3,3 +3,4 @@ dist/
 dist-cdn/
 test/out/
 *.log
+dist-desktop/
