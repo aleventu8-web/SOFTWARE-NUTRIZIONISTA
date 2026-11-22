@@ -6,9 +6,16 @@ const r1 = (x) => Math.round(x * 10) / 10;
 const kc = (p) => r1(4 * p.pro + 4 * p.cho + 9 * p.fat);
 const log = [];
 function set(id, v, units) {
-  const f = by.get(id); if (!f) throw new Error('manca ' + id);
-  Object.assign(f.per100, v); f.per100.kcal = kc(f.per100);
-  if (units) for (const [n, g] of Object.entries(units)) { const u = f.units.find((x) => x.name === n); if (!u) throw new Error('unità ' + n); u.grams = g; }
+  const f = by.get(id);
+  if (!f) throw new Error('manca ' + id);
+  Object.assign(f.per100, v);
+  f.per100.kcal = kc(f.per100);
+  if (units)
+    for (const [n, g] of Object.entries(units)) {
+      const u = f.units.find((x) => x.name === n);
+      if (!u) throw new Error('unità ' + n);
+      u.grams = g;
+    }
   log.push(`${f.name}: P${f.per100.pro} G${f.per100.fat} C${f.per100.cho} F${f.per100.fib} → ${f.per100.kcal} kcal`);
 }
 // 1) valori sbagliati
@@ -28,18 +35,61 @@ set('f-uova', {}, { uovo: 50 });
 set('f-uova-e-10g-di-parmigiano', {}, { uovo: 55 });
 set('f-tortillas', { pro: 8.5, fat: 7.5, cho: 50, fib: 3.5 });
 // 3) fibra mancante (valori medi di etichetta/CREA)
-const FIB = { 'f-enervit-protein-bar-50': 3, 'f-enervit-protein-bar-26': 5, 'f-danacol-alla-frutta': 0, 'f-wasa': 15, 'f-friselle': 5, 'f-philadelphia-proteica': 0, 'f-high-protein-drink-milbona-35g-pro': 0, 'f-yogurt-proteico-milbona-200g': 0, 'f-quark-proteico-alla-frutta-lidl': 0, 'f-cacao-degrassato': 30, 'f-brioches-da-250kcal': 2, 'f-farina-di-mandorle': 11, 'f-maio-stefy': 0, 'f-stracchino-proteico': 0, 'f-weetabix': 10, 'f-muesli': 7, 'f-drink-high-protein-35g-350g': 0, 'f-castagne': 8 };
-for (const [id, v] of Object.entries(FIB)) { by.get(id).per100.fib = v; }
+const FIB = {
+  'f-enervit-protein-bar-50': 3,
+  'f-enervit-protein-bar-26': 5,
+  'f-danacol-alla-frutta': 0,
+  'f-wasa': 15,
+  'f-friselle': 5,
+  'f-philadelphia-proteica': 0,
+  'f-high-protein-drink-milbona-35g-pro': 0,
+  'f-yogurt-proteico-milbona-200g': 0,
+  'f-quark-proteico-alla-frutta-lidl': 0,
+  'f-cacao-degrassato': 30,
+  'f-brioches-da-250kcal': 2,
+  'f-farina-di-mandorle': 11,
+  'f-maio-stefy': 0,
+  'f-stracchino-proteico': 0,
+  'f-weetabix': 10,
+  'f-muesli': 7,
+  'f-drink-high-protein-35g-350g': 0,
+  'f-castagne': 8,
+};
+for (const [id, v] of Object.entries(FIB)) {
+  by.get(id).per100.fib = v;
+}
 log.push('fibra compilata su ' + Object.keys(FIB).length + ' voci');
 // 4) doppioni identici e non usati: rimossi (i riferimenti, se ce ne fossero, passano alla voce tenuta)
-const MERGE = { 'f-latte-parzialmente-scremato-o-vegetale': 'f-latte-parzialmente-scremato', 'f-latte-di-soia-arricchito-con-calcio': 'f-latte-di-soia-non-zuccherato', 'f-patate-peso-a-crudo': 'f-patate-possibilmente-con-la-buccia-peso-a-', 'f-legumi-cotti-aggiungi-meta-porzione-di-un-': 'f-legumi-cotti-ceci-fagioli-lenticchie-pisel', 'f-pan-grattato-farina': 'f-pan-grattato', 'f-ricotta-highpro': 'f-ricotta-proteica' };
+const MERGE = {
+  'f-latte-parzialmente-scremato-o-vegetale': 'f-latte-parzialmente-scremato',
+  'f-latte-di-soia-arricchito-con-calcio': 'f-latte-di-soia-non-zuccherato',
+  'f-patate-peso-a-crudo': 'f-patate-possibilmente-con-la-buccia-peso-a-',
+  'f-legumi-cotti-aggiungi-meta-porzione-di-un-': 'f-legumi-cotti-ceci-fagioli-lenticchie-pisel',
+  'f-pan-grattato-farina': 'f-pan-grattato',
+  'f-ricotta-highpro': 'f-ricotta-proteica',
+};
 let pj = JSON.stringify(PROTOCOLS);
-for (const [d, k] of Object.entries(MERGE)) { const n = pj.split(`"${d}"`).length - 1; pj = pj.split(`"${d}"`).join(`"${k}"`); log.push(`doppione ${by.get(d).name} → ${by.get(k).name} (${n} riferimenti)`); }
+for (const [d, k] of Object.entries(MERGE)) {
+  const n = pj.split(`"${d}"`).length - 1;
+  pj = pj.split(`"${d}"`).join(`"${k}"`);
+  log.push(`doppione ${by.get(d).name} → ${by.get(k).name} (${n} riferimenti)`);
+}
 const prot = JSON.parse(pj);
 let foods = FOODS.filter((f) => !MERGE[f.id]);
 // 5) nuove voci
-const BEV = [{ name: 'bicchiere', plural: 'bicchieri', grams: 200 }, { name: 'tazza', plural: 'tazze', grams: 200 }];
-const slug = (s) => 'f-' + s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 44);
+const BEV = [
+  { name: 'bicchiere', plural: 'bicchieri', grams: 200 },
+  { name: 'tazza', plural: 'tazze', grams: 200 },
+];
+const slug = (s) =>
+  'f-' +
+  s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 44);
 const NEW = [
   ['Cereali, pane e derivati (fonti di carboidrati)', 'Patate dolci (peso a crudo)', 1.6, 0.1, 17, 3, 0],
   ['Cereali, pane e derivati (fonti di carboidrati)', 'Pasta di semola (peso a crudo)', 10.9, 1.4, 79, 3, 0],
@@ -75,16 +125,54 @@ const NEW = [
   ['Sport e integrazione', 'Maltodestrine', 0, 0, 96, 0, 0],
   ['Sport e integrazione', 'Destrosio', 0, 0, 100, 0, 0],
   ['Sport e integrazione', 'Gel energetico', 0, 0, 62, 0, 0, [{ name: 'gel', plural: 'gel', grams: 40 }]],
-  ['Sport e integrazione', 'Barretta energetica ai cereali', 6, 8, 65, 4, 0, [{ name: 'barretta', plural: 'barrette', grams: 40 }]],
-  ['Sport e integrazione', 'Bevanda isotonica', 0, 0, 6, 0, 0, [{ name: 'bottiglia', plural: 'bottiglie', grams: 500 }]],
+  [
+    'Sport e integrazione',
+    'Barretta energetica ai cereali',
+    6,
+    8,
+    65,
+    4,
+    0,
+    [{ name: 'barretta', plural: 'barrette', grams: 40 }],
+  ],
+  [
+    'Sport e integrazione',
+    'Bevanda isotonica',
+    0,
+    0,
+    6,
+    0,
+    0,
+    [{ name: 'bottiglia', plural: 'bottiglie', grams: 500 }],
+  ],
 ];
 for (const [cat, name, pro, fat, cho, fib, chol, units] of NEW) {
-  const id = slug(name); if (foods.some((f) => f.id === id)) throw new Error('id doppio ' + id);
-  const per100 = { pro, fat, cho, fib, chol, kcal: 0 }; per100.kcal = kc(per100);
-  const f = { id, name, cat, per100, labels: {}, units: (units || []).map((u) => ({ ...u, est: !['bicchiere', 'tazza'].includes(u.name), src: 'tabella (valore medio)' })) };
-  let at = -1; foods.forEach((x, i) => { if (x.cat === cat) at = i; });
-  if (at < 0) foods.push(f); else foods.splice(at + 1, 0, f);
+  const id = slug(name);
+  if (foods.some((f) => f.id === id)) throw new Error('id doppio ' + id);
+  const per100 = { pro, fat, cho, fib, chol, kcal: 0 };
+  per100.kcal = kc(per100);
+  const f = {
+    id,
+    name,
+    cat,
+    per100,
+    labels: {},
+    units: (units || []).map((u) => ({
+      ...u,
+      est: !['bicchiere', 'tazza'].includes(u.name),
+      src: 'tabella (valore medio)',
+    })),
+  };
+  let at = -1;
+  foods.forEach((x, i) => {
+    if (x.cat === cat) at = i;
+  });
+  if (at < 0) foods.push(f);
+  else foods.splice(at + 1, 0, f);
 }
 log.push(`nuove voci: ${NEW.length}; totale alimenti ${foods.length}`);
-fs.writeFileSync(new URL('../src/data.js', import.meta.url), 'export const FOODS = ' + JSON.stringify(foods) + ';\nexport const PROTOCOLS = ' + JSON.stringify(prot) + ';\n');
+fs.writeFileSync(
+  new URL('../src/data.js', import.meta.url),
+  'export const FOODS = ' + JSON.stringify(foods) + ';\nexport const PROTOCOLS = ' + JSON.stringify(prot) + ';\n',
+);
 console.log(log.join('\n'));

@@ -6,10 +6,29 @@ const h = await launch();
 const { page, ok } = h;
 const num = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
 const total = async () => num(await page.locator('.summary .sum-kcal b').first().innerText());
-const rowId = (name, nth = 0) => page.evaluate(([n, k]) => { const rows = [...document.querySelectorAll('.row')].filter((r) => { const i = r.querySelector('input[data-cell$=":f"]'); return i && i.value === n; }); return rows[k] ? rows[k].getAttribute('data-row-id') : null; }, [name, nth]);
-const rowLoc = async (name, nth = 0) => { const id = await rowId(name, nth); if (!id) throw new Error('riga non trovata: ' + name); return page.locator(`[data-row-id="${id}"]`); };
+const rowId = (name, nth = 0) =>
+  page.evaluate(
+    ([n, k]) => {
+      const rows = [...document.querySelectorAll('.row')].filter((r) => {
+        const i = r.querySelector('input[data-cell$=":f"]');
+        return i && i.value === n;
+      });
+      return rows[k] ? rows[k].getAttribute('data-row-id') : null;
+    },
+    [name, nth],
+  );
+const rowLoc = async (name, nth = 0) => {
+  const id = await rowId(name, nth);
+  if (!id) throw new Error('riga non trovata: ' + name);
+  return page.locator(`[data-row-id="${id}"]`);
+};
 const qtyIn = async (name, nth = 0) => (await rowLoc(name, nth)).locator('input[data-cell$=":q"]');
-const setQty = async (name, text, nth = 0) => { const q = await qtyIn(name, nth); await q.click(); await q.fill(text); await q.press('Enter'); };
+const setQty = async (name, text, nth = 0) => {
+  const q = await qtyIn(name, nth);
+  await q.click();
+  await q.fill(text);
+  await q.press('Enter');
+};
 await page.click('button:has-text("Ho capito")');
 
 // A. grammi: 150 -> 200 g di yogurt
@@ -17,7 +36,7 @@ const t0 = await total();
 await setQty('Yogurt greco 0%', '200');
 await page.waitForTimeout(100);
 const t1 = await total();
-ok(Math.abs((t1 - t0) - 26) < 0.6, `A. 200 g di yogurt: totale giornaliero ${t0} -> ${t1} (atteso +26)`);
+ok(Math.abs(t1 - t0 - 26) < 0.6, `A. 200 g di yogurt: totale giornaliero ${t0} -> ${t1} (atteso +26)`);
 const optA = num(await page.locator('[data-option] .option-head .chips b').first().innerText());
 ok(Math.abs(optA - 230) < 1, `A. totale dell'alternativa A = ${optA} (atteso ≈ 230)`);
 
@@ -32,7 +51,12 @@ await fr.locator('select.unit').selectOption('g');
 await page.waitForTimeout(100);
 const qv = await fr.locator('input[data-cell$=":q"]').inputValue();
 ok(num(qv) === 300, `B. passando da porzioni a g la quantità resta equivalente: ${qv} g`);
-await fr.locator('select.unit').selectOption({ label: 'porzione' }).catch(async () => { await fr.locator('select.unit').selectOption('porzione'); });
+await fr
+  .locator('select.unit')
+  .selectOption({ label: 'porzione' })
+  .catch(async () => {
+    await fr.locator('select.unit').selectOption('porzione');
+  });
 const qv2 = await fr.locator('input[data-cell$=":q"]').inputValue();
 ok(num(qv2) === 2, `B. tornando a porzioni: ${qv2} (atteso 2)`);
 
@@ -40,7 +64,10 @@ ok(num(qv2) === 2, `B. tornando a porzioni: ${qv2} (atteso 2)`);
 await setQty('Yogurt greco 0%', '1 tazza');
 await page.waitForTimeout(100);
 const err = await page.locator('.qty-err').count();
-console.log('   unità non definita => messaggio:', err ? await page.locator('.qty-err').first().innerText() : '(nessuno: la tazza esiste)');
+console.log(
+  '   unità non definita => messaggio:',
+  err ? await page.locator('.qty-err').first().innerText() : '(nessuno: la tazza esiste)',
+);
 await page.keyboard.press('Escape');
 
 // C. aggiunta di un alimento con autocompletamento
@@ -57,19 +84,25 @@ await page.keyboard.press('Enter');
 await page.waitForTimeout(150);
 const focused2 = await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-cell'));
 ok(!!focused2 && /:q$/.test(focused2), `C. dopo la scelta il cursore passa alla quantità (${focused2})`);
-await page.keyboard.type('80'); await page.keyboard.press('Enter');
+await page.keyboard.type('80');
+await page.keyboard.press('Enter');
 await page.waitForTimeout(150);
-ok((await page.locator('.row').count()) >= nRows0 + 1, `C. riga aggiunta (${nRows0} -> ${await page.locator('.row').count()})`);
+ok(
+  (await page.locator('.row').count()) >= nRows0 + 1,
+  `C. riga aggiunta (${nRows0} -> ${await page.locator('.row').count()})`,
+);
 const t2 = await total();
 ok(t2 > t1 + 100, `C. totale aggiornato con il riso: ${t1} -> ${t2}`);
 
 // D. undo / redo
-await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z');
+await page.keyboard.press('Control+z');
+await page.keyboard.press('Control+z');
 await page.waitForTimeout(150);
 const t3 = await total();
 console.log('   dopo 2 undo:', t3);
 ok(t3 < t2, 'D. Ctrl+Z riporta indietro il totale');
-await page.keyboard.press('Control+Shift+z'); await page.keyboard.press('Control+Shift+z');
+await page.keyboard.press('Control+Shift+z');
+await page.keyboard.press('Control+Shift+z');
 await page.waitForTimeout(150);
 ok(Math.abs((await total()) - t2) < 0.01, 'D. Ctrl+Shift+Z ripristina');
 

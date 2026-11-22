@@ -1,5 +1,5 @@
 // Compila l'app in dist/: index.html (CSS+JS inline), data/*.json (database e protocolli), vendor/ (pdfmake, caricato solo all'esportazione).
-import { build } from 'esbuild';
+import { build, transformSync } from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,15 +12,35 @@ for (const d of CDN ? ['data'] : ['data', 'vendor']) fs.mkdirSync(path.join(dist
 
 const out = await build({
   entryPoints: [path.join(root, 'src/app.jsx')],
-  bundle: true, minify: true, format: 'iife', target: 'es2020', write: false, legalComments: 'none', logLevel: 'warning',
-  jsx: 'transform', jsxFactory: 'React.createElement', jsxFragment: 'React.Fragment',
-  define: { 'process.env.NODE_ENV': '"production"', __PDFMAKE_BASE__: JSON.stringify(CDN ? 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/' : 'vendor/') },
+  bundle: true,
+  minify: true,
+  format: 'iife',
+  target: 'es2020',
+  write: false,
+  legalComments: 'none',
+  logLevel: 'warning',
+  jsx: 'transform',
+  jsxFactory: 'React.createElement',
+  jsxFragment: 'React.Fragment',
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    __PDFMAKE_BASE__: JSON.stringify(CDN ? 'https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/' : 'vendor/'),
+  },
 });
 const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const w2 = (f) => fs.readFileSync(path.join(root, 'node_modules/@fontsource/poppins/files', f)).toString('base64');
-const face = (wt, st, f) => `@font-face{font-family:"Poppins";font-style:${st};font-weight:${wt};font-display:swap;src:url(data:font/woff2;base64,${w2(f)}) format("woff2")}`;
-const fontCss = [face(400, 'normal', 'poppins-latin-400-normal.woff2'), face(500, 'normal', 'poppins-latin-500-normal.woff2'), face(600, 'normal', 'poppins-latin-600-normal.woff2'), face(400, 'italic', 'poppins-latin-400-italic.woff2')].join('\n');
-const css = fontCss + '\n' + fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8');
+const face = (wt, st, f) =>
+  `@font-face{font-family:"Poppins";font-style:${st};font-weight:${wt};font-display:swap;src:url(data:font/woff2;base64,${w2(f)}) format("woff2")}`;
+const fontCss = [
+  face(400, 'normal', 'poppins-latin-400-normal.woff2'),
+  face(500, 'normal', 'poppins-latin-500-normal.woff2'),
+  face(600, 'normal', 'poppins-latin-600-normal.woff2'),
+  face(400, 'italic', 'poppins-latin-400-italic.woff2'),
+].join('\n');
+const css =
+  fontCss +
+  '\n' +
+  transformSync(fs.readFileSync(path.join(root, 'src/styles.css'), 'utf8'), { loader: 'css', minify: true }).code;
 
 const html = `<!DOCTYPE html>
 <html lang="it">
@@ -41,10 +61,30 @@ fs.writeFileSync(path.join(dist, 'index.html'), html);
 const { FOODS, PROTOCOLS } = await import(pathToFileURL(path.join(root, 'src/data.js')).href);
 fs.writeFileSync(path.join(dist, 'data/foods.json'), JSON.stringify(FOODS));
 fs.writeFileSync(path.join(dist, 'data/protocols.json'), JSON.stringify(PROTOCOLS));
-if (!CDN) for (const f of ['pdfmake.min.js', 'vfs_fonts.js']) fs.copyFileSync(path.join(root, 'node_modules/pdfmake/build', f), path.join(dist, 'vendor', f));
+if (!CDN)
+  for (const f of ['pdfmake.min.js', 'vfs_fonts.js'])
+    fs.copyFileSync(path.join(root, 'node_modules/pdfmake/build', f), path.join(dist, 'vendor', f));
 
 // Poppins per il PDF (TTF in base64, caricato solo all'esportazione)
-const tt = (d, f) => fs.readFileSync(path.join(root, 'node_modules/@expo-google-fonts/poppins', d, f)).toString('base64');
-fs.writeFileSync(path.join(dist, 'data/poppins-vfs.json'), JSON.stringify({ 'Poppins-Regular.ttf': tt('400Regular', 'Poppins_400Regular.ttf'), 'Poppins-SemiBold.ttf': tt('600SemiBold', 'Poppins_600SemiBold.ttf'), 'Poppins-Italic.ttf': tt('400Regular_Italic', 'Poppins_400Regular_Italic.ttf'), 'Poppins-SemiBoldItalic.ttf': tt('600SemiBold_Italic', 'Poppins_600SemiBold_Italic.ttf') }));
+const tt = (d, f) =>
+  fs.readFileSync(path.join(root, 'node_modules/@expo-google-fonts/poppins', d, f)).toString('base64');
+fs.writeFileSync(
+  path.join(dist, 'data/poppins-vfs.json'),
+  JSON.stringify({
+    'Poppins-Regular.ttf': tt('400Regular', 'Poppins_400Regular.ttf'),
+    'Poppins-SemiBold.ttf': tt('600SemiBold', 'Poppins_600SemiBold.ttf'),
+    'Poppins-Italic.ttf': tt('400Regular_Italic', 'Poppins_400Regular_Italic.ttf'),
+    'Poppins-SemiBoldItalic.ttf': tt('600SemiBold_Italic', 'Poppins_600SemiBold_Italic.ttf'),
+  }),
+);
 const kb = (p) => (fs.statSync(path.join(dist, p)).size / 1024).toFixed(0) + ' KB';
-console.log(CDN ? 'dist-cdn:' : 'dist:', 'index.html', kb('index.html'), '| foods.json', kb('data/foods.json'), '| protocols.json', kb('data/protocols.json'), CDN ? '| pdfmake da cdnjs 0.2.7' : '| vendor ' + kb('vendor/pdfmake.min.js') + ' + ' + kb('vendor/vfs_fonts.js'));
+console.log(
+  CDN ? 'dist-cdn:' : 'dist:',
+  'index.html',
+  kb('index.html'),
+  '| foods.json',
+  kb('data/foods.json'),
+  '| protocols.json',
+  kb('data/protocols.json'),
+  CDN ? '| pdfmake da cdnjs 0.2.7' : '| vendor ' + kb('vendor/pdfmake.min.js') + ' + ' + kb('vendor/vfs_fonts.js'),
+);

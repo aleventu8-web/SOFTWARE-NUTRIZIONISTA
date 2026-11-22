@@ -3,10 +3,17 @@ import { uid } from './engine.js';
 export function docFromProtocol(p, { keepIds = false } = {}) {
   const clone = (x) => JSON.parse(JSON.stringify(x));
   const d = {
-    v: 1, id: uid('d'), title: 'Piano alimentare', /* il nome del protocollo (con le kcal) resta riservato al professionista */ protocolId: p.id, variant: p.variant || null, mode: 'excel',
+    v: 1,
+    id: uid('d'),
+    title: 'Piano alimentare',
+    /* il nome del protocollo (con le kcal) resta riservato al professionista */ protocolId: p.id,
+    variant: p.variant || null,
+    mode: 'excel',
     target: p.kcal ? { kcal: p.kcal } : null,
     patient: { name: '', date: '' },
-    general: clone(p.general), plan: clone(p.plan), notes: { show: !!p.notesShow, blocks: clone(p.notes) },
+    general: clone(p.general),
+    plan: clone(p.plan),
+    notes: { show: !!p.notesShow, blocks: clone(p.notes) },
   };
   return d;
 }
