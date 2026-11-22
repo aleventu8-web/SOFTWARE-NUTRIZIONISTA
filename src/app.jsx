@@ -14,7 +14,7 @@ import { docFromProtocol } from './doc.js';
 import { sanitizeWdb, defaultWdb } from './week/db.js';
 import { REG } from './registry.js';
 import { todayIso } from './dates.js';
-import { LS, lsGet, lsSet, sigOf, useStored } from './app/storage.js';
+import { LS, lsGet, lsSet, sigOf, useStored } from './storage.js';
 import { useDocState } from './app/docstate.js';
 import { useToast } from './app/toast.js';
 import { useProtocols } from './app/protocols.js';

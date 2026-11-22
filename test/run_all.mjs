@@ -38,7 +38,7 @@ for (const f of files) {
     timeout: TIMEOUT_MS,
     maxBuffer: 256 * 1024 * 1024,
   });
-  if (f.startsWith('ui.')) spawnSync('pkill', ['-f', 'google-chrome']); // se un test si è interrotto a metà, niente Chrome rimasti aperti
+  if (f.startsWith('ui.')) spawnSync('pkill', ['-f', 'playwright_chromiumdev_profile']); // se un test si è interrotto a metà, chiude i browser lanciati dai test (solo quelli)
   const secs = ((Date.now() - t) / 1000).toFixed(0).padStart(3);
   const log = (r.stdout || '') + (r.stderr || '');
   const nOk = (log.match(/^OK /gm) || []).length;

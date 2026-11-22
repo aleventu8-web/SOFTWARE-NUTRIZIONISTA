@@ -3,7 +3,7 @@ import { useReducer, useEffect } from '../react-shim.js';
 import { reducer } from '../store.js';
 import { docFromProtocol } from '../doc.js';
 import { REG } from '../registry.js';
-import { LS, lsGet, lsSet } from './storage.js';
+import { LS, lsGet, lsSet } from '../storage.js';
 
 function initState() {
   const saved = lsGet(LS.doc);

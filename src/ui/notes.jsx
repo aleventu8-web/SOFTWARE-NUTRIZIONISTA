@@ -1,3 +1,4 @@
+// Finestra delle note precompilate: si scelgono e si aggiungono alle note finali del piano.
 import { React, useState } from '../react-shim.js';
 import { Modal, Ic } from './common.jsx';
 import { NOTE_PRESETS, blocksToText, textToBlocks } from '../notes.js';

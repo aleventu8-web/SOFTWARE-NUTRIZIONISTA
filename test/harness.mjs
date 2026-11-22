@@ -1,3 +1,5 @@
+// Avvio comune dei test dell'interfaccia: serve dist/ in locale, apre Chrome (Playwright) e parte da un piano «Rossi Mario» sul protocollo med-1300.
+// Restituisce { page, ok, errors, close, fails, shot }. DIST=dist-cdn prova il pacchetto con pdfmake da CDN; CHROME_PATH sceglie il browser.
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -25,7 +27,10 @@ export async function launch({ width = 1440, height = 900 } = {}) {
   });
   await new Promise((r) => server.listen(0, r));
   const url = `http://localhost:${server.address().port}/`;
-  const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+  const browser = await chromium.launch({
+    executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+    args: ['--no-sandbox'],
+  });
   const ctx = await browser.newContext({ viewport: { width, height }, acceptDownloads: true, locale: 'it-IT' });
   if (process.env.DIST === 'dist-cdn')
     await ctx.route('https://cdnjs.cloudflare.com/**', (route) => {

@@ -4,7 +4,7 @@ import { uid, cloneWithNewIds } from '../engine.js';
 import { saveFile } from '../pdf.js';
 import { norm } from '../text.js';
 import { todayIso, fmtDate } from '../dates.js';
-import { LS, lsRaw, lsRawSet, sigOf, useStored } from './storage.js';
+import { LS, lsRaw, lsRawSet, sigOf, useStored } from '../storage.js';
 import { planFromProtocol, isPatient, lastPlanOf, putPlan } from './plans.js';
 import { saveError } from './exports.js';
 

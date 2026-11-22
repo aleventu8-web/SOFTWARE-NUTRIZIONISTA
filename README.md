@@ -1,0 +1,128 @@
+# Software Dieta
+
+Versione web del file Excel «DIETA_modello»: si parte da un protocollo (o da un piano già fatto), si compone il piano alimentare del paziente (pasti, alternative, grammature, note), si vedono i totali nutrizionali e si esporta il PDF da consegnare. Funziona tutto nel browser: i dati restano nel browser di chi la usa e si possono esportare in file `.json`.
+
+Stato: prototipo per uso personale, con l'idea di poterlo offrire ad altri professionisti.
+
+## Cosa fa
+
+- **Home («Nuova visita»)**: i protocolli di serie (9) e quelli propri (duplica, modifica, rinomina, elimina, riordina, esporta e importa) e le cartelle dei pazienti con i loro piani (un nuovo controllo parte dall'ultimo piano).
+- **Vista Professionista**: parte generale, piano alimentare a blocchi (pasti, alternative, gruppi di scambio, elenchi di alimenti, testi, tabelle, interruzioni di pagina), note finali, riepilogo nutrizionale, varianti alimentari (senza lattosio, senza glutine, reflusso, FODMAP, chetogenica), annulla e ripeti.
+- **Vista Paziente**: anteprima ed esportazione del PDF. Calorie e valori nutrizionali non compaiono, a meno che il professionista li attivi.
+- **Vista Settimana**: piano settimanale (7 giorni × pasti) con alimenti specifici al posto dei gruppi di scambio, generato rispettando frequenze e grammature del protocollo, modificabile cella per cella, con PDF di una sola pagina.
+- **Alimenti**: database (valori per 100 g, misure casalinghe, nome per ogni variante), modificabile, con esportazione e importazione.
+
+## Comandi
+
+Servono Node 20 o più recente e `npm install` la prima volta.
+
+| Comando                    | Cosa fa                                                                    |
+| -------------------------- | -------------------------------------------------------------------------- |
+| `npm run build`            | compila in `dist/` (pdfmake incluso in `dist/vendor/`)                     |
+| `npm run build:cdn`        | compila in `dist-cdn/` (pdfmake da cdnjs: è la versione da pubblicare)     |
+| `npm test`                 | tutti i test, circa 4 minuti (prima serve `npm run build`)                 |
+| `npm test -- week ui.note` | solo i test il cui nome contiene una di queste parole                      |
+| `DIST=dist-cdn npm test`   | gli stessi test sul pacchetto da pubblicare                                |
+| `npm run check`            | cerca nomi inutilizzati o mancanti in `src/` (import, variabili, funzioni) |
+| `npm run format`           | riformatta tutto con Prettier (`npm run format:check` controlla soltanto)  |
+
+Per aprire l'app serve un piccolo server web sulla cartella compilata (i dati si caricano con `fetch`, quindi non funziona da `file://`), ad esempio `python3 -m http.server --directory dist`.
+I test dell'interfaccia usano Chrome: se non è in `/usr/bin/google-chrome` indicare il percorso con `CHROME_PATH`.
+
+## Com'è fatto
+
+```
+data/            le fonti dei dati (file leggibili, da modificare a mano)
+  foods.json     alimenti: valori per 100 g, misure casalinghe, nome per variante
+  protocols.json i 9 protocolli di serie: parte generale, piano a blocchi, note finali
+  load.mjs       legge i due file da Node (test e strumenti)
+src/
+  app.jsx        avvio (boot) e composizione di stato e schermate
+  app/           stato dell'applicazione, un file per argomento (hook React)
+                 docstate (documento aperto, annulla/ripeti, salvataggio automatico) · protocols (libreria dei protocolli)
+                 patients (cartelle dei pazienti) · weekplan (piano settimanale) · exports (PDF e file .json)
+                 plans (funzioni pure su piani e protocolli) · toast (avvisi)
+  ui/            componenti React: barra superiore, viste, blocchi, righe, home, finestre
+    week/        la vista «Settimana»
+  week/          il piano settimanale: funzioni pure, niente browser (generazione, statistiche, porzioni, database, PDF)
+  engine.js      motore di calcolo del piano (funzioni pure)
+  store.js       modifiche al documento (ops) e reducer con annulla/ripeti
+  doc.js         da protocollo a documento · notes.js note precompilate
+  pdf.js         PDF per il paziente · pdftheme.js colori comuni ai due PDF
+  storage.js     localStorage: chiavi e lettura/scrittura che non falliscono · dates.js e text.js piccoli aiuti
+  registry.js    dati caricati all'avvio · styles.css stile
+tools/
+  build.mjs      compilazione (esbuild) · check.mjs controllo dei nomi · esplora-settimane.mjs prove a mano
+  legacy-excel-import/   come furono ricavati i dati dall'Excel (archivio, non rieseguire)
+test/            test automatici (vedi sotto)
+```
+
+### Flusso dei dati
+
+All'avvio `boot()` (in `app.jsx`) scarica `data/foods.json` e `data/protocols.json`, li mette in `REG` (`registry.js`) e disegna l'app. pdfmake (da `vendor/` o da cdnjs) e i font (`data/poppins-vfs.json`) si scaricano solo quando si esporta un PDF. Dentro un artifact di Claude il salvataggio dei file passa dall'ambiente (`window.claude`), altrove è il normale download del browser.
+
+### Il documento
+
+Il piano aperto è un oggetto `doc` (creato da `docFromProtocol` in `doc.js`), con questi campi principali:
+`{ id, title, protocolId, variant, patient: { name, date }, patientId, general[], plan[], notes: { blocks[] }, protoNotes[], nutriMeals, nutriTotal, week }`.
+`general`, `plan` e `notes.blocks` sono elenchi di blocchi di tipo `meal` (pasto), `alts` (alternative con opzioni), `foods` (righe di alimenti), `exchange` (gruppo di scambio), `text`, `table`, `pagebreak`. Una riga di alimenti è `{ id, foodId, qty, unit }`.
+Ogni modifica passa da `edit(ops.…)` (funzioni di `store.js` che cambiano una copia del documento); il motore (`engine.js`) calcola totali e valori nutrizionali sui grammi esatti.
+
+### Dati nel browser
+
+Tutto ciò che l'utente crea sta in `localStorage`. Le chiavi sono elencate in `src/storage.js` e **non vanno rinominate**: i dati già salvati non verrebbero più ritrovati.
+
+| Chiave                                                  | Contenuto                                                    |
+| ------------------------------------------------------- | ------------------------------------------------------------ |
+| `sd.doc.v1`                                             | piano aperto                                                 |
+| `sd.pat.v1` · `sd.pat.exported.v1`                      | cartelle dei pazienti · firma all'ultima esportazione        |
+| `sd.prot.v1` · `sd.prot.order.v1` · `sd.prot.hidden.v1` | protocolli propri · ordine · protocolli di serie nascosti    |
+| `sd.foods.v1` · `sd.foods.exported.v1`                  | database alimenti modificato · firma all'ultima esportazione |
+| `sd.wdb.v1`                                             | alimenti del piano settimanale                               |
+| `sd.notes.v1`                                           | note precompilate create dall'utente                         |
+| `sd.prac.v1`                                            | intestazione del documento (nome, qualifica, contatti)       |
+| `sd.tip.v1`                                             | suggerimento «Come si usa» già letto                         |
+
+La «firma» è un riassunto breve del contenuto: serve a segnalare che dall'ultima esportazione ci sono modifiche non ancora salvate in un file.
+
+### Piano settimanale
+
+`doc.week = { v: 1, seed, legend, meals, cells, schema, sig }`: `cells[idPasto][giorno]` è `{ o: opzione, lines: [...], edited }`. La generazione (`week/generate.js`) è una ricerca per ricottura simulata, riproducibile con lo stesso `seed`, che minimizza un costo (`week/cost.js`: frequenze, varietà, equilibrio) rispettando pasti e grammature del protocollo. `sig` serve a capire se il piano sottostante è cambiato dopo la generazione.
+
+Ogni riga di una cella (`week/lines.js`):
+
+| Campo | Significato                                                             |
+| ----- | ----------------------------------------------------------------------- |
+| `f`   | id dell'alimento nel database (serve per le calorie)                    |
+| `n`   | nome mostrato                                                           |
+| `q`   | quantità                                                                |
+| `u`   | unità mostrata (`g`, `ml`, `porzione`…)                                 |
+| `pu`  | grammi per unità                                                        |
+| `t`   | testo libero (se `q` è vuoto)                                           |
+| `gx`  | grammi usati per il calcolo se `q` è vuoto                              |
+| `bx`  | id del gruppo di scambio d'origine                                      |
+| `mx`  | id della porzione mista (es. metà pasta e metà pane)                    |
+| `rf`  | quantità della porzione intera di quell'alimento, per le porzioni miste |
+
+In una porzione mista la quota di una riga è `q / rf` e la somma delle quote è sempre 1; le quantità si arrotondano a 5 g (g e ml) o a 0,5 (altre unità).
+
+## Test
+
+I test sono in `test/` e si lanciano con `npm test`. `run_all.mjs` trova da solo ogni `*.mjs` (prima quelli senza browser, poi quelli `ui.*`) e stampa per ciascuno la riga di commento iniziale, che dice cosa verifica. Ogni test si può lanciare anche da solo: `node test/ui.note.mjs`.
+
+- `engine.test`: totali e valori nutrizionali di ogni protocollo contro i valori calcolati dall'Excel (`xl.json`). Le differenze note sono elencate nel file stesso.
+- `pdf.all`, `week.*`: PDF e piano settimanale per tutti i protocolli e le varianti, senza browser.
+- `ui.*`: l'interfaccia in Chrome headless (Playwright). `harness.mjs` serve `dist/`, apre l'app con un piano «Rossi Mario» e dà gli strumenti per controllare (`ok`, `errors`, `close`).
+
+Prima di cambiare il codice senza cambiarne il comportamento, conviene lanciare `npm run check` (nomi inutilizzati o mancanti) e `npm test`.
+
+## Pubblicazione
+
+La cartella da pubblicare è `dist-cdn/` (`index.html` con stile e codice incorporati, più `data/`): va servita da un server web statico. `dist/` è la stessa cosa con pdfmake incluso in `vendor/`, per usarla senza connessione.
+
+## Convenzioni
+
+- Testi dell'interfaccia e commenti in italiano; ogni file inizia con un commento che dice a cosa serve.
+- Il codice di calcolo (`engine.js`, `week/`, `app/plans.js`) è fatto di funzioni pure, senza browser: si prova in Node.
+- Gli id dei blocchi e delle righe (`b…`, `r…`, `o…`) sono generati da `uid()` e non hanno significato.
+- Prettier decide la formattazione (`npm run format`).

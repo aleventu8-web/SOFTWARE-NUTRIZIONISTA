@@ -1,11 +1,10 @@
+// Home («Nuova visita»): protocolli di serie e propri, cartelle dei pazienti con i loro piani, esportazione e importazione.
 import { React, useState, useMemo, useRef } from '../react-shim.js';
 import { Ic } from './common.jsx';
 import { norm } from '../text.js';
+import { fmtDate } from '../dates.js';
 
-const fmt = (iso) => {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
-  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || '—';
-};
+const fmt = (iso) => fmtDate(iso) || '—';
 const byDate = (a, b) => (b.savedAt || 0) - (a.savedAt || 0);
 
 function AddSlot({ protocols, h }) {

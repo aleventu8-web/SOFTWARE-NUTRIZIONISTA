@@ -1,3 +1,4 @@
+// Righe di un elenco di alimenti: ricerca dell'alimento, quantità (grammi o misure casalinghe) e unità; Invio passa alla riga successiva.
 import { React, useState, useRef, useContext } from '../react-shim.js';
 import { Ctx, Ic, Menu } from './common.jsx';
 import { FoodSearchInput } from './foodsearch.jsx';

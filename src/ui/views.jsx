@@ -1,3 +1,4 @@
+// Viste di lettura e gestione: anteprima del documento per il paziente (PatientDoc), riepilogo nutrizionale (Summary), libreria dei blocchi (LibraryModal) e database alimenti (FoodsManager).
 import { React, useState, useMemo, useContext, Fragment } from '../react-shim.js';
 import { Ctx, Ic, Modal } from './common.jsx';
 import { norm } from '../text.js';
@@ -14,6 +15,8 @@ import {
 import { ops } from '../store.js';
 import { REG } from '../registry.js';
 import { saveFile } from '../pdf.js';
+import { LS, lsRaw, lsRawSet, sigOf } from '../storage.js';
+import { todayIso } from '../dates.js';
 
 // ============================ VISTA PAZIENTE (nessun valore nutrizionale) ============================
 function rowForPatient(db, doc, calc, row, withGrams) {
@@ -448,42 +451,19 @@ export function LibraryModal({ target, onClose }) {
 }
 
 // ============================ DATABASE ALIMENTI ============================
-const sigOf = (x) => {
-  const t = JSON.stringify(x);
-  let h = 5381;
-  for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
-  return t.length + ':' + h;
-};
-const EXP_KEY = 'sd.foods.exported.v1';
-const getExp = () => {
-  try {
-    return localStorage.getItem(EXP_KEY);
-  } catch (e) {
-    return null;
-  }
-};
-const setExp = (v) => {
-  try {
-    localStorage.setItem(EXP_KEY, v);
-  } catch (e) {
-    /* storage non disponibile */
-  }
-};
-const today = () => new Date().toISOString().slice(0, 10);
-
 export function FoodsManager({ onClose }) {
   const { doc, foods, setFoods, toast } = useContext(Ctx);
-  const [expSig, setExpSig] = useState(() => getExp() || sigOf(REG.foods));
+  const [expSig, setExpSig] = useState(() => lsRaw(LS.foodsExp) || sigOf(REG.foods));
   const dirty = sigOf(foods) !== expSig;
   const [ioMsg, setIoMsg] = useState('');
   const doExport = async () => {
     try {
       await saveFile(
-        'alimenti_' + today() + '.json',
+        'alimenti_' + todayIso() + '.json',
         JSON.stringify({ app: 'software-dieta', kind: 'foods', v: 1, foods }, null, 1),
       );
       const sg = sigOf(foods);
-      setExp(sg);
+      lsRawSet(LS.foodsExp, sg);
       setExpSig(sg);
       setIoMsg('Alimenti esportati.');
     } catch (e) {
@@ -502,7 +482,7 @@ export function FoodsManager({ onClose }) {
         {
           setFoods(arr);
           const sg = sigOf(arr);
-          setExp(sg);
+          lsRawSet(LS.foodsExp, sg);
           setExpSig(sg);
           setIoMsg('Importati ' + arr.length + ' alimenti (sostituiscono la tabella attuale).');
           if (toast) toast('Alimenti importati');

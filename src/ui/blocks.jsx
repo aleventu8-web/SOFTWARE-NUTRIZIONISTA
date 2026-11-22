@@ -1,3 +1,4 @@
+// Blocchi del piano nella vista professionista (pasti, alternative, gruppi di scambio, elenchi di alimenti, testi, tabelle, interruzioni di pagina), con menu «+» e trascinamento per riordinarli.
 import { React, useState, useContext, useEffect, Fragment, createContext } from '../react-shim.js';
 import { Ctx, Ic, Menu, AutoTextarea } from './common.jsx';
 import { RowsTable } from './rows.jsx';

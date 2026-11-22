@@ -1,5 +1,5 @@
 // Archiviazione locale (localStorage) del browser: lettura e scrittura che non falliscono mai, e stato che si salva da solo.
-import { useState, useEffect } from '../react-shim.js';
+import { useState, useEffect } from './react-shim.js';
 
 // Chiavi di localStorage. Non vanno rinominate: i dati già salvati dagli utenti non verrebbero più ritrovati.
 export const LS = {
@@ -11,6 +11,7 @@ export const LS = {
   prot: 'sd.prot.v1', // protocolli dell'utente
   doc: 'sd.doc.v1', // piano aperto
   foods: 'sd.foods.v1', // database alimenti modificato
+  foodsExp: 'sd.foods.exported.v1', // firma degli alimenti all'ultima esportazione
   prac: 'sd.prac.v1', // intestazione del documento (nome, qualifica, contatti)
   tip: 'sd.tip.v1', // suggerimento «Come si usa» già letto
   wdb: 'sd.wdb.v1', // alimenti del piano settimanale (modificabili)

@@ -1,3 +1,4 @@
+// Documento-piano: creazione di un nuovo documento da un protocollo.
 import { uid } from './engine.js';
 // crea un documento-piano da un protocollo (copia profonda; mantiene gli id dei blocchi per poter confrontare con l'Excel)
 export function docFromProtocol(p, { keepIds = false } = {}) {

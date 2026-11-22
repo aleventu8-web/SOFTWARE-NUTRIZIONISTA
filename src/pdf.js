@@ -1,4 +1,4 @@
-// Esportazione PDF per il paziente (pdfmake). Non contiene MAI calorie o macronutrienti.
+// Esportazione PDF per il paziente (pdfmake). Calorie e macronutrienti NON compaiono, salvo che il professionista li attivi (doc.nutriMeals, doc.nutriTotal).
 import { displayName, qtyText, nutriLine, ALT_COUNT_NOTE } from './engine.js';
 import { INK, MUTED, ACC, TINT } from './pdftheme.js';
 

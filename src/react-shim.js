@@ -1,3 +1,4 @@
+// Unico punto da cui il codice importa React: la compilazione lo usa come fabbrica JSX (React.createElement).
 import * as R from 'react';
 import * as RD from 'react-dom/client';
 export const React = R.default || R;

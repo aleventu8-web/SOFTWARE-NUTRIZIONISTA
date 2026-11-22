@@ -4,7 +4,7 @@ import { uid } from '../engine.js';
 import { saveFile } from '../pdf.js';
 import { REG } from '../registry.js';
 import { todayIso } from '../dates.js';
-import { LS, useStored } from './storage.js';
+import { LS, useStored } from '../storage.js';
 import { MINE, protoDoc, planFromProtocol, snapshotOf } from './plans.js';
 import { saveError } from './exports.js';
 

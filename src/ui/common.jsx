@@ -1,3 +1,4 @@
+// Elementi di interfaccia condivisi: contesto del documento (Ctx), icone, menu a comparsa, campo di testo che si adatta, avviso (Toast) e finestra (Modal).
 import { React, useState, useEffect, useRef, useLayoutEffect, createContext } from '../react-shim.js';
 
 export const Ctx = createContext(null);
