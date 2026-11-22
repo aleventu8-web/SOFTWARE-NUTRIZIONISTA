@@ -1,0 +1,64 @@
+// Operazioni sui piani e sui protocolli (funzioni pure, senza stato): da protocollo a piano, copie per i protocolli propri, cartelle dei pazienti.
+import { docFromProtocol } from '../doc.js';
+import { uid, cloneWithNewIds } from '../engine.js';
+import { norm } from '../text.js';
+
+export const MINE = 'Altri protocolli';
+// documento di un protocollo (di serie o proprio), senza dati del paziente
+export const protoDoc = (p) => (p.custom ? JSON.parse(JSON.stringify(p.snapshot)) : docFromProtocol(p));
+// "Verdure: quantità libera, …" diventa titolo "Verdure" + nota in corsivo sotto
+function splitVeg(b) {
+  const m = b.type === 'foods' && !b.note && /^Verdure:\s*([\s\S]+)$/.exec(b.title || '');
+  if (m) {
+    b.title = 'Verdure';
+    b.note = m[1].charAt(0).toUpperCase() + m[1].slice(1);
+  }
+  (b.children || []).forEach(splitVeg);
+  (b.options || []).forEach((o) => (o.children || []).forEach(splitVeg));
+}
+// nuovo piano da un protocollo: id nuovi, paziente vuoto.
+// i piani partono senza note finali: le note del protocollo restano disponibili nell'elenco "Note precompilate"
+export function planFromProtocol(p, { keepNotes = false } = {}) {
+  const d = protoDoc(p);
+  const pn = (d.notes.blocks || []).length ? d.notes.blocks : d.protoNotes || [];
+  const nd = {
+    ...d,
+    id: uid('d'),
+    protocolId: p.id,
+    patient: { name: '', date: '' },
+    general: d.general.map(cloneWithNewIds),
+    plan: d.plan.map(cloneWithNewIds),
+    notes: { ...d.notes, blocks: keepNotes ? (d.notes.blocks || []).map(cloneWithNewIds) : [] },
+    protoNotes: keepNotes ? d.protoNotes : pn.map(cloneWithNewIds),
+  };
+  nd.plan.forEach(splitVeg);
+  nd.general.forEach(splitVeg);
+  return nd;
+}
+
+// il piano settimanale è di un paziente: non entra nei protocolli
+export const snapshotOf = (d) => {
+  const { week, ...rest } = d;
+  return { ...rest, patient: { name: '', date: '' } };
+};
+export const isPatient = (x) => x && x.id && x.name && Array.isArray(x.plans);
+export const lastPlanOf = (pz) => [...pz.plans].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+// cartella paziente: si trova per id (se il piano è già collegato) o per nome; se manca si crea.
+// `label` è il nome del protocollo di partenza, mostrato nell'elenco dei piani.
+export const putPlan = (list, d, kcal, label) => {
+  const nm = d.patient.name.trim();
+  const key = norm(nm);
+  const pz = (d.patientId && list.find((x) => x.id === d.patientId)) || list.find((x) => norm(x.name) === key);
+  const entry = {
+    id: d.id,
+    date: d.patient.date || '',
+    savedAt: Date.now(),
+    label,
+    kcal: Math.round(kcal || 0),
+    doc: d,
+  };
+  if (!pz) return [{ id: d.patientId || uid('pz'), name: nm, plans: [entry] }, ...list];
+  return list.map((x) =>
+    x.id === pz.id ? { ...x, name: nm, plans: [entry, ...x.plans.filter((y) => y.id !== d.id)] } : x,
+  );
+};

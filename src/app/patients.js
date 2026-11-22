@@ -1,0 +1,128 @@
+// Cartelle dei pazienti: ogni piano aperto con un nome si salva da solo nella cartella; riaprire, continuare, eliminare, esportare, importare.
+import { useState, useEffect } from '../react-shim.js';
+import { uid, cloneWithNewIds } from '../engine.js';
+import { saveFile } from '../pdf.js';
+import { norm } from '../text.js';
+import { todayIso, fmtDate } from '../dates.js';
+import { LS, lsRaw, lsRawSet, sigOf, useStored } from './storage.js';
+import { planFromProtocol, isPatient, lastPlanOf, putPlan } from './plans.js';
+import { saveError } from './exports.js';
+
+export function usePatients({ doc, calc, screen, editProto, setEditProto, openPlan, toast, protoLabel }) {
+  const [patients, setPatients] = useStored(LS.pat, (a) => (Array.isArray(a) ? a.filter(isPatient) : []));
+  const [patExp, setPatExp] = useState(() => lsRaw(LS.patExp) || sigOf([]));
+  const [savedAt, setSavedAt] = useState(0);
+  const upsertPlan = (list, d, kcal) => putPlan(list, d, kcal, protoLabel(d));
+  const pidFor = (name) => {
+    const f = patients.find((x) => norm(x.name) === norm(name));
+    return f ? f.id : uid('pz');
+  };
+  const startVisit = (d, name, date) => {
+    const pid = pidFor(name);
+    const nd = { ...d, patientId: pid, patient: { name: name.trim(), date: date || todayIso() } };
+    setEditProto(null);
+    setPatients((l) => upsertPlan(l, nd, 0));
+    return nd;
+  };
+  const startFromProtocol = (p, name, date) => {
+    const nd = startVisit(planFromProtocol(p), name, date);
+    openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
+  };
+  const continueFrom = (pz, date) => {
+    const last = lastPlanOf(pz);
+    if (!last) return;
+    const d = last.doc;
+    const nd = {
+      ...d,
+      id: uid('d'),
+      patientId: pz.id,
+      patient: { name: pz.name, date: date || todayIso() },
+      general: d.general.map(cloneWithNewIds),
+      plan: d.plan.map(cloneWithNewIds),
+      notes: { ...d.notes, blocks: (d.notes.blocks || []).map(cloneWithNewIds) },
+    };
+    delete nd.week; // gli id dei pasti sono nuovi: la settimana va ricreata dal nuovo piano
+    setEditProto(null);
+    setPatients((l) => upsertPlan(l, nd, 0));
+    openPlan(nd, `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`);
+  };
+  const openSaved = (pz, pl) => {
+    setEditProto(null);
+    openPlan({ ...pl.doc, patientId: pz.id }, `Aperto il piano di ${pz.name}`);
+  };
+  const delPlan = (pz, pl) => {
+    setPatients((l) =>
+      l
+        .map((x) => (x.id === pz.id ? { ...x, plans: x.plans.filter((y) => y.id !== pl.id) } : x))
+        .filter((x) => x.plans.length),
+    );
+    toast('Piano eliminato');
+  };
+  const delPatient = (pz) => {
+    setPatients((l) => l.filter((x) => x.id !== pz.id));
+    toast('Cartella eliminata');
+  };
+  // salvataggio automatico del piano aperto nella cartella del paziente
+  useEffect(() => {
+    if (screen !== 'work' || editProto || !doc.patient.name.trim()) return undefined;
+    const t = setTimeout(() => {
+      setPatients((l) => upsertPlan(l, doc, calc.day.kcal));
+      setSavedAt(Date.now());
+    }, 700);
+    return () => clearTimeout(t);
+  }, [doc, screen, editProto]); // eslint-disable-line react-hooks/exhaustive-deps
+  const exportPat = async () => {
+    try {
+      await saveFile(
+        `pazienti_${todayIso()}.json`,
+        JSON.stringify({ app: 'software-dieta', kind: 'patients', v: 1, patients }, null, 1),
+      );
+      const sg = sigOf(patients);
+      lsRawSet(LS.patExp, sg);
+      setPatExp(sg);
+      toast('Cartelle esportate');
+    } catch (e) {
+      toast(saveError(e));
+    }
+  };
+  const importPat = (f) => {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(String(r.result));
+        const arr = Array.isArray(j) ? j : j.patients;
+        if (!Array.isArray(arr) || !arr.length || !arr.every(isPatient)) throw new Error('formato');
+        const merged = arr.reduce(
+          (acc, x) => {
+            const i = acc.findIndex((y) => y.id === x.id);
+            if (i < 0) return [...acc, x];
+            const ids = new Set(acc[i].plans.map((p) => p.id));
+            acc[i] = { ...acc[i], plans: [...acc[i].plans, ...x.plans.filter((p) => !ids.has(p.id))] };
+            return acc;
+          },
+          patients.map((x) => ({ ...x })),
+        );
+        setPatients(merged);
+        const sg = sigOf(merged);
+        lsRawSet(LS.patExp, sg);
+        setPatExp(sg);
+        toast(`Importate ${arr.length} cartelle`);
+      } catch (e) {
+        toast('File non valido: serve un file di cartelle esportato da questa app');
+      }
+    };
+    r.readAsText(f);
+  };
+  return {
+    patients,
+    patExp,
+    savedAt,
+    startFromProtocol,
+    continueFrom,
+    openSaved,
+    delPlan,
+    delPatient,
+    exportPat,
+    importPat,
+  };
+}
