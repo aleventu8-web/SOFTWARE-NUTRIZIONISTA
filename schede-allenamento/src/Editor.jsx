@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
+import { Thumb } from './ExImg.jsx';
 import {
   fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList,
   MUSCLE_LABEL, newExBlock, newGroup, newTextBlock, weekVolume,
@@ -79,14 +80,19 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
         <div className="c-grip">{dragProps ? <span className="grip" {...dragProps} title="Trascina per riordinare o spostare in un'altra seduta" aria-label="Trascina"><Icon n="grip" s={16} /></span> : null}</div>
         <div className="c-lab">{row.label}</div>
         <div className="c-name">
-          <button type="button" className={cx('nm', !row.name && 'empty')} onClick={pickEx} title="Clic per sostituire l'esercizio">{row.name || 'Scegli esercizio…'}</button>
-          <div className="meta">
-            <RoleSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { role: v } })} />
-            {row.p.map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}
-            {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? 'Variante del 2° blocco di settimane' : 'Esercizio del 1° blocco di settimane (anche nel deload)'}>Blocco {variantBadge === 'B' ? '2' : '1'}</Chip>}
-            {row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
-            {row.uni && <Chip tone="uni">monolaterale</Chip>}
-            {row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
+          <div className="nm-wrap">
+            <Thumb id={row.exId} size={44} ph zoom name={row.name} />
+            <div className="nm-body">
+              <button type="button" className={cx('nm', !row.name && 'empty')} onClick={pickEx} title="Clic per sostituire l'esercizio">{row.name || 'Scegli esercizio…'}</button>
+              <div className="meta">
+                <RoleSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { role: v } })} />
+                {row.p.map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}
+                {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? 'Variante del 2° blocco di settimane' : 'Esercizio del 1° blocco di settimane (anche nel deload)'}>Blocco {variantBadge === 'B' ? '2' : '1'}</Chip>}
+                {row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
+                {row.uni && <Chip tone="uni">monolaterale</Chip>}
+                {row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
+              </div>
+            </div>
           </div>
         </div>
         <div className="c-sets" data-l="Serie">

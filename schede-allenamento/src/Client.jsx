@@ -3,6 +3,7 @@ import { Icon, Chip, cx } from './ui.jsx';
 import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
 import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
+import { images, blobUrlOf, useExImages } from './eximg.js';
 
 // ---------- utilità ----------
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -32,6 +33,37 @@ export function legendFor(plan) {
   return plan.text.legenda.map((x) => (rpe && x.k === 'RIR' ? { k: 'RPE', v: 'Sforzo percepito su scala 1–10: RPE 8 = ti restano circa 2 ripetizioni prima del cedimento.' } : x));
 }
 
+// ---------- immagini degli esercizi nella scheda ----------
+// Le immagini compaiono solo se: l'interruttore generale è acceso, la scheda non le ha escluse e almeno un esercizio mostrato ne ha una.
+// Altrimenti la scheda è identica a quella senza immagini.
+export const imagesWanted = (cv) => cv.showImages !== false && images.on && images.canShow && images.count > 0;
+export function exIdsOf(chosenWeeks) {
+  const ids = new Set();
+  for (const w of chosenWeeks) for (const rs of w.sessions) for (const r of rs.rows) {
+    if (r.kind === 'ex') { if (r.exId) ids.add(r.exId); } else if (r.kind === 'group') for (const it of r.items) if (it.exId) ids.add(it.exId);
+  }
+  return ids;
+}
+export function chosenWeeks(plan, allWeeks) {
+  const cv = plan.clientView;
+  const weeks = weekList(plan.params);
+  const only = allWeeks.filter((_, i) => cv.weeks === 'all' || weeks[i] === cv.weeks);
+  return only.length ? only : allWeeks;
+}
+// mode: 'blob' = anteprima a schermo (indirizzi brevi) · 'doc' = file scaricabile (ogni immagine incorporata una sola volta, in fondo alla pagina)
+function imgCtx(plan, allWeeks, mode) {
+  if (!mode || !imagesWanted(plan.clientView)) return null;
+  const used = [...exIdsOf(chosenWeeks(plan, allWeeks))].filter((id) => images.has(id));
+  return used.length ? { mode, used: new Set(used) } : null;
+}
+function exCell(ctx, exId, name, noteHtml) {
+  const inner = `<b>${esc(name || '—')}</b>${noteHtml}`;
+  if (!ctx) return inner;
+  let pic = '<span class="xi sp"></span>';
+  if (exId && ctx.used.has(exId)) pic = ctx.mode === 'doc' ? `<img class="xi" data-x="${esc(exId)}" alt="" width="46" height="46">` : `<img class="xi" src="${esc(blobUrlOf(exId))}" alt="" width="46" height="46">`;
+  return `<div class="exw">${pic}<div class="exb">${inner}</div></div>`;
+}
+
 // ---------- scheda cliente (HTML) ----------
 function coverHtml(plan, cv) {
   const t = plan.text; const who = whoOf(plan);
@@ -46,7 +78,7 @@ function coverHtml(plan, cv) {
   return out.join('');
 }
 
-function sessionHtml(plan, rs, cv, N) {
+function sessionHtml(plan, rs, cv, N, ctx) {
   const scale = plan.params.scale;
   const head = `<tr><th class="n">#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
   const note = (r) => (cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '');
@@ -56,36 +88,44 @@ function sessionHtml(plan, rs, cv, N) {
       return `<tr class="tx"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`;
     }
     if (r.kind === 'ex') {
-      return `<tr class="ex-r"><td class="n">${esc(r.label)}</td><td class="ex"><b>${esc(r.name || '—')}</b>${note(r)}</td><td>${r.sets}</td><td>${fmtRange(r.reps)}</td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? `<td>${fmtRir(r.rir, scale)}</td>` : ''}</tr>`;
+      return `<tr class="ex-r"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${fmtRange(r.reps)}</td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? `<td>${fmtRir(r.rir, scale)}</td>` : ''}</tr>`;
     }
     const gnote = cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '';
     const h = `<tr class="g-h"><td class="n">${esc(r.letter)}</td><td class="ex"><b>${esc(r.kindLabel)} ${esc(r.letter)}</b><div class="nt">Esercizi uno di seguito all'altro, recupero solo a fine giro.</div>${gnote}</td><td>${r.sets}</td><td></td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`;
-    const items = r.items.map((it) => `<tr class="g-i"><td class="n">${esc(it.label)}</td><td class="ex"><b>${esc(it.name || '—')}</b>${note(it)}</td><td></td><td>${fmtRange(it.reps)}</td>${cv.showRest ? '<td></td>' : ''}${cv.showRir ? `<td>${fmtRir(it.rir, scale)}</td>` : ''}</tr>`).join('');
+    const items = r.items.map((it) => `<tr class="g-i"><td class="n">${esc(it.label)}</td><td class="ex">${exCell(ctx, it.exId, it.name, note(it))}</td><td></td><td>${fmtRange(it.reps)}</td>${cv.showRest ? '<td></td>' : ''}${cv.showRir ? `<td>${fmtRir(it.rir, scale)}</td>` : ''}</tr>`).join('');
     return h + items;
   }).join('');
   const dur = cv.showDuration ? `<span class="cs-dur">≈ ${Math.round(rs.minutes + plan.params.warmupMin)} min</span>` : '';
   return `<div class="cs-sess"><h3>${esc(rs.name)}${dur}</h3>${rs.note ? `<p class="cs-snote">${nl(rs.note)}</p>` : ''}<table class="cs-t"><thead>${head}</thead><tbody>${body}</tbody></table></div>`;
 }
 
-function weekHtml(plan, wk, cv) {
+function weekHtml(plan, wk, cv, ctx) {
   const N = 4 + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
   const title = wk.deload ? 'Settimana di scarico (deload)' : `Settimana ${wk.n}`;
-  return `<section class="cs-week"><h2 class="cs-wk">${esc(title)}</h2>${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N)).join('')}</section>`;
+  return `<section class="cs-week"><h2 class="cs-wk">${esc(title)}</h2>${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N, ctx)).join('')}</section>`;
 }
 
-export function clientSheetHtml(plan, allWeeks) {
+export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
   const cv = plan.clientView;
-  const weeks = weekList(plan.params);
-  const only = allWeeks.filter((_, i) => cv.weeks === 'all' || weeks[i] === cv.weeks);
-  const chosen = only.length ? only : allWeeks;
+  const chosen = chosenWeeks(plan, allWeeks);
+  const ctx = imgCtx(plan, allWeeks, mode);
+  if (ctxOut) ctxOut.ctx = ctx;
   const t = plan.text;
   const pro = proOf(plan);
   const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(pro.name)}</b><span>${esc(pro.role)}</span><span>${esc(pro.web)}</span></div></footer>`;
-  return coverHtml(plan, cv) + chosen.map((w) => weekHtml(plan, w, cv)).join('') + foot;
+  return coverHtml(plan, cv) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + foot;
 }
 
 export function clientDocHtml(plan, allWeeks) {
-  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(planFileName(plan))}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CS_CSS}${DOC_CSS}</style></head><body><div class="cs-bar"><button type="button" onclick="window.print()">Stampa / Salva come PDF</button><span>Nella finestra di stampa scegli «Salva come PDF» e disattiva intestazioni e piè di pagina.</span></div><main class="cs">${clientSheetHtml(plan, allWeeks)}</main></body></html>`;
+  const out = {};
+  const sheet = clientSheetHtml(plan, allWeeks, 'doc', out);
+  let script = '';
+  if (out.ctx) {
+    const dict = {};
+    out.ctx.used.forEach((id) => { dict[id] = images.src(id); });
+    script = `<script>var XI=${JSON.stringify(dict)};Array.prototype.forEach.call(document.querySelectorAll('img[data-x]'),function(i){var s=XI[i.getAttribute('data-x')];if(s)i.src=s;});</script>`;
+  }
+  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(planFileName(plan))}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CS_CSS}${DOC_CSS}</style></head><body><div class="cs-bar"><button type="button" onclick="window.print()">Stampa / Salva come PDF</button><span>Nella finestra di stampa scegli «Salva come PDF» e disattiva intestazioni e piè di pagina.</span></div><main class="cs">${sheet}</main>${script}</body></html>`;
 }
 
 // ---------- testo per messaggistica ----------
@@ -136,7 +176,9 @@ const COLS = [['showRest', 'Recuperi'], ['showRir', 'RIR / RPE'], ['showNotes', 
 export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml, onCopyText, busy, week }) {
   const cv = plan.clientView;
   const weeks = weekList(plan.params);
-  const html = useMemo(() => clientSheetHtml(plan, allWeeks), [plan, allWeeks]);
+  const im = useExImages();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const html = useMemo(() => clientSheetHtml(plan, allWeeks, 'blob'), [plan, allWeeks, im.rev]);
   const hidden = useMemo(() => coachOnlyStats(plan), [plan]);
   const [tw, setTw] = useState(weeks.includes(week) ? week : '1');
   const twSafe = weeks.includes(tw) ? tw : weeks[0];
@@ -157,7 +199,15 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
           </section>
           <section className="psec">
             <h5>Tabella degli esercizi</h5>
-            <div className="chk-list">{COLS.map(chk)}</div>
+            <div className="chk-list">
+              {COLS.map(chk)}
+              {im.count > 0 && im.canShow && (
+                <label className="chk" title="Mostra la miniatura accanto al nome di ogni esercizio, nell'anteprima, nel PDF e nella pagina stampabile">
+                  <input type="checkbox" checked={cv.showImages !== false && im.on} disabled={!im.on} onChange={(e) => set({ showImages: e.target.checked })} /> Immagini degli esercizi{!im.on && <span className="sub"> (spente nel database esercizi)</span>}
+                </label>
+              )}
+            </div>
+            {im.count === 0 && im.canShow && <p className="hint small">Dal «Database esercizi» puoi aggiungere le immagini: qui compariranno accanto ai nomi.</p>}
           </section>
           <section className="psec">
             <h5>Settimane incluse</h5>

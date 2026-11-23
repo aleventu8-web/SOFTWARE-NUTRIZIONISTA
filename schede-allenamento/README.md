@@ -18,5 +18,6 @@ Serve Node 20 o più recente e `npm install` la prima volta.
 - `src/engine.js`: nucleo puro (modello del piano, progressione, volumi, azioni).
 - `src/*.jsx`: interfaccia (Home, Editor, Sidebar, Picker, Client, App).
 - `data/`: protocolli, libreria di 213 esercizi, copertina, fonti dell'import.
+- `src/eximg.js`, `src/ExImg.jsx`, `src/exalias.js`: immagini facoltative degli esercizi (miniature leggere, solo sul dispositivo, in IndexedDB; abbinamento automatico ai nomi; interruttore generale e «Togli tutte»). Nessuna immagine è inclusa nel programma.
 - `tools/`: importatore dai fogli Excel, test dell'interfaccia (Playwright) e verifica di fedeltà.
 - `dist/index.html`: il file pubblicato come Artifact.

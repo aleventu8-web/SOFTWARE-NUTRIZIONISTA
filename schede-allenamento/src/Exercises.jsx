@@ -4,6 +4,8 @@ import { MUSCLES, MUSCLE_LABEL, SPEC_GROUPS, SPEC_LABEL, uid } from './engine.js
 import { saveFile, sigOf, todayIso } from './store.js';
 import { EMBED } from './embed.js';
 import { allExercises, visibleExercises, saveEx, addEx, removeEx, restoreEx, fromList, validEx, usageMap, isBase } from './exlib.js';
+import { Thumb, ImgBar, ExImgEditor } from './ExImg.jsx';
+import { useExImages } from './eximg.js';
 
 export const CAT_OPTIONS = ['petto', 'dorso', 'spalle', 'bicipiti', 'tricipiti', 'gambe', 'glutei', 'polpacci', 'addome', 'trapezi', 'avambracci', 'adduttori', 'cardio', 'condizionamento', 'mobilità', 'altro'];
 const norm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -17,6 +19,8 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
   const [showHidden, setShowHidden] = useState(false);
   const [ioMsg, setIoMsg] = useState('');
   const [askDel, setAskDel] = useState(false);
+  const [noImg, setNoImg] = useState(false);
+  const im = useExImages();
 
   const all = useMemo(() => allExercises(base, custom), [base, custom]);
   const shown = useMemo(() => (showHidden ? all : visibleExercises(base, custom)), [all, base, custom, showHidden]);
@@ -26,8 +30,8 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
 
   const list = useMemo(() => {
     const t = norm(q).split(/\s+/).filter(Boolean);
-    return [...shown].sort((a, b) => a.name.localeCompare(b.name, 'it')).filter((e) => (!cat || (e.cat || 'altro') === cat) && t.every((x) => norm(`${e.name} ${e.alias || ''} ${e.cat} ${(e.p || []).map((m) => MUSCLE_LABEL[m]).join(' ')}`).includes(x)));
-  }, [shown, q, cat]);
+    return [...shown].sort((a, b) => a.name.localeCompare(b.name, 'it')).filter((e) => (!cat || (e.cat || 'altro') === cat) && (!noImg || !im.has(e.id)) && t.every((x) => norm(`${e.name} ${e.alias || ''} ${e.cat} ${(e.p || []).map((m) => MUSCLE_LABEL[m]).join(' ')}`).includes(x)));
+  }, [shown, q, cat, noImg, im.count]);
   const ex = sel && all.find((e) => e.id === sel);
   const dirty = sigOf(visibleExercises(base, custom).map((e) => e)) !== exportedSig;
   const role = (e) => (profiles.some((p) => p.id === e.role) ? e.role : '');
@@ -83,6 +87,7 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
             </label>
             <button type="button" className="btn sm ghost" onClick={onGuide} title="Come funziona questa tabella"><Icon n="info" s={13} /> Guida</button>
           </div>
+          <ImgBar exercises={visibleExercises(base, custom)} flash={flash} />
           {EMBED
             ? <p className="fm-ok">Le modifiche si salvano da sole e restano nel programma.</p>
             : dirty
@@ -93,8 +98,11 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
             {list.slice(0, 150).map((e) => (
               <li key={e.id}>
                 <button type="button" className={cx(sel === e.id && 'on', hiddenIds.has(e.id) && 'hid')} onClick={() => { setSel(e.id); setAskDel(false); }}>
-                  <span>{e.name}{hiddenIds.has(e.id) && <em> · nascosto</em>}</span>
-                  <small>{(e.p || []).slice(0, 2).map((m) => MUSCLE_LABEL[m]).join(', ') || cap(e.cat)}</small>
+                  <Thumb id={e.id} size={32} ph />
+                  <span className="fm-it">
+                    <span>{e.name}{hiddenIds.has(e.id) && <em> · nascosto</em>}</span>
+                    <small>{(e.p || []).slice(0, 2).map((m) => MUSCLE_LABEL[m]).join(', ') || cap(e.cat)}</small>
+                  </span>
                 </button>
               </li>
             ))}
@@ -102,6 +110,7 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
             {list.length === 0 && <li className="more">Nessun esercizio trovato.</li>}
           </ul>
           <label className="chk fm-hid"><input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.target.checked)} /> Mostra anche gli esercizi nascosti ({custom.removed.length})</label>
+          {im.count > 0 && im.canShow && <label className="chk fm-hid"><input type="checkbox" checked={noImg} onChange={(e) => setNoImg(e.target.checked)} /> Solo gli esercizi senza immagine ({shown.filter((e) => !im.has(e.id)).length})</label>}
           <p className="fm-count">{list.length} esercizi{cat || q ? ' trovati' : ''}</p>
         </div>
 
@@ -110,6 +119,7 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
             <div className="empty-hint">Seleziona un esercizio per vedere e modificare muscoli, ruolo e opzioni. Le modifiche valgono per le nuove schede e per quelle già fatte.</div>
           ) : (
             <div className="fm-ed">
+              <ExImgEditor ex={ex} flash={flash} />
               <label className="fld wide"><span>Nome</span><input className="inp" value={ex.name} onChange={(e) => upd({ name: e.target.value })} onBlur={() => { if (!ex.name.trim()) upd({ name: 'Esercizio senza nome' }); }} /></label>
               <label className="fld wide"><span>Altro nome / sigla <small className="sub">(facoltativo, compare nella ricerca)</small></span><input className="inp" value={ex.alias || ''} onChange={(e) => upd({ alias: e.target.value })} /></label>
               <div className="grid2">

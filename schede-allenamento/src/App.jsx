@@ -17,7 +17,7 @@ import {
   DEFAULT_PARAMS, countOverrides,
 } from './engine.js';
 
-const DEFAULT_CV = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false };
+const DEFAULT_CV = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 // storico annulla/ripeti

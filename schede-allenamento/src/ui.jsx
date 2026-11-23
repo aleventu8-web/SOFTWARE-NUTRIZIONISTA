@@ -38,6 +38,8 @@ const P = {
   info: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z|M12 16v-5|M12 8h.01',
   clock: 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z|M12 7v5l3 2',
   grid: 'M4 4h7v7H4z|M13 4h7v7h-7z|M4 13h7v7H4z|M13 13h7v7h-7z',
+  image: 'M4 5h16v14H4z|M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z|M4 17l5-5 4 4 3-3 4 4',
+  folder: 'M3 6h6l2 2h10v11H3z',
 };
 
 export const Icon = ({ n, s = 16, ...r }) => {
@@ -79,12 +81,18 @@ export const MenuItem = ({ icon, children, onClick, danger, disabled }) => (
 );
 export const MenuSep = () => <div className="msep" role="separator" />;
 
+const modalStack = []; // finestre aperte, dalla più vecchia alla più recente: il tasto Esc chiude solo l'ultima
 export function Modal({ title, onClose, children, wide, foot }) {
+  const me = useRef({});
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
   useEffect(() => {
-    const h = (e) => { if (e.key === 'Escape') onClose(); };
+    const id = me.current;
+    modalStack.push(id);
+    const h = (e) => { if (e.key === 'Escape' && modalStack[modalStack.length - 1] === id) closeRef.current(); };
     window.addEventListener('keydown', h);
-    return () => window.removeEventListener('keydown', h);
-  }, [onClose]);
+    return () => { window.removeEventListener('keydown', h); const i = modalStack.indexOf(id); if (i >= 0) modalStack.splice(i, 1); };
+  }, []);
   return (
     <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>

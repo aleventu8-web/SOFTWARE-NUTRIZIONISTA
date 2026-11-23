@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon, Modal, Chip, cx } from './ui.jsx';
 import { MUSCLES, MUSCLE_LABEL, SPEC_GROUPS, SPEC_LABEL, uid } from './engine.js';
+import { Thumb } from './ExImg.jsx';
 
 const CATS = [
   ['tutti', 'Tutti'], ['petto', 'Petto'], ['dorso', 'Dorso'], ['spalle', 'Spalle'], ['bicipiti', 'Bicipiti'], ['tricipiti', 'Tricipiti'],
@@ -67,6 +68,7 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
             {list.map((e) => (
               <li key={e.id} className={cx(e.id === current && 'cur')}>
                 <button type="button" className="pitem" role="option" aria-selected={e.id === current} onClick={() => pick(e.id)}>
+                  <Thumb id={e.id} size={36} ph />
                   <b>{e.name}</b>{e.alias && <i className="alias">{e.alias}</i>}
                   <span className="chips">{(e.p || []).map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}{e.uni && <Chip tone="uni">monolaterale</Chip>}</span>
                 </button>

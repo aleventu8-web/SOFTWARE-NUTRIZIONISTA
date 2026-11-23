@@ -37,16 +37,17 @@ export const TOURS = {
 };
 
 TOURS.exercises = [
-  { title: 'Database esercizi', body: 'È la libreria da cui scegli gli esercizi nelle schede. Funziona come la tabella degli alimenti della parte dieta. Facciamo un giro di 6 passi.' },
+  { title: 'Database esercizi', body: 'È la libreria da cui scegli gli esercizi nelle schede. Funziona come la tabella degli alimenti della parte dieta. Facciamo un giro di 7 passi.' },
   { sel: '[data-tour="x-search"]', title: 'Cerca e filtra', body: 'Scrivi il nome di un esercizio o di un muscolo (es. «panca», «glutei») e, se vuoi, scegli una categoria.' },
   { sel: '[data-tour="x-new"]', title: 'Nuovo esercizio', body: 'Aggiungi un esercizio tuo: compare subito nel selettore delle schede, anche per quelle già fatte.' },
   { sel: '[data-tour="x-edit"]', title: 'Scheda dell\'esercizio', body: 'Clicca un esercizio nell\'elenco: qui cambi nome, categoria, ruolo (serie e ripetizioni di partenza), muscoli principali e sinergisti, specializzazioni, monolaterale e link al video. Le modifiche sono automatiche.' },
   { sel: '[data-tour="x-io"]', title: 'Esporta e importa', body: 'Salva la libreria in un file .json e ricaricala su un altro computer. Se ci sono modifiche non ancora esportate, ti avviso qui sotto.' },
+  { sel: '[data-tour="x-img"]', title: 'Immagini degli esercizi', body: 'Aggiungi le immagini che hai, anche una cartella intera: il programma le abbina ai nomi, le riduce a pochi KB e le mostra nella tabella, nelle schede e nel PDF del cliente. Restano solo su questo dispositivo. Con l\'interruttore le nascondi, con «Togli tutte» torni a come era prima.' },
   { title: 'Eliminare o nascondere', body: 'Un esercizio tuo si elimina; uno di base si nasconde (e si può rimostrare con la casella in fondo all\'elenco). Le schede già fatte non cambiano mai.' },
 ];
 TOURS.client = [
   { title: 'Vista cliente', body: 'Qui prepari ciò che riceve la persona: pulita, senza appunti interni.' },
-  { sel: '.client-opts', title: 'Cosa mostrare', body: 'Scegli i contenuti (principi, riscaldamento, progressione, legenda), le colonne della tabella e le settimane da includere. L\'anteprima a destra si aggiorna subito.' },
+  { sel: '.client-opts', title: 'Cosa mostrare', body: 'Scegli i contenuti (principi, riscaldamento, progressione, legenda), le colonne della tabella (anche le immagini degli esercizi, se le hai aggiunte) e le settimane da includere. L\'anteprima a destra si aggiorna subito.' },
   { sel: '[data-tour="c-pdf"]', title: 'Scarica il PDF', body: 'Crea il PDF pronto da consegnare. Con «Copia testo» ottieni invece la scheda formattata per WhatsApp.' },
 ];
 // nel programma unico le modifiche alla libreria restano da sole nel programma: il testo cambia

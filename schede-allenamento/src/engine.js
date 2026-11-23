@@ -266,7 +266,7 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     sessions: v.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) })),
     weekNotes: clone(v.weekNotes || protocol.weekNotes || {}),
     text: clone(defaultText), planNote: '', planNoteCoach: '',
-    clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false },
+    clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true },
   };
 }
 export function planToProtocol(plan, name) {

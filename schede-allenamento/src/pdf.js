@@ -1,7 +1,8 @@
 // PDF della scheda per il cliente (pdfmake). Stessa logica della vista Cliente: niente appunti privati, contenuti scelti dal coach.
 import { proOf } from './embed.js';
 import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
-import { legendFor, whoOf, fmtDate } from './Client.jsx';
+import { legendFor, whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks } from './Client.jsx';
+import { images, jpegOf } from './eximg.js';
 
 export const INK = '#18222d';
 export const MUTED = '#5b6a79';
@@ -39,7 +40,16 @@ const box = (nodes, fill, bar) => ({
   margin: [0, 0, 0, 10],
 });
 
-function sessionNode(plan, rs, cv, scale) {
+const PIC = 34; // lato dell'immagine di un esercizio nel PDF (punti)
+// cella del nome: se la scheda ha le immagini, miniatura a sinistra (o uno spazio vuoto, per tenere allineati i nomi)
+const nameCell = (imgs, exId, nodes, extra) => {
+  if (!imgs) return { stack: nodes, ...(extra || {}) };
+  const key = exId ? imgs.map.get(exId) : null;
+  const pic = key ? { width: PIC, stack: [{ image: key, fit: [PIC, PIC] }] } : { width: PIC, text: '' };
+  return { columns: [pic, { width: '*', stack: nodes }], columnGap: 8, ...(extra || {}) };
+};
+
+function sessionNode(plan, rs, cv, scale, imgs) {
   const showRest = cv.showRest, showRir = cv.showRir;
   const widths = [20, '*', 34, 52];
   if (showRest) widths.push(48);
@@ -64,7 +74,7 @@ function sessionNode(plan, rs, cv, scale) {
     } else if (r.kind === 'ex') {
       const row = [
         cell(r.label, { color: MUTED, bold: true }),
-        { stack: [{ text: clean(r.name || '-'), style: 'exName' }, ...note(r.noteClient)] },
+        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...note(r.noteClient)]),
         cell(String(r.sets)),
         cell(fmtRange(r.reps)),
       ];
@@ -92,7 +102,7 @@ function sessionNode(plan, rs, cv, scale) {
       for (const it of r.items) {
         const row = [
           cell(it.label, { color: MUTED, bold: true }),
-          { stack: [{ text: clean(it.name || '-'), style: 'exName' }, ...note(it.noteClient)], margin: [10, 0, 0, 0] },
+          nameCell(imgs, it.exId, [{ text: clean(it.name || '-'), style: 'exName' }, ...note(it.noteClient)], { margin: [10, 0, 0, 0] }),
           cell(''),
           cell(fmtRange(it.reps)),
         ];
@@ -126,10 +136,10 @@ function sessionNode(plan, rs, cv, scale) {
   };
   parts.push(tb);
   // una seduta di dimensioni normali non si spezza fra due pagine
-  return nRows <= 16 ? [{ stack: parts, unbreakable: true }] : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
+  return nRows <= (imgs ? 9 : 16) ? [{ stack: parts, unbreakable: true }] : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
 }
 
-export function buildPlanPdfDef({ plan, allWeeks, prac }) {
+export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
   const cv = plan.clientView;
   const t = plan.text;
   const scale = plan.params.scale;
@@ -203,7 +213,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac }) {
     const title = w.deload ? 'Settimana di scarico (deload)' : `Settimana ${w.n}`;
     content.push({ text: title, style: 'wk', pageBreak: 'before', margin: [0, i === 0 ? 0 : 0, 0, 6] });
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
-    w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale).forEach((n) => content.push(n)));
+    w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
   });
 
   if (t.footerTip || t.footerRef) {
@@ -217,6 +227,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac }) {
     pageSize: 'A4',
     pageMargins: [44, 50, 44, 60],
     info: { title: clean(planFileName(plan)), author: clean(pro.name || '') },
+    ...(imgs ? { images: imgs.dict } : {}),
     content,
     footer: (cur, total) => ({
       stack: [
@@ -284,9 +295,25 @@ async function ensurePoppins(pm) {
   } catch (e) { PDF_FONT.name = 'Roboto'; } // se il font non si carica si usa quello di riserva
 }
 
+// immagini degli esercizi usate nella scheda, in JPEG piccolo; ogni immagine entra nel PDF una volta sola anche se l'esercizio compare più volte
+export async function preparePdfImages(plan, allWeeks) {
+  if (!imagesWanted(plan.clientView)) return null;
+  const ids = [...exIdsOf(chosenWeeks(plan, allWeeks))].filter((id) => images.has(id));
+  if (!ids.length) return null;
+  const dict = {}; const map = new Map(); let n = 0;
+  for (const id of ids) {
+    try {
+      const j = await jpegOf(id);
+      if (j) { n += 1; dict['ex' + n] = j.src; map.set(id, 'ex' + n); }
+    } catch (e) { /* quell'esercizio resta senza immagine */ }
+  }
+  return map.size ? { dict, map } : null;
+}
+
 export async function makePlanPdfBlob(args) {
   const pm = await ensurePdfMake();
-  const def = buildPlanPdfDef(args);
+  const imgs = args.imgs === undefined ? await preparePdfImages(args.plan, args.allWeeks) : args.imgs;
+  const def = buildPlanPdfDef({ ...args, imgs });
   return new Promise((resolve, reject) => {
     try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
   });
