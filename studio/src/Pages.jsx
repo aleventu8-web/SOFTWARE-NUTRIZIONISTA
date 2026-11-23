@@ -228,10 +228,10 @@ export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePla
       </header>
 
       <nav className="ftabs" role="tablist" aria-label="Sezioni della cartella" data-tour="f-anam">
-        <button type="button" role="tab" aria-selected={tab === 'plans'} className={cx('ftab', tab === 'plans' && 'on')} onClick={() => setTab('plans')} data-tab="plans"><Ic n="folder" s={15} /> Piani</button>
         <button type="button" role="tab" aria-selected={tab === 'anam'} className={cx('ftab', tab === 'anam' && 'on')} onClick={() => setTab('anam')} data-tab="anam">
           <Ic n="clipboard" s={15} /> Anamnesi{!cons.checked && <i className="ftab-dot" title="Da compilare" />}
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'plans'} className={cx('ftab', tab === 'plans' && 'on')} onClick={() => setTab('plans')} data-tab="plans"><Ic n="folder" s={15} /> Piani</button>
         <button type="button" role="tab" aria-selected={tab === 'track'} className={cx('ftab', tab === 'track' && 'on')} onClick={() => setTab('track')} data-tab="track">
           <Ic n="trend" s={15} /> Andamento{hasMeas(p.meas) ? <small className="ftab-n">{p.meas.rows.length}</small> : null}
         </button>

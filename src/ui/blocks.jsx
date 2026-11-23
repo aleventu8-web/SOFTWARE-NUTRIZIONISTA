@@ -139,7 +139,8 @@ const TYPE_LABEL = {
 };
 
 function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, chips, extraMenu, tag, cls = '' }) {
-  const { dispatch, fold } = useContext(Ctx);
+  const { dispatch, fold, textBy } = useContext(Ctx);
+  const tf = (textBy && textBy.get(b.id)) || [];
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -239,6 +240,19 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
         />
       </header>
       {!collapsed && <div className="block-body">{children}</div>}
+      {!collapsed && tf.length > 0 && (
+        <ul className="txt-flags" data-txt-flags>
+          {tf.slice(0, 8).map((f, i) => (
+            <li key={i} className={f.level} data-txt-flag={f.level}>
+              <Ic n="warn" s={13} />
+              <span>
+                <b>«{f.word}»</b> — {f.why}. <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
+              </span>
+            </li>
+          ))}
+          {tf.length > 8 && <li className="more">… e altri {tf.length - 8}</li>}
+        </ul>
+      )}
     </section>
   );
 }

@@ -4,6 +4,7 @@ import { FOODS } from '../data/load.mjs';
 import {
   normAnam, emptyAnam, hasAnam, constraintsOf, describeDiet, parseAvoid, foodConflicts, worst, applyToDoc, docDrift, missingVariants, ownVariant,
   variantKeys, joinVariants, exerciseFlags, exerciseAlternatives, LIMIT_NOW, LIMIT_PAST,
+  effectiveCons, setDocCond, textFindings, normCond, hasCond, DIETS, CONDITIONS, activeTriggers,
 } from '../src/constraints.js';
 import { snapshotOf } from '../src/app/plans.js';
 import { makeDB, calcDoc } from '../src/engine.js';
@@ -202,6 +203,67 @@ const ex = (re) => LIB.find((e) => re.test(e.name));
     const n = LIB.filter((e) => exerciseFlags(e, { [z]: LIMIT_NOW }, []).length).length;
     ok(n > 0 && n < LIB.length * 0.6, `zona «${z}»: ${n} esercizi segnalati su ${LIB.length} (né nessuno né quasi tutti)`);
   }
+}
+
+// ---------- condizioni scelte nel piano + controllo dei testi
+{
+  ok(['istamina', 'nichel', 'fruttosio'].every((id) => DIETS.some((d) => d.id === id)) && ['gotta', 'pcos', 'anemia', 'gastrite', 'ibd', 'diverticolosi'].every((id) => CONDITIONS.some((d) => d.id === id)), 'nuove intolleranze e condizioni nel catalogo');
+  eq(normCond({ diets: ['celiachia', 'boh'], conds: ['gotta', 5] }), { diets: ['celiachia'], allergies: [], choices: [], conds: ['gotta'] }, 'scelte del piano: valori sconosciuti scartati');
+  ok(!hasCond(null) && !hasCond({}) && hasCond({ diets: ['lattosio'] }), 'hasCond');
+  const base = constraintsOf(A({ diets: ['lattosio'] }));
+  const eff = effectiveCons(base, { diets: ['celiachia'], conds: ['reflusso'].filter(() => false) });
+  eq(variantKeys(eff.variants).sort(), ['sg', 'sl'], 'anamnesi (lattosio) + piano (celiachia) = senza glutine + senza lattosio');
+  ok(effectiveCons(base, null) === base, 'senza scelte nel piano valgono i vincoli dell’anamnesi');
+  const only = effectiveCons(null, { diets: ['celiachia'] });
+  eq(variantKeys(only.variants), ['sg'], 'senza paziente: bastano le scelte del piano');
+  ok(only.fromPlan === true && only.checked === false, 'senza anamnesi resta «non compilata»');
+  // applicazione al piano
+  let d = { variant: null, plan: [], general: [] };
+  d = setDocCond(d, { diets: ['celiachia', 'lattosio'] }, null);
+  ok(d.variant === 'sg+sl' && d.avoid && d.anamSig && d.cond.diets.length === 2, 'si applicano varianti, esclusioni e firma');
+  d = setDocCond(d, { diets: ['celiachia'] }, null);
+  ok(d.variant === 'sg', 'togliendo il lattosio sparisce la sua variante');
+  let d2 = setDocCond({ variant: 'fm' }, { diets: ['lattosio'] }, null);
+  d2 = setDocCond(d2, {}, null);
+  ok(d2.variant === 'fm' && !d2.cond && !d2.avoid && !d2.anamSig, 'una variante scelta a mano resta e le scelte tolte lasciano il piano pulito');
+  ok(!('cond' in snapshotOf(d)), 'le condizioni non entrano in un protocollo');
+  const d3 = setDocCond({ variant: 'sl' }, { diets: ['lattosio'] }, null);
+  ok(d3.variant === 'sl', 'se la variante c’era già resta');
+  // testi
+  const doc = {
+    general: [
+      { id: 'g1', type: 'text', kind: 'p', text: 'Se vuoi mangiare la pizza una volta a settimana puoi farlo.\nPuoi bere caffè o tè.' },
+      { id: 'g2', type: 'text', kind: 'ul', items: ['Pasta senza glutine certificata', 'Latte e yogurt a colazione', 'Latte di soia o delattosato'] },
+      { id: 'g3', type: 'table', header: true, rows: [['Pasto', 'Esempio'], ['Pranzo', 'Pane integrale e ricotta']] },
+      { id: 'g4', type: 'text', kind: 'p', text: 'Non esagerare con sale e zucchero.' },
+    ],
+    notes: { show: true, blocks: [{ id: 'n1', type: 'text', kind: 'p', text: 'Mozzarella con pomodoro' }] },
+    plan: [],
+  };
+  const c1 = constraintsOf(A({ diets: ['celiachia', 'lattosio'] }));
+  const f1 = textFindings(doc, c1);
+  const has = (id, w) => f1.some((f) => f.blockId === id && f.word === w);
+  ok(has('g1', 'pizza') && f1.find((f) => f.word === 'pizza').level === 'hard', 'celiachia: «pizza» segnalata (grave)');
+  ok(!f1.some((f) => f.blockId === 'g2' && /pasta/.test(f.word)), 'celiachia: «pasta senza glutine» non si segnala');
+  ok(has('g2', 'latte'), 'lattosio: «latte e yogurt» segnalati');
+  ok(f1.filter((f) => f.blockId === 'g2' && f.sentence.startsWith('Latte di soia')).length === 0, 'latte di soia / delattosato non si segnala');
+  ok(has('g3', 'pane') && has('g3', 'ricotta'), 'le celle delle tabelle sono controllate');
+  ok(has('n1', 'mozzarella'), 'anche le note');
+  ok(!f1.some((f) => f.blockId === 'g4'), '«non esagerare con sale e zucchero» non si segnala senza ipertensione/diabete');
+  ok(!f1.some((f) => f.word === 'caffe'), 'il caffè non dà problemi senza reflusso');
+  const c2 = constraintsOf(A({ diets: ['reflusso'], conds: ['ipertensione', 'diabete'] }));
+  const f2 = textFindings(doc, c2);
+  ok(f2.some((f) => f.blockId === 'g1' && /caff/.test(f.word) && f.level === 'soft'), 'reflusso: caffè da valutare (avviso leggero)');
+  ok(!f2.some((f) => f.blockId === 'g4'), 'con ipertensione e diabete «non esagerare…» è già prudente: nessun avviso');
+  const c3 = constraintsOf(A({ choices: ['vegano', 'no-maiale'], allergies: ['uova'] }));
+  const f3 = textFindings({ general: [{ id: 'x', type: 'text', kind: 'p', text: 'Frittata con prosciutto e formaggio' }], plan: [] }, c3);
+  ok(f3.some((f) => f.word === 'frittata') && f3.some((f) => f.word.startsWith('prosciutt')) && f3.some((f) => f.word === 'formaggio'), 'allergia alle uova + vegano + senza maiale');
+  eq(textFindings(doc, constraintsOf(A({}))), [], 'nessuna condizione: nessun avviso');
+  ok(activeTriggers(c1).has('glutine') && activeTriggers(c1).has('lattosio'), 'attivatori dai vincoli');
+  const c4 = constraintsOf(A({ diets: ['istamina'] }));
+  ok(c4.diet && c4.watch.includes('vino') && !c4.variants, 'intolleranza senza variante: elenco «da valutare»');
+  const food = { name: 'Parmigiano Reggiano', labels: {} };
+  ok(foodConflicts(food, { tags: [], choices: [], words: [], watch: c4.watch }, null).some((c) => c.level === 'soft'), 'istamina: gli alimenti tipici sono «da valutare»');
 }
 
 process.exit(bad ? 1 : 0);

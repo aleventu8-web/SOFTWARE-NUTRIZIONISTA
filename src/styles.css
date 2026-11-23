@@ -4060,3 +4060,129 @@ input[readonly] {
 .shop-manual textarea {
   min-height: 140px;
 }
+
+/* ---- condizioni scelte nel piano e avvisi sui testi ---- */
+.cond-panel {
+  border: 1px solid var(--line);
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  display: grid;
+  gap: 8px;
+}
+.cond-panel .cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cond-panel .cp-none,
+.cond-panel .cp-txt,
+.cond-panel .cp-list small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.cond-panel .cp-txt {
+  color: #8a5a00;
+}
+.cp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--acc-soft);
+  color: var(--acc-2);
+  border-radius: 999px;
+  padding: 3px 10px;
+  font-weight: 500;
+}
+.cp-chip.lock {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.cp-chip small {
+  font-weight: 400;
+}
+.cp-chip button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 0 0 2px;
+}
+.cp-list {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.cp-list fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.cp-list legend {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.cp-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.cp-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 10px;
+  cursor: pointer;
+  background: #fff;
+}
+.cp-opt.on {
+  border-color: var(--acc);
+  background: var(--acc-soft);
+}
+.cp-opt input {
+  margin: 0;
+}
+.txt-flags {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 6px 10px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  border-radius: 8px;
+  background: #fff8e6;
+  border: 1px solid #f0dca0;
+}
+.txt-flags li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  color: #7a5200;
+}
+.txt-flags li.hard {
+  color: #9b1c1c;
+}
+.txt-flags li i {
+  color: var(--muted);
+}
+.txt-flags li svg {
+  flex: none;
+  margin-top: 2px;
+}

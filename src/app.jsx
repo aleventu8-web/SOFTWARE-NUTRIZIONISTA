@@ -18,7 +18,7 @@ import { LS, sigOf, useStored, setSaveFailHandler } from './storage.js';
 import { startOffline } from './offline.js';
 import { Tour, tourSeen } from './ui/tour.jsx';
 import { EMBED, host, useStudioPrac, usePatientCons } from './embed.js';
-import { applyToDoc, docDrift } from './constraints.js';
+import { applyToDoc, docDrift, effectiveCons, setDocCond, textFindings, findingsByBlock, hasCond } from './constraints.js';
 import { norm } from './text.js';
 import { lastPlanOf } from './app/plans.js';
 import { useDocState } from './app/docstate.js';
@@ -32,7 +32,8 @@ function App() {
   // documento aperto (con annulla/ripeti) e calcoli derivati
   const [state, dispatch] = useDocState();
   const { doc, foods } = state;
-  const cons = usePatientCons(doc.patient.name); // vincoli dell'anamnesi del paziente (solo dentro il programma unico)
+  const consBase = usePatientCons(doc.patient.name); // vincoli dell'anamnesi del paziente (solo dentro il programma unico)
+  const cons = useMemo(() => effectiveCons(consBase, doc.cond), [consBase, doc.cond]); // + condizioni scelte nel piano
   const db = useMemo(() => makeDB(foods), [foods]);
   const calc = useMemo(() => calcDoc(db, doc), [db, doc]);
   const setFoods = (f) => dispatch({ type: 'foods', foods: f });
@@ -100,7 +101,21 @@ function App() {
   });
   const { patients } = pats;
   // anamnesi cambiata (o piano fatto prima): il piano non segue ancora i vincoli attuali del paziente
-  const drift = !!(EMBED && cons && screen === 'work' && !editProto && docDrift(doc, cons));
+  const drift = !!(cons && (EMBED || hasCond(doc.cond)) && screen === 'work' && !editProto && docDrift(doc, cons));
+  // testi del piano (parte generale, note, tabelle) che contrastano con le condizioni attive
+  const textFind = useMemo(() => (cons ? textFindings(doc, cons) : []), [doc, cons]);
+  const textBy = useMemo(() => findingsByBlock(textFind), [textFind]);
+  // condizioni scelte nel piano: si sommano a quelle dell'anamnesi e aggiornano varianti ed esclusioni
+  const setCond = (c) => {
+    edit((d) => {
+      const nd = setDocCond(d, c, consBase);
+      for (const k of ['cond', 'variant', 'anamVariants', 'avoid', 'anamSig']) {
+        if (nd[k] === undefined || nd[k] === null) delete d[k];
+        else d[k] = nd[k];
+      }
+      if (nd.variant === null) d.variant = null;
+    }, 'cond');
+  };
   const applyCons = () => {
     edit((d) => {
       const nd = applyToDoc(d, cons);
@@ -178,18 +193,18 @@ function App() {
   const { importText } = files;
   // prima di esportare un piano con alimenti in conflitto con l'anamnesi si chiede una seconda conferma (premere di nuovo)
   const armed = useRef(0);
-  const guard = (fn) => (...args) => {
-    const bad = calc.warnings.filter((w) => w.type === 'avoid').length;
+  const guard = (fn, withText = false) => (...args) => {
+    const bad = calc.warnings.filter((w) => w.type === 'avoid').length + (withText ? textFind.filter((f) => f.level === 'hard').length : 0);
     if (!bad || Date.now() - armed.current < 12000) {
       armed.current = 0;
       return fn(...args);
     }
     armed.current = Date.now();
     toast(
-      `Attenzione: ${bad} ${bad === 1 ? 'alimento è' : 'alimenti sono'} in conflitto con l'anamnesi di ${doc.patient.name}. Premi di nuovo per esportare comunque`,
+      `Attenzione: ${bad} ${bad === 1 ? 'punto è' : 'punti sono'} in conflitto con le condizioni di ${doc.patient.name || 'questo piano'} (alimenti o testi). Premi di nuovo per esportare comunque`,
     );
   };
-  const pdfGuarded = guard(files.exportPdf);
+  const pdfGuarded = guard(files.exportPdf, true); // il PDF del piano contiene anche i testi (linee guida, note, tabelle)
   const weekPdfGuarded = guard(files.exportWeekPdf);
   const shopPdfGuarded = guard(files.exportShoppingPdf);
 
@@ -259,8 +274,12 @@ function App() {
     variant: doc.variant,
     avoid: doc.avoid,
     cons,
+    consBase,
     drift,
     applyCons,
+    setCond,
+    textFind,
+    textBy,
     openLib: setLib,
     fold,
   };

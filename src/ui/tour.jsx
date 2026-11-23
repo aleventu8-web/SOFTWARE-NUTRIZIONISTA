@@ -87,7 +87,7 @@ export const TOURS = {
     {
       sel: '[data-tour="tb-var"]',
       title: 'Variante alimentare',
-      body: 'Senza lattosio, senza glutine, reflusso, FODMAP, chetogenica: cambia i nomi degli alimenti e segnala quelli non previsti.',
+      body: 'Senza lattosio, senza glutine, reflusso, FODMAP, chetogenica: cambia i nomi degli alimenti e segnala quelli non previsti. Sotto, nel riquadro «Condizioni e intolleranze», puoi sceglierne più d\'una (anche patologie): alimenti, linee guida, note e tabelle vengono controllati e le frasi che contrastano hanno un avviso.',
     },
     {
       sel: '[data-tour="tb-view"]',

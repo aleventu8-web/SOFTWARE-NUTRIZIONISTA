@@ -22,6 +22,10 @@ export const DIETS = [
   { id: 'celiachia', label: 'Senza glutine', variant: 'sg', hint: 'Celiachia o sensibilità al glutine' },
   { id: 'reflusso', label: 'Reflusso', variant: 'rf', hint: 'Reflusso gastroesofageo' },
   { id: 'fodmap', label: 'FODMAP', variant: 'fm', hint: 'Colon irritabile: dieta a basso contenuto di FODMAP' },
+  // intolleranze senza una variante dedicata: il programma segna come «da valutare» gli alimenti che di solito danno problemi (la tolleranza è individuale)
+  { id: 'istamina', label: 'Intolleranza all’istamina', variant: null, hint: 'alimenti stagionati, fermentati, conservati', watch: ['formaggi stagionati', 'parmigiano', 'grana', 'pecorino', 'salame', 'prosciutto', 'bresaola', 'speck', 'tonno', 'sgombro', 'acciughe', 'sardine', 'pomodor', 'spinaci', 'melanzane', 'vino', 'birra', 'aceto', 'cioccolat', 'crauti', 'fragole', 'agrumi', 'frutta secca'] },
+  { id: 'nichel', label: 'Allergia al nichel (SNAS)', variant: null, hint: 'pomodoro, legumi, cacao, frutta secca…', watch: ['pomodor', 'spinaci', 'legumi', 'fagioli', 'lenticchie', 'ceci', 'piselli', 'soia', 'cacao', 'cioccolat', 'frutta secca', 'mandorl', 'nocciol', 'noci', 'avena', 'integral', 'asparagi', 'cipolla', 'lievito'] },
+  { id: 'fruttosio', label: 'Malassorbimento del fruttosio', variant: null, hint: 'miele, mele, pere, succhi…', watch: ['miele', 'mele', 'mela', 'pere', 'pera', 'anguria', 'uva', 'fichi', 'succo', 'succhi', 'sciroppo', 'marmellata', 'datteri'] },
 ];
 // I 14 allergeni del Regolamento UE 1169/2011 (allegato II). Il glutine usa la variante «senza glutine».
 export const ALLERGENS = [
@@ -57,6 +61,12 @@ export const CONDITIONS = [
   { id: 'cardiopatia', label: 'Cuore' },
   { id: 'osteoporosi', label: 'Osteoporosi' },
   { id: 'gravidanza', label: 'Gravidanza / allattamento' },
+  { id: 'gotta', label: 'Gotta / acido urico alto' },
+  { id: 'pcos', label: 'PCOS / insulino-resistenza' },
+  { id: 'anemia', label: 'Anemia da carenza di ferro' },
+  { id: 'gastrite', label: 'Gastrite / ulcera' },
+  { id: 'ibd', label: 'Malattie infiammatorie intestinali' },
+  { id: 'diverticolosi', label: 'Diverticolosi' },
   { id: 'dca', label: 'Disturbi alimentari (storia o sospetto)' },
 ];
 export const ZONES = [
@@ -166,8 +176,10 @@ export function constraintsOf(anam) {
   const variants = [];
   const tags = [];
   const items = [];
+  const watch = [];
   for (const id of a.diets) {
     variants.push(DIET_BY[id].variant);
+    for (const w of DIET_BY[id].watch || []) watch.push(w);
     items.push({ kind: 'diet', id, label: DIET_BY[id].label });
   }
   for (const id of a.allergies) {
@@ -189,18 +201,20 @@ export function constraintsOf(anam) {
     tags: [...new Set(tags)],
     choices: [...a.choices],
     words,
+    watch: [...new Set(watch)],
     limits,
     conds,
     items,
+    src: { diets: [...a.diets], allergies: [...a.allergies], choices: [...a.choices], conds: [...a.conds], avoid: a.avoid }, // scelte che hanno dato questi vincoli (solo in memoria)
     // c'è qualcosa che cambia i piani alimentari / le schede?
-    diet: !!(variants.length || tags.length || a.choices.length || words.length),
+    diet: !!(variants.length || tags.length || a.choices.length || words.length || watch.length),
     train: !!(Object.keys(limits).length || a.conds.some((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(c)) || a.level === 'principiante'),
     dca: a.conds.includes('dca'),
     level: a.level || '', // principiante · intermedio · avanzato (serve a segnalare gli esercizi troppo avanzati)
     checked: hasAnam(anam),
   };
   // firme: servono a capire se i vincoli applicati a un piano sono ancora quelli dell'anamnesi (una per la dieta, una per l'allenamento)
-  out.dsig = [out.variants || '', out.tags.join(','), out.choices.join(','), out.words.join(',')].join('|');
+  out.dsig = [out.variants || '', out.tags.join(','), out.choices.join(','), out.words.join(','), out.watch.join(',')].join('|');
   out.tsig = Object.keys(limits).sort().map((z) => z + limits[z]).join(',') + '|' + out.conds.join(',') + '|' + (a.level === 'principiante' ? 'p' : '');
   return out;
 }
@@ -208,6 +222,8 @@ export function constraintsOf(anam) {
 export function describeDiet(c) {
   const parts = [];
   if (c.variants) parts.push(variantKeys(c.variants).map((k) => (DIETS.find((d) => d.variant === k) || { label: k }).label).join(' + '));
+  const own = (c.src && c.src.diets ? c.src.diets : []).filter((id) => DIET_BY[id] && !DIET_BY[id].variant).map((id) => DIET_BY[id].label);
+  if (own.length) parts.push(own.join(' + '));
   if (c.tags.length) parts.push('senza ' + c.tags.map((t) => ALLERGEN_BY[t].label.toLowerCase()).join(', '));
   if (c.choices.length) parts.push(c.choices.map((t) => CHOICE_BY[t].label.toLowerCase()).join(', '));
   if (c.words.length) parts.push('evita ' + c.words.join(', '));
@@ -339,6 +355,11 @@ export function foodConflicts(food, avoid, variant) {
     const stem = w.length >= 5 && /[aeio]$/.test(w) ? w.slice(0, -1) : w;
     if (new RegExp('\\b' + esc(stem)).test(nm)) add('hard', 'word:' + w, `da evitare: «${w}»`);
   }
+  // intolleranze da valutare (istamina, nichel, fruttosio): solo «da valutare», la tolleranza è individuale
+  for (const w of avoid.watch || []) {
+    const stem = w.length >= 5 && /[aeio]$/.test(w) ? w.slice(0, -1) : w;
+    if (new RegExp('\\b' + esc(stem)).test(nm)) add('soft', 'watch:' + w, `di solito da valutare con questa intolleranza: «${w}»`);
+  }
   // senza glutine / senza lattosio: oltre alle versioni dedicate, si controlla che non resti un alimento con glutine o latte
   const keys = variantKeys(variant);
   if (keys.includes('sg')) {
@@ -354,7 +375,7 @@ export function foodConflicts(food, avoid, variant) {
 export const worst = (list) => (list.some((c) => c.level === 'hard') ? 'hard' : list.length ? 'soft' : null);
 
 // i vincoli salvati nel piano a partire da quelli dell'anamnesi
-export const avoidOf = (c) => ({ tags: [...c.tags], choices: [...c.choices], words: [...c.words] });
+export const avoidOf = (c) => ({ tags: [...c.tags], choices: [...c.choices], words: [...c.words], watch: [...(c.watch || [])] });
 export const avoidIsEmpty = (a) => !a || !((a.tags || []).length || (a.choices || []).length || (a.words || []).length);
 
 // Applica i vincoli dell'anamnesi a un piano: unisce le varianti, copia le esclusioni e annota la «firma» dei vincoli applicati,
@@ -484,3 +505,177 @@ export function exerciseAlternatives(ex, all, limits, conds, n = 4, level = '', 
     .slice(0, n)
     .map(([, e]) => e);
 }
+
+// ============================================================== SCELTE FATTE NEL PIANO (oltre a quelle dell'anamnesi)
+// Il professionista può accendere condizioni e intolleranze anche direttamente nel piano (doc.cond): si sommano a quelle dell'anamnesi.
+// DATI SANITARI: restano nel piano del paziente (solo dispositivo); non entrano mai in un protocollo (snapshotOf le toglie).
+export const emptyCond = () => ({ diets: [], allergies: [], choices: [], conds: [] });
+export function normCond(x) {
+  const c = emptyCond();
+  if (!x || typeof x !== 'object') return c;
+  return { diets: strArr(x.diets, DIET_BY), allergies: strArr(x.allergies, ALLERGEN_BY), choices: strArr(x.choices, CHOICE_BY), conds: strArr(x.conds, COND_BY) };
+}
+export const hasCond = (x) => { const c = normCond(x); return !!(c.diets.length || c.allergies.length || c.choices.length || c.conds.length); };
+const uniq = (a, b) => [...new Set([...(a || []), ...(b || [])])];
+// vincoli complessivi: anamnesi del paziente (se c'è) + scelte del piano
+export function effectiveCons(base, cond) {
+  const c = normCond(cond);
+  const src = (base && base.src) || { diets: [], allergies: [], choices: [], conds: [], avoid: '' };
+  if (!hasCond(c)) return base || null;
+  const eff = constraintsOf({
+    ...emptyAnam(),
+    updated: 1,
+    diets: uniq(src.diets, c.diets), allergies: uniq(src.allergies, c.allergies), choices: uniq(src.choices, c.choices), conds: uniq(src.conds, c.conds),
+    avoid: src.avoid || '',
+    limits: (base && base.limits) || {}, level: (base && base.level) || '',
+  });
+  eff.checked = !!(base && base.checked); // l'anamnesi resta «non compilata» finché non lo è davvero
+  eff.fromPlan = true;
+  return eff;
+}
+// scrive le scelte nel piano e allinea varianti ed esclusioni. Le varianti scelte a mano dal menu restano; si tolgono solo quelle
+// che i vincoli precedenti avevano aggiunto e che i nuovi non richiedono più.
+export function setDocCond(doc, cond, base) {
+  const c = normCond(cond);
+  const before = effectiveCons(base, doc.cond);
+  const after = effectiveCons(base, c);
+  const next = { ...doc };
+  if (hasCond(c)) next.cond = c; else delete next.cond;
+  const oldV = variantKeys(before && before.variants);
+  const newV = variantKeys(after && after.variants);
+  const have = variantKeys(doc.variant).filter((k) => !oldV.includes(k) || newV.includes(k));
+  next.variant = joinVariants([...have, ...newV]);
+  const added = newV.filter((k) => !variantKeys(doc.variant).includes(k) || variantKeys(doc.anamVariants).includes(k));
+  const anamV = joinVariants([...variantKeys(doc.anamVariants).filter((k) => newV.includes(k)), ...added]);
+  if (anamV) next.anamVariants = anamV; else delete next.anamVariants;
+  if (after && after.diet) next.avoid = avoidOf(after); else delete next.avoid;
+  if (after && (after.diet || hasCond(c))) next.anamSig = after.dsig; else if (!after || !after.diet) delete next.anamSig;
+  return next;
+}
+
+// ============================================================== TESTI DEL PIANO: note, linee guida, tabelle
+// Le parti scritte a mano (parte generale, note, tabelle, titoli dei pasti) possono contraddire le condizioni del paziente
+// (es. «puoi mangiare la pizza» con la celiachia). Si controllano le frasi una per una e si segnala la parola che crea il problema.
+// Sono segnalazioni di supporto: il professionista decide se la frase va cambiata. Una frase che dice già «senza glutine», «senza lattosio»,
+// «limita…», «evita…» non si segnala.
+const EXEMPT_GEN = /\b(non esagerare|limita\w*|riduci\w*|evita\w*|moderat\w*|poco|poca|pochi|senza sale|con moderazione)\b/;
+const MEAT = 'carne|carni|pollo|tacchino|manzo|vitello|maiale|agnello|coniglio|salumi|affettat\\w*|prosciutt\\w*|bresaola|salame|speck|pancetta|wurstel|salsicc\\w*|hamburger|bistecca|arrosto|fesa|petto di';
+const FISH = 'pesce|tonno|salmone|merluzzo|orata|branzino|sgombro|acciughe|sardine|trota|baccal\\w*|platessa|nasello';
+// [attivazione, livello, parole, eccezioni della frase, motivo]
+const TR = [
+  ['glutine', 'hard', 'pane|pasta|pizza|farina|biscott\\w*|fette biscottate|crackers?|grissin\\w*|couscous|seitan|orzo|farro|segale|semola|piadina|focaccia|gnocchi|muesli|corn ?flakes|panin\\w*|brioche|cornett\\w*|crostat\\w*|pangrattato|birra|kamut|bulgur|tramezzin\\w*|wrap|avena|frumento|grano', /senza glutine|gluten free|\bsg\b|solo (riso|mais)|riso|quinoa|saraceno|miglio|amaranto/, 'contiene glutine: indica la versione senza glutine'],
+  ['glutine', 'soft', 'cereali|prodotti da forno|dolci|surgelat\\w*|in scatola|scatolame|conserv\\w*|preparat\\w*|insaccati|salse', /senza glutine|gluten free|\bsg\b|certificat\\w*/, 'può contenere glutine: controlla l\'etichetta o indica «senza glutine»'],
+  ['lattosio', 'hard', 'latte|yogurt|ricotta|mozzarella|panna|gelato|stracchino|mascarpone|philadelphia|formaggio fresco|formaggi freschi|besciamella|budino|cappuccino|latticini', /senza lattosio|delattosat\\w*|\bsl\b|lactose free|vegetal\\w*|di soia|di riso|di mandorla|di avena|di cocco|bevanda (di|a base)|plant/, 'contiene lattosio: indica la versione senza lattosio'],
+  ['lattosio', 'soft', 'formaggi|formaggio|burro|parmigiano|grana', /senza lattosio|delattosat\\w*|\bsl\b|stagionat\\w*/, 'i formaggi stagionati hanno pochissimo lattosio, i freschi molto: valuta caso per caso'],
+  ['latte', 'hard', 'latte|yogurt|ricotta|mozzarella|panna|gelato|formaggi\\w*|burro|latticini|besciamella|mascarpone|stracchino|parmigiano|grana|cappuccino', /senza latte|vegetal\\w*|di soia|di riso|di mandorla|di avena|di cocco/, 'contiene proteine del latte: allergia al latte'],
+  ['uova', 'hard', 'uova|uovo|frittata|maionese|albume|tuorlo|omelette|carbonara', /senza uova/, 'contiene uova'],
+  ['pesce', 'hard', FISH, /senza pesce/, 'è pesce'],
+  ['crostacei', 'hard', 'gamberi?|scampi|granchio|aragosta|crostacei|mazzancolle', null, 'sono crostacei'],
+  ['molluschi', 'hard', 'cozze|vongole|calamari|polpo|seppia|molluschi|ostriche|totani', null, 'sono molluschi'],
+  ['arachidi', 'hard', 'arachid\\w*|burro di arachidi', null, 'contiene arachidi'],
+  ['guscio', 'hard', 'mandorl\\w*|noci|noce|nocciol\\w*|pistacch\\w*|anacardi|frutta secca|frutta a guscio|pinoli|pecan', null, 'è frutta a guscio'],
+  ['soia', 'hard', 'soia|tofu|edamame|tempeh', null, 'contiene soia'],
+  ['sedano', 'hard', 'sedano', null, 'contiene sedano'],
+  ['senape', 'hard', 'senape', null, 'contiene senape'],
+  ['sesamo', 'hard', 'sesamo|tahin\\w*', null, 'contiene sesamo'],
+  ['solfiti', 'soft', 'vino|aceto|frutta secca|conserv\\w*|sott\'aceto', null, 'può contenere solfiti: controlla l\'etichetta'],
+  ['lupini', 'hard', 'lupini?', null, 'contiene lupini'],
+  ['vegetariano', 'hard', MEAT + '|' + FISH + '|crostacei|molluschi', /senza carne|vegetarian\\w*/, 'il paziente è vegetariano'],
+  ['pescetariano', 'hard', MEAT, /senza carne|pescetarian\\w*|petto di (pesce)/, 'il paziente è pescetariano'],
+  ['vegano', 'hard', MEAT + '|' + FISH + '|latte|yogurt|formaggi\\w*|uova|uovo|miele|burro|ricotta|mozzarella|panna|latticini|gelato', /vegetal\\w*|di soia|di riso|di mandorla|di avena|vegan\\w*/, 'il paziente è vegano'],
+  ['no-maiale', 'hard', 'maiale|prosciutt\\w*|speck|salame|pancetta|guanciale|salsicc\\w*|wurstel|mortadella|lardo|cotechino|salumi', null, 'il paziente non mangia maiale'],
+  // condizioni e diete: promemoria, mai divieti
+  ['ipertensione', 'soft', 'sale|salumi|insaccati|dadi|salse|in scatola|sott\'olio|salamoia|snack salati', EXEMPT_GEN, 'con ipertensione: valuta cosa dire sul sale'],
+  ['diabete', 'soft', 'zucchero|zuccheri|dolci|miele|succhi|bibite|marmellat\\w*|merendine|torte?|gelato|cioccolat\\w*', EXEMPT_GEN, 'con diabete: valuta cosa dire su zuccheri e dolci'],
+  ['pcos', 'soft', 'zucchero|zuccheri|dolci|bibite|succhi|merendine|farine raffinate|pane bianco', EXEMPT_GEN, 'con insulino-resistenza: valuta cosa dire su zuccheri e dolci'],
+  ['dislipidemia', 'soft', 'carne rossa|salumi|insaccati|burro|fritt\\w*|formaggi grassi|frattaglie|uova|dolci', EXEMPT_GEN, 'con colesterolo/trigliceridi alti: valuta grassi saturi e zuccheri'],
+  ['gotta', 'soft', 'carne rossa|frattaglie|interiora|fegato|birra|alcol|crostacei|sardine|acciughe|bibite|zuccher\\w*', EXEMPT_GEN, 'con acido urico alto: valuta carni, alcol e zuccheri'],
+  ['reflusso', 'soft', 'caff\\w*|cioccolat\\w*|menta|agrumi|fritt\\w*|alcol|vino|birra|bibite gassate|pomodor\\w*|cipolla|spezie', EXEMPT_GEN, 'con reflusso: caffè, cioccolato, fritti, agrumi e alcol possono peggiorarlo'],
+  ['gastrite', 'soft', 'caff\\w*|alcol|vino|birra|peperoncino|piccante|agrumi|fritt\\w*|cioccolat\\w*|spezie', EXEMPT_GEN, 'con gastrite: caffè, alcol, piccante e fritti possono dare fastidio'],
+  ['epatica', 'soft', 'alcol|vino|birra|superalcolici|fritt\\w*|zuccher\\w*', EXEMPT_GEN, 'con malattia epatica: valuta alcol, fritti e zuccheri'],
+  ['renale', 'soft', 'sale|legumi|frutta secca|integral\\w*|proteine', EXEMPT_GEN, 'con malattia renale: valuta sale, proteine, potassio e fosforo con lo specialista'],
+  ['anemia', 'soft', 'caff\\w*|tè|the|latte', /lontan\\w*|distanza/, 'con carenza di ferro: caffè, tè e latte ai pasti riducono l\'assorbimento'],
+  ['ibd', 'soft', 'integral\\w*|crusca|fibre|legumi|semi|frutta secca', EXEMPT_GEN, 'con malattia infiammatoria intestinale: valuta le fibre nelle fasi attive'],
+  ['gravidanza', 'soft', 'alcol|vino|birra|crudo|crudi|sushi|tartare|carpaccio|fegato|uova crude|formaggi a latte crudo|salumi|pesce spada|tonno', /cott\\w*|pastorizzat\\w*/, 'in gravidanza/allattamento: alcol, crudi e alcuni pesci vanno valutati'],
+  ['fodmap', 'soft', 'cipolla|aglio|legumi|mele|pere|miele|latte|grano|pane|pasta|cavolfiore|funghi', /senza|poco|piccol\\w* porzion\\w*|\bfm\b/, 'con dieta FODMAP: questo alimento può essere ricco di FODMAP'],
+  ['istamina', 'soft', 'formaggi stagionati|salumi|tonno|pesce conservato|pomodor\\w*|spinaci|melanzane|vino|aceto|cioccolat\\w*|fermentat\\w*|crauti|birra', EXEMPT_GEN, 'con intolleranza all\'istamina: alimenti stagionati, fermentati e conservati vanno valutati'],
+  ['nichel', 'soft', 'pomodor\\w*|spinaci|legumi|cacao|cioccolat\\w*|frutta secca|integral\\w*|avena', EXEMPT_GEN, 'con allergia al nichel: questi alimenti ne contengono di più'],
+  ['fruttosio', 'soft', 'miele|mele|pere|succhi|fichi|anguria|uva|sciroppo|marmellat\\w*', EXEMPT_GEN, 'con malassorbimento del fruttosio: questi alimenti ne contengono molto'],
+];
+const TR_RE = TR.map(([t, lv, w, ex, why]) => [t, lv, new RegExp('(^|[^a-z])(' + w + ')(?![a-z])', 'g'), ex, why]);
+
+// identificatori attivi (varianti, allergie, scelte, condizioni, diete) a partire dai vincoli complessivi
+export function activeTriggers(c) {
+  const out = new Set();
+  if (!c) return out;
+  for (const k of variantKeys(c.variants)) {
+    if (k === 'sg') out.add('glutine');
+    if (k === 'sl') out.add('lattosio');
+    if (k === 'rf') out.add('reflusso');
+    if (k === 'fm') out.add('fodmap');
+  }
+  for (const t of c.tags || []) out.add(t);
+  for (const t of c.choices || []) out.add(t);
+  for (const t of c.conds || []) out.add(t);
+  const src = c.src || {};
+  for (const d of src.diets || []) out.add(d === 'celiachia' ? 'glutine' : d);
+  for (const a of src.allergies || []) if (a === 'glutine') out.add('glutine');
+  return out;
+}
+
+// testi di un blocco (senza i sotto-blocchi): [{where, text}]
+function textsOfBlock(b) {
+  const out = [];
+  if (!b) return out;
+  if (b.type === 'text') {
+    if (b.kind === 'ul') for (const it of b.items || []) out.push(it);
+    else out.push(b.text || '');
+  } else if (b.type === 'table') {
+    for (const r of b.rows || []) for (const cell of r) out.push(cell || '');
+  }
+  return out.filter((t) => String(t).trim());
+}
+function walk(blocks, area, fn) {
+  for (const b of blocks || []) {
+    fn(b, area);
+    if (b.children) walk(b.children, area, fn);
+    if (b.options) for (const o of b.options) walk(o.children, area, fn);
+  }
+}
+
+// Problemi nei testi del piano: [{blockId, area:'general'|'notes'|'plan', level, word, why, trigger, sentence}]
+export function textFindings(doc, c) {
+  const act = activeTriggers(c);
+  if (!doc || !act.size) return [];
+  const out = [];
+  const seen = new Set();
+  const visit = (b, area) => {
+    for (const text of textsOfBlock(b)) {
+      for (const raw of String(text).split(/[\n.;]+/)) {
+        const sentence = raw.trim();
+        if (!sentence) continue;
+        const n = nz(sentence);
+        for (const [t, lv, re, ex, why] of TR_RE) {
+          if (!act.has(t)) continue;
+          if (ex && ex.test(n)) continue;
+          for (const m of n.matchAll(re)) {
+            const key = b.id + '|' + t + '|' + m[2] + '|' + sentence;
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push({ blockId: b.id, area, level: lv, word: m[2], why, trigger: t, sentence });
+          }
+        }
+      }
+    }
+  };
+  walk(doc.general, 'general', visit);
+  if (doc.notes && doc.notes.show !== false) walk(doc.notes.blocks, 'notes', visit);
+  walk(doc.plan, 'plan', (b, area) => { if (b.type === 'text' || b.type === 'table') visit(b, area); });
+  // dentro lo stesso blocco, un livello «hard» assorbe un «soft» sulla stessa frase e parola
+  return out.filter((f) => !(f.level === 'soft' && out.some((g) => g !== f && g.level === 'hard' && g.blockId === f.blockId && g.sentence === f.sentence && g.word === f.word)));
+}
+export const findingsByBlock = (list) => {
+  const m = new Map();
+  for (const f of list) m.set(f.blockId, [...(m.get(f.blockId) || []), f]);
+  return m;
+};
