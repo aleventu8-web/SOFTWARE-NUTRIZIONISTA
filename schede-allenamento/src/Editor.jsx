@@ -221,7 +221,7 @@ function SessionCard({ rs, raw, plan, w, dispatch, openPicker, confirm, hi, drag
         <span className="chips">{chips.map(([m, n]) => <Chip key={m} tone="muscle" title={`${n} serie dirette di ${MUSCLE_LABEL[m].toLowerCase()} in questa seduta`}>{MUSCLE_LABEL[m]} {Math.round(n * 10) / 10}</Chip>)}</span>
         <span className="sp" />
         <button type="button" className={cx('iconbtn', hasSN && 'has')} onClick={() => setOpenNote((o) => !o)} aria-label="Note della seduta" title="Note della seduta"><Icon n="note" s={15} />{hasSN && <i className="dot" />}</button>
-        <Menu trigger={<button type="button" className="btn sm"><Icon n="plus" s={14} /> Aggiungi</button>}>
+        <Menu trigger={<button type="button" className="btn sm" data-tour={idx === 0 ? 'e-add' : undefined}><Icon n="plus" s={14} /> Aggiungi</button>}>
           <MenuItem icon="plus" onClick={addEx}>Esercizio…</MenuItem>
           <MenuItem icon="merge" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('superset', lib) })}>Superserie</MenuItem>
           <MenuItem icon="merge" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('triset', lib) })}>Triserie</MenuItem>
@@ -243,7 +243,7 @@ function SessionCard({ rs, raw, plan, w, dispatch, openPicker, confirm, hi, drag
         </div>
       )}
       {!collapsed && (
-        <div className="sess-b">
+        <div className="sess-b" data-tour={idx === 0 ? 'e-ex' : undefined}>
           <div className="thead" aria-hidden="true">
             <span className="c-grip" /><span className="c-lab">#</span><span className="c-name">Esercizio</span><span className="c-sets">Serie</span><span className="c-reps">Reps</span><span className="c-rest">Recupero</span><span className="c-rir">{plan.params.scale}</span><span className="c-act" />
           </div>
@@ -324,7 +324,7 @@ export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, o
   const jump = (id) => { const el = document.getElementById('sess-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return (
     <div className="editor-main">
-      <nav className="weekbar" aria-label="Settimane del mesociclo">
+      <nav className="weekbar" data-tour="e-weeks" aria-label="Settimane del mesociclo">
         {weeks.map((w, i) => (
           <button type="button" key={w} className={cx('wk', week === w && 'on', w === 'D' && 'dl')} onClick={() => setWeek(w)} aria-current={week === w ? 'true' : undefined}>
             <b>{w === 'D' ? 'Deload' : 'Sett. ' + w}</b><small>{allWeeks[i].sessions.reduce((a, s) => a + s.sets, 0)} serie</small>
@@ -338,7 +338,7 @@ export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, o
             <label><b>{info.label}</b> · nota di settimana per il cliente <span className="sub">(compare sotto il titolo della settimana nella scheda)</span></label>
             <TextCommit rows={2} value={(plan.weekNotes && plan.weekNotes[week]) || ''} placeholder={info.deload ? 'Es. Settimana di scarico: stessi carichi, meno serie, lontano dal cedimento.' : 'Es. Ciclo di accumulo: lavora con 3 ripetizioni in riserva…'} onCommit={(t) => dispatch({ type: 'weekNote', w: week, text: t })} />
           </div>
-          <div className="sessnav" aria-label="Vai alla seduta">
+          <div className="sessnav" data-tour="e-sess" aria-label="Vai alla seduta">
             {plan.sessions.map((s) => <button type="button" key={s.id} className="pill" onClick={() => jump(s.id)}>{s.name}</button>)}
             <button type="button" className="pill add" onClick={() => dispatch({ type: 'session.add' })}><Icon n="plus" s={12} /> Seduta</button>
             <span className="sp" />

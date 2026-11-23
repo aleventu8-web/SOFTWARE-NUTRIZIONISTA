@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
 const page = await ctx.newPage();
+await page.addInitScript(() => { try { localStorage.setItem('schede.v1.tour.home','true'); localStorage.setItem('schede.v1.tour.editor','true'); } catch (e) {} });
 const errors = [];
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());

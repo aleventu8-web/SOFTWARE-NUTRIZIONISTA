@@ -5,6 +5,7 @@ import { VolumePanel, ParamsPanel, TextsPanel, ProfilesModal } from './Sidebar.j
 import Picker from './Picker.jsx';
 import ClientView, { clientDocHtml, clientText } from './Client.jsx';
 import Home from './Home.jsx';
+import Tour, { tourSeen } from './Tour.jsx';
 import { DEFAULT_PROTOCOLS, LIBRARY, COVER } from './data.js';
 import { store, saveFile, copyText, todayIso } from './store.js';
 import {
@@ -180,16 +181,25 @@ function App() {
 
   const ov = plan ? countOverrides(plan) : 0;
 
+  // Guida alla prima apertura: home al primo avvio, editor alla prima scheda aperta.
+  const [tour, setTour] = useState(null);
+  useEffect(() => {
+    const k = plan ? 'editor' : 'home';
+    if (tourSeen(k)) return undefined;
+    const t = setTimeout(() => setTour(k), 500);
+    return () => clearTimeout(t);
+  }, [!!plan]);
+
   return (
     <div className="app">
       {!plan ? (
         <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} plans={plans}
-          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} />
+          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour('home')} />
       ) : (
         <>
           <header className="topbar">
             <button type="button" className="btn ghost" onClick={goHome}><Icon n="left" s={14} /> Home</button>
-            <div className="tb-who">
+            <div className="tb-who" data-tour="e-who">
               <TextCommit multiline={false} className="tb-in" value={plan.client.surname} placeholder="Cognome" aria-label="Cognome" onCommit={(v) => dispatch({ type: 'client', patch: { surname: v } })} />
               <TextCommit multiline={false} className="tb-in" value={plan.client.name} placeholder="Nome" aria-label="Nome" onCommit={(v) => dispatch({ type: 'client', patch: { name: v } })} />
               <input type="date" className="inp tb-date" value={plan.date || ''} aria-label="Data della scheda" onChange={(e) => e.target.value && dispatch({ type: 'plan', patch: { date: e.target.value } })} />
@@ -197,9 +207,10 @@ function App() {
             <span className="tb-proto" title={planFileName(plan)}>{plan.protocolName}{plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''}</span>
             <span className="sp" />
             <span className="saved" aria-live="polite">{savedAt ? `Salvato ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
-            <button type="button" className="iconbtn" disabled={!hs.past.length} onClick={() => hdispatch({ type: 'undo' })} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
-            <button type="button" className="iconbtn" disabled={!hs.future.length} onClick={() => hdispatch({ type: 'redo' })} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button>
-            <Seg label="Vista" value={view} onChange={setView} options={[{ v: 'coach', l: 'Coach' }, { v: 'client', l: 'Cliente' }]} />
+            <span data-tour="e-undo" style={{ display: 'inline-flex', gap: 4 }}><button type="button" className="iconbtn" disabled={!hs.past.length} onClick={() => hdispatch({ type: 'undo' })} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
+            <button type="button" className="iconbtn" disabled={!hs.future.length} onClick={() => hdispatch({ type: 'redo' })} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button></span>
+            <span data-tour="e-view"><Seg label="Vista" value={view} onChange={setView} options={[{ v: 'coach', l: 'Coach' }, { v: 'client', l: 'Cliente' }]} /></span>
+            <button type="button" className="btn ghost" onClick={() => setTour('editor')}><Icon n="info" s={14} /> Guida</button>
             <Menu trigger={<button type="button" className="btn">Altro <Icon n="down" s={13} /></button>}>
               <MenuItem icon="save" onClick={() => setSaveProto(`${plan.protocolName} – personalizzato`)}>Salva come protocollo…</MenuItem>
               <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
@@ -212,7 +223,7 @@ function App() {
           {view === 'coach' ? (
             <div className="layout">
               <Editor plan={plan} lib={lib} dispatch={dispatch} week={curWeek} setWeek={setWeek} allWeeks={allWeeks} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} />
-              <aside className="side" aria-label="Pannello laterale">
+              <aside className="side" data-tour="e-side" aria-label="Pannello laterale">
                 <div className="tabs" role="tablist">
                   {[['volume', 'Volume'], ['params', 'Parametri'], ['texts', 'Testi']].map(([k, l]) => (
                     <button type="button" role="tab" aria-selected={tab === k} key={k} className={cx('tab', tab === k && 'on')} onClick={() => setTab(k)}>{l}{k === 'params' && ov > 0 && <span className="badge" title={`${ov} celle con eccezione manuale`}>{ov}</span>}</button>
@@ -251,6 +262,7 @@ function App() {
           <textarea className="inp mono" readOnly rows={14} value={fallback.text} onFocus={(e) => e.target.select()} aria-label="Contenuto da copiare" />
         </Modal>
       )}
+      {tour && <Tour key={tour} name={tour} onClose={() => setTour(null)} />}
       <Toast msg={toast} />
     </div>
   );

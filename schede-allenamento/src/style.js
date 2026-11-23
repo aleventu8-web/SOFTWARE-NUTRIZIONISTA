@@ -68,7 +68,18 @@ body{margin:0;background:#f4f6f8;padding:24px}
 }
 `;
 
-export const APP_CSS = `
+export const TOUR_CSS = `
+.tour{position:fixed;inset:0;z-index:200}
+.tour-shade{position:absolute;inset:0;background:transparent}
+.tour-hole{position:fixed;border-radius:10px;box-shadow:0 0 0 9999px rgba(15,23,32,.55);border:2px solid #fff;pointer-events:none;transition:all .18s}
+.tour-pop{position:fixed;background:#fff;border-radius:14px;padding:16px 18px;box-shadow:0 20px 60px rgba(16,24,40,.35)}
+.tour-step{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#667085)}
+.tour-pop h3{margin:4px 0 6px;font-size:16px}
+.tour-pop p{margin:0 0 14px;font-size:13.5px;line-height:1.5;color:#344054}
+.tour-foot{display:flex;align-items:center;gap:8px}
+.tour-foot .sp{flex:1}
+`;
+export const APP_CSS = TOUR_CSS + `
 :root{
   --bg:#f4f6f8;--card:#fff;--ink:#18222d;--mut:#5b6a79;--line:#dbe2e9;--line2:#edf1f5;
   --pri:#0f766e;--pri-d:#0b5c56;--pri-l:#e3f4f2;

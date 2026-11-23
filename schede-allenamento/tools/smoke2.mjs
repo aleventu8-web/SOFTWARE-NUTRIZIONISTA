@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await ctx.newPage();
+await page.addInitScript(() => { try { localStorage.setItem('schede.v1.tour.home','true'); localStorage.setItem('schede.v1.tour.editor','true'); } catch (e) {} });
 const errors = [];
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));

@@ -8,6 +8,7 @@ await ctx.addInitScript(() => {
   window.claude = { use: async (n) => (n === 'downloads' ? { save: async (req) => { window.__saved.push({ filename: req.filename, data: String(req.data) }); return { status: 'saved' }; } } : null) };
 });
 const page = await ctx.newPage();
+await page.addInitScript(() => { try { localStorage.setItem('schede.v1.tour.home','true'); localStorage.setItem('schede.v1.tour.editor','true'); } catch (e) {} });
 const errors = [];
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));

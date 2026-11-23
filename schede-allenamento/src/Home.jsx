@@ -33,7 +33,7 @@ function ProtocolCard({ p, idx, count, vid, setVid, onUse, onRename, onDup, onMo
   );
 }
 
-export default function Home({ protocols, setProtocols, defaultProtocols, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm }) {
+export default function Home({ protocols, setProtocols, defaultProtocols, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm, onGuide }) {
   const [surname, setSurname] = useState('');
   const [name, setName] = useState('');
   const [date, setDate] = useState(todayIso());
@@ -77,6 +77,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
           <p>Scegli un protocollo, adattalo al cliente e consegna una scheda pulita.</p>
         </div>
         <div className="home-actions">
+          <button type="button" className="btn" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFile(f); e.target.value = ''; }} />
           <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}><Icon n="upload" s={14} /> Importa scheda (.json)</button>
         </div>
@@ -84,7 +85,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
 
       <div className="callout info wide"><Icon n="info" s={14} /><span><b>Prototipo dimostrativo.</b> Le schede restano solo in questo browser (nessun server). Usa nomi di fantasia: il salvataggio protetto dei dati dei clienti è previsto nella versione completa.</span></div>
 
-      <section className="card">
+      <section className="card" data-tour="h-cliente">
         <h2><span className="stepn">1</span> Cliente e data</h2>
         <div className="grid3">
           <label className="fld"><span>Cognome</span><input className="inp" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="es. Rossi" autoComplete="off" /></label>
@@ -93,7 +94,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
         </div>
       </section>
 
-      <section className="card">
+      <section className="card" data-tour="h-setup">
         <h2><span className="stepn">2</span> Impostazioni iniziali <small>facoltative · si possono cambiare in ogni momento nel piano</small></h2>
         <div className="grid4">
           <label className="fld"><span>Livello del cliente</span>
@@ -121,7 +122,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
         </div>
       </section>
 
-      <section>
+      <section data-tour="h-proto">
         <h2 className="sec-h"><span className="stepn">3</span> Protocollo</h2>
         <div className="pgrid">
           {protocols.map((p, i) => (
@@ -135,7 +136,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
         )}
       </section>
 
-      <section className="card">
+      <section className="card" data-tour="h-recenti">
         <h2>Clienti recenti <small>{groups.length ? 'riparti dall\'ultima scheda salvata' : 'le schede create compaiono qui'}</small></h2>
         {groups.length === 0 && <p className="empty">Ancora nessuna scheda salvata. Compila i passaggi qui sopra e scegli un protocollo.</p>}
         <div className="folders">
