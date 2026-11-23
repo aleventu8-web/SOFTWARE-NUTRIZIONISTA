@@ -1,0 +1,390 @@
+// engine.js — motore dei piani di allenamento (puro: nessuna dipendenza dal DOM)
+// Modello: Piano > Sedute > Blocchi (esercizio | gruppo superserie/triserie/circuito | testo libero)
+// Le settimane NON sono memorizzate: si generano da "profili di progressione" (onde di reps/recupero/RIR)
+// + regole (specializzazioni, deload, varianti di blocco) + eccezioni manuali per cella (block.over).
+
+export const NDASH = '–';
+
+export const MUSCLES = [
+  { id: 'petto', label: 'Petto' }, { id: 'dorso', label: 'Dorso' }, { id: 'spalle', label: 'Spalle' },
+  { id: 'trapezi', label: 'Trapezi' }, { id: 'bicipiti', label: 'Bicipiti' }, { id: 'tricipiti', label: 'Tricipiti' },
+  { id: 'avambracci', label: 'Avambracci' }, { id: 'quadricipiti', label: 'Quadricipiti' },
+  { id: 'ischiocrurali', label: 'Ischiocrurali' }, { id: 'glutei', label: 'Glutei' },
+  { id: 'adduttori', label: 'Adduttori' }, { id: 'polpacci', label: 'Polpacci' }, { id: 'addome', label: 'Addome' },
+];
+export const MUSCLE_LABEL = Object.fromEntries(MUSCLES.map((m) => [m.id, m.label]));
+// gruppi usati dall'autore per le "specializzazioni" (taxonomia dei suoi fogli)
+export const SPEC_GROUPS = ['petto', 'dorso', 'spalle', 'braccia', 'glutei', 'ischiocrurali', 'polpacci'];
+export const SPEC_LABEL = { petto: 'Petto', dorso: 'Dorso', spalle: 'Spalle', braccia: 'Braccia', glutei: 'Glutei', ischiocrurali: 'Ischiocrurali', polpacci: 'Polpacci' };
+
+// punti di partenza indicativi (serie dirette/settimana per muscolo), sempre modificabili
+export const LEVELS = {
+  base: { label: 'Base / salute', range: [4, 10] },
+  principiante: { label: 'Principiante', range: [6, 12] },
+  intermedio: { label: 'Intermedio', range: [10, 20] },
+  avanzato: { label: 'Avanzato', range: [12, 25] },
+};
+const UNMONITORED = ['trapezi', 'avambracci', 'adduttori', 'addome'];
+export function targetsForLevel(level) {
+  const r = (LEVELS[level] || LEVELS.intermedio).range;
+  const t = {};
+  for (const m of MUSCLES) t[m.id] = UNMONITORED.includes(m.id) ? null : [r[0], r[1]];
+  return t;
+}
+
+export const DEFAULT_PARAMS = {
+  weeks: 6, deload: true, deloadFactor: 0.5, blockLen: 3,
+  scale: 'RIR', level: 'intermedio', targets: targetsForLevel('intermedio'),
+  countMode: 'frazionato', secW: 0.5,
+  secPerRep: 4, setupSec: 45, warmupMin: 13,
+  spec: [],
+};
+
+let _n = 0;
+export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 7) + (++_n).toString(36);
+export const clone = (o) => (typeof structuredClone === 'function' ? structuredClone(o) : JSON.parse(JSON.stringify(o)));
+
+// ---------- formattazione / parsing ----------
+export function fmtRange(r) { return r[0] === r[1] ? String(r[0]) : `${r[0]}${NDASH}${r[1]}`; }
+const m2s = (sec) => { const m = sec / 60; return Number.isInteger(m) ? String(m) : String(Math.round(m * 100) / 100).replace('.', ','); };
+export function fmtRest(r) {
+  if (r[0] < 60 || r[1] < 60) return r[0] === r[1] ? `${r[0]}"` : `${r[0]}${NDASH}${r[1]}"`;
+  return r[0] === r[1] ? `${m2s(r[0])}'` : `${m2s(r[0])}${NDASH}${m2s(r[1])}'`;
+}
+export function fmtRir(r, scale = 'RIR') {
+  if (scale === 'RPE') { const a = 10 - r[1], b = 10 - r[0]; return a === b ? String(a) : `${a}${NDASH}${b}`; }
+  return r[0] === r[1] ? String(r[0]) : `${r[0]}${NDASH}${r[1]}`;
+}
+const num = (s) => parseFloat(String(s).replace(',', '.'));
+export function parseRange(str) {
+  const m = String(str).replace(/[−—–]/g, '-').match(/\d+(?:[.,]\d+)?/g);
+  if (!m) return null;
+  const a = num(m[0]); const b = m.length > 1 ? num(m[1]) : a;
+  return a <= b ? [a, b] : [b, a];
+}
+export function parseRest(str) {
+  const s = String(str); const n = parseRange(s); if (!n) return null;
+  const secs = /["”″]|sec|\bs\b/i.test(s) || n[1] > 12;
+  return secs ? n.map(Math.round) : n.map((x) => Math.round(x * 60));
+}
+export function parseRir(str, scale = 'RIR') {
+  const n = parseRange(str); if (!n) return null;
+  if (scale === 'RPE') return [Math.max(0, 10 - n[1]), Math.max(0, 10 - n[0])].map(Math.round);
+  return n.map(Math.round);
+}
+export const sameRange = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+
+// ---------- settimane ----------
+export function weekList(params) {
+  const a = []; for (let i = 1; i <= params.weeks; i++) a.push(String(i));
+  if (params.deload) a.push('D');
+  return a;
+}
+export function weekInfo(params, w) {
+  const bl = params.blockLen || 3;
+  // nei tuoi fogli il deload torna agli esercizi della 1ª serie di settimane (variante 0)
+  if (w === 'D') return { deload: true, idx: 6, variant: 0, label: 'Deload', short: 'D', n: null };
+  const n = Number(w);
+  return { deload: false, idx: (n - 1) % 6, variant: Math.floor((n - 1) / bl) % 2, label: `Sett. ${n}`, short: String(n), n };
+}
+
+// ---------- libreria ----------
+export function libMap(exercises) { const m = new Map(); for (const e of exercises) m.set(e.id, e); return m; }
+export const exIdAt = (b, info) => (info.variant === 1 && b.exId2) ? b.exId2 : b.exId;
+export function getProfile(plan, id) { return plan.profiles.find((p) => p.id === id) || plan.profiles[0]; }
+const waveOf = (plan, role, info) => { const p = getProfile(plan, role); return p.waves[info.deload ? 6 : info.idx] || p.waves[0]; };
+
+// specializzazioni: nel/i gruppo/i scelto/i, il PRIMO esercizio del gruppo in ogni seduta riceve +extra serie
+// e tutti gli esercizi del gruppo ricevono la nota "Specializzazione X."
+function specFor(plan, session, info, lib) {
+  const res = { extra: new Map(), note: new Map() };
+  if (info.deload) return res;
+  for (const r of (plan.params.spec || [])) {
+    if (r.week !== info.n) continue;
+    for (const g of r.groups) {
+      let first = true;
+      for (const b of session.blocks) {
+        if (b.type !== 'ex') continue;
+        const o = b.over && b.over[String(info.n)] && b.over[String(info.n)].exId;
+        const ex = lib.get(o || exIdAt(b, info));
+        if (ex && ex.spec === g) {
+          if (first) { res.extra.set(b.id, (res.extra.get(b.id) || 0) + (r.extra || 1)); first = false; }
+          res.note.set(b.id, g);
+        }
+      }
+    }
+  }
+  return res;
+}
+
+function autoNotes(ex, specGroup) {
+  const out = [];
+  if (specGroup) out.push({ k: 'spec', text: `Specializzazione ${SPEC_LABEL[specGroup].toLowerCase()}.` });
+  if (ex && ex.uni) out.push({ k: 'uni', text: `Le ripetizioni sono per ogni ${ex.uni === 'braccio' ? 'braccio' : 'gamba'}.` });
+  return out;
+}
+
+export function resolveEx(plan, b, w, info, lib, spec, label) {
+  const o = (b.over && b.over[w]) || {};
+  const exId = o.exId || exIdAt(b, info);
+  const ex = lib.get(exId);
+  const wave = waveOf(plan, b.role, info);
+  const extra = spec ? (spec.extra.get(b.id) || 0) : 0;
+  const genSets = info.deload ? Math.max(1, Math.ceil(b.sets * plan.params.deloadFactor)) : b.sets + (wave.sets || 0) + extra;
+  const gen = { sets: genSets, reps: wave.reps, rest: wave.rest, rir: wave.rir };
+  const ov = {};
+  const pick = (k) => { if (o[k] !== undefined && o[k] !== null) { ov[k] = true; return o[k]; } return gen[k]; };
+  const parts = [];
+  if (b.noteClient) parts.push({ k: 'static', text: b.noteClient });
+  if (b.weekNote && b.weekNote[w]) parts.push({ k: 'week', text: b.weekNote[w] });
+  if (!(o.autoOff)) parts.push(...autoNotes(ex, spec ? spec.note.get(b.id) : null));
+  return {
+    kind: 'ex', blockId: b.id, label, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: b.role, uni: ex ? ex.uni : false,
+    sets: pick('sets'), reps: pick('reps'), rest: pick('rest'), rir: pick('rir'),
+    ov, gen, genName: ex ? ex.name : '', exOv: !!o.exId, variant: info.variant,
+    noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: b.noteCoach || '',
+    spec: ex ? ex.spec : null, p: ex ? ex.p : [], s: ex ? ex.s : [], autoOff: !!o.autoOff,
+  };
+}
+
+export function resolveGroup(plan, g, w, info, lib, letter) {
+  const o = (g.over && g.over[w]) || {};
+  const wave = waveOf(plan, g.role, info);
+  const genSets = info.deload ? Math.max(1, Math.ceil(g.sets * plan.params.deloadFactor)) : g.sets + (wave.sets || 0);
+  const gen = { sets: genSets, rest: wave.rest };
+  const ov = {};
+  const pick = (k) => { if (o[k] !== undefined && o[k] !== null) { ov[k] = true; return o[k]; } return gen[k]; };
+  const items = g.items.map((it, i) => {
+    const io = (it.over && it.over[w]) || {};
+    const exId = io.exId || exIdAt(it, info);
+    const ex = lib.get(exId);
+    const iw = waveOf(plan, it.role, info);
+    const iov = {};
+    const ipick = (k, v) => { if (io[k] !== undefined && io[k] !== null) { iov[k] = true; return io[k]; } return v; };
+    const parts = [];
+    if (it.noteClient) parts.push({ k: 'static', text: it.noteClient });
+    parts.push(...autoNotes(ex, null));
+    return {
+      id: it.id, label: `${letter}${i + 1}`, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: it.role,
+      reps: ipick('reps', iw.reps), rir: ipick('rir', iw.rir), ov: iov, gen: { reps: iw.reps, rir: iw.rir },
+      noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: it.noteCoach || '', exOv: !!io.exId,
+      p: ex ? ex.p : [], s: ex ? ex.s : [], spec: ex ? ex.spec : null, uni: ex ? ex.uni : false,
+    };
+  });
+  const kindLabel = { superset: 'Superserie', triset: 'Triserie', circuit: 'Circuito' }[g.kind] || 'Gruppo';
+  return {
+    kind: 'group', blockId: g.id, gkind: g.kind, kindLabel, letter, sets: pick('sets'), rest: pick('rest'), ov, gen, role: g.role,
+    items, noteClient: g.noteClient || '', noteCoach: g.noteCoach || '',
+  };
+}
+
+const LETTERS = 'ABCDEFGH';
+export function resolveSession(plan, s, w, lib) {
+  const info = weekInfo(plan.params, w);
+  const spec = specFor(plan, s, info, lib);
+  let ei = 0; let gi = 0;
+  const rows = s.blocks.map((b) => {
+    if (b.type === 'ex') return resolveEx(plan, b, w, info, lib, spec, String(++ei));
+    if (b.type === 'group') return resolveGroup(plan, b, w, info, lib, LETTERS[gi++ % LETTERS.length]);
+    return { kind: 'text', blockId: b.id, title: b.title, body: b.body, vis: b.vis };
+  });
+  const out = { id: s.id, name: s.name, note: s.note || '', noteCoach: s.noteCoach || '', rows };
+  out.sets = rows.reduce((a, r) => a + (r.kind === 'ex' ? r.sets : r.kind === 'group' ? r.sets * r.items.length : 0), 0);
+  out.minutes = sessionMinutes(rows, plan.params);
+  return out;
+}
+
+export function resolveWeek(plan, w, lib) {
+  const info = weekInfo(plan.params, w);
+  return {
+    w, ...info, note: (plan.weekNotes && plan.weekNotes[w]) || '',
+    sessions: plan.sessions.map((s) => resolveSession(plan, s, w, lib)),
+  };
+}
+
+// ---------- volume ----------
+export function weekVolume(week, lib, params) {
+  const vol = {};
+  for (const m of MUSCLES) vol[m.id] = { direct: 0, frac: 0, freq: 0 };
+  const secW = params.secW === undefined ? 0.5 : params.secW;
+  const bySession = [];
+  for (const s of week.sessions) {
+    const sv = {};
+    const add = (e, n) => {
+      if (!e) return;
+      for (const p of e.p) { vol[p].direct += n; vol[p].frac += n; sv[p] = (sv[p] || 0) + n; }
+      for (const q of e.s) if (!e.p.includes(q)) vol[q].frac += n * secW;
+    };
+    for (const r of s.rows) {
+      if (r.kind === 'ex') add(r, r.sets);
+      else if (r.kind === 'group') for (const it of r.items) add(it, r.sets);
+    }
+    for (const k of Object.keys(sv)) vol[k].freq++;
+    bySession.push(sv);
+  }
+  return { vol, bySession };
+}
+export function volumeStatus(value, target) {
+  if (!target) return 'none';
+  if (value < target[0]) return value === 0 ? 'zero' : 'low';
+  if (value > target[1]) return 'high';
+  return 'ok';
+}
+export const volOf = (v, params) => (params.countMode === 'diretto' ? v.direct : v.frac);
+
+// ---------- durata stimata ----------
+const avg = (r) => (r[0] + r[1]) / 2;
+export function sessionMinutes(rows, params) {
+  let sec = 0;
+  for (const r of rows) {
+    if (r.kind === 'ex') sec += r.sets * (avg(r.reps) * params.secPerRep + avg(r.rest)) + params.setupSec;
+    else if (r.kind === 'group') {
+      const per = r.items.reduce((a, it) => a + avg(it.reps) * params.secPerRep + 10, 0);
+      sec += r.sets * (per + avg(r.rest)) + params.setupSec * r.items.length;
+    }
+  }
+  return sec / 60;
+}
+
+// ---------- creazione piano da protocollo ----------
+function reId(blocks) {
+  return blocks.map((b) => {
+    const nb = { ...clone(b), id: uid('b') };
+    if (nb.items) nb.items = nb.items.map((it) => ({ ...it, id: uid('i') }));
+    return nb;
+  });
+}
+export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
+  const v = protocol.variants.find((x) => x.id === variantId) || protocol.variants[0];
+  const params = { ...clone(DEFAULT_PARAMS), ...clone(protocol.params || {}) };
+  if (v.spec) params.spec = clone(v.spec);
+  return {
+    id: uid('plan'), v: 1,
+    client: { surname: who.surname || '', name: who.name || '' }, date: who.date,
+    protocolId: protocol.id, protocolName: protocol.name, variant: v.label,
+    params, profiles: clone(protocol.profiles),
+    sessions: v.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) })),
+    weekNotes: clone(v.weekNotes || protocol.weekNotes || {}),
+    text: clone(defaultText), planNote: '', planNoteCoach: '',
+    clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false },
+  };
+}
+export function planToProtocol(plan, name) {
+  const sessions = plan.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) }));
+  const params = clone(plan.params); params.spec = [];
+  return {
+    id: uid('prot'), name, desc: `Creato dal piano ${plan.client.surname || ''} ${plan.client.name || ''}`.trim(),
+    params, profiles: clone(plan.profiles), weekNotes: clone(plan.weekNotes || {}),
+    variants: [{ id: 'base', label: 'Base', spec: clone(plan.params.spec || []), sessions, weekNotes: clone(plan.weekNotes || {}) }],
+  };
+}
+
+// ---------- operazioni sul piano (immutabili, ritornano un nuovo piano) ----------
+export function findBlock(plan, blockId) {
+  for (let si = 0; si < plan.sessions.length; si++) {
+    const bl = plan.sessions[si].blocks;
+    for (let bi = 0; bi < bl.length; bi++) if (bl[bi].id === blockId) return { si, bi, block: bl[bi], session: plan.sessions[si] };
+  }
+  return null;
+}
+export function findItem(block, itemId) { return block.items ? block.items.find((i) => i.id === itemId) : null; }
+
+export function newExBlock(exId, lib, role, sets = 3) {
+  const e = lib.get(exId);
+  return { id: uid('b'), type: 'ex', exId, role: role || (e && e.role) || 'sec812', sets, noteClient: '', noteCoach: '', over: {}, weekNote: {} };
+}
+export function newGroup(kind, lib, exIds) {
+  const n = kind === 'superset' ? 2 : kind === 'triset' ? 3 : 4;
+  const items = [];
+  for (let i = 0; i < n; i++) {
+    const id = exIds && exIds[i];
+    const e = id ? lib.get(id) : null;
+    items.push({ id: uid('i'), exId: id || '', role: (e && e.role) || 'iso1015', noteClient: '', noteCoach: '', over: {} });
+  }
+  return { id: uid('b'), type: 'group', kind, sets: 3, role: 'iso1015', noteClient: '', noteCoach: '', items, over: {} };
+}
+export function newTextBlock(title = 'Note', body = '') { return { id: uid('b'), type: 'text', title, body, vis: 'client' }; }
+
+export function reduce(plan, a) {
+  const p = clone(plan);
+  const sess = (id) => p.sessions.find((s) => s.id === id);
+  switch (a.type) {
+    case 'plan': Object.assign(p, a.patch); return p;
+    case 'client': p.client = { ...p.client, ...a.patch }; return p;
+    case 'param': { p.params[a.key] = a.value; return p; }
+    case 'target': { p.params.targets[a.muscle] = a.value; return p; }
+    case 'level': { p.params.level = a.level; p.params.targets = targetsForLevel(a.level); return p; }
+    case 'spec': { p.params.spec = a.spec; return p; }
+    case 'weekNote': { p.weekNotes = p.weekNotes || {}; if (a.text) p.weekNotes[a.w] = a.text; else delete p.weekNotes[a.w]; return p; }
+    case 'text': { p.text = { ...p.text, ...a.patch }; return p; }
+    case 'cv': { p.clientView = { ...p.clientView, ...a.patch }; return p; }
+    case 'session.add': { const s = { id: uid('s'), name: a.name || `SEDUTA ${p.sessions.length + 1}`, blocks: [], note: '', noteCoach: '' }; p.sessions.splice(a.index === undefined ? p.sessions.length : a.index, 0, s); return p; }
+    case 'session.dup': { const i = p.sessions.findIndex((s) => s.id === a.id); if (i < 0) return p; const s = p.sessions[i]; p.sessions.splice(i + 1, 0, { ...clone(s), id: uid('s'), name: s.name + ' (copia)', blocks: reId(s.blocks) }); return p; }
+    case 'session.del': { p.sessions = p.sessions.filter((s) => s.id !== a.id); return p; }
+    case 'session.move': { const i = p.sessions.findIndex((s) => s.id === a.id); const j = i + a.dir; if (i < 0 || j < 0 || j >= p.sessions.length) return p; const [s] = p.sessions.splice(i, 1); p.sessions.splice(j, 0, s); return p; }
+    case 'session.set': { const s = sess(a.id); if (s) Object.assign(s, a.patch); return p; }
+    case 'block.add': { const s = sess(a.sessionId); if (!s) return p; const idx = a.afterId ? s.blocks.findIndex((b) => b.id === a.afterId) + 1 : s.blocks.length; s.blocks.splice(idx, 0, a.block); return p; }
+    case 'block.dup': { const f = findBlock(p, a.id); if (!f) return p; const nb = reId([f.block])[0]; f.session.blocks.splice(f.bi + 1, 0, nb); return p; }
+    case 'block.del': { const f = findBlock(p, a.id); if (f) f.session.blocks.splice(f.bi, 1); return p; }
+    case 'block.move': { // sposta dentro/tra sedute: a.toSession, a.toIndex
+      const f = findBlock(p, a.id); const to = sess(a.toSession); if (!f || !to) return p;
+      const [b] = f.session.blocks.splice(f.bi, 1);
+      let idx = a.toIndex; if (f.session === to && f.bi < idx) idx -= 1;
+      to.blocks.splice(Math.max(0, Math.min(idx, to.blocks.length)), 0, b); return p;
+    }
+    case 'block.step': { const f = findBlock(p, a.id); if (!f) return p; const j = f.bi + a.dir; if (j < 0 || j >= f.session.blocks.length) return p; const [b] = f.session.blocks.splice(f.bi, 1); f.session.blocks.splice(j, 0, b); return p; }
+    case 'block.set': { const f = findBlock(p, a.id); if (!f) return p; const t = a.itemId ? findItem(f.block, a.itemId) : f.block; if (t) Object.assign(t, a.patch); return p; }
+    case 'block.over': { // eccezione di cella: a.field, a.value (null = ripristina)
+      const f = findBlock(p, a.id); if (!f) return p; const t = a.itemId ? findItem(f.block, a.itemId) : f.block; if (!t) return p;
+      t.over = t.over || {}; t.over[a.w] = t.over[a.w] || {};
+      if (a.value === null || a.value === undefined) delete t.over[a.w][a.field]; else t.over[a.w][a.field] = a.value;
+      if (!Object.keys(t.over[a.w]).length) delete t.over[a.w];
+      return p;
+    }
+    case 'block.weekNote': { const f = findBlock(p, a.id); if (!f) return p; f.block.weekNote = f.block.weekNote || {}; if (a.text) f.block.weekNote[a.w] = a.text; else delete f.block.weekNote[a.w]; return p; }
+    case 'block.exchange': { // sostituisce l'esercizio: nel blocco di settimane corrente (exId / exId2)
+      const f = findBlock(p, a.id); if (!f) return p; const t = a.itemId ? findItem(f.block, a.itemId) : f.block; if (!t) return p;
+      const info = weekInfo(p.params, a.w);
+      if (a.scope === 'week') { t.over = t.over || {}; t.over[a.w] = { ...(t.over[a.w] || {}), exId: a.exId }; }
+      else if (info.variant === 1) t.exId2 = a.exId; else { t.exId = a.exId; }
+      return p;
+    }
+    case 'group.item.add': { const f = findBlock(p, a.id); if (!f || !f.block.items) return p; f.block.items.push({ id: uid('i'), exId: a.exId || '', role: a.role || 'iso1015', noteClient: '', noteCoach: '', over: {} }); return p; }
+    case 'group.item.del': { const f = findBlock(p, a.id); if (!f || !f.block.items || f.block.items.length <= 2) return p; f.block.items = f.block.items.filter((i) => i.id !== a.itemId); return p; }
+    case 'group.make': { // raggruppa il blocco con il successivo in una superserie
+      const f = findBlock(p, a.id); if (!f || f.block.type !== 'ex') return p; const next = f.session.blocks[f.bi + 1];
+      if (!next || next.type !== 'ex') return p;
+      const mk = (b) => ({ id: uid('i'), exId: b.exId, exId2: b.exId2, role: b.role, noteClient: b.noteClient || '', noteCoach: b.noteCoach || '', over: {} });
+      const g = { id: uid('b'), type: 'group', kind: 'superset', sets: f.block.sets, role: f.block.role, noteClient: '', noteCoach: '', items: [mk(f.block), mk(next)], over: {} };
+      f.session.blocks.splice(f.bi, 2, g); return p;
+    }
+    case 'group.ungroup': { const f = findBlock(p, a.id); if (!f || f.block.type !== 'group') return p;
+      const exs = f.block.items.map((it) => ({ id: uid('b'), type: 'ex', exId: it.exId, exId2: it.exId2, role: it.role, sets: f.block.sets, noteClient: it.noteClient || '', noteCoach: it.noteCoach || '', over: {}, weekNote: {} }));
+      f.session.blocks.splice(f.bi, 1, ...exs); return p; }
+    case 'profile.wave': { const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.waves[a.week][a.field] = a.value; return p; }
+    case 'profile.add': { const src = p.profiles.find((x) => x.id === a.from) || p.profiles[0]; const np = { ...clone(src), id: uid('prof'), name: a.name || `${src.name} (copia)` }; p.profiles.push(np); return p; }
+    case 'profile.rename': { const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.name = a.name; return p; }
+    case 'profile.del': { const used = JSON.stringify(p.sessions).includes(`"role":"${a.id}"`); if (used || p.profiles.length <= 1) return p; p.profiles = p.profiles.filter((x) => x.id !== a.id); return p; }
+    case 'regen': { // ripristina tutte le eccezioni numeriche (torna ai valori del motore)
+      for (const s of p.sessions) for (const b of s.blocks) { if (b.over) { for (const w of Object.keys(b.over)) { for (const k of ['sets', 'reps', 'rest', 'rir']) delete b.over[w][k]; if (!Object.keys(b.over[w]).length) delete b.over[w]; } } }
+      return p;
+    }
+    default: return p;
+  }
+}
+
+export function countOverrides(plan) {
+  let n = 0;
+  for (const s of plan.sessions) for (const b of s.blocks) {
+    const scan = (o) => { if (!o || !o.over) return; for (const w of Object.keys(o.over)) for (const k of ['sets', 'reps', 'rest', 'rir']) if (o.over[w][k] !== undefined) n++; };
+    scan(b); if (b.items) b.items.forEach(scan);
+  }
+  return n;
+}
+
+// nome file coerente col software dieta: "SCHEDA - COGNOME NOME - AAAA MM"
+export function planFileName(plan) {
+  const who = `${plan.client.surname || ''} ${plan.client.name || ''}`.trim().toUpperCase() || 'COGNOME NOME';
+  const d = (plan.date || '').slice(0, 7).replace('-', ' ');
+  return `SCHEDA - ${who} - ${d}`;
+}

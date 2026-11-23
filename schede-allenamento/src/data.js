@@ -1,0 +1,18 @@
+import protocolsData from '../data/protocols.json';
+import libraryData from '../data/library.json';
+import coverData from '../data/cover.json';
+
+// Scheda vuota: punto di partenza "da zero" (sempre disponibile in home)
+const BLANK = {
+  id: 'blank',
+  name: 'Scheda vuota',
+  desc: 'Parti da zero: aggiungi sedute, esercizi e blocchi di testo',
+  params: { weeks: 4, deload: true },
+  profiles: protocolsData.profiles,
+  variants: [{ id: 'base', label: 'Base', sessions: [{ id: 's0', name: 'SEDUTA 1', blocks: [], note: '', noteCoach: '' }], weekNotes: {} }],
+};
+
+export const DEFAULT_PROTOCOLS = [...protocolsData.protocols, BLANK];
+export const LIBRARY = libraryData;
+export const COVER = coverData;
+export const IMPORT_REPORT = protocolsData.report;

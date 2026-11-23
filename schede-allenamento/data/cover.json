@@ -1,0 +1,58 @@
+{
+ "principi": [
+  {
+   "icon": "📈",
+   "title": "Progressione",
+   "body": "Il tuo corpo migliora quando lo stimoli in modo crescente. Cerca di diventare più forte per migliorare fisicamente."
+  },
+  {
+   "icon": "🎯",
+   "title": "Tecnica",
+   "body": "Esegui ogni esercizio con la forma corretta. Una buona tecnica attiva meglio i muscoli e previene gli infortuni. Vai piano con i carichi finché il movimento non è pulito."
+  },
+  {
+   "icon": "😴",
+   "title": "Recupero",
+   "body": "I muscoli crescono a riposo, non in palestra. Dormi 7–9 ore e mangia adeguatamente."
+  }
+ ],
+ "riscaldamento": [
+  {
+   "time": "5 min",
+   "title": "Cardio leggero",
+   "body": "Tapis roulant o cyclette a ritmo blando per scaldarsi."
+  },
+  {
+   "time": "5 min",
+   "title": "Mobilità specifica",
+   "body": "Upper: rotazioni spalla, aperture toraciche, band pull-apart.\nLower: mobilità anche, goblet squat lento, hip circles."
+  },
+  {
+   "time": "3 min",
+   "title": "Ramping sul 1° esercizio",
+   "body": "Esempio: 1 serie × 8 rip al 40% → 1 serie × 5 rip al 60% → inizio lavoro."
+  }
+ ],
+ "progressione": "Gli esercizi hanno una forbice di ripetizioni (es. 8–10).\nSi parte sempre dal numero più basso: \n3×8.\n\nAllenamento dopo allenamento, cerchi di arrivare al limite alto del range, quindi:\n3×10.\n\nQuando riesci a completare tutte le serie al numero alto con la tecnica corretta e il RIR previsto, puoi aumentare il peso e tornare al numero più basso del range:\nda 3×10 → aumenti il carico → torni a 3×8.\n\nE poi ricominci a salire di nuovo.",
+ "legenda": [
+  {
+   "k": "RIR",
+   "v": "Ripetizioni in riserva - quante ne rimangono prima del cedimento"
+  },
+  {
+   "k": "TUT",
+   "v": "TUT - tempo sotto tensione: durata delle fasi del movimento. Es.: 3-1-1 = 3 secondi eccentrica, 1 secondo pausa, 1 secondo concentrica."
+  },
+  {
+   "k": "ROM",
+   "v": "Range di movimento - escursione completa del movimento"
+  }
+ ],
+ "footerTip": "💡  Annota sempre carichi, serie e ripetizioni per monitorare i tuoi progressi.",
+ "footerRef": "Protocollo basato su: https://alessioventurelli.it/programmazione-allenamento-palestra/",
+ "pro": {
+  "name": "Alessio Venturelli",
+  "role": "Biologo Nutrizionista · Personal Trainer CSAIN — affiliato CONI",
+  "web": "alessioventurelli.it"
+ }
+}

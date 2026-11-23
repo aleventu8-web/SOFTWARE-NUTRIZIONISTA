@@ -1,0 +1,259 @@
+import React, { useState, useReducer, useMemo, useEffect, useRef } from 'react';
+import { Icon, Menu, MenuItem, MenuSep, Modal, Seg, TextCommit, Toast, cx } from './ui.jsx';
+import Editor from './Editor.jsx';
+import { VolumePanel, ParamsPanel, TextsPanel, ProfilesModal } from './Sidebar.jsx';
+import Picker from './Picker.jsx';
+import ClientView, { clientDocHtml, clientText } from './Client.jsx';
+import Home from './Home.jsx';
+import { DEFAULT_PROTOCOLS, LIBRARY, COVER } from './data.js';
+import { store, saveFile, copyText, todayIso } from './store.js';
+import {
+  reduce, resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, planFileName, clone, uid, targetsForLevel,
+  DEFAULT_PARAMS, countOverrides,
+} from './engine.js';
+
+const DEFAULT_CV = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+// storico annulla/ripeti
+function histReducer(h, a) {
+  switch (a.type) {
+    case 'do': {
+      const next = reduce(h.present, a.action);
+      if (same(next, h.present)) return h;
+      return { past: [...h.past.slice(-99), h.present], present: next, future: [] };
+    }
+    case 'undo': return h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h;
+    case 'redo': return h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h;
+    case 'load': return { past: [], present: a.plan, future: [] };
+    case 'close': return { past: [], present: null, future: [] };
+    default: return h;
+  }
+}
+
+class Boundary extends React.Component {
+  constructor(p) { super(p); this.state = { err: null }; }
+  static getDerivedStateFromError(err) { return { err }; }
+  render() {
+    if (!this.state.err) return this.props.children;
+    return (
+      <div className="boundary">
+        <h2>Qualcosa è andato storto</h2>
+        <p>{String(this.state.err && this.state.err.message)}</p>
+        <button type="button" className="btn primary" onClick={() => this.setState({ err: null })}>Riprova</button>
+      </div>
+    );
+  }
+}
+
+function App() {
+  const [protocols, setProtocolsState] = useState(() => store.get('protocols', null) || clone(DEFAULT_PROTOCOLS));
+  const setProtocols = (p) => { setProtocolsState(p); store.set('protocols', p); };
+  const [custom, setCustom] = useState(() => store.get('exercises', { added: [], edited: {} }));
+  const exercises = useMemo(() => [...LIBRARY.map((e) => custom.edited[e.id] || e), ...custom.added], [custom]);
+  const lib = useMemo(() => libMap(exercises), [exercises]);
+  const [plans, setPlans] = useState(() => store.get('plans', []));
+  const plansRef = useRef(plans);
+  const [hs, hdispatch] = useReducer(histReducer, { past: [], present: null, future: [] });
+  const plan = hs.present;
+  const planRef = useRef(null); planRef.current = plan;
+
+  const [week, setWeek] = useState('1');
+  const [view, setView] = useState('coach');
+  const [tab, setTab] = useState('volume');
+  const [hi, setHi] = useState(null);
+  const [picker, setPicker] = useState(null);
+  const [confirmDlg, setConfirmDlg] = useState(null);
+  const [profilesOpen, setProfilesOpen] = useState(false);
+  const [saveProto, setSaveProto] = useState(null);
+  const [fallback, setFallback] = useState(null);
+  const [toast, setToast] = useState('');
+  const [savedAt, setSavedAt] = useState(null);
+  const tRef = useRef(0);
+  const flash = (m) => { setToast(m); clearTimeout(tRef.current); tRef.current = setTimeout(() => setToast(''), 2800); };
+  const confirm = (c) => setConfirmDlg(c);
+  const dispatch = (action) => hdispatch({ type: 'do', action });
+
+  // ----- salvataggio automatico -----
+  const persistPlan = (p) => {
+    const prev = plansRef.current; const i = prev.findIndex((x) => x.id === p.id);
+    const next = i >= 0 ? prev.map((x, j) => (j === i ? p : x)) : [p, ...prev];
+    plansRef.current = next; setPlans(next); store.set('plans', next);
+  };
+  useEffect(() => {
+    if (!plan) return undefined;
+    const t = setTimeout(() => { persistPlan(plan); setSavedAt(new Date()); }, 450);
+    return () => clearTimeout(t);
+  }, [plan]);
+  useEffect(() => {
+    const flush = () => { if (planRef.current) persistPlan(planRef.current); };
+    window.addEventListener('pagehide', flush);
+    return () => window.removeEventListener('pagehide', flush);
+  }, []);
+
+  // ----- scorciatoie annulla/ripeti (fuori dai campi di testo) -----
+  useEffect(() => {
+    const h = (e) => {
+      const t = e.target; const tag = t && t.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const k = String(e.key).toLowerCase();
+      if (k === 'z' && !e.shiftKey) { e.preventDefault(); hdispatch({ type: 'undo' }); }
+      else if ((k === 'z' && e.shiftKey) || k === 'y') { e.preventDefault(); hdispatch({ type: 'redo' }); }
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+
+  // ----- derivati -----
+  const weeks = useMemo(() => (plan ? weekList(plan.params) : []), [plan]);
+  const allWeeks = useMemo(() => (plan ? weeks.map((w) => resolveWeek(plan, w, lib)) : []), [plan, weeks, lib]);
+  const curWeek = week === 'MAP' || weeks.includes(week) ? week : (weeks[0] || '1');
+
+  // ----- apertura / creazione -----
+  const openPlan = (p) => { hdispatch({ type: 'load', plan: p }); setWeek('1'); setView('coach'); setTab('volume'); setHi(null); setSavedAt(null); };
+  const createPlan = ({ protocol, variantId, who, setup }) => {
+    const p = newPlanFromProtocol(protocol, variantId, who, COVER);
+    if (setup.level) { p.params.level = setup.level; p.params.targets = targetsForLevel(setup.level); }
+    if (setup.weeks) p.params.weeks = Number(setup.weeks);
+    if (setup.deload) p.params.deload = setup.deload === 'si';
+    if (setup.scale) p.params.scale = setup.scale;
+    openPlan(p);
+  };
+  const openSaved = (id) => { const p = plansRef.current.find((x) => x.id === id); if (p) openPlan(clone(p)); };
+  const nextCycle = (id) => {
+    const src = plansRef.current.find((x) => x.id === id); if (!src) return;
+    const p = clone(src); p.id = uid('plan'); p.date = todayIso();
+    openPlan(p); flash('Nuovo ciclo creato dall\'ultima scheda salvata');
+  };
+  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); persistPlan(plan); openPlan(p); flash('Scheda duplicata'); };
+  const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
+  const goHome = () => { if (plan) persistPlan(plan); hdispatch({ type: 'close' }); };
+  const importFile = (file) => {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const p = JSON.parse(String(r.result));
+        if (!p || !Array.isArray(p.sessions) || !p.params || !Array.isArray(p.profiles)) throw new Error('formato');
+        p.id = uid('plan'); p.client = p.client || { surname: '', name: '' }; p.date = p.date || todayIso();
+        p.params = { ...clone(DEFAULT_PARAMS), ...p.params }; p.text = p.text || clone(COVER); p.weekNotes = p.weekNotes || {};
+        p.clientView = { ...DEFAULT_CV, ...(p.clientView || {}) }; p.protocolName = p.protocolName || 'Importata'; p.variant = p.variant || 'Base';
+        openPlan(p); flash('Scheda importata');
+      } catch (e) { flash('File non valido: serve un .json esportato da questo programma'); }
+    };
+    r.readAsText(file);
+  };
+
+  // ----- libreria esercizi personale -----
+  const addExercise = (ex) => { const c = { ...custom, added: [...custom.added, ex] }; setCustom(c); store.set('exercises', c); };
+  const updateExercise = (ex) => {
+    const inAdded = custom.added.some((e) => e.id === ex.id);
+    const c = inAdded ? { ...custom, added: custom.added.map((e) => (e.id === ex.id ? ex : e)) } : { ...custom, edited: { ...custom.edited, [ex.id]: ex } };
+    setCustom(c); store.set('exercises', c);
+  };
+
+  // ----- esportazioni -----
+  const exportJson = async () => {
+    const data = JSON.stringify(plan, null, 2);
+    const r = await saveFile(planFileName(plan) + '.json', data);
+    if (r.ok) flash('Scheda esportata (.json)');
+    else if (r.reason === 'declined') flash('Esportazione annullata');
+    else setFallback({ title: 'Copia la scheda (.json)', text: data, hint: 'Incolla il testo in un file con estensione .json: potrai reimportarlo dalla home.' });
+  };
+  const saveHtml = async () => {
+    const html = clientDocHtml(plan, allWeeks);
+    const r = await saveFile(planFileName(plan) + '.html', html);
+    if (r.ok) flash('Scheda scaricata: aprila e usa Stampa → Salva come PDF');
+    else if (r.reason === 'declined') flash('Download annullato');
+    else setFallback({ title: 'Copia la scheda (HTML)', text: html, hint: 'Incolla il codice in un file .html e aprilo nel browser: poi Stampa → Salva come PDF.' });
+  };
+  const copyClient = async (wk) => {
+    const text = clientText(plan, allWeeks, wk);
+    if (await copyText(text)) flash('Testo copiato: incollalo in WhatsApp');
+    else setFallback({ title: 'Copia il testo per WhatsApp', text, hint: 'Seleziona tutto e copia.' });
+  };
+  const submitSaveProto = () => {
+    const nm = (saveProto || '').trim(); if (!nm) return;
+    const pr = planToProtocol(plan, nm);
+    setProtocols([...protocols, pr]); setSaveProto(null); flash('Protocollo salvato nella libreria');
+  };
+
+  const ov = plan ? countOverrides(plan) : 0;
+
+  return (
+    <div className="app">
+      {!plan ? (
+        <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} plans={plans}
+          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} />
+      ) : (
+        <>
+          <header className="topbar">
+            <button type="button" className="btn ghost" onClick={goHome}><Icon n="left" s={14} /> Home</button>
+            <div className="tb-who">
+              <TextCommit multiline={false} className="tb-in" value={plan.client.surname} placeholder="Cognome" aria-label="Cognome" onCommit={(v) => dispatch({ type: 'client', patch: { surname: v } })} />
+              <TextCommit multiline={false} className="tb-in" value={plan.client.name} placeholder="Nome" aria-label="Nome" onCommit={(v) => dispatch({ type: 'client', patch: { name: v } })} />
+              <input type="date" className="inp tb-date" value={plan.date || ''} aria-label="Data della scheda" onChange={(e) => e.target.value && dispatch({ type: 'plan', patch: { date: e.target.value } })} />
+            </div>
+            <span className="tb-proto" title={planFileName(plan)}>{plan.protocolName}{plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''}</span>
+            <span className="sp" />
+            <span className="saved" aria-live="polite">{savedAt ? `Salvato ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+            <button type="button" className="iconbtn" disabled={!hs.past.length} onClick={() => hdispatch({ type: 'undo' })} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
+            <button type="button" className="iconbtn" disabled={!hs.future.length} onClick={() => hdispatch({ type: 'redo' })} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button>
+            <Seg label="Vista" value={view} onChange={setView} options={[{ v: 'coach', l: 'Coach' }, { v: 'client', l: 'Cliente' }]} />
+            <Menu trigger={<button type="button" className="btn">Altro <Icon n="down" s={13} /></button>}>
+              <MenuItem icon="save" onClick={() => setSaveProto(`${plan.protocolName} – personalizzato`)}>Salva come protocollo…</MenuItem>
+              <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
+              <MenuSep />
+              <MenuItem icon="download" onClick={exportJson}>Esporta scheda (.json)</MenuItem>
+              <MenuItem icon="download" onClick={() => { setView('client'); }}>Vai alla consegna al cliente</MenuItem>
+            </Menu>
+          </header>
+
+          {view === 'coach' ? (
+            <div className="layout">
+              <Editor plan={plan} lib={lib} dispatch={dispatch} week={curWeek} setWeek={setWeek} allWeeks={allWeeks} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} />
+              <aside className="side" aria-label="Pannello laterale">
+                <div className="tabs" role="tablist">
+                  {[['volume', 'Volume'], ['params', 'Parametri'], ['texts', 'Testi']].map(([k, l]) => (
+                    <button type="button" role="tab" aria-selected={tab === k} key={k} className={cx('tab', tab === k && 'on')} onClick={() => setTab(k)}>{l}{k === 'params' && ov > 0 && <span className="badge" title={`${ov} celle con eccezione manuale`}>{ov}</span>}</button>
+                  ))}
+                </div>
+                {tab === 'volume' && <VolumePanel plan={plan} lib={lib} allWeeks={allWeeks} week={curWeek} hi={hi} setHi={setHi} dispatch={dispatch} />}
+                {tab === 'params' && <ParamsPanel plan={plan} dispatch={dispatch} openProfiles={() => setProfilesOpen(true)} confirm={confirm} />}
+                {tab === 'texts' && <TextsPanel plan={plan} dispatch={dispatch} />}
+              </aside>
+            </div>
+          ) : (
+            <ClientView plan={plan} allWeeks={allWeeks} dispatch={dispatch} onSaveHtml={saveHtml} onCopyText={copyClient} week={curWeek === 'MAP' ? '1' : curWeek} />
+          )}
+        </>
+      )}
+
+      {picker && plan && <Picker spec={picker} exercises={exercises} profiles={plan.profiles} onClose={() => setPicker(null)} onAdd={addExercise} onUpdate={updateExercise} />}
+      {profilesOpen && plan && <ProfilesModal plan={plan} dispatch={dispatch} onClose={() => setProfilesOpen(false)} />}
+      {saveProto !== null && (
+        <Modal title="Salva come protocollo" onClose={() => setSaveProto(null)}
+          foot={<><button type="button" className="btn" onClick={() => setSaveProto(null)}>Annulla</button><button type="button" className="btn primary" disabled={!saveProto.trim()} onClick={submitSaveProto}>Salva</button></>}>
+          <p className="hint">La struttura attuale (sedute, esercizi, serie, profili e parametri) diventa un nuovo protocollo riutilizzabile dalla home. I dati del cliente non vengono copiati.</p>
+          <label className="fld"><span>Nome del protocollo</span><input className="inp" autoFocus value={saveProto} onChange={(e) => setSaveProto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitSaveProto(); }} /></label>
+        </Modal>
+      )}
+      {confirmDlg && (
+        <Modal title={confirmDlg.title} onClose={() => setConfirmDlg(null)}
+          foot={<><button type="button" className="btn" onClick={() => setConfirmDlg(null)}>Annulla</button><button type="button" className="btn primary" onClick={() => { const f = confirmDlg.onYes; setConfirmDlg(null); f(); }}>{confirmDlg.yes || 'Conferma'}</button></>}>
+          <p>{confirmDlg.body}</p>
+        </Modal>
+      )}
+      {fallback && (
+        <Modal title={fallback.title} onClose={() => setFallback(null)} wide
+          foot={<><button type="button" className="btn" onClick={() => setFallback(null)}>Chiudi</button><button type="button" className="btn primary" onClick={async () => { flash((await copyText(fallback.text)) ? 'Copiato negli appunti' : 'Copia non disponibile: seleziona il testo e usa Ctrl+C'); }}><Icon n="copy" s={14} /> Copia</button></>}>
+          <p className="hint">{fallback.hint}</p>
+          <textarea className="inp mono" readOnly rows={14} value={fallback.text} onFocus={(e) => e.target.select()} aria-label="Contenuto da copiare" />
+        </Modal>
+      )}
+      <Toast msg={toast} />
+    </div>
+  );
+}
+
+export default function Root() { return <Boundary><App /></Boundary>; }
