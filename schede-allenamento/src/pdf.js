@@ -1,0 +1,293 @@
+// PDF della scheda per il cliente (pdfmake). Stessa logica della vista Cliente: niente appunti privati, contenuti scelti dal coach.
+import { proOf } from './embed.js';
+import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
+import { legendFor, whoOf, fmtDate } from './Client.jsx';
+
+export const INK = '#18222d';
+export const MUTED = '#5b6a79';
+export const ACC = '#0f766e';
+export const TINT = '#e3f4f2';
+const LINE = '#dbe2e9';
+const SOFT = '#f4f6f8';
+const AMBER = '#fff7e8';
+
+const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]/gu;
+export const clean = (s) =>
+  String(s == null ? '' : s)
+    .replace(EMOJI, '')
+    .replace(/[‑−]/g, '-')
+    .replace(/→/g, '->')
+    .replace(/×/g, 'x')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim();
+
+export const PDF_FONT = { name: 'Roboto' };
+
+// ---------- costruzione del documento ----------
+const box = (nodes, fill, bar) => ({
+  table: { widths: ['*'], body: [[{ stack: nodes }]] },
+  layout: {
+    fillColor: () => fill,
+    hLineWidth: () => 0,
+    vLineWidth: (k) => (k === 0 ? 3 : 0),
+    vLineColor: () => bar,
+    paddingLeft: () => 10,
+    paddingRight: () => 8,
+    paddingTop: () => 6,
+    paddingBottom: () => 6,
+  },
+  margin: [0, 0, 0, 10],
+});
+
+function sessionNode(plan, rs, cv, scale) {
+  const showRest = cv.showRest, showRir = cv.showRir;
+  const widths = [20, '*', 34, 52];
+  if (showRest) widths.push(48);
+  if (showRir) widths.push(44);
+  const N = widths.length;
+  const th = (t, al) => ({ text: t, style: 'th', alignment: al || 'center' });
+  const head = [th('#'), th('Esercizio', 'left'), th('Serie'), th('Reps')];
+  if (showRest) head.push(th('Rec.'));
+  if (showRir) head.push(th(scale));
+  const body = [head];
+  const note = (n) => (cv.showNotes && n ? [{ text: clean(n), style: 'exNote' }] : []);
+  const cell = (t, extra) => ({ text: clean(t), style: 'td', alignment: 'center', ...(extra || {}) });
+  let nRows = 0;
+  for (const r of rs.rows) {
+    if (r.kind === 'text') {
+      if (r.vis !== 'client' || (!r.title && !r.body)) continue;
+      const parts = [];
+      if (r.title) parts.push({ text: clean(r.title), bold: true, fontSize: 9.5 });
+      if (r.body) parts.push({ text: clean(r.body), fontSize: 9, color: MUTED });
+      body.push([{ stack: parts, colSpan: N, fillColor: AMBER }, ...Array(N - 1).fill({})]);
+      nRows++;
+    } else if (r.kind === 'ex') {
+      const row = [
+        cell(r.label, { color: MUTED, bold: true }),
+        { stack: [{ text: clean(r.name || '-'), style: 'exName' }, ...note(r.noteClient)] },
+        cell(String(r.sets)),
+        cell(fmtRange(r.reps)),
+      ];
+      if (showRest) row.push(cell(fmtRest(r.rest)));
+      if (showRir) row.push(cell(fmtRir(r.rir, scale)));
+      body.push(row);
+      nRows++;
+    } else {
+      const grp = [
+        cell(r.letter, { color: ACC, bold: true, fillColor: TINT }),
+        {
+          stack: [
+            { text: clean(`${r.kindLabel} ${r.letter}`), style: 'exName' },
+            { text: 'Esercizi uno di seguito all\'altro, recupero solo a fine giro.', style: 'exNote' },
+            ...note(r.noteClient),
+          ],
+          fillColor: TINT,
+        },
+        cell(String(r.sets), { fillColor: TINT }),
+        cell('', { fillColor: TINT }),
+      ];
+      if (showRest) grp.push(cell(fmtRest(r.rest), { fillColor: TINT }));
+      if (showRir) grp.push(cell('', { fillColor: TINT }));
+      body.push(grp);
+      for (const it of r.items) {
+        const row = [
+          cell(it.label, { color: MUTED, bold: true }),
+          { stack: [{ text: clean(it.name || '-'), style: 'exName' }, ...note(it.noteClient)], margin: [10, 0, 0, 0] },
+          cell(''),
+          cell(fmtRange(it.reps)),
+        ];
+        if (showRest) row.push(cell(''));
+        if (showRir) row.push(cell(fmtRir(it.rir, scale)));
+        body.push(row);
+      }
+      nRows += 1 + r.items.length;
+    }
+  }
+  const dur = cv.showDuration ? `  ·  circa ${Math.round(rs.minutes + plan.params.warmupMin)} min` : '';
+  const title = {
+    text: [{ text: clean(rs.name), style: 'sess' }, { text: dur, style: 'sessDur' }],
+    margin: [0, 10, 0, 3],
+  };
+  const parts = [title];
+  if (rs.note) parts.push({ text: clean(rs.note), style: 'note' });
+  const tb = {
+    table: { headerRows: 1, widths, body },
+    layout: {
+      fillColor: (i) => (i === 0 ? ACC : null),
+      hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 0.4),
+      vLineWidth: () => 0,
+      hLineColor: () => LINE,
+      paddingTop: () => 4.5,
+      paddingBottom: () => 4.5,
+      paddingLeft: () => 5,
+      paddingRight: () => 5,
+    },
+    margin: [0, 0, 0, 6],
+  };
+  parts.push(tb);
+  // una seduta di dimensioni normali non si spezza fra due pagine
+  return nRows <= 16 ? [{ stack: parts, unbreakable: true }] : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
+}
+
+export function buildPlanPdfDef({ plan, allWeeks, prac }) {
+  const cv = plan.clientView;
+  const t = plan.text;
+  const scale = plan.params.scale;
+  const weeks = weekList(plan.params);
+  const only = allWeeks.filter((_, i) => cv.weeks === 'all' || weeks[i] === cv.weeks);
+  const chosen = only.length ? only : allWeeks;
+  const who = whoOf(plan);
+  const pro = prac || proOf(plan);
+  const content = [];
+
+  if (pro.name) content.push({ text: clean(pro.name).toUpperCase(), style: 'prac' });
+  const sub = clean([pro.role, pro.web].filter(Boolean).join('  ·  '));
+  if (sub) content.push({ text: sub, style: 'pracSub' });
+  content.push({ text: 'Scheda di allenamento', style: 'title' });
+  const meta = [who && `Cliente: ${clean(who.toUpperCase())}`, plan.date && `Data: ${clean(fmtDate(plan.date))}`, `Protocollo: ${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' - ' + clean(plan.variant) : ''}`]
+    .filter(Boolean)
+    .join('      ');
+  content.push({ text: meta, style: 'meta' });
+  content.push({
+    canvas: [
+      { type: 'rect', x: 0, y: 0, w: 56, h: 3, color: ACC },
+      { type: 'line', x1: 56, y1: 1.5, x2: 507, y2: 1.5, lineWidth: 0.6, lineColor: LINE },
+    ],
+    margin: [0, 8, 0, 12],
+  });
+  if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], TINT, ACC));
+
+  if (cv.principi && t.principi.length) {
+    content.push({ text: 'Principi dell\'allenamento', style: 'h2' });
+    content.push({
+      columns: t.principi.map((x) => ({
+        width: '*',
+        stack: [
+          { text: clean(x.title), bold: true, fontSize: 10.5, color: ACC, margin: [0, 0, 0, 2] },
+          { text: clean(x.body), fontSize: 9, color: MUTED },
+        ],
+      })),
+      columnGap: 14,
+      margin: [0, 0, 0, 8],
+    });
+  }
+  if (cv.riscaldamento && t.riscaldamento.length) {
+    content.push({ text: 'Riscaldamento', style: 'h2' });
+    content.push({
+      table: {
+        widths: [46, '*'],
+        body: t.riscaldamento.map((x) => [
+          { text: clean(x.time), style: 'pill' },
+          { stack: [{ text: clean(x.title), bold: true, fontSize: 10 }, { text: clean(x.body), fontSize: 9, color: MUTED }] },
+        ]),
+      },
+      layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3, paddingLeft: () => 0, paddingRight: () => 6 },
+      margin: [0, 0, 0, 6],
+    });
+  }
+  if (cv.progressione && t.progressione) {
+    content.push({ text: 'Come progredire', style: 'h2' });
+    content.push({ text: clean(t.progressione), style: 'p' });
+  }
+  const leg = legendFor(plan);
+  if (cv.legenda && leg.length) {
+    content.push({ text: 'Legenda', style: 'h2' });
+    content.push({
+      table: { widths: [44, '*'], body: leg.map((x) => [{ text: clean(x.k), bold: true, color: ACC, fontSize: 9.5 }, { text: clean(x.v), fontSize: 9, color: MUTED }]) },
+      layout: { hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 0.4), vLineWidth: () => 0, hLineColor: () => LINE, paddingTop: () => 3.5, paddingBottom: () => 3.5, paddingLeft: () => 0, paddingRight: () => 4 },
+      margin: [0, 0, 0, 6],
+    });
+  }
+
+  chosen.forEach((w, i) => {
+    const title = w.deload ? 'Settimana di scarico (deload)' : `Settimana ${w.n}`;
+    content.push({ text: title, style: 'wk', pageBreak: 'before', margin: [0, i === 0 ? 0 : 0, 0, 6] });
+    if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
+    w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale).forEach((n) => content.push(n)));
+  });
+
+  if (t.footerTip || t.footerRef) {
+    const parts = [];
+    if (t.footerTip) parts.push({ text: clean(t.footerTip), fontSize: 9.5, color: INK, margin: [0, 0, 0, 3] });
+    if (t.footerRef) parts.push({ text: clean(t.footerRef), fontSize: 8, color: MUTED });
+    content.push({ stack: parts, margin: [0, 16, 0, 0], unbreakable: true });
+  }
+
+  return {
+    pageSize: 'A4',
+    pageMargins: [44, 50, 44, 60],
+    info: { title: clean(planFileName(plan)), author: clean(pro.name || '') },
+    content,
+    footer: (cur, total) => ({
+      stack: [
+        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.5, lineColor: LINE }], margin: [0, 0, 0, 5] },
+        {
+          columns: [
+            { text: clean([pro.name, pro.web].filter(Boolean).join('  ·  ')), style: 'foot', width: '*' },
+            { text: clean(who), style: 'foot', alignment: 'center', width: 'auto', noWrap: true },
+            { text: `Pagina ${cur} di ${total}`, alignment: 'right', style: 'foot', width: '*' },
+          ],
+        },
+      ],
+      margin: [44, 14, 44, 0],
+    }),
+    defaultStyle: { font: PDF_FONT.name, fontSize: 10, color: INK, lineHeight: 1.22 },
+    styles: {
+      prac: { fontSize: 9, bold: true, color: ACC, characterSpacing: 1.4 },
+      pracSub: { fontSize: 8.5, color: MUTED, margin: [0, 2, 0, 14] },
+      title: { fontSize: 26, bold: true, margin: [0, 0, 0, 4], lineHeight: 1.15 },
+      meta: { fontSize: 10, color: MUTED },
+      h2: { fontSize: 12, bold: true, color: ACC, characterSpacing: 0.6, margin: [0, 14, 0, 6] },
+      wk: { fontSize: 18, bold: true, color: INK },
+      sess: { fontSize: 12.5, bold: true },
+      sessDur: { fontSize: 9, color: MUTED },
+      p: { margin: [0, 0, 0, 6], lineHeight: 1.3, fontSize: 9.5, color: '#33414e' },
+      note: { italics: true, color: MUTED, fontSize: 9.5, margin: [0, 0, 0, 5] },
+      th: { bold: true, fontSize: 8.5, color: '#ffffff' },
+      td: { fontSize: 9.5 },
+      exName: { bold: true, fontSize: 10 },
+      exNote: { fontSize: 8.5, color: MUTED, margin: [0, 1, 0, 0] },
+      pill: { fontSize: 8.5, bold: true, color: ACC, background: TINT, alignment: 'center' },
+      foot: { fontSize: 7.5, color: MUTED },
+    },
+  };
+}
+
+// ---------- pdfmake: si carica solo alla prima esportazione ----------
+const PDFMAKE_BASE = typeof __PDFMAKE_BASE__ !== 'undefined' ? __PDFMAKE_BASE__ : 'vendor/';
+export async function ensurePdfMake() {
+  if (window.pdfMake && window.pdfMake.vfs && Object.keys(window.pdfMake.vfs).length) {
+    await ensurePoppins(window.pdfMake);
+    return window.pdfMake;
+  }
+  const load = (src) =>
+    new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = res;
+      s.onerror = () => rej(new Error('Impossibile caricare ' + src.split('/').pop() + ': controlla la connessione e riprova'));
+      document.head.appendChild(s);
+    });
+  if (!window.pdfMake) await load(PDFMAKE_BASE + 'pdfmake.min.js');
+  if (!window.pdfMake.vfs || !Object.keys(window.pdfMake.vfs).length) await load(PDFMAKE_BASE + 'vfs_fonts.js');
+  await ensurePoppins(window.pdfMake);
+  return window.pdfMake;
+}
+async function ensurePoppins(pm) {
+  if (pm.fonts && pm.fonts.Poppins) { PDF_FONT.name = 'Poppins'; return; }
+  try {
+    const r = await fetch('data/poppins-vfs.json');
+    if (!r.ok) throw new Error('font');
+    Object.assign(pm.vfs, await r.json());
+    pm.fonts = { ...(pm.fonts || {}), Poppins: { normal: 'Poppins-Regular.ttf', bold: 'Poppins-SemiBold.ttf', italics: 'Poppins-Italic.ttf', bolditalics: 'Poppins-SemiBoldItalic.ttf' } };
+    PDF_FONT.name = 'Poppins';
+  } catch (e) { PDF_FONT.name = 'Roboto'; } // se il font non si carica si usa quello di riserva
+}
+
+export async function makePlanPdfBlob(args) {
+  const pm = await ensurePdfMake();
+  const def = buildPlanPdfDef(args);
+  return new Promise((resolve, reject) => {
+    try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
+  });
+}

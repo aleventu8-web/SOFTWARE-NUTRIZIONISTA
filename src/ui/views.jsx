@@ -17,6 +17,7 @@ import { REG } from '../registry.js';
 import { saveFile } from '../pdf.js';
 import { LS, lsRaw, lsRawSet, sigOf } from '../storage.js';
 import { todayIso } from '../dates.js';
+import { EMBED } from '../embed.js';
 
 // ============================ VISTA PAZIENTE (nessun valore nutrizionale) ============================
 function rowForPatient(db, doc, calc, row, withGrams) {
@@ -567,7 +568,7 @@ export function FoodsManager({ onClose }) {
     <Modal title="Database alimenti" onClose={onClose} wide>
       <div className="fm">
         <div className="fm-l">
-          <div className="fm-search">
+          <div className="fm-search" data-tour="f-search">
             <Ic n="search" s={15} />
             <input autoFocus placeholder="Cerca alimento…" value={q} onChange={(e) => setQ(e.target.value)} />
             <select value={cat} onChange={(e) => setCat(e.target.value)}>
@@ -577,10 +578,10 @@ export function FoodsManager({ onClose }) {
               ))}
             </select>
           </div>
-          <button className="btn tiny wide" onClick={add}>
+          <button className="btn tiny wide" data-tour="f-new" onClick={add}>
             <Ic n="plus" s={13} /> Nuovo alimento
           </button>
-          <div className="fm-io">
+          <div className="fm-io" data-tour="f-io">
             <button className="btn tiny" onClick={doExport} title="Salva la tabella alimenti in un file .json">
               <Ic n="download" s={13} /> Esporta alimenti
             </button>
@@ -597,7 +598,9 @@ export function FoodsManager({ onClose }) {
               />
             </label>
           </div>
-          {dirty ? (
+          {EMBED ? (
+            <p className="fm-ok muted">Le modifiche si salvano da sole e restano nel programma.</p>
+          ) : dirty ? (
             <p className="fm-dirty">
               <Ic n="warn" s={13} /> Modifiche non ancora esportate: salvale in un file.
             </p>
@@ -621,7 +624,7 @@ export function FoodsManager({ onClose }) {
             {list.length > 120 && <li className="more">+{list.length - 120} altri: restringi la ricerca</li>}
           </ul>
         </div>
-        <div className="fm-r">
+        <div className="fm-r" data-tour="f-edit">
           {!f ? (
             <div className="empty-hint">
               Seleziona un alimento per vederne i valori, le unità di misura e i nomi nelle varianti.

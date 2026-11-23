@@ -6,8 +6,12 @@ import Picker from './Picker.jsx';
 import ClientView, { clientDocHtml, clientText } from './Client.jsx';
 import Home from './Home.jsx';
 import Tour, { tourSeen } from './Tour.jsx';
-import { DEFAULT_PROTOCOLS, LIBRARY, COVER } from './data.js';
-import { store, saveFile, copyText, todayIso } from './store.js';
+import ExerciseManager from './Exercises.jsx';
+import { makePlanPdfBlob } from './pdf.js';
+import { normCustom, allExercises, visibleExercises, saveEx, addEx } from './exlib.js';
+import { DEFAULT_PROTOCOLS, LIBRARY, COVER, PROFILES } from './data.js';
+import { store, saveFile, copyText, todayIso, sigOf } from './store.js';
+import { EMBED, host, studioPro } from './embed.js';
 import {
   reduce, resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, planFileName, clone, uid, targetsForLevel,
   DEFAULT_PARAMS, countOverrides,
@@ -50,9 +54,18 @@ class Boundary extends React.Component {
 function App() {
   const [protocols, setProtocolsState] = useState(() => store.get('protocols', null) || clone(DEFAULT_PROTOCOLS));
   const setProtocols = (p) => { setProtocolsState(p); store.set('protocols', p); };
-  const [custom, setCustom] = useState(() => store.get('exercises', { added: [], edited: {} }));
-  const exercises = useMemo(() => [...LIBRARY.map((e) => custom.edited[e.id] || e), ...custom.added], [custom]);
-  const lib = useMemo(() => libMap(exercises), [exercises]);
+  const [custom, setCustomState] = useState(() => normCustom(store.get('exercises', null)));
+  const setCustom = (c) => { setCustomState(c); store.set('exercises', c); };
+  const exercises = useMemo(() => visibleExercises(LIBRARY, custom), [custom]); // quelli che si vedono nella libreria e nel selettore
+  const lib = useMemo(() => libMap(allExercises(LIBRARY, custom)), [custom]); // tutti, anche i nascosti: servono alle schede già fatte
+  const [exSig, setExSigState] = useState(() => store.get('exercises.exported', null) || sigOf(LIBRARY));
+  const setExSig = (g) => { setExSigState(g); store.set('exercises.exported', g); };
+  const [plansSig, setPlansSigState] = useState(() => store.get('plans.exported', null) || sigOf([]));
+  const setPlansSig = (g) => { setPlansSigState(g); store.set('plans.exported', g); };
+  const [showEx, setShowEx] = useState(false);
+  const [ctxPatient, setCtxPatient] = useState(null); // paziente scelto dal programma unico (solo in modalità incorporata); senza paziente si mostra la libreria dei protocolli
+  const [vis, setVis] = useState(!EMBED); // dentro il programma unico il programma resta caricato anche quando non si vede: le guide partono solo se visibile
+  const [busy, setBusy] = useState(false);
   const [plans, setPlans] = useState(() => store.get('plans', []));
   const plansRef = useRef(plans);
   const [hs, hdispatch] = useReducer(histReducer, { past: [], present: null, future: [] });
@@ -114,7 +127,7 @@ function App() {
   // ----- apertura / creazione -----
   const openPlan = (p) => { hdispatch({ type: 'load', plan: p }); setWeek('1'); setView('coach'); setTab('volume'); setHi(null); setSavedAt(null); };
   const createPlan = ({ protocol, variantId, who, setup }) => {
-    const p = newPlanFromProtocol(protocol, variantId, who, COVER);
+    const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
     if (setup.level) { p.params.level = setup.level; p.params.targets = targetsForLevel(setup.level); }
     if (setup.weeks) p.params.weeks = Number(setup.weeks);
     if (setup.deload) p.params.deload = setup.deload === 'si';
@@ -135,8 +148,9 @@ function App() {
     r.onload = () => {
       try {
         const p = JSON.parse(String(r.result));
+        if (p && p.kind === 'plans') { importFolders(file); return; }
         if (!p || !Array.isArray(p.sessions) || !p.params || !Array.isArray(p.profiles)) throw new Error('formato');
-        p.id = uid('plan'); p.client = p.client || { surname: '', name: '' }; p.date = p.date || todayIso();
+        p.id = uid('plan'); p.client = EMBED && ctxPatient ? { surname: ctxPatient.surname, name: ctxPatient.name } : (p.client || { surname: '', name: '' }); p.date = p.date || todayIso();
         p.params = { ...clone(DEFAULT_PARAMS), ...p.params }; p.text = p.text || clone(COVER); p.weekNotes = p.weekNotes || {};
         p.clientView = { ...DEFAULT_CV, ...(p.clientView || {}) }; p.protocolName = p.protocolName || 'Importata'; p.variant = p.variant || 'Base';
         openPlan(p); flash('Scheda importata');
@@ -146,12 +160,8 @@ function App() {
   };
 
   // ----- libreria esercizi personale -----
-  const addExercise = (ex) => { const c = { ...custom, added: [...custom.added, ex] }; setCustom(c); store.set('exercises', c); };
-  const updateExercise = (ex) => {
-    const inAdded = custom.added.some((e) => e.id === ex.id);
-    const c = inAdded ? { ...custom, added: custom.added.map((e) => (e.id === ex.id ? ex : e)) } : { ...custom, edited: { ...custom.edited, [ex.id]: ex } };
-    setCustom(c); store.set('exercises', c);
-  };
+  const addExercise = (ex) => setCustom(addEx(custom, ex));
+  const updateExercise = (ex) => setCustom(saveEx(LIBRARY, custom, ex));
 
   // ----- esportazioni -----
   const exportJson = async () => {
@@ -160,6 +170,35 @@ function App() {
     if (r.ok) flash('Scheda esportata (.json)');
     else if (r.reason === 'declined') flash('Esportazione annullata');
     else setFallback({ title: 'Copia la scheda (.json)', text: data, hint: 'Incolla il testo in un file con estensione .json: potrai reimportarlo dalla home.' });
+  };
+  const failMsg = (r) => (r.reason === 'declined' ? 'Salvataggio annullato' : r.reason === 'rate_limited' ? 'C\'è già una richiesta di salvataggio aperta: attendi un momento e riprova' : 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai');
+  const exportPdf = async () => {
+    setBusy(true);
+    try {
+      const blob = await makePlanPdfBlob({ plan, allWeeks });
+      const r = await saveFile(planFileName(plan) + '.pdf', blob);
+      flash(r.ok ? 'PDF per il cliente pronto' : failMsg(r));
+    } catch (e) { flash('Operazione non riuscita: ' + ((e && e.message) || 'errore')); }
+    setBusy(false);
+  };
+  const exportFolders = async () => {
+    const r = await saveFile(`schede_${todayIso()}.json`, JSON.stringify({ app: 'schede-allenamento', kind: 'plans', v: 1, plans: plansRef.current }, null, 1));
+    if (r.ok) { setPlansSig(sigOf(plansRef.current)); flash('Cartelle dei clienti esportate'); } else flash(failMsg(r));
+  };
+  const importFolders = (file) => {
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const j = JSON.parse(String(r.result));
+        const arr = Array.isArray(j) ? j : j.plans;
+        if (!Array.isArray(arr) || !arr.length || !arr.every((p) => p && p.id && Array.isArray(p.sessions) && p.params && p.client)) throw new Error('formato');
+        const have = new Set(plansRef.current.map((x) => x.id));
+        const merged = [...plansRef.current, ...arr.filter((p) => !have.has(p.id)).map((p) => ({ ...p, params: { ...clone(DEFAULT_PARAMS), ...p.params }, clientView: { ...DEFAULT_CV, ...(p.clientView || {}) } }))];
+        plansRef.current = merged; setPlans(merged); store.set('plans', merged); setPlansSig(sigOf(merged));
+        flash(`Importate ${merged.length - have.size} schede`);
+      } catch (e) { flash('File non valido: serve un file di schede esportato da questo programma'); }
+    };
+    r.readAsText(file);
   };
   const saveHtml = async () => {
     const html = clientDocHtml(plan, allWeeks);
@@ -179,38 +218,119 @@ function App() {
     setProtocols([...protocols, pr]); setSaveProto(null); flash('Protocollo salvato nella libreria');
   };
 
+  // se il programma unico cambia i dati (rinomina o elimina un paziente, ripristina una copia di sicurezza) il programma li segue
+  // e non li ricopre con uno stato vecchio al prossimo salvataggio
+  useEffect(() => {
+    const on = (e) => {
+      if (e.storageArea !== window.localStorage || !e.key || e.key.indexOf('schede.v1.') !== 0) return;
+      let v;
+      try { v = e.newValue ? JSON.parse(e.newValue) : null; } catch (err) { return; }
+      const k = e.key.slice('schede.v1.'.length);
+      if (k === 'plans') {
+        const next = Array.isArray(v) ? v : [];
+        if (sigOf(next) !== sigOf(plansRef.current)) { plansRef.current = next; setPlans(next); }
+      } else if (k === 'protocols') setProtocolsState(v || clone(DEFAULT_PROTOCOLS));
+      else if (k === 'exercises') setCustomState(normCustom(v));
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
+
+  // comandi usati dal programma unico che contiene il programma (solo in modalità incorporata)
+  const apiRef = useRef(null);
+  const nk = (c) => `${(c && c.surname) || ''} ${(c && c.name) || ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
+  apiRef.current = {
+    flush: () => { if (planRef.current) persistPlan(planRef.current); },
+    // schermata di scelta del protocollo per un paziente; senza paziente, la libreria dei protocolli
+    chooser: (patient) => {
+      if (planRef.current) persistPlan(planRef.current);
+      hdispatch({ type: 'close' });
+      setCtxPatient(patient && (patient.surname || patient.name) ? { surname: patient.surname || '', name: patient.name || '' } : null);
+      setShowEx(false);
+    },
+    open: (id) => {
+      const p = plansRef.current.find((x) => x.id === id);
+      if (!p) return false;
+      if (planRef.current && planRef.current.id !== id) persistPlan(planRef.current);
+      setCtxPatient({ surname: p.client.surname, name: p.client.name });
+      setShowEx(false);
+      openPlan(clone(p));
+      return true;
+    },
+    next: (who) => {
+      const list = plansRef.current.filter((x) => nk(x.client) === nk(who)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      if (!list.length) return false;
+      if (planRef.current) persistPlan(planRef.current);
+      setCtxPatient({ surname: list[0].client.surname, name: list[0].client.name });
+      setShowEx(false);
+      const p = clone(list[0]); p.id = uid('plan'); p.date = todayIso();
+      openPlan(p);
+      return true;
+    },
+    exercises: () => setShowEx(true),
+    visible: (v) => { setVis(!!v); if (!v) setTour(null); },
+    guide: () => setTour(showEx ? 'exercises' : plan ? (view === 'client' ? 'client' : 'editor') : (ctxPatient ? 'homeE' : 'libE')),
+    where: () => ({ plan: plan ? plan.id : null, client: plan ? plan.client : ctxPatient, view, exercises: showEx }),
+  };
+  useEffect(() => {
+    if (!EMBED) return undefined;
+    window.__studioApp = { app: 'train', call: (n, ...a) => apiRef.current[n](...a) };
+    const h = host();
+    if (h && h.ready) h.ready('train');
+    return () => { delete window.__studioApp; };
+  }, []);
+
   const ov = plan ? countOverrides(plan) : 0;
 
   // Guida alla prima apertura: home al primo avvio, editor alla prima scheda aperta.
   const [tour, setTour] = useState(null);
   useEffect(() => {
-    const k = plan ? 'editor' : 'home';
-    if (tourSeen(k)) return undefined;
+    const k = plan ? 'editor' : EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home';
+    if (!vis || showEx || tourSeen(k)) return undefined;
     const t = setTimeout(() => setTour(k), 500);
     return () => clearTimeout(t);
-  }, [!!plan]);
+  }, [!!plan, vis, !!ctxPatient, showEx]);
+
+  useEffect(() => {
+    if (!vis || !showEx || tourSeen('exercises')) return undefined;
+    const t = setTimeout(() => setTour('exercises'), 450);
+    return () => clearTimeout(t);
+  }, [showEx, vis]);
+  useEffect(() => {
+    if (!vis || !plan || view !== 'client' || tourSeen('client')) return undefined;
+    const t = setTimeout(() => setTour('client'), 450);
+    return () => clearTimeout(t);
+  }, [view, !!plan, vis]);
 
   return (
     <div className="app">
       {!plan ? (
         <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} plans={plans}
-          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour('home')} />
+          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour('home')}
+          onExercises={() => setShowEx(true)} plansDirty={sigOf(plans) !== plansSig} onExportFolders={exportFolders} onImportFolders={importFolders}
+          embed={EMBED ? { patient: ctxPatient } : null} />
       ) : (
         <>
           <header className="topbar">
-            <button type="button" className="btn ghost" onClick={goHome}><Icon n="left" s={14} /> Home</button>
+            {!EMBED && <button type="button" className="btn ghost" onClick={goHome}><Icon n="left" s={14} /> Home</button>}
             <div className="tb-who" data-tour="e-who">
-              <TextCommit multiline={false} className="tb-in" value={plan.client.surname} placeholder="Cognome" aria-label="Cognome" onCommit={(v) => dispatch({ type: 'client', patch: { surname: v } })} />
-              <TextCommit multiline={false} className="tb-in" value={plan.client.name} placeholder="Nome" aria-label="Nome" onCommit={(v) => dispatch({ type: 'client', patch: { name: v } })} />
+              {EMBED
+                ? <b className="tb-name" title="Il nome si cambia nella cartella del paziente">{`${plan.client.surname} ${plan.client.name}`.trim() || 'Senza nome'}</b>
+                : <>
+                  <TextCommit multiline={false} className="tb-in" value={plan.client.surname} placeholder="Cognome" aria-label="Cognome" onCommit={(v) => dispatch({ type: 'client', patch: { surname: v } })} />
+                  <TextCommit multiline={false} className="tb-in" value={plan.client.name} placeholder="Nome" aria-label="Nome" onCommit={(v) => dispatch({ type: 'client', patch: { name: v } })} />
+                </>}
               <input type="date" className="inp tb-date" value={plan.date || ''} aria-label="Data della scheda" onChange={(e) => e.target.value && dispatch({ type: 'plan', patch: { date: e.target.value } })} />
             </div>
             <span className="tb-proto" title={planFileName(plan)}>{plan.protocolName}{plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''}</span>
             <span className="sp" />
-            <span className="saved" aria-live="polite">{savedAt ? `Salvato ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
+            <span className="saved" aria-live="polite" data-saved title="Il salvataggio è automatico">{savedAt ? `Salvato${(plan.client.surname || plan.client.name) ? ` nella cartella di ${`${plan.client.surname} ${plan.client.name}`.trim().toUpperCase()}` : ''} · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ''}</span>
             <span data-tour="e-undo" style={{ display: 'inline-flex', gap: 4 }}><button type="button" className="iconbtn" disabled={!hs.past.length} onClick={() => hdispatch({ type: 'undo' })} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
             <button type="button" className="iconbtn" disabled={!hs.future.length} onClick={() => hdispatch({ type: 'redo' })} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button></span>
             <span data-tour="e-view"><Seg label="Vista" value={view} onChange={setView} options={[{ v: 'coach', l: 'Coach' }, { v: 'client', l: 'Cliente' }]} /></span>
-            <button type="button" className="btn ghost" onClick={() => setTour('editor')}><Icon n="info" s={14} /> Guida</button>
+            <button type="button" className="btn ghost" onClick={() => setShowEx(true)} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
+            {!EMBED && <button type="button" className="btn ghost" onClick={() => setTour('editor')}><Icon n="info" s={14} /> Guida</button>}
+            <button type="button" className="btn primary" disabled={busy} onClick={exportPdf} data-tour="e-pdf" title="PDF per il cliente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF cliente'}</button>
             <Menu trigger={<button type="button" className="btn">Altro <Icon n="down" s={13} /></button>}>
               <MenuItem icon="save" onClick={() => setSaveProto(`${plan.protocolName} – personalizzato`)}>Salva come protocollo…</MenuItem>
               <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
@@ -235,12 +355,13 @@ function App() {
               </aside>
             </div>
           ) : (
-            <ClientView plan={plan} allWeeks={allWeeks} dispatch={dispatch} onSaveHtml={saveHtml} onCopyText={copyClient} week={curWeek === 'MAP' ? '1' : curWeek} />
+            <ClientView plan={plan} allWeeks={allWeeks} dispatch={dispatch} onPdf={exportPdf} busy={busy} onSaveHtml={saveHtml} onCopyText={copyClient} week={curWeek === 'MAP' ? '1' : curWeek} />
           )}
         </>
       )}
 
       {picker && plan && <Picker spec={picker} exercises={exercises} profiles={plan.profiles} onClose={() => setPicker(null)} onAdd={addExercise} onUpdate={updateExercise} />}
+      {showEx && <ExerciseManager base={LIBRARY} custom={custom} setCustom={setCustom} exportedSig={exSig} setExportedSig={setExSig} plans={plans} profiles={plan ? plan.profiles : PROFILES} onClose={() => { setShowEx(false); const h = host(); if (h && h.event) h.event('train', 'exercises-closed'); }} flash={flash} onGuide={() => setTour('exercises')} />}
       {profilesOpen && plan && <ProfilesModal plan={plan} dispatch={dispatch} onClose={() => setProfilesOpen(false)} />}
       {saveProto !== null && (
         <Modal title="Salva come protocollo" onClose={() => setSaveProto(null)}

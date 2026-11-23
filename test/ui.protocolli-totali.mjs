@@ -6,7 +6,6 @@ const h = await launch();
 const { page, ok } = h;
 const num = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
 const total = async () => num(await page.locator('.summary .sum-kcal b').first().innerText());
-await page.click('button:has-text("Ho capito")');
 const protoNames = PROTOCOLS.map((p) => [p.id, p.name, p.kcal]);
 const BAD1 = /kcal|kilocal|Totale|macro/i;
 const BAD2 = /(^|[ \t])[PGC] \d+[,.]?\d*([ \t]|$)/m;

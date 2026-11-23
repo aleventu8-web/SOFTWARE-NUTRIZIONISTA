@@ -3,9 +3,17 @@ import { React, useState, useMemo, useRef } from '../react-shim.js';
 import { Ic } from './common.jsx';
 import { norm } from '../text.js';
 import { fmtDate } from '../dates.js';
+import { lastPlanOf } from '../app/plans.js';
 
 const fmt = (iso) => fmtDate(iso) || '—';
 const byDate = (a, b) => (b.savedAt || 0) - (a.savedAt || 0);
+const initials = (n) =>
+  String(n || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w.charAt(0).toUpperCase())
+    .join('');
 
 function AddSlot({ protocols, h }) {
   const [id, setId] = useState('');
@@ -32,7 +40,7 @@ function AddSlot({ protocols, h }) {
   );
 }
 
-function Card({ p, h, canStart }) {
+function Card({ p, h, canStart, showUse = true, useLabel = 'Usa per questo paziente' }) {
   const [del, setDel] = useState(false);
   const [ren, setRen] = useState(null);
   const done = (ok) => {
@@ -87,9 +95,11 @@ function Card({ p, h, canStart }) {
         )}
       </div>
       <div className="pc-act">
-        <button className="btn primary tiny" disabled={!canStart} onClick={() => h.use(p)}>
-          Usa per questo paziente
-        </button>
+        {showUse && (
+          <button className="btn primary tiny" disabled={!canStart} onClick={() => h.use(p)}>
+            {useLabel}
+          </button>
+        )}
         {!del && (
           <>
             <button className="btn tiny" onClick={() => h.edit(p)}>
@@ -214,15 +224,18 @@ function PatientCard({ pz, h, open, setOpen }) {
   );
 }
 
-export function Home({ protocols, nHidden, patients, today, h, patDirty, resume }) {
+export function Home({ protocols, nHidden, patients, today, h, patDirty, resume, embed }) {
+  const E = !!embed; // dentro il programma unico: il paziente lo sceglie il programma unico, qui si sceglie solo il protocollo
+  const ctx = embed && embed.patient;
   const [name, setName] = useState('');
   const [date, setDate] = useState(today);
   const [q, setQ] = useState('');
   const [open, setOpen] = useState(null);
   const protoFile = useRef(null);
   const patFile = useRef(null);
-  const nm = name.trim();
-  const existing = useMemo(() => patients.find((p) => norm(p.name) === norm(nm)), [patients, nm]);
+  const nm = E ? (ctx ? ctx.name : '') : name.trim();
+  const existing = useMemo(() => (nm ? patients.find((p) => norm(p.name) === norm(nm)) : null), [patients, nm]);
+  const lastp = existing ? lastPlanOf(existing) : null;
   const sugg = useMemo(
     () => (nm ? patients.filter((p) => norm(p.name).includes(norm(nm)) && !existing).slice(0, 4) : []),
     [patients, nm, existing],
@@ -245,51 +258,92 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume 
     <main className="home">
       <div className="home-in">
         <header className="home-head">
-          <h1>Nuova visita</h1>
+          <h1>{E ? (ctx ? 'Nuovo piano alimentare' : 'Protocolli alimentari') : 'Nuova visita'}</h1>
           <p>
-            Scrivi il paziente e la data, poi scegli il protocollo. Ogni piano si salva da solo nella cartella del
-            paziente: ai controlli riparti dall'ultimo piano salvato.
+            {E
+              ? ctx
+                ? 'Scegli da quale protocollo partire: il piano si salva da solo nella cartella del paziente.'
+                : 'Modifica, duplica, riordina o aggiungi i protocolli: restano nella tua libreria e li ritrovi per ogni paziente.'
+              : "Scrivi il paziente e la data, poi scegli il protocollo. Ogni piano si salva da solo nella cartella del paziente: ai controlli riparti dall'ultimo piano salvato."}
           </p>
         </header>
-        <section className="visit">
-          <div className="visit-row">
-            <label className="fld visit-name">
-              <span>Paziente</span>
-              <input
-                data-visit-name
-                placeholder="Cognome Nome"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                autoComplete="off"
-              />
-            </label>
-            <label className="fld visit-date">
-              <span>Data</span>
-              <input data-visit-date type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-            </label>
-          </div>
-          {existing && (
-            <div className="visit-found" data-found>
-              <span>
-                <b>{existing.name}</b> è già in archivio ({existing.plans.length}{' '}
-                {existing.plans.length === 1 ? 'piano' : 'piani'}).
-              </span>
-              <button className="btn primary tiny" onClick={() => h.continueFrom(existing, date)}>
-                Riparti dall'ultimo piano
-              </button>
+        {E && ctx && (
+          <section className="visit visit-ctx" data-tour="h-visit">
+            <div className="vc-row">
+              <div className="vc-who">
+                <span className="avatar" aria-hidden="true">
+                  {initials(ctx.name)}
+                </span>
+                <div>
+                  <b>{ctx.name}</b>
+                  <span className="muted">
+                    {existing
+                      ? `${existing.plans.length} ${existing.plans.length === 1 ? 'piano' : 'piani'} già in cartella`
+                      : 'Primo piano alimentare'}
+                  </span>
+                </div>
+              </div>
+              <label className="fld visit-date">
+                <span>Data della visita</span>
+                <input data-visit-date type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </label>
             </div>
-          )}
-          {!existing && sugg.length > 0 && (
-            <div className="visit-sugg">
-              Già in archivio:{' '}
-              {sugg.map((p) => (
-                <button key={p.id} className="chip" onClick={() => setName(p.name)}>
-                  {p.name}
+            {existing && lastp && (
+              <div className="visit-found" data-found>
+                <span>
+                  Controllo di routine? Riparti dal piano del <b>{fmt(lastp.date)}</b>: si copia e lo aggiorni.
+                </span>
+                <button className="btn primary tiny" data-continue onClick={() => h.continueFrom(existing, date)}>
+                  Riparti dall'ultimo piano
                 </button>
-              ))}
+              </div>
+            )}
+          </section>
+        )}
+        {!E && (
+          <section className="visit" data-tour="h-visit">
+            <h2 className="visit-h">
+              <span className="stepn">1</span>Chi è il paziente?
+            </h2>
+            <div className="visit-row">
+              <label className="fld visit-name">
+                <span>Paziente</span>
+                <input
+                  data-visit-name
+                  placeholder="Cognome Nome"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="off"
+                />
+              </label>
+              <label className="fld visit-date">
+                <span>Data</span>
+                <input data-visit-date type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+              </label>
             </div>
-          )}
-        </section>
+            {existing && (
+              <div className="visit-found" data-found>
+                <span>
+                  <b>{existing.name}</b> è già in archivio ({existing.plans.length}{' '}
+                  {existing.plans.length === 1 ? 'piano' : 'piani'}).
+                </span>
+                <button className="btn primary tiny" onClick={() => h.continueFrom(existing, date)}>
+                  Riparti dall'ultimo piano
+                </button>
+              </div>
+            )}
+            {!existing && sugg.length > 0 && (
+              <div className="visit-sugg">
+                Già in archivio:{' '}
+                {sugg.map((p) => (
+                  <button key={p.id} className="chip" onClick={() => setName(p.name)}>
+                    {p.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
         {resume && (
           <section className="home-sec resume">
             <div className="resume-card">
@@ -306,7 +360,23 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume 
         )}
         <section className="home-sec">
           <div className="home-sec-h">
-            <h2>Scegli il protocollo</h2>
+            <h2>
+              {E ? (
+                ctx ? (
+                  lastp ? (
+                    'Oppure parti da un protocollo'
+                  ) : (
+                    'Scegli il protocollo'
+                  )
+                ) : (
+                  'I tuoi protocolli'
+                )
+              ) : (
+                <>
+                  <span className="stepn">2</span>Scegli il protocollo
+                </>
+              )}
+            </h2>
             <div className="home-tools">
               <div className="home-search">
                 <Ic n="search" s={15} />
@@ -320,10 +390,17 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume 
             </div>
           </div>
         </section>
-        <section className="home-sec">
+        <section className="home-sec" data-tour="h-proto">
           <ul className="pgrid">
             {list.map((p) => (
-              <Card key={p.id} p={p} h={hh} canStart={canStart} />
+              <Card
+                key={p.id}
+                p={p}
+                h={hh}
+                canStart={canStart}
+                showUse={!E || !!ctx}
+                useLabel={E ? 'Usa questo protocollo' : 'Usa per questo paziente'}
+              />
             ))}
             {!q.trim() && <AddSlot protocols={protocols} h={h} />}
           </ul>
@@ -363,57 +440,59 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume 
             />
           </div>
         </section>
-        <section className="home-sec" id="pazienti">
-          <div className="home-sec-h">
-            <h2>Cartelle pazienti</h2>
-            <div className="home-io">
-              <button
-                className="btn tiny"
-                data-pat-export
-                onClick={h.exportPat}
-                disabled={!patients.length}
-                title="Copia di sicurezza di tutte le cartelle"
-              >
-                <Ic n="download" s={13} /> Esporta tutto
-              </button>
-              <button
-                className="btn tiny"
-                onClick={() => patFile.current && patFile.current.click()}
-                title="Carica cartelle da un file esportato"
-              >
-                <Ic n="upload" s={13} /> Importa
-              </button>
-              <input
-                ref={patFile}
-                data-io="pat"
-                type="file"
-                accept=".json,application/json"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files && e.target.files[0];
-                  if (f) h.importPat(f);
-                  e.target.value = '';
-                }}
-              />
+        {!E && (
+          <section className="home-sec" id="pazienti" data-tour="h-pat">
+            <div className="home-sec-h">
+              <h2>Cartelle pazienti</h2>
+              <div className="home-io">
+                <button
+                  className="btn tiny"
+                  data-pat-export
+                  onClick={h.exportPat}
+                  disabled={!patients.length}
+                  title="Copia di sicurezza di tutte le cartelle"
+                >
+                  <Ic n="download" s={13} /> Esporta tutto
+                </button>
+                <button
+                  className="btn tiny"
+                  onClick={() => patFile.current && patFile.current.click()}
+                  title="Carica cartelle da un file esportato"
+                >
+                  <Ic n="upload" s={13} /> Importa
+                </button>
+                <input
+                  ref={patFile}
+                  data-io="pat"
+                  type="file"
+                  accept=".json,application/json"
+                  hidden
+                  onChange={(e) => {
+                    const f = e.target.files && e.target.files[0];
+                    if (f) h.importPat(f);
+                    e.target.value = '';
+                  }}
+                />
+              </div>
             </div>
-          </div>
-          {patDirty && patients.length > 0 && (
-            <p className="fm-dirty home-dirty">
-              <Ic n="warn" s={13} /> Cartelle modificate dall'ultima copia di sicurezza: esportale in un file.
-            </p>
-          )}
-          {sortedPat.length ? (
-            <ul className="zlist">
-              {sortedPat.map((pz) => (
-                <PatientCard key={pz.id} pz={pz} h={h} open={open === pz.id} setOpen={setOpen} />
-              ))}
-            </ul>
-          ) : (
-            <p className="muted home-empty">
-              Nessun paziente in archivio: la cartella si crea da sola quando avvii il primo piano.
-            </p>
-          )}
-        </section>
+            {patDirty && patients.length > 0 && (
+              <p className="fm-dirty home-dirty">
+                <Ic n="warn" s={13} /> Cartelle modificate dall'ultima copia di sicurezza: esportale in un file.
+              </p>
+            )}
+            {sortedPat.length ? (
+              <ul className="zlist">
+                {sortedPat.map((pz) => (
+                  <PatientCard key={pz.id} pz={pz} h={h} open={open === pz.id} setOpen={setOpen} />
+                ))}
+              </ul>
+            ) : (
+              <p className="muted home-empty">
+                Nessun paziente in archivio: la cartella si crea da sola quando avvii il primo piano.
+              </p>
+            )}
+          </section>
+        )}
       </div>
     </main>
   );

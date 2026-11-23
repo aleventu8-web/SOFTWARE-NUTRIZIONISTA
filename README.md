@@ -12,6 +12,18 @@ Stato: prototipo per uso personale, con l'idea di poterlo offrire ad altri profe
 - **Vista Settimana**: piano settimanale (7 giorni × pasti) con alimenti specifici al posto dei gruppi di scambio, generato rispettando frequenze e grammature del protocollo, modificabile cella per cella, con PDF di una sola pagina.
 - **Alimenti**: database (valori per 100 g, misure casalinghe, nome per ogni variante), modificabile, con esportazione e importazione.
 
+## Software Coach: il programma unico
+
+Dieta (questa cartella) e [schede di allenamento](schede-allenamento/README.md) si usano insieme dentro un solo programma, `studio/`, con una sola barra, un solo elenco di pazienti e una cartella per paziente che contiene piani alimentari e schede. `npm run build:studio` crea `dist-studio/`: `index.html` (il programma principale) più `diet/` e `train/` (le due parti, che il programma apre in riquadri; da sole funzionano esattamente come prima).
+
+- **Primo avvio**: si scrivono nome, qualifica, studio e contatti; compaiono nei PDF di dieta e allenamento e sono scritti una volta sola. Nel codice non c'è nessun nome: chi usa il file vede solo i propri dati.
+- **Pazienti**: anagrafica unica (`studio.patients.v1`); le due parti riconoscono la persona dal nome (cognome + nome, senza maiuscole né accenti). Rinominare un paziente aggiorna cartella dieta e schede. Ricerca con Ctrl/Cmd+K da ogni schermata; «Invio» su un nome nuovo propone di crearlo.
+- **Libreria e dati separati** (`studio/src/data.js`): _libreria_ = protocolli, alimenti, esercizi, note precompilate (`LIB_KEYS`); _dati_ = profilo, anagrafica, cartelle dieta e schede (`DATA_KEYS`). La libreria (con l'intestazione dei PDF) si salva anche nel programma, nello spazio privato dell'utente (`db`, `data/users/<id>/lib~…`, blocchi da 80000 caratteri, confronto a tre vie con conflitto da risolvere a mano: `studio/src/cloud.js`). I dati dei pazienti **non passano mai** dal programma: restano nel browser e nelle copie di sicurezza su file (`kind`: `data`, `library`, `full`, `patient`), con ripristino «unisci» o «sostituisci» e annullamento entro 48 ore.
+- **Salvataggio dei file** (`downloads`): solo la pagina principale ha i permessi di Claude, quindi PDF e copie passano da `window.__studioHost.saveFile`.
+- **Collegamento con le due parti**: il programma espone `window.__studioHost` (`saveFile`, `ready`, `openSettings`, `focusSearch`, `event`); ogni parte, aperta con `?embed=1`, espone `window.__studioApp.call(nome, …)` (dieta: `flush`, `chooser`, `open`, `next`, `foods`, `visible`, `guide`; allenamento: `flush`, `chooser`, `open`, `next`, `exercises`, `visible`, `guide`). I dati comuni sono in `localStorage` (stessa origine) e le parti seguono le modifiche fatte da fuori con l'evento `storage`.
+- **Pubblicare come artifact**: `dist-studio/` (file `index.html`, `diet/…`, `train/…`) con i permessi `downloads`, `db` e `user`. Senza `db` o `user` tutto funziona lo stesso: la libreria resta nel browser e il programma lo dice nella finestra «Dati».
+- `npm run check` controlla anche `studio/src/`.
+
 ## Comandi
 
 Servono Node 20 o più recente e `npm install` la prima volta.
@@ -20,6 +32,7 @@ Servono Node 20 o più recente e `npm install` la prima volta.
 | -------------------------- | -------------------------------------------------------------------------- |
 | `npm run build`            | compila in `dist/` (pdfmake incluso in `dist/vendor/`)                     |
 | `npm run build:cdn`        | compila in `dist-cdn/` (pdfmake da cdnjs: è la versione da pubblicare)     |
+| `npm run build:studio`     | compila il programma unico «Software Coach» in `dist-studio/` (vedi sotto) |
 | `npm test`                 | compila e lancia tutti i test, circa 4 minuti                              |
 | `npm test -- week ui.note` | solo i test il cui nome contiene una di queste parole                      |
 | `DIST=dist-cdn npm test`   | gli stessi test sul pacchetto da pubblicare                                |
@@ -131,7 +144,7 @@ Salvataggio: ogni modifica si salva da sola nel browser dopo mezzo secondo e sub
 
 ## Pubblicazione
 
-La cartella da pubblicare è `dist-cdn/` (`index.html` con stile e codice incorporati, più `data/`): va servita da un server web statico. `dist/` è la stessa cosa con pdfmake incluso in `vendor/`, per usarla senza connessione.
+Per il programma unico la cartella è `dist-studio/` (vedi «Software Coach»). Per la sola dieta la cartella da pubblicare è `dist-cdn/` (`index.html` con stile e codice incorporati, più `data/`): va servita da un server web statico. `dist/` è la stessa cosa con pdfmake incluso in `vendor/`, per usarla senza connessione.
 
 ## Convenzioni
 

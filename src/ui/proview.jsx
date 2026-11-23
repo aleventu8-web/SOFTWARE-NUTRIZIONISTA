@@ -8,10 +8,11 @@ import { ops } from '../store.js';
 import { equalizeAlts } from '../engine.js';
 import { REG } from '../registry.js';
 import { todayIso } from '../dates.js';
+import { EMBED } from '../embed.js';
 
-function Section({ title, desc, right, children, id, dim }) {
+function Section({ title, desc, right, children, id, dim, tour }) {
   return (
-    <section className={'section' + (dim ? ' dim' : '')} id={id}>
+    <section className={'section' + (dim ? ' dim' : '')} id={id} data-tour={tour}>
       <header className="sec-head">
         <div>
           <h2>{title}</h2>
@@ -29,8 +30,6 @@ export function ProView({
   userProts,
   saveEditedProto,
   exitEdit,
-  tip,
-  dismissTip,
   gen,
   createWeek,
   setView,
@@ -60,7 +59,7 @@ export function ProView({
             </div>
           </div>
         )}
-        <div className="docmeta">
+        <div className="docmeta" data-tour="w-meta">
           {doc.protocolId && (REG.protocols.find((p) => p.id === doc.protocolId) || {}).name && (
             <span className="from">
               Protocollo di partenza: {(REG.protocols.find((p) => p.id === doc.protocolId) || {}).name} · visibile solo
@@ -81,6 +80,9 @@ export function ProView({
                 <input
                   value={doc.patient.name}
                   placeholder="Cognome Nome"
+                  readOnly={EMBED}
+                  title={EMBED ? 'Il nome si cambia nella cartella del paziente' : undefined}
+                  className={EMBED ? 'ro' : undefined}
                   onChange={(e) => edit(ops.setField(['patient', 'name'], e.target.value), 'pat-name')}
                 />
               </label>
@@ -100,16 +102,6 @@ export function ProView({
             </div>
           )}
         </div>
-        {tip && (
-          <div className="tip" role="note">
-            <b>Come si usa.</b> Scrivi nelle celle come in Excel: <kbd>Invio</kbd> passa alla riga successiva, nella
-            quantità puoi scrivere <i>150</i>, <i>2 cucchiai</i>, <i>1/2 tazza</i>. Trascina i blocchi dalla maniglia{' '}
-            <Ic n="grip" s={13} />, usa <b>+</b> tra i blocchi per aggiungerne.{' '}
-            <button className="btn tiny" onClick={dismissTip}>
-              Ho capito
-            </button>
-          </div>
-        )}
         <Section
           id="sec-general"
           title="Parte generale"
@@ -119,6 +111,7 @@ export function ProView({
         </Section>
         <Section
           id="sec-plan"
+          tour="w-plan"
           title="Piano alimentare"
           desc="Pasti, alternative, spuntini e testi liberi, in qualsiasi ordine."
           right={

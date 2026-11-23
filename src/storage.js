@@ -57,10 +57,26 @@ export const lsRawSet = (k, v) => {
 };
 
 // Stato letto una volta all'avvio da localStorage (`read` controlla il formato e dà il valore di partenza) e riscritto a ogni modifica.
+// Se il valore cambia da un altro documento dello stesso browser (il programma unico che contiene l'app), lo stato lo segue:
+// così rinominare o eliminare un paziente dal programma unico non viene annullato da un salvataggio successivo dell'app.
 export function useStored(key, read) {
   const [value, setValue] = useState(() => read(lsGet(key)));
   useEffect(() => {
     lsSet(key, value);
   }, [value]);
+  useEffect(() => {
+    const on = (e) => {
+      if (e.key !== key || e.storageArea !== localStorage) return;
+      let next;
+      try {
+        next = read(e.newValue ? JSON.parse(e.newValue) : null);
+      } catch (err) {
+        return;
+      }
+      setValue((cur) => (JSON.stringify(cur) === JSON.stringify(next) ? cur : next));
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, [key]);
   return [value, setValue];
 }

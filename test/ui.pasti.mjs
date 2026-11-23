@@ -27,7 +27,6 @@ const blockMenu = async (id, label) => {
   await page.locator(`[data-block="${id}"] > .block-head .menu button`).last().click();
   await page.locator('.menu-pop .menu-item', { hasText: label }).first().click();
 };
-await page.click('button:has-text("Ho capito")');
 const T0 = await total();
 
 // E. blocchi: aggiungere testo libero, duplicare, spostare, eliminare

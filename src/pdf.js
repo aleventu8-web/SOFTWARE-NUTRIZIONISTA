@@ -1,4 +1,5 @@
 // Esportazione PDF per il paziente (pdfmake). Calorie e macronutrienti NON compaiono, salvo che il professionista li attivi (doc.nutriMeals, doc.nutriTotal).
+import { host } from './embed.js';
 import { displayName, qtyText, nutriLine, ALT_COUNT_NOTE } from './engine.js';
 import { INK, MUTED, ACC, TINT } from './pdftheme.js';
 
@@ -419,6 +420,12 @@ export async function makePdfBlob(args) {
 
 // salvataggio tramite la capability "downloads" (nell'anteprima di Claude l'iframe non permette download diretti)
 export async function saveFile(filename, data) {
+  // dentro il programma unico il salvataggio passa da lì (è la pagina principale a ricevere il permesso di Claude)
+  const h = host();
+  if (h && typeof h.saveFile === 'function') {
+    await h.saveFile(filename, data);
+    return 'saved';
+  }
   const inClaude = typeof window !== 'undefined' && window.claude && typeof window.claude.use === 'function';
   if (inClaude) {
     let dl = null;

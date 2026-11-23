@@ -315,6 +315,41 @@ button.chip.toggle.on{background:var(--pri-l);color:var(--pri-d);border-color:#a
 .inl-row{display:flex;gap:6px}
 .inl-row .sel{flex:1}
 
+
+/* ---- database esercizi (come il database alimenti) ---- */
+.fm{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:18px;min-height:480px}
+.fm-l,.fm-r{min-width:0}
+.fm-l{display:grid;gap:8px;align-content:start}
+.fm-search{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:9px;padding:0 8px;background:#fff;color:var(--mut)}
+.fm-search input{flex:1 1 0;border:0;height:34px;background:transparent;min-width:0;width:100%}
+.fm-search input:focus{outline:0}
+.fm-search select{flex:0 0 auto;max-width:112px;border:0;background:transparent;font-size:12px;text-overflow:ellipsis}
+.btn.wide{width:100%;justify-content:center}
+.fm-io{display:flex;gap:6px;flex-wrap:wrap}
+label.btn{cursor:pointer}
+.fm-dirty{margin:0;font-size:12.5px;color:var(--warn);display:flex;gap:6px;align-items:flex-start}
+.fm-dirty svg{margin-top:2px;flex:none}
+.fm-ok{margin:0;font-size:12.5px;color:var(--mut)}
+.fm-msg{margin:0;font-size:12.5px;color:var(--pri-d)}
+.fm-list{list-style:none;margin:0;padding:0;max-height:380px;overflow:auto;display:grid;gap:1px}
+.fm-list button{width:100%;display:flex;justify-content:space-between;align-items:baseline;gap:8px;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:7px}
+.fm-list button:hover{background:var(--line2)}
+.fm-list button.on{background:var(--pri-l)}
+.fm-list button.hid{opacity:.55}
+.fm-list small{color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px}
+.fm-list em{font-style:normal;color:var(--mut);font-size:11px}
+.fm-list .more{color:var(--mut);font-size:12px;padding:6px 8px}
+.fm-hid{font-size:12px;color:var(--mut)}
+.fm-count{margin:0;font-size:11.5px;color:var(--mut)}
+.fm-ed{display:grid;gap:12px;align-content:start}
+.fm-ed h4{margin:6px 0 0;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
+.fm-ed h4 small{text-transform:none;letter-spacing:0;font-weight:400;margin-left:6px}
+.fm-foot{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line2);padding-top:10px;margin-top:4px}
+.empty-hint{border:1px dashed var(--line);border-radius:12px;padding:18px;color:var(--mut);text-align:center}
+.sec-row{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sec-row h2{margin:0}
+.known{margin-bottom:10px;max-width:340px}
+@media (max-width:760px){.fm{grid-template-columns:1fr}.grid2{grid-template-columns:1fr}}
 /* ---- selettore esercizi ---- */
 .psearch{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:2px 10px;color:var(--mut)}
 .psearch .inp{border:0;box-shadow:none !important}
@@ -398,4 +433,15 @@ button.chip.toggle.on{background:var(--pri-l);color:var(--pri-d);border-color:#a
 @media (max-width:560px){
   .grid3,.grid4,.grid2{grid-template-columns:1fr}
 }
+/* ---- dentro il programma unico (Studio) ---- */
+.embedded .tb-name{font-weight:600;font-size:15px;padding:0 6px}
+.embedded .home{max-width:1100px;padding:26px 22px 60px}
+.avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--pri-l);color:var(--pri-d);font-weight:600;font-size:14px}
+.visit-ctx .vc-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.vc-who{display:flex;align-items:center;gap:12px}
+.vc-who b{display:block;font-size:16px}
+.vc-who .muted{font-size:12.5px;color:var(--mut)}
+.visit-ctx .visit-date{width:190px}
+.visit-found{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--pri-l);color:var(--pri-d);font-size:13px}
+.embedded .topbar{top:0}
 `;

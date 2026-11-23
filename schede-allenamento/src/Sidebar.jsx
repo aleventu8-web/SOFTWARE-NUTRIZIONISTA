@@ -1,3 +1,4 @@
+import { EMBED } from './embed.js';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon, Cell, Chip, Seg, TextCommit, Modal, fmtNum, cx } from './ui.jsx';
 import {
@@ -262,9 +263,13 @@ export function TextsPanel({ plan, dispatch }) {
         <h5>Piè di pagina e professionista</h5>
         <div className="nfield"><label>Consiglio finale</label><TextCommit multiline={false} value={t.footerTip} onCommit={(v) => dispatch({ type: 'text', patch: { footerTip: v } })} /></div>
         <div className="nfield"><label>Riferimento</label><TextCommit multiline={false} value={t.footerRef} onCommit={(v) => dispatch({ type: 'text', patch: { footerRef: v } })} /></div>
+        {EMBED
+          ? <p className="hint small">Nome, qualifica e contatti del professionista si scrivono una volta sola in «Il mio studio» (menu in alto a destra) e valgono per tutte le schede e le diete.</p>
+          : <>
         <div className="nfield"><label>Professionista</label><TextCommit multiline={false} value={t.pro.name} onCommit={(v) => dispatch({ type: 'text', patch: { pro: { ...t.pro, name: v } } })} /></div>
         <div className="nfield"><label>Qualifica</label><TextCommit multiline={false} value={t.pro.role} onCommit={(v) => dispatch({ type: 'text', patch: { pro: { ...t.pro, role: v } } })} /></div>
         <div className="nfield"><label>Sito</label><TextCommit multiline={false} value={t.pro.web} onCommit={(v) => dispatch({ type: 'text', patch: { pro: { ...t.pro, web: v } } })} /></div>
+          </>}
       </section>
     </div>
   );

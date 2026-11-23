@@ -4,3 +4,4 @@ dist-cdn/
 test/out/
 *.log
 dist-desktop/
+dist-studio/

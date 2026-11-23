@@ -2,8 +2,10 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Modal, Seg, Chip, cx } from './ui.jsx';
 import { LEVELS, uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
-import { todayIso } from './store.js';
+import { todayIso, dietPatientNames } from './store.js';
+import { EMBED } from './embed.js';
 
+const initials = (a, b) => `${(a || '').trim().charAt(0)}${(b || '').trim().charAt(0)}`.toUpperCase();
 const keyOf = (p) => `${(p.client.surname || '').trim().toUpperCase()}|${(p.client.name || '').trim().toUpperCase()}`;
 
 function ProtocolCard({ p, idx, count, vid, setVid, onUse, onRename, onDup, onMove, onDelete }) {
@@ -27,15 +29,19 @@ function ProtocolCard({ p, idx, count, vid, setVid, onUse, onRename, onDup, onMo
       <div className="pc-m">{v.sessions.length} sedut{v.sessions.length === 1 ? 'a' : 'e'} · {nEx} esercizi/gruppi in totale</div>
       <div className="pc-f">
         {p.variants.length > 1 ? <Seg small label="Variante" value={v.id} onChange={setVid} options={p.variants.map((x) => ({ v: x.id, l: x.label }))} /> : <span />}
-        <button type="button" className="btn primary sm" onClick={onUse}>Usa questo <Icon n="right" s={14} /></button>
+        {onUse ? <button type="button" className="btn primary sm" onClick={onUse}>Usa questo <Icon n="right" s={14} /></button> : <span />}
       </div>
     </article>
   );
 }
 
-export default function Home({ protocols, setProtocols, defaultProtocols, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm, onGuide }) {
-  const [surname, setSurname] = useState('');
-  const [name, setName] = useState('');
+export default function Home({ protocols, setProtocols, defaultProtocols, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm, onGuide, onExercises, plansDirty, onExportFolders, onImportFolders, embed }) {
+  const E = !!embed; // dentro il programma unico: il cliente lo sceglie il programma unico, qui si sceglie solo il protocollo
+  const ctx = embed && embed.patient;
+  const [surname0, setSurname] = useState('');
+  const [name0, setName] = useState('');
+  const surname = E ? (ctx ? ctx.surname : '') : surname0;
+  const name = E ? (ctx ? ctx.name : '') : name0;
   const [date, setDate] = useState(todayIso());
   const [setup, setSetup] = useState({ level: '', weeks: '', deload: '', scale: '' });
   const [vids, setVids] = useState({});
@@ -43,6 +49,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
   const [dlgName, setDlgName] = useState('');
   const [dlgFrom, setDlgFrom] = useState('');
   const fileRef = useRef(null);
+  const foldersRef = useRef(null);
 
   const groups = useMemo(() => {
     const m = new Map();
@@ -52,6 +59,16 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
     return arr;
   }, [plans]);
 
+  // clienti già in archivio, anche quelli della parte dieta (stesso browser)
+  const known = useMemo(() => {
+    const m = new Map();
+    for (const { k } of groups) { const [sn, nm] = k.split('|'); if (sn || nm) m.set(`${sn} ${nm}`.trim(), { surname: sn, name: nm }); }
+    for (const full of dietPatientNames()) { const key = full.toUpperCase().replace(/\s+/g, ' '); if (!m.has(key)) { const [sn, ...rest] = key.split(' '); m.set(key, { surname: sn, name: rest.join(' ') }); } }
+    return [...m.entries()].map(([label, v]) => ({ label, ...v })).sort((a, b) => a.label.localeCompare(b.label, 'it'));
+  }, [groups]);
+  const pickKnown = (label) => { const c = known.find((x) => x.label === label); if (c) { setSurname(c.surname.charAt(0) + c.surname.slice(1).toLowerCase()); setName(c.name.split(' ').map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(' ')); } };
+  const mine = useMemo(() => (ctx ? (groups.find((g) => g.k === `${(ctx.surname || '').trim().toUpperCase()}|${(ctx.name || '').trim().toUpperCase()}`) || { list: [] }).list : []), [groups, ctx]);
+  const lastPlan = mine[0] || null;
   const missing = defaultProtocols.filter((d) => !protocols.some((p) => p.id === d.id));
   const use = (p) => onCreate({ protocol: p, variantId: vids[p.id] || p.variants[0].id, who: { surname: surname.trim(), name: name.trim(), date }, setup });
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= protocols.length) return; const a = [...protocols]; [a[i], a[j]] = [a[j], a[i]]; setProtocols(a); };
@@ -73,29 +90,63 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
     <div className="home">
       <header className="home-h">
         <div>
-          <h1>Schede di allenamento</h1>
-          <p>Scegli un protocollo, adattalo al cliente e consegna una scheda pulita.</p>
+          <h1>{E ? (ctx ? 'Nuova scheda di allenamento' : 'Protocolli di allenamento') : 'Schede di allenamento'}</h1>
+          <p>{E
+            ? (ctx
+              ? 'Scegli da quale protocollo partire: la scheda si salva da sola nella cartella del paziente.'
+              : 'Modifica, duplica, riordina o aggiungi i protocolli: restano nella tua libreria e li ritrovi per ogni paziente.')
+            : 'Scegli un protocollo, adattalo al cliente e consegna una scheda pulita.'}</p>
         </div>
         <div className="home-actions">
-          <button type="button" className="btn" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>
+          {!E && <button type="button" className="btn" onClick={onExercises} data-tour="h-exlib"><Icon n="book" s={14} /> Esercizi</button>}
+          {!E && <button type="button" className="btn" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFile(f); e.target.value = ''; }} />
-          <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}><Icon n="upload" s={14} /> Importa scheda (.json)</button>
+          {(!E || ctx) && <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}><Icon n="upload" s={14} /> Importa scheda (.json)</button>}
         </div>
       </header>
 
-      <div className="callout info wide"><Icon n="info" s={14} /><span><b>Prototipo dimostrativo.</b> Le schede restano solo in questo browser (nessun server). Usa nomi di fantasia: il salvataggio protetto dei dati dei clienti è previsto nella versione completa.</span></div>
+      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>Prototipo dimostrativo.</b> Le schede restano solo in questo browser (nessun server). Usa nomi di fantasia: il salvataggio protetto dei dati dei clienti è previsto nella versione completa.</span></div>}
 
-      <section className="card" data-tour="h-cliente">
+      {E && ctx && (
+        <section className="card visit-ctx" data-tour="h-cliente">
+          <div className="vc-row">
+            <div className="vc-who">
+              <span className="avatar" aria-hidden="true">{initials(ctx.surname, ctx.name)}</span>
+              <div>
+                <b>{`${ctx.surname} ${ctx.name}`.trim()}</b>
+                <span className="muted">{mine.length ? `${mine.length} ${mine.length === 1 ? 'scheda' : 'schede'} già in cartella` : 'Prima scheda di allenamento'}</span>
+              </div>
+            </div>
+            <label className="fld visit-date"><span>Data della scheda</span><input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          </div>
+          {lastPlan && (
+            <div className="visit-found">
+              <span>Controllo di routine? Riparti dalla scheda del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e la aggiorni.</span>
+              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Ciclo successivo</button>
+            </div>
+          )}
+        </section>
+      )}
+
+      {!E && <section className="card" data-tour="h-cliente">
         <h2><span className="stepn">1</span> Cliente e data</h2>
+        {known.length > 0 && (
+          <label className="fld known"><span>Cliente già in archivio <small className="sub">(anche dalla parte dieta)</small></span>
+            <select className="sel" value="" onChange={(e) => pickKnown(e.target.value)} aria-label="Cliente già in archivio">
+              <option value="">Scegli un cliente…</option>
+              {known.map((c) => <option key={c.label} value={c.label}>{c.label}</option>)}
+            </select>
+          </label>
+        )}
         <div className="grid3">
           <label className="fld"><span>Cognome</span><input className="inp" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="es. Rossi" autoComplete="off" /></label>
           <label className="fld"><span>Nome</span><input className="inp" value={name} onChange={(e) => setName(e.target.value)} placeholder="es. Mario" autoComplete="off" /></label>
           <label className="fld"><span>Data della scheda</span><input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
-      </section>
+      </section>}
 
-      <section className="card" data-tour="h-setup">
-        <h2><span className="stepn">2</span> Impostazioni iniziali <small>facoltative · si possono cambiare in ogni momento nel piano</small></h2>
+      {(!E || ctx) && <section className="card" data-tour="h-setup">
+        <h2>{!E && <span className="stepn">2</span>} Impostazioni iniziali <small>facoltative · si possono cambiare in ogni momento nel piano</small></h2>
         <div className="grid4">
           <label className="fld"><span>Livello del cliente</span>
             <select className="sel" value={setup.level} onChange={(e) => S('level', e.target.value)}>
@@ -120,14 +171,14 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
             </select>
           </label>
         </div>
-      </section>
+      </section>}
 
       <section data-tour="h-proto">
-        <h2 className="sec-h"><span className="stepn">3</span> Protocollo</h2>
+        <h2 className="sec-h">{E ? (ctx ? 'Protocollo' : 'I tuoi protocolli') : <><span className="stepn">3</span> Protocollo</>}</h2>
         <div className="pgrid">
           {protocols.map((p, i) => (
             <ProtocolCard key={p.id} p={p} idx={i} count={protocols.length} vid={vids[p.id] || p.variants[0].id} setVid={(v) => setVids((x) => ({ ...x, [p.id]: v }))}
-              onUse={() => use(p)} onRename={() => openRename(p)} onDup={() => dup(p)} onMove={(d) => move(i, d)} onDelete={() => del(p)} />
+              onUse={E && !ctx ? null : () => use(p)} onRename={() => openRename(p)} onDup={() => dup(p)} onMove={(d) => move(i, d)} onDelete={() => del(p)} />
           ))}
           <button type="button" className="pcard add" onClick={openAdd}><Icon n="plus" s={22} /><b>Aggiungi protocollo</b><span>copia uno esistente e personalizzalo</span></button>
         </div>
@@ -136,8 +187,18 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
         )}
       </section>
 
-      <section className="card" data-tour="h-recenti">
-        <h2>Clienti recenti <small>{groups.length ? 'riparti dall\'ultima scheda salvata' : 'le schede create compaiono qui'}</small></h2>
+      {!E && <section className="card" data-tour="h-recenti">
+        <div className="sec-row">
+          <h2>Clienti recenti <small>{groups.length ? 'riparti dall\'ultima scheda salvata' : 'le schede create compaiono qui'}</small></h2>
+          <div className="fm-io">
+            <button type="button" className="btn sm" onClick={onExportFolders} disabled={!plans.length} title="Salva tutte le schede di tutti i clienti in un file .json"><Icon n="download" s={13} /> Esporta tutte le schede</button>
+            <input ref={foldersRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFolders(f); e.target.value = ''; }} />
+            <button type="button" className="btn sm" onClick={() => foldersRef.current && foldersRef.current.click()} title="Aggiunge le schede di un file esportato: quelle già presenti non vengono toccate"><Icon n="upload" s={13} /> Importa schede</button>
+          </div>
+        </div>
+        {plans.length > 0 && (plansDirty
+          ? <p className="fm-dirty"><Icon n="alert" s={13} /> Schede non ancora esportate: i dati stanno solo in questo browser, salvale in un file.</p>
+          : <p className="fm-ok">Tutte le schede sono state esportate.</p>)}
         {groups.length === 0 && <p className="empty">Ancora nessuna scheda salvata. Compila i passaggi qui sopra e scegli un protocollo.</p>}
         <div className="folders">
           {groups.slice(0, 12).map(({ k, list }) => {
@@ -160,7 +221,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
             );
           })}
         </div>
-      </section>
+      </section>}
 
       {dlg && (
         <Modal title={dlg.type === 'add' ? 'Nuovo protocollo' : 'Rinomina protocollo'} onClose={() => setDlg(null)}

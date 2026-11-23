@@ -4,6 +4,7 @@ import { reducer } from '../store.js';
 import { docFromProtocol } from '../doc.js';
 import { REG } from '../registry.js';
 import { LS, lsGet, lsSet } from '../storage.js';
+import { EMBED } from '../embed.js';
 
 function initState() {
   const saved = lsGet(LS.doc);
@@ -30,6 +31,7 @@ function rootReducer(state, a) {
       future: [],
       lastKey: null,
     };
+  if (a.type === 'foodsExternal') return JSON.stringify(state.foods) === JSON.stringify(a.foods) ? state : { ...state, foods: a.foods };
   if (a.type === 'foodUnit')
     return {
       ...state,
@@ -52,6 +54,23 @@ export function useDocState() {
       return () => clearTimeout(t);
     }
   }, [foods]);
+  // dentro il programma unico la libreria può cambiare da fuori (copia ritrovata nel programma, ripristino): la tabella alimenti la segue
+  // e non la ricopre con quella vecchia al prossimo salvataggio
+  useEffect(() => {
+    if (!EMBED) return undefined;
+    const on = (e) => {
+      if (e.key !== LS.foods || e.storageArea !== window.localStorage) return;
+      let next = null;
+      try {
+        next = e.newValue ? JSON.parse(e.newValue) : null;
+      } catch (err) {
+        return;
+      }
+      dispatch({ type: 'foodsExternal', foods: Array.isArray(next) && next.length ? next : REG.foods });
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, []);
   // chiudendo la scheda o passando ad altro non si aspetta il ritardo di mezzo secondo: si salva subito
   const latest = useRef(state);
   latest.current = state;

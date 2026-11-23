@@ -4,7 +4,6 @@ const h = await launch();
 const { page, ok } = h;
 const num = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
 const total = async () => num(await page.locator('.summary .sum-kcal b').first().innerText());
-await page.click('button:has-text("Ho capito")');
 const lunch = await page.evaluate(() => {
   const i = [...document.querySelectorAll('.blist[data-container="plan"] > .block > .block-head input.title-in')].find(
     (x) => x.value === 'Pranzo',

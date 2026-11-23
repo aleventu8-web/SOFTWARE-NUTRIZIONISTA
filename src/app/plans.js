@@ -49,12 +49,24 @@ export const putPlan = (list, d, kcal, label) => {
   const nm = d.patient.name.trim();
   const key = norm(nm);
   const pz = (d.patientId && list.find((x) => x.id === d.patientId)) || list.find((x) => norm(x.name) === key);
+  const kc = Math.round(kcal || 0);
+  // niente da salvare se il piano è identico a quello già in cartella: così aprirlo e richiuderlo non lo fa risultare «modificato»
+  const old = pz && pz.plans.find((y) => y.id === d.id);
+  if (
+    old &&
+    old.label === label &&
+    old.kcal === kc &&
+    (old.date || '') === (d.patient.date || '') &&
+    pz.name === nm &&
+    JSON.stringify(old.doc) === JSON.stringify(d)
+  )
+    return list;
   const entry = {
     id: d.id,
     date: d.patient.date || '',
     savedAt: Date.now(),
     label,
-    kcal: Math.round(kcal || 0),
+    kcal: kc,
     doc: d,
   };
   if (!pz) return [{ id: d.patientId || uid('pz'), name: nm, plans: [entry] }, ...list];

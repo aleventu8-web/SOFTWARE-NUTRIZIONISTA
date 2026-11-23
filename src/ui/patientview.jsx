@@ -19,7 +19,7 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
         />
       </div>
       <aside className="p-side">
-        <div className="sum-card">
+        <div className="sum-card" data-tour="p-opts">
           <span className="eyebrow">Esporta per il paziente</span>
           <p className="muted">
             Questa è l'anteprima del PDF: contiene solo parte generale, alimenti con grammature o misure casalinghe,
@@ -49,7 +49,7 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
             <span className="sw" />
             <span>Mostra il totale giornaliero</span>
           </label>
-          <button className="btn primary big" onClick={exportPdf} disabled={busy}>
+          <button className="btn primary big" data-tour="p-pdf" onClick={exportPdf} disabled={busy}>
             <Ic n="download" s={16} /> {busy ? 'Creo il PDF…' : 'Scarica il PDF'}
           </button>
           <button className="btn" onClick={() => setView('pro')}>

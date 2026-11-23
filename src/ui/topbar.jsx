@@ -4,6 +4,7 @@ import { React, useContext, useRef } from '../react-shim.js';
 import { Ctx, Ic, Menu } from './common.jsx';
 import { ops } from '../store.js';
 import { REG } from '../registry.js';
+import { EMBED } from '../embed.js';
 
 export function TopBar({
   screen,
@@ -16,6 +17,7 @@ export function TopBar({
   busy,
   goHome,
   setShowFoods,
+  onGuide,
   exportPdf,
   exportWeekPdf,
   saveJson,
@@ -50,6 +52,7 @@ export function TopBar({
         <Ic n="file" s={15} /> Home
       </button>
       {screen === 'work' && (
+        <span className="tb-wrap" data-tour="tb-var">
         <Menu
           align="left"
           title="Variante alimentare"
@@ -73,11 +76,15 @@ export function TopBar({
             })),
           ]}
         />
+        </span>
       )}
-      <button className="tb-btn" onClick={() => setShowFoods(true)}>
+      <button className="tb-btn" data-tour="tb-foods" onClick={() => setShowFoods(true)}>
         <Ic n="db" s={15} /> Alimenti
       </button>
       <span className="grow" />
+      <button className="tb-btn" data-guide onClick={onGuide} title="Rivedi la guida di questa schermata">
+        <Ic n="info" s={15} /> Guida
+      </button>
       {screen === 'work' && !editProto && savedAt > 0 && doc.patient.name.trim() && (
         <span className="saved-note" data-saved title={`Salvato nella cartella di ${doc.patient.name.trim()}`}>
           Salvato<span className="sn-more"> nella cartella di {doc.patient.name.trim()}</span>
@@ -101,7 +108,7 @@ export function TopBar({
           >
             <Ic n="redo" />
           </button>
-          <div className="seg view-sw" role="tablist" aria-label="Vista">
+          <div className="seg view-sw" role="tablist" aria-label="Vista" data-tour="tb-view">
             <button
               role="tab"
               aria-selected={view === 'pro'}
@@ -156,13 +163,21 @@ export function TopBar({
               { icon: 'copy', label: 'Copia / incolla JSON…', onClick: () => setShowIO(true) },
               { icon: 'plus', label: 'Salva come protocollo…', onClick: saveAsProto },
               { sep: true },
-              { icon: 'file', label: 'Intestazione del documento…', onClick: () => setShowPrac(true) },
-              { sep: true },
               {
-                icon: 'trash',
-                label: 'Annulla tutte le modifiche locali',
-                onClick: resetLocal,
+                icon: 'file',
+                label: EMBED ? 'Il mio studio (intestazione dei PDF)…' : 'Intestazione del documento…',
+                onClick: () => setShowPrac(true),
               },
+              ...(resetLocal
+                ? [
+                    { sep: true },
+                    {
+                      icon: 'trash',
+                      label: 'Annulla tutte le modifiche locali',
+                      onClick: resetLocal,
+                    },
+                  ]
+                : []),
             ]}
           />
           <input

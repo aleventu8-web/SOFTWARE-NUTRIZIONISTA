@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Icon, Chip, cx } from './ui.jsx';
 import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
 import { CS_CSS, DOC_CSS } from './style.js';
+import { proOf } from './embed.js';
 
 // ---------- utilità ----------
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -10,7 +11,7 @@ const nl = (s) => esc(s).replace(/\n/g, '<br>');
 export function fmtDate(iso) {
   try { return new Date(iso + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return iso || ''; }
 }
-const whoOf = (plan) => `${plan.client.surname || ''} ${plan.client.name || ''}`.trim();
+export const whoOf = (plan) => `${plan.client.surname || ''} ${plan.client.name || ''}`.trim();
 
 // quanto resta escluso dalla scheda cliente (per dirlo chiaramente al coach)
 export function coachOnlyStats(plan) {
@@ -26,7 +27,7 @@ export function coachOnlyStats(plan) {
   return { notes, blocks };
 }
 
-function legendFor(plan) {
+export function legendFor(plan) {
   const rpe = plan.params.scale === 'RPE';
   return plan.text.legenda.map((x) => (rpe && x.k === 'RIR' ? { k: 'RPE', v: 'Sforzo percepito su scala 1–10: RPE 8 = ti restano circa 2 ripetizioni prima del cedimento.' } : x));
 }
@@ -78,7 +79,8 @@ export function clientSheetHtml(plan, allWeeks) {
   const only = allWeeks.filter((_, i) => cv.weeks === 'all' || weeks[i] === cv.weeks);
   const chosen = only.length ? only : allWeeks;
   const t = plan.text;
-  const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(t.pro.name)}</b><span>${esc(t.pro.role)}</span><span>${esc(t.pro.web)}</span></div></footer>`;
+  const pro = proOf(plan);
+  const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(pro.name)}</b><span>${esc(pro.role)}</span><span>${esc(pro.web)}</span></div></footer>`;
   return coverHtml(plan, cv) + chosen.map((w) => weekHtml(plan, w, cv)).join('') + foot;
 }
 
@@ -131,7 +133,7 @@ const OPT = [
 ];
 const COLS = [['showRest', 'Recuperi'], ['showRir', 'RIR / RPE'], ['showNotes', 'Note sugli esercizi'], ['showDuration', 'Durata stimata della seduta']];
 
-export default function ClientView({ plan, allWeeks, dispatch, onSaveHtml, onCopyText, week }) {
+export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml, onCopyText, busy, week }) {
   const cv = plan.clientView;
   const weeks = weekList(plan.params);
   const html = useMemo(() => clientSheetHtml(plan, allWeeks), [plan, allWeeks]);
@@ -173,15 +175,16 @@ export default function ClientView({ plan, allWeeks, dispatch, onSaveHtml, onCop
           <section className="psec">
             <h5>Consegna</h5>
             <div className="btn-col">
-              <button type="button" className="btn primary" onClick={onSaveHtml}><Icon n="download" s={14} /> Scarica scheda (stampabile / PDF)</button>
+              <button type="button" className="btn primary" disabled={busy} onClick={onPdf} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'Scarica PDF per il cliente'}</button>
               <div className="inl-row">
                 <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label="Settimana da copiare">
                   {weeks.map((w) => <option key={w} value={w}>{w === 'D' ? 'Deload' : `Settimana ${w}`}</option>)}
                 </select>
                 <button type="button" className="btn" onClick={() => onCopyText(twSafe)}><Icon n="copy" s={14} /> Copia testo</button>
               </div>
+              <button type="button" className="btn sm ghost" onClick={onSaveHtml} title="Pagina web stampabile, alternativa al PDF"><Icon n="file" s={13} /> Scarica anche come pagina stampabile (HTML)</button>
             </div>
-            <p className="hint small">Il file scaricato si apre nel browser: «Stampa → Salva come PDF» per il PDF. Il testo copiato è formattato per WhatsApp.</p>
+            <p className="hint small">Il PDF contiene solo ciò che vedi qui a destra, senza appunti privati. Il testo copiato è formattato per WhatsApp.</p>
           </section>
         </div>
       </aside>

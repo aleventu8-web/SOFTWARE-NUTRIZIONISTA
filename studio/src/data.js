@@ -1,0 +1,362 @@
+// Dati del programma: quali chiavi sono «libreria» (restano nel programma) e quali «dati» (pazienti e dati personali: restano
+// sul dispositivo e nei file di copia), anagrafica unica dei pazienti, cartelle, copie di sicurezza.
+import {
+  normName, clean, joinName, smartCase, uid, readJSON, writeJSON, lsRaw, lsRawSet, lsDel, isEmptyRaw, sigStr, tsOf, todayStamp,
+} from './util.js';
+
+// ---- quali dati sono di cosa ----
+// LIBRERIA: protocolli, alimenti, esercizi, note precompilate. Non contiene nulla di personale: si salva anche nel programma.
+export const LIB_KEYS = [
+  'sd.notes.v1', // note precompilate (dieta)
+  'sd.prot.order.v1', // ordine dei protocolli (dieta)
+  'sd.prot.hidden.v1', // protocolli di serie nascosti (dieta)
+  'sd.prot.v1', // protocolli propri (dieta)
+  'sd.foods.v1', // database alimenti (dieta)
+  'sd.wdb.v1', // alimenti del piano settimanale (dieta)
+  'schede.v1.protocols', // protocolli (allenamento)
+  'schede.v1.exercises', // esercizi propri e modifiche (allenamento)
+];
+// DATI: pazienti e dati personali. Restano solo sul dispositivo e nei file di copia: mai nel programma.
+export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans'];
+// Profilo professionale: sta nei dati (file di copia) e, come impostazione, anche con la libreria nello spazio privato dell'utente
+export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
+
+export const K = {
+  prac: 'studio.prac.v1', // {name, title, studio, contact}
+  pats: 'studio.patients.v1', // anagrafica pazienti
+  settings: 'studio.settings.v1', // {cloud:boolean}
+  setup: 'studio.setup.v1', // avvio iniziale fatto o saltato
+  backup: 'studio.backup.v1', // firme e date delle ultime copie
+  cloud: 'studio.cloud.v1', // ultimo stato sincronizzato con il programma
+  undo: 'studio.undo.v1', // dati sostituiti dall'ultimo ripristino (per annullarlo)
+  tour: 'studio.tour.',
+  diet: 'sd.pat.v1',
+  train: 'schede.v1.plans',
+  legacyPrac: 'sd.prac.v1',
+};
+
+const arr = (x) => (Array.isArray(x) ? x : []);
+const isDietPz = (x) => x && typeof x === 'object' && x.id && x.name && Array.isArray(x.plans);
+const isTrainPlan = (x) => x && typeof x === 'object' && x.id && x.client && Array.isArray(x.sessions);
+
+export const fullName = (p) => joinName(p.surname, p.first);
+export const keyOf = (s) => normName(s);
+const trainName = (pl) => joinName(pl.client && pl.client.surname, pl.client && pl.client.name);
+
+// «Cognome Nome» scritto in un solo campo: la prima parola è il cognome
+export function splitName(full) {
+  const t = clean(full);
+  const i = t.indexOf(' ');
+  return i < 0 ? { surname: t, first: '' } : { surname: t.slice(0, i), first: t.slice(i + 1) };
+}
+
+// ---- profilo professionale ----
+export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '' });
+export const readPrac = () => {
+  const p = readJSON(K.prac, null);
+  return p && typeof p === 'object' ? { ...emptyPrac(), ...p } : null;
+};
+export const writePrac = (p) =>
+  writeJSON(K.prac, {
+    name: clean(p.name), title: clean(p.title), studio: clean(p.studio), contact: clean(p.contact),
+  });
+// intestazione vecchia della parte dieta (se c'è già il nome scritto dall'utente, lo propone al primo avvio)
+export const legacyPrac = () => {
+  const p = readJSON(K.legacyPrac, null);
+  if (!p || typeof p !== 'object' || !clean(p.name)) return null;
+  return { name: clean(p.name), title: clean(p.title), studio: '', contact: clean(p.contact) };
+};
+
+export const readSettings = () => ({ cloud: true, ...(readJSON(K.settings, {}) || {}) });
+export const writeSettings = (patch) => writeJSON(K.settings, { ...readSettings(), ...patch });
+
+// ---- lettura di tutto ----
+export function readAll() {
+  return {
+    reg: arr(readJSON(K.pats, [])).filter((p) => p && p.id && (p.surname || p.first)),
+    diet: arr(readJSON(K.diet, [])).filter(isDietPz),
+    train: arr(readJSON(K.train, [])).filter(isTrainPlan),
+  };
+}
+
+// L'anagrafica deve contenere ogni persona che ha una cartella dieta o delle schede (anche create con le versioni precedenti).
+// Si parte dalle schede di allenamento perché hanno cognome e nome già separati.
+export function reconcile() {
+  const { reg, diet, train } = readAll();
+  const out = [...reg];
+  const seen = new Set(out.map((p) => keyOf(fullName(p))));
+  let changed = false;
+  const add = (surname, first, ts) => {
+    const k = keyOf(joinName(surname, first));
+    if (!k || seen.has(k)) return;
+    seen.add(k);
+    out.push({ id: uid('pz'), surname: smartCase(surname), first: smartCase(first), createdAt: ts || Date.now(), updatedAt: ts || Date.now() });
+    changed = true;
+  };
+  train.forEach((pl) => add(pl.client.surname, pl.client.name, tsOf(pl.date)));
+  diet.forEach((pz) => {
+    const { surname, first } = splitName(pz.name);
+    add(surname, first, Math.max(0, ...pz.plans.map((x) => x.savedAt || 0)));
+  });
+  if (changed) writeJSON(K.pats, out);
+  return changed;
+}
+
+// ---- elenco derivato (una riga per persona) ----
+export function deriveList() {
+  const { reg, diet, train } = readAll();
+  const dietBy = new Map();
+  diet.forEach((pz) => dietBy.set(keyOf(pz.name), pz));
+  const trainBy = new Map();
+  train.forEach((pl) => {
+    const k = keyOf(trainName(pl));
+    if (!trainBy.has(k)) trainBy.set(k, []);
+    trainBy.get(k).push(pl);
+  });
+  return reg
+    .map((p) => {
+      const key = keyOf(fullName(p));
+      const pz = dietBy.get(key) || null;
+      const dPlans = pz ? [...pz.plans].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)) : [];
+      const tPlans = [...(trainBy.get(key) || [])].sort((a, b) => tsOf(b.date) - tsOf(a.date));
+      const dLast = dPlans[0] ? tsOf(dPlans[0].date) || dPlans[0].savedAt || 0 : 0;
+      const tLast = tPlans[0] ? tsOf(tPlans[0].date) : 0;
+      return {
+        ...p, key, full: fullName(p), pz, dPlans, tPlans,
+        dLast, tLast, last: Math.max(dLast, tLast, 0),
+      };
+    })
+    .sort((a, b) => (b.last || b.updatedAt || 0) - (a.last || a.updatedAt || 0) || a.full.localeCompare(b.full, 'it'));
+}
+
+// ricerca: ogni parola scritta deve iniziare una parola del nome (o, da 3 lettere, comparire nel nome)
+export function searchPatients(list, q) {
+  const toks = normName(q).split(' ').filter(Boolean);
+  if (!toks.length) return list;
+  return list
+    .map((p) => {
+      const n = normName(p.full);
+      const words = n.split(' ');
+      let score = 0;
+      for (const t of toks) {
+        if (words.some((w) => w.startsWith(t))) score += words[0].startsWith(t) ? 3 : 2;
+        else if (t.length >= 3 && n.includes(t)) score += 1;
+        else return null;
+      }
+      return { p, score };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.score - a.score || (b.p.last || 0) - (a.p.last || 0))
+    .map((x) => x.p);
+}
+
+// ---- operazioni sui pazienti ----
+export function createPatient({ surname, first, contact = '', notes = '' }) {
+  const { reg } = readAll();
+  const full = joinName(surname, first);
+  const key = keyOf(full);
+  if (!key) return { ok: false, reason: 'empty' };
+  const ex = reg.find((p) => keyOf(fullName(p)) === key);
+  if (ex) return { ok: true, id: ex.id, existed: true };
+  const now = Date.now();
+  const p = { id: uid('pz'), surname: smartCase(surname), first: smartCase(first), contact: clean(contact), notes, createdAt: now, updatedAt: now };
+  writeJSON(K.pats, [p, ...reg]);
+  return { ok: true, id: p.id, existed: false };
+}
+
+export function updatePatientFields(id, patch) {
+  const { reg } = readAll();
+  writeJSON(K.pats, reg.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p)));
+}
+
+// cambia cognome e nome ovunque: anagrafica, cartella dieta (anche dentro ogni piano), schede di allenamento
+export function renamePatient(id, { surname, first }) {
+  const { reg, diet, train } = readAll();
+  const p = reg.find((x) => x.id === id);
+  if (!p) return { ok: false, reason: 'missing' };
+  const sn = smartCase(surname);
+  const fn = smartCase(first);
+  const newFull = joinName(sn, fn);
+  const newKey = keyOf(newFull);
+  if (!newKey) return { ok: false, reason: 'empty' };
+  const oldKey = keyOf(fullName(p));
+  if (newKey !== oldKey && reg.some((x) => x.id !== id && keyOf(fullName(x)) === newKey)) return { ok: false, reason: 'exists' };
+  writeJSON(K.pats, reg.map((x) => (x.id === id ? { ...x, surname: sn, first: fn, updatedAt: Date.now() } : x)));
+  if (diet.some((pz) => keyOf(pz.name) === oldKey))
+    writeJSON(K.diet, diet.map((pz) =>
+      keyOf(pz.name) === oldKey
+        ? { ...pz, name: newFull, plans: pz.plans.map((pl) => ({ ...pl, doc: pl.doc ? { ...pl.doc, patient: { ...(pl.doc.patient || {}), name: newFull } } : pl.doc })) }
+        : pz));
+  if (train.some((pl) => keyOf(trainName(pl)) === oldKey))
+    writeJSON(K.train, train.map((pl) => (keyOf(trainName(pl)) === oldKey ? { ...pl, client: { ...pl.client, surname: sn, name: fn } } : pl)));
+  return { ok: true };
+}
+
+export function deletePatient(id) {
+  const { reg, diet, train } = readAll();
+  const p = reg.find((x) => x.id === id);
+  if (!p) return;
+  const key = keyOf(fullName(p));
+  writeJSON(K.pats, reg.filter((x) => x.id !== id));
+  writeJSON(K.diet, diet.filter((pz) => keyOf(pz.name) !== key));
+  writeJSON(K.train, train.filter((pl) => keyOf(trainName(pl)) !== key));
+}
+export function deleteDietPlan(pzId, planId) {
+  writeJSON(K.diet, readAll().diet.map((pz) => (pz.id === pzId ? { ...pz, plans: pz.plans.filter((x) => x.id !== planId) } : pz)));
+}
+export function deleteTrainPlan(planId) {
+  writeJSON(K.train, readAll().train.filter((x) => x.id !== planId));
+}
+
+// ---- file di una cartella paziente ----
+export function exportPatientFile(id) {
+  const p = deriveList().find((x) => x.id === id);
+  if (!p) return null;
+  const { key, full, pz, dPlans, tPlans, last, dLast, tLast, ...reg } = p; // eslint-disable-line no-unused-vars
+  return {
+    name: `cartella ${p.full}.json`,
+    text: JSON.stringify({ studio: 1, kind: 'patient', v: 2, savedAt: new Date().toISOString(), patient: reg, diet: pz, train: tPlans }, null, 1),
+  };
+}
+
+// ---- unione di cartelle (da file o da copie di sicurezza) ----
+const newer = (a, b) => ((b.savedAt || 0) > (a.savedAt || 0) ? b : a);
+export function mergeDiet(cur, inc) {
+  const out = cur.map((x) => ({ ...x, plans: [...x.plans] }));
+  inc.filter(isDietPz).forEach((pz) => {
+    const i = out.findIndex((x) => x.id === pz.id || keyOf(x.name) === keyOf(pz.name));
+    if (i < 0) return out.push({ ...pz });
+    const ids = new Map(out[i].plans.map((p) => [p.id, p]));
+    pz.plans.forEach((p) => ids.set(p.id, ids.has(p.id) ? newer(ids.get(p.id), p) : p));
+    out[i] = { ...out[i], plans: [...ids.values()] };
+  });
+  return out;
+}
+export function mergeTrain(cur, inc) {
+  const have = new Set(cur.map((p) => p.id));
+  return [...cur, ...inc.filter(isTrainPlan).filter((p) => !have.has(p.id))];
+}
+export function mergeReg(cur, inc) {
+  const out = [...cur];
+  inc.filter((p) => p && p.id && (p.surname || p.first)).forEach((p) => {
+    const i = out.findIndex((x) => x.id === p.id || keyOf(fullName(x)) === keyOf(fullName(p)));
+    if (i < 0) out.push(p);
+    else out[i] = { ...p, ...Object.fromEntries(Object.entries(out[i]).filter(([, v]) => v !== '' && v != null)) };
+  });
+  return out;
+}
+
+// ---- copie di sicurezza ----
+export const KIND_LABEL = { data: 'copia dei pazienti e dei dati personali', library: 'copia della libreria', full: 'copia completa (libreria e pazienti)', patient: 'cartella di un paziente' };
+export const emptySnapshotSig = sigStr('{}');
+
+// raccolta delle chiavi in forma di testo; i valori vuoti («[]», «{}») equivalgono a «non c'è»
+export function collect(keys) {
+  const data = {};
+  keys.forEach((k) => {
+    const raw = lsRaw(k);
+    if (!isEmptyRaw(raw)) data[k] = raw;
+  });
+  return data;
+}
+export const sigOfKeys = (keys) => {
+  const d = collect(keys);
+  return sigStr(JSON.stringify(Object.keys(d).sort().map((k) => [k, d[k]])));
+};
+export function buildBackup(kind) {
+  const keys = kind === 'data' ? DATA_KEYS : kind === 'library' ? LIB_KEYS : [...LIB_KEYS, ...DATA_KEYS];
+  return {
+    name: `backup-${kind === 'data' ? 'pazienti' : kind === 'library' ? 'libreria' : 'completo'}-${todayStamp()}.json`,
+    text: JSON.stringify({ studio: 1, kind, v: 2, savedAt: new Date().toISOString(), data: collect(keys) }),
+  };
+}
+export const readBackupInfo = () => readJSON(K.backup, {}) || {};
+export const markBackup = (kind) => {
+  const cur = readBackupInfo();
+  const now = Date.now();
+  const next = { ...cur };
+  if (kind === 'data' || kind === 'full') next.data = { sig: sigOfKeys(DATA_KEYS), at: now };
+  if (kind === 'library' || kind === 'full') next.lib = { sig: sigOfKeys(LIB_KEYS), at: now };
+  writeJSON(K.backup, next);
+};
+
+// Riconosce il tipo di file aperto. Restituisce {type, ...} oppure {type:'unknown'}.
+export function parseAnyFile(text) {
+  let j;
+  try {
+    j = JSON.parse(text);
+  } catch (e) {
+    return { type: 'unknown' };
+  }
+  if (j && j.studio === 1 && j.data && typeof j.data === 'object') {
+    const kind = j.kind || 'full'; // le copie del vecchio programma unico non avevano il tipo: erano complete
+    const keys = Object.keys(j.data).filter((k) => LIB_KEYS.includes(k) || DATA_KEYS.includes(k));
+    if (!keys.length) return { type: 'unknown' };
+    return { type: 'backup', kind, savedAt: j.savedAt || '', data: Object.fromEntries(keys.map((k) => [k, String(j.data[k])])) };
+  }
+  if (j && j.studio === 1 && j.kind === 'patient' && j.patient) return { type: 'patient', file: j };
+  if (j && j.app === 'software-dieta' && Array.isArray(j.patients) && j.patients.every(isDietPz)) return { type: 'diet-folders', patients: j.patients };
+  if (j && j.app === 'schede-allenamento' && Array.isArray(j.plans) && j.plans.every(isTrainPlan)) return { type: 'train-folders', plans: j.plans };
+  if (Array.isArray(j) && j.length && j.every(isDietPz)) return { type: 'diet-folders', patients: j };
+  if (Array.isArray(j) && j.length && j.every(isTrainPlan)) return { type: 'train-folders', plans: j };
+  if (j && Array.isArray(j.sessions) && j.params && Array.isArray(j.profiles)) return { type: 'single-plan' };
+  return { type: 'unknown' };
+}
+
+// Applica i dati di un file. mode: 'merge' (unisce a quello che c'è) o 'replace' (sostituisce). Salva prima i dati sostituiti per poter annullare.
+export function saveUndo(keys) {
+  const snap = {};
+  keys.forEach((k) => (snap[k] = lsRaw(k)));
+  const ok = lsRawSet(K.undo, JSON.stringify({ at: Date.now(), snap }));
+  if (!ok) lsDel(K.undo);
+  return ok;
+}
+export function undoRestore() {
+  const u = readJSON(K.undo, null);
+  if (!u || !u.snap) return false;
+  Object.entries(u.snap).forEach(([k, v]) => (v == null ? lsDel(k) : lsRawSet(k, v)));
+  lsDel(K.undo);
+  return true;
+}
+export function applyBackup(data, { scope, mode }) {
+  // scope: 'data' | 'library' | 'both' — quali parti del file usare
+  const useData = scope !== 'library';
+  const useLib = scope !== 'data';
+  const keys = [...(useLib ? LIB_KEYS : []), ...(useData ? DATA_KEYS : [])];
+  const incoming = Object.fromEntries(Object.entries(data).filter(([k]) => keys.includes(k)));
+  if (!Object.keys(incoming).length) return { ok: false, reason: 'empty' };
+  const undo = saveUndo(mode === 'replace' ? keys : Object.keys(incoming));
+  const parse = (k) => {
+    try {
+      return JSON.parse(incoming[k]);
+    } catch (e) {
+      return null;
+    }
+  };
+  if (mode === 'replace') {
+    keys.forEach((k) => (k in incoming ? lsRawSet(k, incoming[k]) : lsDel(k)));
+  } else {
+    // librerie: l'unione non ha senso (protocolli e alimenti si sostituiscono); i dati si uniscono
+    LIB_KEYS.filter((k) => k in incoming).forEach((k) => lsRawSet(k, incoming[k]));
+    if (incoming[K.pats]) writeJSON(K.pats, mergeReg(readAll().reg, arr(parse(K.pats))));
+    if (incoming[K.diet]) writeJSON(K.diet, mergeDiet(readAll().diet, arr(parse(K.diet))));
+    if (incoming[K.train]) writeJSON(K.train, mergeTrain(readAll().train, arr(parse(K.train))));
+    if (incoming[K.prac] && !(readPrac() && clean(readPrac().name))) lsRawSet(K.prac, incoming[K.prac]);
+  }
+  reconcile();
+  return { ok: true, n: Object.keys(incoming).length, undo };
+}
+export function applyPatientFile(f) {
+  const { reg, diet, train } = readAll();
+  const p = f.patient;
+  writeJSON(K.pats, mergeReg(reg, [p]));
+  if (f.diet && isDietPz(f.diet)) writeJSON(K.diet, mergeDiet(diet, [f.diet]));
+  if (Array.isArray(f.train)) writeJSON(K.train, mergeTrain(train, f.train));
+  reconcile();
+  return fullName(p);
+}
+export function applyLegacy(parsed) {
+  if (parsed.type === 'diet-folders') writeJSON(K.diet, mergeDiet(readAll().diet, parsed.patients));
+  else if (parsed.type === 'train-folders') writeJSON(K.train, mergeTrain(readAll().train, parsed.plans));
+  reconcile();
+}

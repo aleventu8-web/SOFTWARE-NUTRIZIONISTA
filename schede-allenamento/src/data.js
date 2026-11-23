@@ -16,3 +16,4 @@ export const DEFAULT_PROTOCOLS = [...protocolsData.protocols, BLANK];
 export const LIBRARY = libraryData;
 export const COVER = coverData;
 export const IMPORT_REPORT = protocolsData.report;
+export const PROFILES = protocolsData.profiles;

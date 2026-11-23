@@ -28,7 +28,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     const nd = startVisit(planFromProtocol(p), name, date);
     openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
   };
-  const continueFrom = (pz, date) => {
+  const continueFrom = (pz, date, quiet) => {
     const last = lastPlanOf(pz);
     if (!last) return;
     const d = last.doc;
@@ -44,11 +44,19 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     delete nd.week; // gli id dei pasti sono nuovi: la settimana va ricreata dal nuovo piano
     setEditProto(null);
     setPatients((l) => upsertPlan(l, nd, 0));
-    openPlan(nd, `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`);
+    openPlan(nd, quiet ? null : `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`);
   };
-  const openSaved = (pz, pl) => {
+  const openSaved = (pz, pl, quiet) => {
     setEditProto(null);
-    openPlan({ ...pl.doc, patientId: pz.id }, `Aperto il piano di ${pz.name}`);
+    openPlan({ ...pl.doc, patientId: pz.id }, quiet ? null : `Aperto il piano di ${pz.name}`);
+  };
+  // il piano di un paziente per id (usato dal programma unico che contiene l'app)
+  const findPlan = (planId) => {
+    for (const pz of patients) {
+      const pl = pz.plans.find((y) => y.id === planId);
+      if (pl) return { pz, pl };
+    }
+    return null;
   };
   const delPlan = (pz, pl) => {
     setPatients((l) =>
@@ -88,6 +96,16 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
       window.removeEventListener('pagehide', flush);
     };
   }, []);
+  // salva subito il piano aperto nella cartella, senza aspettare il ritardo del salvataggio automatico
+  const flushNow = () => {
+    const c = now.current;
+    if (c.screen !== 'work' || c.editProto || !c.doc.patient.name.trim()) return;
+    const next = c.upsertPlan(c.patients, c.doc, c.calc.day.kcal);
+    if (next === c.patients) return;
+    lsSet(LS.pat, next);
+    setPatients(next);
+    setSavedAt(Date.now());
+  };
   const exportPat = async () => {
     try {
       await saveFile(
@@ -141,5 +159,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     delPatient,
     exportPat,
     importPat,
+    flushNow,
+    findPlan,
   };
 }

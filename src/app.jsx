@@ -1,5 +1,5 @@
 // Applicazione: compone lo stato (src/app/*), le schermate (src/ui/*) e le finestre di dialogo.
-import { React, useState, useMemo, useEffect, createRoot } from './react-shim.js';
+import { React, useState, useMemo, useEffect, useRef, createRoot } from './react-shim.js';
 import { Ctx, Toast } from './ui/common.jsx';
 import { NotesModal } from './ui/notes.jsx';
 import { Home } from './ui/home.jsx';
@@ -14,8 +14,12 @@ import { docFromProtocol } from './doc.js';
 import { sanitizeWdb, defaultWdb } from './week/db.js';
 import { REG } from './registry.js';
 import { todayIso } from './dates.js';
-import { LS, lsGet, lsSet, sigOf, useStored, setSaveFailHandler } from './storage.js';
+import { LS, sigOf, useStored, setSaveFailHandler } from './storage.js';
 import { startOffline } from './offline.js';
+import { Tour, tourSeen } from './ui/tour.jsx';
+import { EMBED, host, useStudioPrac } from './embed.js';
+import { norm } from './text.js';
+import { lastPlanOf } from './app/plans.js';
 import { useDocState } from './app/docstate.js';
 import { useToast } from './app/toast.js';
 import { useProtocols } from './app/protocols.js';
@@ -43,12 +47,13 @@ function App() {
   const [toastMsg, toast] = useToast();
   // preferenze e dati propri del professionista
   const [customNotes, setCustomNotes] = useStored(LS.notes, (a) => (Array.isArray(a) ? a : []));
-  const [prac, setPrac] = useStored(
-    LS.prac,
-    (a) => a || { name: 'Dott. Alessio Venturelli', title: 'Biologo Nutrizionista', contact: '' },
-  );
+  const [pracOwn, setPrac] = useStored(LS.prac, (a) => a || { name: '', title: '', contact: '' });
+  // dentro il programma unico l'intestazione è quella scelta lì (nome, qualifica, studio, contatti)
+  const studio = useStudioPrac();
+  const prac = studio || pracOwn;
+  // paziente scelto dal programma unico (solo in modalità incorporata): senza paziente si mostra la libreria dei protocolli
+  const [ctxPatient, setCtxPatient] = useState(null);
   const [wdb, setWdb] = useStored(LS.wdb, (a) => sanitizeWdb(a) || defaultWdb()); // database degli alimenti del piano settimanale (modificabile)
-  const [tip, setTip] = useState(() => !lsGet(LS.tip));
   const [fold, setFold] = useState({ n: 0, v: false });
   const [withGrams, setWithGrams] = useState(true);
 
@@ -67,6 +72,20 @@ function App() {
   };
   const protocols = useProtocols({ doc, dispatch, toast, openPlan, setScreen, setNameDlg });
   const { userProts, hidden, allProts, editProto } = protocols;
+  // guida a finestrelle: parte da sola la prima volta che si apre una schermata, e si rivede dal pulsante «Guida»
+  const [tour, setTour] = useState(null);
+  const [vis, setVis] = useState(!EMBED); // dentro il programma unico l'app resta caricata anche quando non si vede: le guide partono solo se visibile
+  const tourKey = screen === 'home' ? (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home') : view === 'pro' ? 'work' : view;
+  useEffect(() => {
+    if (!vis || editProto || showFoods || tourSeen(tourKey)) return undefined;
+    const t = setTimeout(() => setTour(tourKey), 600);
+    return () => clearTimeout(t);
+  }, [tourKey, !!editProto, vis, showFoods]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!vis || !showFoods || tourSeen('foods')) return undefined;
+    const t = setTimeout(() => setTour('foods'), 450);
+    return () => clearTimeout(t);
+  }, [showFoods, vis]);
   const pats = usePatients({
     doc,
     calc,
@@ -78,6 +97,53 @@ function App() {
     protoLabel: protocols.protoLabel,
   });
   const { patients } = pats;
+  // comandi usati dal programma unico che contiene l'app (solo in modalità incorporata)
+  const apiRef = useRef(null);
+  apiRef.current = {
+    flush: () => pats.flushNow(),
+    // schermata di scelta del protocollo per un paziente; senza paziente, la libreria dei protocolli
+    chooser: (patient) => {
+      pats.flushNow();
+      if (editProto) protocols.exitEdit();
+      setCtxPatient(patient && patient.name ? { name: patient.name } : null);
+      setShowFoods(false);
+      setScreen('home');
+    },
+    open: (planId) => {
+      const hit = pats.findPlan(planId);
+      if (!hit) return false;
+      pats.flushNow();
+      setCtxPatient({ name: hit.pz.name });
+      setShowFoods(false);
+      pats.openSaved(hit.pz, hit.pl, true);
+      return true;
+    },
+    next: (name) => {
+      const pz = patients.find((x) => norm(x.name) === norm(name));
+      if (!pz || !lastPlanOf(pz)) return false;
+      pats.flushNow();
+      setCtxPatient({ name: pz.name });
+      setShowFoods(false);
+      pats.continueFrom(pz, undefined, true);
+      return true;
+    },
+    foods: () => setShowFoods(true),
+    visible: (v) => {
+      setVis(!!v);
+      if (!v) setTour(null);
+    },
+    guide: () => setTour(showFoods ? 'foods' : tourKey),
+    where: () => ({ screen, view, editProto: !!editProto, patient: doc.patient.name, planId: doc.id, foods: showFoods }),
+  };
+  useEffect(() => {
+    if (!EMBED) return undefined;
+    window.__studioApp = { app: 'diet', call: (n, ...a) => apiRef.current[n](...a) };
+    const h = host();
+    if (h && h.ready) h.ready('diet');
+    return () => {
+      delete window.__studioApp;
+    };
+  }, []);
   const week = useWeekPlan({ doc, db, calc, wdb, edit, toast, setView });
   const files = useExports({
     doc,
@@ -108,10 +174,6 @@ function App() {
     dispatch({ type: 'replace', doc: docFromProtocol(REG.protocols[0]) });
     setFoods(REG.foods);
     toast('Ripristinato lo stato iniziale');
-  };
-  const dismissTip = () => {
-    setTip(false);
-    lsSet(LS.tip, 1);
   };
   const addNotes = (blocks) => {
     const mk = (b) =>
@@ -168,7 +230,7 @@ function App() {
 
   return (
     <Ctx.Provider value={ctx}>
-      <div className={'app v-' + view}>
+      <div className={'app v-' + view + (EMBED && screen === 'home' ? ' no-bar' : '')}>
         <TopBar
           screen={screen}
           view={view}
@@ -180,14 +242,15 @@ function App() {
           busy={files.busy}
           goHome={goHome}
           setShowFoods={setShowFoods}
+          onGuide={() => setTour(showFoods ? 'foods' : tourKey)}
           exportPdf={files.exportPdf}
           exportWeekPdf={files.exportWeekPdf}
           saveJson={files.saveJson}
           importText={importText}
           setShowIO={setShowIO}
-          setShowPrac={setShowPrac}
+          setShowPrac={EMBED ? () => host() && host().openSettings && host().openSettings() : setShowPrac}
           saveAsProto={protocols.saveAsProto}
-          resetLocal={resetLocal}
+          resetLocal={EMBED ? null : resetLocal}
         />
 
         {screen === 'home' ? (
@@ -198,8 +261,9 @@ function App() {
             patients={patients}
             today={todayIso()}
             patDirty={sigOf(patients) !== pats.patExp}
+            embed={EMBED ? { patient: ctxPatient } : null}
             resume={
-              state.resumable && !editProto
+              state.resumable && !editProto && !EMBED
                 ? { title: doc.title || 'Piano alimentare', patient: doc.patient.name }
                 : null
             }
@@ -210,8 +274,6 @@ function App() {
             userProts={userProts}
             saveEditedProto={protocols.saveEditedProto}
             exitEdit={protocols.exitEdit}
-            tip={tip}
-            dismissTip={dismissTip}
             gen={week.gen}
             createWeek={week.createWeek}
             setView={setView}
@@ -245,7 +307,15 @@ function App() {
           />
         )}
         {lib && <LibraryModal target={lib} onClose={() => setLib(null)} />}
-        {showFoods && <FoodsManager onClose={() => setShowFoods(false)} />}
+        {showFoods && (
+          <FoodsManager
+            onClose={() => {
+              setShowFoods(false);
+              const h = host();
+              if (h && h.event) h.event('diet', 'foods-closed');
+            }}
+          />
+        )}
         {showPrac && <PracModal prac={prac} onSave={setPrac} onClose={() => setShowPrac(false)} />}
         {showIO && (
           <IOModal
@@ -269,6 +339,7 @@ function App() {
           />
         )}
         {nameDlg && <NameModal dlg={nameDlg} onOk={nameDlg.run} onClose={() => setNameDlg(null)} />}
+        {tour && <Tour key={tour} name={tour} onClose={() => setTour(null)} />}
         <Toast msg={toastMsg} />
       </div>
     </Ctx.Provider>

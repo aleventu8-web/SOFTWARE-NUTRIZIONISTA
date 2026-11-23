@@ -1,0 +1,264 @@
+// Schermate del programma principale: elenco pazienti con ricerca, cartella del paziente, libreria.
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
+import { searchPatients, splitName } from './data.js';
+import { fmtDay, agoText, daysAgo, initials, clean } from './util.js';
+
+const DUE_DAYS = 42; // «da ricontrollare»: nessun piano da più di 6 settimane
+
+const dietWhen = (p) => (p.dPlans[0] ? fmtDay(p.dPlans[0].date || p.dPlans[0].savedAt) : '');
+const trainWhen = (p) => (p.tPlans[0] ? fmtDay(p.tPlans[0].date) : '');
+const isDue = (p) => p.last > 0 && daysAgo(p.last) >= DUE_DAYS;
+
+// ---------------- nuovo paziente / modifica dati ----------------
+export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicate }) {
+  const [v, setV] = useState({ surname: '', first: '', contact: '', ...initial });
+  const S = (k) => (e) => setV({ ...v, [k]: e.target.value });
+  const ok = clean(v.surname) || clean(v.first);
+  const submit = (e) => {
+    e && e.preventDefault();
+    if (ok) onSave({ surname: clean(v.surname), first: clean(v.first), contact: clean(v.contact) });
+  };
+  return (
+    <Modal
+      title={title}
+      onClose={onClose}
+      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!ok} onClick={submit}>{yes}</button></>}
+    >
+      <form onSubmit={submit} className="pform">
+        <div className="grid2">
+          <label className="fld"><span>Cognome</span><input className="inp" value={v.surname} onChange={S('surname')} placeholder="es. Rossi" autoComplete="off" data-f="surname" /></label>
+          <label className="fld"><span>Nome</span><input className="inp" value={v.first} onChange={S('first')} placeholder="es. Mario" autoComplete="off" data-f="first" /></label>
+        </div>
+        <label className="fld"><span>Contatto <small>(telefono o email, facoltativo)</small></span><input className="inp" value={v.contact} onChange={S('contact')} placeholder="es. 333 1234567" autoComplete="off" data-f="contact" /></label>
+        <p className="hint">Il nome si scrive una sola volta: vale per la dieta e per l’allenamento, e se lo cambi si aggiorna in tutti i piani e le schede.</p>
+        {onDuplicate && onDuplicate(v) && <p className="callout warn"><Ic n="alert" s={14} /><span>Esiste già un paziente con questo nome: aprirò la sua cartella.</span></p>}
+        <button type="submit" hidden />
+      </form>
+    </Modal>
+  );
+}
+
+// ---------------- elenco pazienti ----------------
+function Row({ p, sel, onOpen, onNew }) {
+  const due = isDue(p);
+  const empty = !p.dPlans.length && !p.tPlans.length;
+  return (
+    <div className={cx('prow', sel && 'sel')} role="button" tabIndex={0} data-pid={p.id}
+      onClick={() => onOpen(p.id)}
+      onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(p.id); }}>
+      <Avatar text={initials(p.full)} />
+      <div className="pr-main">
+        <b>{p.full}</b>
+        <span className="pr-sub">
+          {empty ? 'Nessun piano ancora' : <>Ultimo piano {agoText(p.last)}</>}
+          {due && <span className="badge warn"><Ic n="clock" s={11} /> Da ricontrollare</span>}
+        </span>
+      </div>
+      <div className="pr-chips">
+        <span className={cx('pchip', !p.dPlans.length && 'off')} title="Piani alimentari"><Ic n="leaf" s={13} /> {p.dPlans.length ? <>{p.dPlans.length} · {dietWhen(p)}</> : '—'}</span>
+        <span className={cx('pchip', !p.tPlans.length && 'off')} title="Schede di allenamento"><Ic n="dumbbell" s={13} /> {p.tPlans.length ? <>{p.tPlans.length} · {trainWhen(p)}</> : '—'}</span>
+      </div>
+      <div className="pr-act" onClick={(e) => e.stopPropagation()}>
+        <button type="button" className="btn sm" onClick={() => onNew(p.id, 'diet')} title="Nuovo piano alimentare per questo paziente"><Ic n="plus" s={13} /> Dieta</button>
+        <button type="button" className="btn sm" onClick={() => onNew(p.id, 'train')} title="Nuova scheda di allenamento per questo paziente"><Ic n="plus" s={13} /> Scheda</button>
+      </div>
+    </div>
+  );
+}
+
+export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenFile }) {
+  const [filter, setFilter] = useState('all');
+  const [sel, setSel] = useState(0);
+  const [limit, setLimit] = useState(40);
+  const found = useMemo(() => searchPatients(list, q), [list, q]);
+  const shown = useMemo(() => (filter === 'due' ? found.filter(isDue) : found), [found, filter]);
+  const dueCount = useMemo(() => list.filter(isDue).length, [list]);
+  useEffect(() => { setSel(0); setLimit(40); }, [q, filter]);
+  const key = (e) => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(shown.length - 1, s + 1)); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
+    else if (e.key === 'Enter') {
+      e.preventDefault();
+      if (shown[sel]) onOpen(shown[sel].id);
+      else if (clean(q)) onCreate(splitName(q));
+    } else if (e.key === 'Escape' && q) { setQ(''); }
+  };
+  useEffect(() => {
+    const el = document.querySelector('.prow.sel');
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }, [sel]);
+  const noMatch = clean(q) && !found.length;
+  return (
+    <main className="page home" data-page="home">
+      <header className="ph">
+        <div>
+          <h1>Pazienti</h1>
+          <p>Cerca per cognome o nome. Ogni paziente ha una sola cartella con dieta e allenamento.</p>
+        </div>
+        <div className="ph-act">
+          <button type="button" className="btn" onClick={onOpenFile} title="Apri una copia di sicurezza o una cartella salvata"><Ic n="upload" s={14} /> Apri un file…</button>
+          <button type="button" className="btn primary" onClick={() => onCreate(splitName(q), true)} data-new><Ic n="plus" s={14} /> Nuovo paziente</button>
+        </div>
+      </header>
+
+      <div className="searchbox" data-tour="search">
+        <Ic n="search" s={18} />
+        <input ref={inputRef} className="sb-in" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={key}
+          placeholder={list.length ? 'Cerca cognome o nome…' : 'Scrivi il nome del primo paziente…'}
+          aria-label="Cerca paziente" autoComplete="off" spellCheck={false} autoFocus={!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches)} data-search />
+        {q ? <button type="button" className="iconbtn" onClick={() => { setQ(''); inputRef.current && inputRef.current.focus(); }} aria-label="Cancella la ricerca"><Ic n="x" s={15} /></button> : <kbd>Ctrl K</kbd>}
+      </div>
+
+      {list.length > 0 && (
+        <div className="chips">
+          <button type="button" className={cx('chipb', filter === 'all' && 'on')} onClick={() => setFilter('all')}>Tutti <b>{found.length}</b></button>
+          <button type="button" className={cx('chipb', filter === 'due' && 'on')} onClick={() => setFilter('due')} disabled={!dueCount} title="Pazienti senza piani da più di 6 settimane">
+            <Ic n="clock" s={13} /> Da ricontrollare <b>{dueCount}</b>
+          </button>
+        </div>
+      )}
+
+      <section className="plist" data-tour="plist" aria-label="Elenco pazienti">
+        {shown.slice(0, limit).map((p, i) => <Row key={p.id} p={p} sel={i === sel && !!clean(q)} onOpen={onOpen} onNew={onNew} />)}
+        {shown.length > limit && <button type="button" className="btn" style={{ margin: '10px auto', display: 'flex' }} onClick={() => setLimit(limit + 60)}>Mostra altri {Math.min(60, shown.length - limit)}</button>}
+        {!shown.length && !noMatch && list.length > 0 && filter === 'due' && <p className="empty">Nessun paziente da ricontrollare: tutti hanno un piano recente.</p>}
+        {noMatch && (
+          <div className="card nomatch">
+            <p><b>Nessun paziente trovato per «{clean(q)}».</b></p>
+            <button type="button" className="btn primary" onClick={() => onCreate(splitName(q), true)}><Ic n="plus" s={14} /> Crea «{clean(q)}»</button>
+            <span className="hint">Premi Invio per creare la cartella.</span>
+          </div>
+        )}
+        {!list.length && !clean(q) && (
+          <div className="card welcome">
+            <h2>Nessun paziente ancora</h2>
+            <p>Scrivi un nome qui sopra e premi Invio, oppure usa «Nuovo paziente». Se hai una copia di sicurezza, aprila con «Apri un file…».</p>
+          </div>
+        )}
+      </section>
+    </main>
+  );
+}
+
+// ---------------- cartella del paziente ----------------
+function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, nextLabel, onOpen, onDelete, tourId }) {
+  const [all, setAll] = useState(false);
+  const vis = all ? rows : rows.slice(0, 6);
+  return (
+    <section className="card plans" data-plans={tourId}>
+      <div className="pl-h">
+        <h2><Ic n={icon} s={17} /> {title} {count ? <small>{count}</small> : null}</h2>
+        <div className="pl-act">
+          {onNext && <button type="button" className="btn sm" onClick={onNext} title="Copia l’ultimo piano e lo aggiorni"><Ic n="reset" s={13} /> {nextLabel}</button>}
+          <button type="button" className="btn sm" onClick={onNew}><Ic n="plus" s={13} /> {newLabel}</button>
+        </div>
+      </div>
+      {!rows.length && <p className="empty">{empty}</p>}
+      <ul className="pl-list">
+        {vis.map((r) => (
+          <li key={r.id}>
+            <button type="button" className="pl-open" onClick={() => onOpen(r.id)} title="Apri e continua a lavorarci">
+              <b>{r.when}</b>
+              <span>{r.label}</span>
+              {r.extra && <em>{r.extra}</em>}
+            </button>
+            <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni"><Ic n="more" s={16} /></button>}>
+              <MenuItem icon="trash" danger onClick={() => onDelete(r.id)}>Elimina</MenuItem>
+            </Menu>
+          </li>
+        ))}
+      </ul>
+      {rows.length > 6 && <button type="button" className="link small" onClick={() => setAll(!all)}>{all ? 'Mostra meno' : `Mostra tutti (${rows.length})`}</button>}
+    </section>
+  );
+}
+
+export function Folder({ p, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes }) {
+  const [notes, setNotes] = useState(p.notes || '');
+  const timer = useRef(null);
+  useEffect(() => { setNotes(p.notes || ''); }, [p.id]);
+  const change = (v) => {
+    setNotes(v);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => onNotes(v), 500);
+  };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const dRows = p.dPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', extra: pl.kcal ? `${pl.kcal} kcal` : '' }));
+  const tRows = p.tPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
+  return (
+    <main className="page folder" data-page="folder">
+      <button type="button" className="back" onClick={onBack}><Ic n="left" s={15} /> Pazienti</button>
+      <header className="fh">
+        <Avatar text={initials(p.full)} size={56} />
+        <div className="fh-main">
+          <h1>{p.full}</h1>
+          <p className="fh-sub">
+            {p.contact ? <span><Ic n="phone" s={13} /> {p.contact}</span> : <button type="button" className="link small" onClick={onEdit}>Aggiungi un contatto</button>}
+            <span>{p.dPlans.length || p.tPlans.length ? `Ultimo piano ${agoText(p.last)}` : 'Cartella nuova'}</span>
+          </p>
+        </div>
+        <div className="fh-act">
+          <button type="button" className="btn" onClick={onEdit} data-edit><Ic n="edit" s={14} /> Modifica dati</button>
+          <Menu trigger={<button type="button" className="iconbtn" aria-label="Altre azioni"><Ic n="more" s={18} /></button>}>
+            <MenuItem icon="download" onClick={onExport}>Salva la cartella in un file</MenuItem>
+            <MenuSep />
+            <MenuItem icon="trash" danger onClick={onDelete}>Elimina paziente…</MenuItem>
+          </Menu>
+        </div>
+      </header>
+
+      <div className="quick" data-tour="f-new">
+        <button type="button" className="btn primary big" onClick={() => onNew('diet')} data-new-diet><Ic n="leaf" s={16} /> Nuova dieta</button>
+        <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuova scheda di allenamento</button>
+      </div>
+
+      <div className="grid2 plans-grid" data-tour="f-lists">
+        <PlanList icon="leaf" title="Alimentazione" count={dRows.length} empty="Nessun piano alimentare ancora."
+          rows={dRows} onNew={() => onNew('diet')} newLabel="Nuovo piano"
+          onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Riparti dall’ultimo"
+          onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} tourId="diet" />
+        <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessuna scheda di allenamento ancora."
+          rows={tRows} onNew={() => onNew('train')} newLabel="Nuova scheda"
+          onNext={tRows.length ? () => onNext('train') : null} nextLabel="Ciclo successivo"
+          onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
+      </div>
+
+      <section className="card notes" data-tour="f-notes">
+        <h2><Ic n="edit" s={16} /> Note private</h2>
+        <textarea className="inp" rows={4} value={notes} onChange={(e) => change(e.target.value)} placeholder="Appunti solo per te: obiettivi, intolleranze, cose da ricordare al prossimo controllo. Non compaiono mai nei PDF." data-notes />
+        <p className="hint">Si salvano da sole, su questo dispositivo insieme al resto dei dati del paziente.</p>
+      </section>
+    </main>
+  );
+}
+
+// ---------------- libreria ----------------
+const TILES = [
+  { id: 'diet-prot', icon: 'leaf', t: 'Protocolli di dieta', d: 'I punti di partenza dei piani alimentari: modifica, duplica, riordina o aggiungi i tuoi.' },
+  { id: 'train-prot', icon: 'dumbbell', t: 'Protocolli di allenamento', d: 'Le schede di base (sedute, serie, ripetizioni): rinomina, duplica o aggiungi i tuoi.' },
+  { id: 'foods', icon: 'book', t: 'Alimenti', d: 'Il database con valori per 100 g e misure casalinghe: cerca, correggi, aggiungi alimenti.' },
+  { id: 'exercises', icon: 'grid', t: 'Esercizi', d: 'L’archivio degli esercizi: muscoli, ruoli, specializzazioni e link ai video.' },
+];
+export function Library({ onOpen }) {
+  return (
+    <main className="page lib" data-page="lib">
+      <header className="ph">
+        <div>
+          <h1>Libreria</h1>
+          <p>Tutto ciò che riusi per ogni paziente. Quello che modifichi qui resta nel programma; i piani già fatti non cambiano.</p>
+        </div>
+      </header>
+      <div className="tiles" data-tour="lib-tiles">
+        {TILES.map((t) => (
+          <button key={t.id} type="button" className="tile" onClick={() => onOpen(t.id)} data-tile={t.id}>
+            <span className="tile-ic"><Ic n={t.icon} s={22} /></span>
+            <b>{t.t}</b>
+            <span>{t.d}</span>
+            <em>Apri <Ic n="right" s={13} /></em>
+          </button>
+        ))}
+      </div>
+    </main>
+  );
+}

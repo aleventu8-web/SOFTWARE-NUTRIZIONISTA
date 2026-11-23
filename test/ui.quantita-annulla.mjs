@@ -30,7 +30,6 @@ const setQty = async (name, text, nth = 0) => {
   await q.fill(text);
   await q.press('Enter');
 };
-await page.click('button:has-text("Ho capito")');
 
 // A. grammi: 150 -> 200 g di yogurt
 const t0 = await total();
