@@ -1,5 +1,6 @@
 // Dati del programma: quali chiavi sono «libreria» (restano nel programma) e quali «dati» (pazienti e dati personali: restano
 // sul dispositivo e nei file di copia), anagrafica unica dei pazienti, cartelle, copie di sicurezza.
+import { mergeMeas } from '../../src/track.js';
 import {
   normName, clean, joinName, smartCase, uid, readJSON, writeJSON, lsRaw, lsRawSet, lsDel, isEmptyRaw, sigStr, tsOf, todayStamp,
 } from './util.js';
@@ -247,6 +248,8 @@ export function mergeReg(cur, inc) {
       const merged = { ...p, ...Object.fromEntries(Object.entries(out[i]).filter(([, v]) => v !== '' && v != null)) };
       const an = newerAnam(out[i].anam, p.anam);
       if (an) merged.anam = an;
+      const me = mergeMeas(out[i].meas, p.meas); // controlli: le righe si sommano, per ogni riga vince la più recente
+      if (me) merged.meas = me;
       out[i] = merged;
     }
   });

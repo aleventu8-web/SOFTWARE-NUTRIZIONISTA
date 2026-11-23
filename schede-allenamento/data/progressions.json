@@ -1,0 +1,204 @@
+{
+ "v": 1,
+ "chains": [
+  {
+   "id": "squat",
+   "label": "Squat",
+   "steps": [
+    "alzarsi-dalla-sedia-sit-to-stand",
+    "squat-al-box",
+    "squat-libero",
+    "squat-con-manubrio",
+    "squat-con-bilanciere",
+    "front-squat-con-bilanciere"
+   ]
+  },
+  {
+   "id": "squat-guidato",
+   "label": "Squat guidato",
+   "steps": [
+    "squat-assistito-trx-o-appoggio",
+    "squat-libero"
+   ]
+  },
+  {
+   "id": "gamba-singola",
+   "label": "Affondi e squat a una gamba",
+   "steps": [
+    "step-up-a-corpo-libero",
+    "step-down-discesa-controllata",
+    "affondo-indietro-con-appoggio",
+    "affondi-inversi",
+    "affondi-statici-liberi",
+    "split-squat-con-manubri",
+    "affondi-bulgari-liberi",
+    "affondi-bulgari-con-manubri",
+    "squat-a-una-gamba-al-box",
+    "pistol-squat"
+   ]
+  },
+  {
+   "id": "cerniera",
+   "label": "Cerniera d'anca e stacchi",
+   "steps": [
+    "hip-hinge-con-bastone",
+    "stacco-con-kettlebell",
+    "stacco-rumeno-con-manubri",
+    "stacco-rumeno-con-bilanciere",
+    "stacco-da-terra-con-bilanciere"
+   ]
+  },
+  {
+   "id": "cerniera-1",
+   "label": "Stacchi a una gamba",
+   "steps": [
+    "stacco-rumeno-con-manubri",
+    "stacco-rumeno-a-una-gamba"
+   ]
+  },
+  {
+   "id": "ponte",
+   "label": "Ponte per i glutei",
+   "steps": [
+    "glute-bridge",
+    "glute-bridge-gamba-singola",
+    "hip-thrust-a-un-piede"
+   ]
+  },
+  {
+   "id": "hip-thrust",
+   "label": "Hip thrust",
+   "steps": [
+    "hip-thrust-a-corpo-libero",
+    "hip-thrust-con-manubrio",
+    "hip-thrust-con-bilanciere"
+   ]
+  },
+  {
+   "id": "femorali",
+   "label": "Femorali",
+   "steps": [
+    "leg-curl",
+    "leg-curl-con-fitball",
+    "nordic-curl-assistito",
+    "nordic-curl"
+   ]
+  },
+  {
+   "id": "polpacci",
+   "label": "Polpacci",
+   "steps": [
+    "calf-raise-a-corpo-libero",
+    "calf-raise-in-piedi",
+    "calf-raise-a-una-gamba"
+   ]
+  },
+  {
+   "id": "push-up",
+   "label": "Piegamenti",
+   "steps": [
+    "push-up-al-muro",
+    "push-up-inclinati-mani-rialzate",
+    "push-up-in-ginocchio",
+    "push-up",
+    "push-up-con-piedi-rialzati",
+    "push-up-archer"
+   ]
+  },
+  {
+   "id": "panca",
+   "label": "Spinte per il petto",
+   "steps": [
+    "chest-press",
+    "panca-piana-con-manubri",
+    "panca-piana-con-bilanciere"
+   ]
+  },
+  {
+   "id": "spinta-alta",
+   "label": "Spinte sopra la testa",
+   "steps": [
+    "shoulder-press-con-elastico",
+    "shoulder-press-alla-macchina",
+    "shoulder-press-da-seduto-con-manubri",
+    "military-press-in-piedi-con-bilanciere",
+    "push-press"
+   ]
+  },
+  {
+   "id": "pike",
+   "label": "Pike e verticale",
+   "steps": [
+    "pike-push-up",
+    "pike-push-up-con-piedi-rialzati",
+    "handstand-push-up"
+   ]
+  },
+  {
+   "id": "trazioni",
+   "label": "Trazioni",
+   "steps": [
+    "lat-machine",
+    "pull-up-assistite",
+    "pull-up-a-presa-prona",
+    "trazioni-zavorrate"
+   ]
+  },
+  {
+   "id": "trazioni-prep",
+   "label": "Verso la prima trazione",
+   "steps": [
+    "dead-hang-sospensione-alla-sbarra",
+    "scapular-pull-up",
+    "pull-up-negative-discesa-lenta",
+    "pull-up-a-presa-prona"
+   ]
+  },
+  {
+   "id": "rematori",
+   "label": "Rematori a corpo libero",
+   "steps": [
+    "rematore-con-elastico",
+    "rematore-inverso-a-ginocchia-flesse",
+    "rematore-inverso-australian-row",
+    "rematore-inverso-con-piedi-rialzati"
+   ]
+  },
+  {
+   "id": "plank",
+   "label": "Plank",
+   "steps": [
+    "plank-sulle-ginocchia",
+    "plank-inclinato-mani-su-rialzo",
+    "plank-frontale-abs",
+    "plank-con-tocco-della-spalla"
+   ]
+  },
+  {
+   "id": "rollout",
+   "label": "Ruota addominale",
+   "steps": [
+    "rollout-con-fitball",
+    "ab-wheel-ruota-addominale"
+   ]
+  },
+  {
+   "id": "plank-laterale",
+   "label": "Plank laterale",
+   "steps": [
+    "plank-laterale-sulle-ginocchia",
+    "plank-laterale",
+    "copenhagen-plank-a-ginocchio-piegato",
+    "copenhagen-plank"
+   ]
+  },
+  {
+   "id": "core-supino",
+   "label": "Core da sdraiati",
+   "steps": [
+    "dead-bug",
+    "hollow-hold"
+   ]
+  }
+ ]
+}

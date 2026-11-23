@@ -3,6 +3,7 @@
 import React, { createContext, useContext, useMemo } from 'react';
 import { exerciseFlags, exerciseAlternatives, ZONES } from '../../src/constraints.js';
 import { host } from './embed.js';
+import { GRAPH } from './data.js';
 import { Icon, Chip } from './ui.jsx';
 
 export const ConsCtx = createContext(null);
@@ -12,8 +13,10 @@ export const useCons = () => useContext(ConsCtx);
 export function useConsValue(cons, name) {
   return useMemo(() => {
     if (!cons) return null;
-    const flagsOf = (ex) => (cons.train ? exerciseFlags(ex, cons.limits, cons.conds) : []);
-    return { cons, name, flagsOf, alternatives: (ex, all, n) => exerciseAlternatives(ex, all, cons.limits, cons.conds, n) };
+    const flagsOf = (ex) => (cons.train ? exerciseFlags(ex, cons.limits, cons.conds, cons.level) : []);
+    // le alternative partono dalle varianti vicine nella catena di progressione (più facili per prime), poi dallo stesso lavoro muscolare
+    const alternatives = (ex, all, n) => exerciseAlternatives(ex, all, cons.limits, cons.conds, n, cons.level, ex ? GRAPH.near(ex.id, 6) : []);
+    return { cons, name, flagsOf, alternatives };
   }, [cons, name]);
 }
 export const worstOf = (flags) => (flags.some((f) => f.level === 'hard') ? 'hard' : flags.length ? 'soft' : null);
@@ -58,6 +61,7 @@ export function ConsBar({ plan, lib }) {
   const first = name.split(' ').slice(1).join(' ') || name;
   const open = () => { const h = host(); if (h && h.openAnamnesi) h.openAnamnesi(name); };
   const zones = cons.items.filter((i) => i.kind === 'zone' || (i.kind === 'cond' && ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(i.id)));
+  const parts = [...zones.map((z) => z.label), ...(cons.level === 'principiante' ? ['livello principiante'] : [])];
   if (!cons.checked)
     return (
       <div className="cons-bar none" role="status" data-cons="none">
@@ -71,10 +75,10 @@ export function ConsBar({ plan, lib }) {
     <div className={'cons-bar ' + (hard ? 'bad' : rows.length ? 'warn' : 'ok')} role="status" data-cons={hard ? 'bad' : rows.length ? 'warn' : 'ok'}>
       <Icon n={rows.length ? 'alert' : 'check'} s={15} />
       <div className="cb-t">
-        <span><b>Anamnesi di {first}:</b> {zones.map((z) => z.label).join(' · ')}.</span>
+        <span><b>Anamnesi di {first}:</b> {parts.join(' · ')}.</span>
         {rows.length > 0
           ? <span>{rows.length === 1 ? '1 esercizio da rivedere' : `${rows.length} esercizi da rivedere`}: {rows.slice(0, 6).map((r) => r.e.name).join(', ')}{rows.length > 6 ? '…' : ''}. Clic sul segnale accanto al nome per scegliere un'alternativa.</span>
-          : <span>Nessun esercizio della scheda è segnalato per queste limitazioni.</span>}
+          : <span>Nessun esercizio della scheda è segnalato per questa anamnesi.</span>}
       </div>
       <button type="button" className="btn sm" onClick={open} data-open-anam>Apri anamnesi</button>
     </div>

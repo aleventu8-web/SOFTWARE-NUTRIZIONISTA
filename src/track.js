@@ -1,0 +1,336 @@
+// Andamento del paziente nel tempo: misure (peso, circonferenze, composizione), esami del sangue e test fisici.
+// Modulo puro (nessun DOM): lo usa la scheda «Andamento» della cartella paziente; i valori più recenti li può leggere anche la dieta.
+// DATI SANITARI: stanno nel record del paziente (`meas`), quindi solo sul dispositivo e nei file di copia che salva l'utente.
+// Mai nella libreria sincronizzata, nei protocolli, nei PDF o nell'elenco pazienti.
+import { REG_KEY } from './constraints.js';
+
+import { normFuel, emptyFuel } from './fuel.js';
+
+export const MEAS_VERSION = 1;
+
+export const GROUPS = [
+  { id: 'body', label: 'Misure', icon: 'user' },
+  { id: 'lab', label: 'Esami del sangue', icon: 'heart' },
+  { id: 'test', label: 'Test fisici', icon: 'dumbbell' },
+];
+
+// better: 'up' = più alto è meglio · 'down' = più basso è meglio · '' = dipende dall'obiettivo: nessun giudizio.
+// min/max servono solo a scartare errori di battitura (non sono intervalli clinici). quick = compare per primo nel modulo.
+export const METRICS = [
+  // misure
+  { id: 'peso', g: 'body', label: 'Peso', unit: 'kg', dec: 1, min: 20, max: 400, quick: true },
+  { id: 'vita', g: 'body', label: 'Vita', unit: 'cm', dec: 1, min: 30, max: 250, quick: true, hint: 'Punto medio fra l’ultima costola e la cresta iliaca' },
+  { id: 'fianchi', g: 'body', label: 'Fianchi', unit: 'cm', dec: 1, min: 30, max: 250, quick: true, hint: 'Nel punto di massima circonferenza dei glutei' },
+  { id: 'grasso', g: 'body', label: 'Massa grassa', unit: '%', dec: 1, min: 1, max: 80, quick: true, hint: 'Con sempre lo stesso metodo (plicometro, adipometro, bioimpedenza)' },
+  { id: 'torace', g: 'body', label: 'Torace', unit: 'cm', dec: 1, min: 30, max: 250 },
+  { id: 'braccio', g: 'body', label: 'Braccio', unit: 'cm', dec: 1, min: 10, max: 100 },
+  { id: 'coscia', g: 'body', label: 'Coscia', unit: 'cm', dec: 1, min: 20, max: 150 },
+  { id: 'pas', g: 'body', label: 'Pressione massima', unit: 'mmHg', dec: 0, min: 60, max: 260 },
+  { id: 'pad', g: 'body', label: 'Pressione minima', unit: 'mmHg', dec: 0, min: 30, max: 160 },
+  { id: 'fc', g: 'body', label: 'Frequenza a riposo', unit: 'bpm', dec: 0, min: 30, max: 200 },
+  // esami del sangue (unità più usate nei referti italiani: l'intervallo del laboratorio lo scrivi tu accanto al grafico)
+  { id: 'glicemia', g: 'lab', label: 'Glicemia', unit: 'mg/dL', dec: 0, min: 20, max: 700, quick: true },
+  { id: 'hba1c', g: 'lab', label: 'Emoglobina glicata (HbA1c)', unit: 'mmol/mol', dec: 0, min: 10, max: 200 },
+  { id: 'insulina', g: 'lab', label: 'Insulina', unit: 'µUI/mL', dec: 1, min: 0.1, max: 500 },
+  { id: 'colTot', g: 'lab', label: 'Colesterolo totale', unit: 'mg/dL', dec: 0, min: 40, max: 800, quick: true },
+  { id: 'ldl', g: 'lab', label: 'Colesterolo LDL', unit: 'mg/dL', dec: 0, min: 10, max: 600, quick: true },
+  { id: 'hdl', g: 'lab', label: 'Colesterolo HDL', unit: 'mg/dL', dec: 0, min: 5, max: 200, quick: true },
+  { id: 'tg', g: 'lab', label: 'Trigliceridi', unit: 'mg/dL', dec: 0, min: 10, max: 3000, quick: true },
+  { id: 'alt', g: 'lab', label: 'ALT (GPT)', unit: 'U/L', dec: 0, min: 1, max: 3000 },
+  { id: 'ast', g: 'lab', label: 'AST (GOT)', unit: 'U/L', dec: 0, min: 1, max: 3000 },
+  { id: 'ggt', g: 'lab', label: 'Gamma-GT', unit: 'U/L', dec: 0, min: 1, max: 3000 },
+  { id: 'creat', g: 'lab', label: 'Creatinina', unit: 'mg/dL', dec: 2, min: 0.1, max: 20 },
+  { id: 'uric', g: 'lab', label: 'Acido urico', unit: 'mg/dL', dec: 1, min: 0.5, max: 30 },
+  { id: 'tsh', g: 'lab', label: 'TSH', unit: 'mUI/L', dec: 2, min: 0.001, max: 200 },
+  { id: 'emo', g: 'lab', label: 'Emoglobina', unit: 'g/dL', dec: 1, min: 3, max: 25 },
+  { id: 'ferr', g: 'lab', label: 'Ferritina', unit: 'ng/mL', dec: 0, min: 1, max: 10000 },
+  { id: 'vitd', g: 'lab', label: 'Vitamina D (25-OH)', unit: 'ng/mL', dec: 1, min: 1, max: 300 },
+  { id: 'b12', g: 'lab', label: 'Vitamina B12', unit: 'pg/mL', dec: 0, min: 20, max: 5000 },
+  { id: 'pcr', g: 'lab', label: 'PCR', unit: 'mg/L', dec: 1, min: 0.01, max: 500 },
+  // test fisici (si confronta la stessa persona nel tempo: nessun valore normativo)
+  { id: 'sit30', g: 'test', label: 'Alzarsi dalla sedia in 30 s', unit: 'rip', dec: 0, min: 0, max: 80, better: 'up', quick: true, hint: 'Da seduti su una sedia di circa 43 cm, braccia incrociate sul petto: alzate complete in 30 secondi.' },
+  { id: 'grip', g: 'test', label: 'Forza di presa', unit: 'kg', dec: 1, min: 1, max: 120, better: 'up', quick: true, hint: 'Dinamometro a mano: il miglior valore su 2–3 prove, sempre con la stessa mano.' },
+  { id: 'pushup', g: 'test', label: 'Piegamenti massimali', unit: 'rip', dec: 0, min: 0, max: 200, better: 'up', quick: true, hint: 'Ripetizioni consecutive con tecnica corretta; usa sempre la stessa versione (standard o sulle ginocchia).' },
+  { id: 'plank', g: 'test', label: 'Plank', unit: 's', dec: 0, min: 0, max: 1800, better: 'up', quick: true, hint: 'Tenuta sugli avambracci con il corpo allineato, fino a perdere la posizione.' },
+  { id: 'balance', g: 'test', label: 'Equilibrio su un piede', unit: 's', dec: 0, min: 0, max: 600, better: 'up', hint: 'Secondi di tenuta, a occhi aperti: stesso piede e stesse condizioni a ogni controllo.' },
+  { id: 'sitreach', g: 'test', label: 'Sit and reach', unit: 'cm', dec: 1, min: -60, max: 80, better: 'up', hint: 'Da seduti a gambe distese: la punta dei piedi è lo zero, negativo se le mani non ci arrivano.' },
+  { id: 'walk6', g: 'test', label: 'Cammino in 6 minuti', unit: 'm', dec: 0, min: 50, max: 1200, better: 'up', hint: 'Distanza percorsa camminando il più veloce possibile per 6 minuti su un percorso piano.' },
+  { id: 'jump', g: 'test', label: 'Salto verticale', unit: 'cm', dec: 1, min: 3, max: 120, better: 'up', hint: 'Salto con contromovimento e mani sui fianchi: altezza del miglior tentativo.' },
+  { id: 'tug', g: 'test', label: 'Alzati e cammina (TUG)', unit: 's', dec: 1, min: 2, max: 120, better: 'down', hint: 'Da seduti: alzarsi, camminare 3 metri, tornare e sedersi. Tempo in secondi.' },
+];
+
+// valori calcolati da altri (non si digitano): servono l'altezza dell'anamnesi o altri valori della stessa riga
+export const DERIVED = [
+  { id: 'bmi', g: 'body', label: 'BMI', unit: 'kg/m²', dec: 1, needs: 'altezza', calc: (v, c) => (c.height && v.peso ? v.peso / (c.height / 100) ** 2 : null) },
+  { id: 'whr', g: 'body', label: 'Rapporto vita/fianchi', unit: '', dec: 2, calc: (v) => (v.vita && v.fianchi ? v.vita / v.fianchi : null) },
+  { id: 'whtr', g: 'body', label: 'Rapporto vita/altezza', unit: '', dec: 2, needs: 'altezza', calc: (v, c) => (c.height && v.vita ? v.vita / c.height : null) },
+  { id: 'magra', g: 'body', label: 'Massa magra stimata', unit: 'kg', dec: 1, calc: (v) => (v.peso && v.grasso != null && v.grasso < 100 ? v.peso * (1 - v.grasso / 100) : null) },
+];
+
+const BY = Object.fromEntries(METRICS.map((m) => [m.id, m]));
+const DBY = Object.fromEntries(DERIVED.map((m) => [m.id, m]));
+
+// ============================================================== numeri
+// «82,4», «82.4», « 82 » → numero; il resto (vuoto, lettere, due separatori) → null
+export const parseNum = (s) => {
+  if (typeof s === 'number') return Number.isFinite(s) ? s : null;
+  if (s == null) return null;
+  const t = String(s).trim().replace(/\s+/g, '').replace(',', '.');
+  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
+  const n = parseFloat(t);
+  return Number.isFinite(n) ? n : null;
+};
+// arrotonda «per eccesso a metà» in modo simmetrico (82,45 → 82,5 e −82,45 → −82,5), senza i soliti errori dei decimali binari:
+// 70,5 × 0,7 in binario fa 49,349999999999994, ma per chi lo calcola a mano è 49,35 → 49,4
+const round = (v, dec) => {
+  const f = 10 ** dec;
+  const x = Number((Math.abs(v) * f).toPrecision(12));
+  return ((v < 0 ? -1 : 1) * Math.round(x)) / f;
+};
+// numero «come lo si scrive in un campo»: virgola italiana, nessuno zero in fondo, nessun arrotondamento (68,9 → «68,9», 100 → «100»)
+export const numText = (v) => (v == null || !Number.isFinite(v) ? '' : String(Number(v.toPrecision(12))).replace('.', ','));
+// numero all'italiana, con le cifre decimali date (le virgole, non i punti)
+export const fmtVal = (v, dec = 1) => {
+  if (v == null || !Number.isFinite(v)) return '';
+  return round(v, dec).toFixed(dec).replace('.', ',');
+};
+export const fmtDelta = (d, dec = 1) => (d == null ? '' : `${d > 0 ? '+' : d < 0 ? '−' : ''}${fmtVal(Math.abs(d), dec)}`);
+
+// ============================================================== struttura dei dati
+export const emptyMeas = () => ({ v: MEAS_VERSION, u: 0, rows: [], goals: {}, refs: {}, custom: [], fuel: emptyFuel() });
+
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+const isDate = (d) => typeof d === 'string' && ISO.test(d) && !Number.isNaN(Date.parse(d + 'T12:00:00'));
+const cleanVals = (v) => {
+  const out = {};
+  if (v && typeof v === 'object')
+    for (const [k, x] of Object.entries(v)) {
+      const n = parseNum(x);
+      if (n != null) out[k] = n;
+    }
+  return out;
+};
+const byDate = (a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : (a.u || 0) - (b.u || 0));
+
+export function normMeas(x) {
+  const m = emptyMeas();
+  if (!x || typeof x !== 'object') return m;
+  m.u = Number(x.u) || 0;
+  m.fuel = normFuel(x.fuel);
+  const seen = new Set();
+  for (const r of Array.isArray(x.rows) ? x.rows : []) {
+    if (!r || typeof r.id !== 'string' || !isDate(r.d) || seen.has(r.id)) continue;
+    const v = cleanVals(r.v);
+    const n = typeof r.n === 'string' ? r.n.trim() : '';
+    if (!Object.keys(v).length && !n) continue;
+    seen.add(r.id);
+    m.rows.push({ id: r.id, d: r.d, v, n, u: Number(r.u) || 0 });
+  }
+  m.rows.sort(byDate);
+  for (const [k, g] of Object.entries(x.goals && typeof x.goals === 'object' ? x.goals : {})) {
+    const n = parseNum(g);
+    if (n != null) m.goals[k] = n;
+  }
+  for (const [k, r] of Object.entries(x.refs && typeof x.refs === 'object' ? x.refs : {})) {
+    if (!Array.isArray(r)) continue;
+    const lo = parseNum(r[0]);
+    const hi = parseNum(r[1]);
+    if (lo != null || hi != null) m.refs[k] = [lo, hi];
+  }
+  const ids = new Set();
+  for (const c of Array.isArray(x.custom) ? x.custom : []) {
+    if (!c || typeof c.id !== 'string' || ids.has(c.id) || !String(c.label || '').trim()) continue;
+    ids.add(c.id);
+    m.custom.push({
+      id: c.id,
+      g: GROUPS.some((g) => g.id === c.g) ? c.g : 'body',
+      label: String(c.label).trim().slice(0, 60),
+      unit: String(c.unit || '').trim().slice(0, 14),
+      dec: Math.min(3, Math.max(0, Number(c.dec) || 1)),
+      better: c.better === 'up' || c.better === 'down' ? c.better : '',
+    });
+  }
+  return m;
+}
+export const hasMeas = (m) => !!m && Array.isArray(m.rows) && m.rows.length > 0;
+
+// definizione di una voce (del catalogo, calcolata o personalizzata di questo paziente)
+export function metricOf(meas, key) {
+  if (BY[key]) return BY[key];
+  if (DBY[key]) return { ...DBY[key], derived: true };
+  const c = meas && Array.isArray(meas.custom) ? meas.custom.find((x) => x.id === key) : null;
+  return c ? { ...c, custom: true, min: -1e9, max: 1e9 } : null;
+}
+export const metricsOfGroup = (meas, g) => [...METRICS.filter((m) => m.g === g), ...((meas && meas.custom) || []).filter((c) => c.g === g).map((c) => metricOf(meas, c.id))];
+
+// ============================================================== valori e serie
+// ctx = { height } (cm, dall'anamnesi)
+export function valueOf(row, key, ctx = {}) {
+  if (row.v[key] != null) return row.v[key];
+  const d = DBY[key];
+  if (!d) return null;
+  const v = d.calc(row.v, ctx);
+  return v != null && Number.isFinite(v) ? v : null;
+}
+export function seriesOf(meas, key, ctx = {}) {
+  const out = [];
+  for (const r of meas.rows) {
+    const v = valueOf(r, key, ctx);
+    if (v != null) out.push({ id: r.id, d: r.d, v });
+  }
+  return out.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+}
+// voci con almeno un valore, nell'ordine del catalogo (prima quelle digitate, poi quelle calcolate, poi le personalizzate)
+export function keysWithData(meas, ctx = {}) {
+  const out = [];
+  const has = (k) => meas.rows.some((r) => valueOf(r, k, ctx) != null);
+  for (const m of METRICS) if (has(m.id)) out.push(m.id);
+  for (const m of DERIVED) if (has(m.id)) out.push(m.id);
+  for (const c of meas.custom || []) if (has(c.id)) out.push(c.id);
+  return out;
+}
+export function changeOf(series) {
+  if (!series.length) return null;
+  const first = series[0];
+  const last = series[series.length - 1];
+  const prev = series.length > 1 ? series[series.length - 2] : null;
+  return {
+    n: series.length,
+    first,
+    last,
+    prev,
+    dFirst: series.length > 1 ? last.v - first.v : null,
+    dPrev: prev ? last.v - prev.v : null,
+    pFirst: series.length > 1 && first.v ? ((last.v - first.v) / Math.abs(first.v)) * 100 : null,
+  };
+}
+// come colorare una variazione: «good» = nella direzione giusta, «bad» = nell'altra, «flat» = nessun giudizio
+export const toneOf = (metric, delta) => {
+  if (delta == null || delta === 0 || !metric || !metric.better) return 'flat';
+  return (metric.better === 'up') === (delta > 0) ? 'good' : 'bad';
+};
+// il valore sta fuori dall'intervallo che l'utente ha indicato per questa voce?
+export const outOfRef = (ref, v) => !!ref && v != null && ((ref[0] != null && v < ref[0]) || (ref[1] != null && v > ref[1]));
+
+// ============================================================== modifiche (tutte restituiscono una copia nuova)
+const newId = (now) => 'm' + Math.random().toString(36).slice(2, 8) + now.toString(36).slice(-4);
+// Aggiunge o modifica un controllo. Con `id` sostituisce quella riga; senza, i valori si uniscono alla riga dello stesso giorno
+// (così un referto e una misura dello stesso giorno stanno insieme). Un valore vuoto (null) toglie quella voce.
+export function upsertRow(meas, { id, d, v, n }, now = Date.now()) {
+  const m = normMeas(meas);
+  if (!isDate(d)) return m;
+  const vals = cleanVals(v);
+  const note = typeof n === 'string' ? n.trim() : '';
+  let row = id ? m.rows.find((r) => r.id === id) : m.rows.find((r) => r.d === d);
+  if (row && id) {
+    row.d = d;
+    row.v = vals;
+    row.n = note;
+  } else if (row) {
+    const merged = { ...row.v };
+    for (const [k, x] of Object.entries(v || {})) {
+      const num = parseNum(x);
+      if (num == null) delete merged[k];
+      else merged[k] = num;
+    }
+    row.v = merged;
+    if (note) row.n = note;
+  } else {
+    row = { id: id || newId(now), d, v: vals, n: note, u: now };
+    m.rows.push(row);
+  }
+  row.u = now;
+  m.rows = m.rows.filter((r) => Object.keys(r.v).length || r.n);
+  m.rows.sort(byDate);
+  m.u = now;
+  return m;
+}
+export function removeRow(meas, id, now = Date.now()) {
+  const m = normMeas(meas);
+  m.rows = m.rows.filter((r) => r.id !== id);
+  m.u = now;
+  return m;
+}
+export function setGoal(meas, key, value, now = Date.now()) {
+  const m = normMeas(meas);
+  const n = parseNum(value);
+  if (n == null) delete m.goals[key];
+  else m.goals[key] = n;
+  m.u = now;
+  return m;
+}
+export function setRef(meas, key, lo, hi, now = Date.now()) {
+  const m = normMeas(meas);
+  const a = parseNum(lo);
+  const b = parseNum(hi);
+  if (a == null && b == null) delete m.refs[key];
+  else m.refs[key] = [a, b];
+  m.u = now;
+  return m;
+}
+// voce personalizzata (es. un esame o un test che non è nell'elenco); restituisce { meas, id }
+export function addCustom(meas, { g, label, unit, better }, now = Date.now()) {
+  const m = normMeas(meas);
+  const name = String(label || '').trim();
+  if (!name) return { meas: m, id: null };
+  const same = m.custom.find((c) => c.g === g && c.label.toLowerCase() === name.toLowerCase());
+  if (same) return { meas: m, id: same.id };
+  const id = 'c' + Math.random().toString(36).slice(2, 7);
+  m.custom.push({ id, g, label: name.slice(0, 60), unit: String(unit || '').trim().slice(0, 14), dec: 1, better: better === 'up' || better === 'down' ? better : '' });
+  m.u = now;
+  return { meas: normMeas(m), id };
+}
+
+// unione di due copie dello stesso paziente (file di copia, altro dispositivo): le righe si sommano, per ogni riga vince la più recente;
+// obiettivi e intervalli: vince la copia modificata per ultima
+export function mergeMeas(a, b) {
+  if (!a || !b) return a || b || null;
+  const A = normMeas(a);
+  const B = normMeas(b);
+  const rows = new Map(A.rows.map((r) => [r.id, r]));
+  for (const r of B.rows) {
+    const x = rows.get(r.id);
+    if (!x || (r.u || 0) > (x.u || 0)) rows.set(r.id, r);
+  }
+  const [old, cur] = B.u > A.u ? [A, B] : [B, A];
+  const custom = new Map(old.custom.map((c) => [c.id, c]));
+  for (const c of cur.custom) custom.set(c.id, c);
+  return { v: MEAS_VERSION, u: Math.max(A.u, B.u), rows: [...rows.values()].sort(byDate), goals: { ...old.goals, ...cur.goals }, refs: { ...old.refs, ...cur.refs }, custom: [...custom.values()], fuel: B.fuel.u > A.fuel.u ? B.fuel : A.fuel };
+}
+
+// ============================================================== lettura dal registro (solo sul dispositivo)
+const keyOfName = (s) =>
+  String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+// controlli del paziente con questo nome («Cognome Nome»), o null
+export function measOfName(name) {
+  const k = keyOfName(name);
+  if (!k) return null;
+  try {
+    const raw = localStorage.getItem(REG_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(list)) return null;
+    const p = list.find((x) => x && keyOfName(`${x.surname || ''} ${x.first || ''}`) === k);
+    return p && p.meas ? normMeas(p.meas) : null;
+  } catch (e) {
+    return null;
+  }
+}
+// ultimo valore registrato di una voce, con la sua data: { v, d } o null
+export function latestOf(meas, key, ctx = {}) {
+  if (!meas) return null;
+  const s = seriesOf(meas, key, ctx);
+  return s.length ? { v: s[s.length - 1].v, d: s[s.length - 1].d } : null;
+}
+
+// carboidrati nei giorni di allenamento: salva la scelta del professionista insieme ai controlli del paziente
+export function setFuel(meas, patch, now = Date.now()) {
+  const m = normMeas(meas);
+  m.fuel = normFuel({ ...m.fuel, ...patch, u: now });
+  m.u = Math.max(m.u, now);
+  return m;
+}

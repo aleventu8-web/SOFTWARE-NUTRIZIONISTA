@@ -40,6 +40,8 @@ const P = {
   grid: 'M4 4h7v7H4z|M13 4h7v7h-7z|M4 13h7v7H4z|M13 13h7v7h-7z',
   image: 'M4 5h16v14H4z|M8.5 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z|M4 17l5-5 4 4 3-3 4 4',
   folder: 'M3 6h6l2 2h10v11H3z',
+  dumbbell: 'M6 7v10|M3 9.5v5|M18 7v10|M21 9.5v5|M6 12h12',
+  trend: 'M3 17l6-6 4 4 8-8|M15 7h6v6',
 };
 
 export const Icon = ({ n, s = 16, ...r }) => {

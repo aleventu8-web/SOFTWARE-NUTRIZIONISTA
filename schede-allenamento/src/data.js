@@ -1,6 +1,8 @@
 import protocolsData from '../data/protocols.json';
 import libraryData from '../data/library.json';
 import coverData from '../data/cover.json';
+import progressionsData from '../data/progressions.json';
+import { makeGraph } from '../../src/variants.js';
 
 // Scheda vuota: punto di partenza "da zero" (sempre disponibile in home)
 const BLANK = {
@@ -17,3 +19,5 @@ export const LIBRARY = libraryData;
 export const COVER = coverData;
 export const IMPORT_REPORT = protocolsData.report;
 export const PROFILES = protocolsData.profiles;
+// catene di progressione: per ogni esercizio, le varianti più facili e più difficili
+export const GRAPH = makeGraph(progressionsData.chains);

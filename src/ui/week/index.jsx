@@ -5,6 +5,7 @@ import { DAYS, weekStats, weekSigOf, buildModel, lineParts } from '../../week/in
 import { WeekSide } from './side.jsx';
 import { CellEditor } from './celleditor.jsx';
 import { WeekDbEditor } from './dbeditor.jsx';
+import { ShoppingDialog } from './shopping.jsx';
 
 // ---------------------------------------------------------------- stato iniziale: nessun piano settimanale
 function WeekEmpty({ doc, db, calc, wdb, onCreate, onDb, gen }) {
@@ -54,7 +55,7 @@ function WeekEmpty({ doc, db, calc, wdb, onCreate, onDb, gen }) {
 }
 
 // ---------------------------------------------------------------- vista completa
-function WeekEditor({ doc, db, calc, wdb, edit, onGen, onRegram, onDb, gen, onPdf, busy, setView }) {
+function WeekEditor({ doc, db, calc, wdb, edit, onGen, onRegram, onDb, onShop, gen, onPdf, busy, setView }) {
   const week = doc.week;
   const [sel, setSel] = useState(null);
   const stats = useMemo(() => weekStats(doc, db, calc, week, wdb), [doc, db, calc, week, wdb]);
@@ -173,6 +174,7 @@ function WeekEditor({ doc, db, calc, wdb, edit, onGen, onRegram, onDb, gen, onPd
         onGen={onGen}
         onRegram={onRegram}
         onDb={onDb}
+        onShop={onShop}
         onPdf={onPdf}
         busy={busy}
         gen={gen}
@@ -199,11 +201,12 @@ function WeekEditor({ doc, db, calc, wdb, edit, onGen, onRegram, onDb, gen, onPd
 
 export function WeekView(props) {
   const [dbOpen, setDbOpen] = useState(false);
+  const [shopOpen, setShopOpen] = useState(false);
   const onDb = () => setDbOpen(true);
   return (
     <>
       {props.doc.week ? (
-        <WeekEditor {...props} onDb={onDb} />
+        <WeekEditor {...props} onDb={onDb} onShop={() => setShopOpen(true)} />
       ) : (
         <WeekEmpty
           doc={props.doc}
@@ -213,6 +216,16 @@ export function WeekView(props) {
           onCreate={props.onCreate}
           onDb={onDb}
           gen={props.gen}
+        />
+      )}
+      {shopOpen && props.doc.week && (
+        <ShoppingDialog
+          doc={props.doc}
+          db={props.db}
+          week={props.doc.week}
+          onPdf={props.onShopPdf}
+          busy={props.busy}
+          onClose={() => setShopOpen(false)}
         />
       )}
       {dbOpen && (

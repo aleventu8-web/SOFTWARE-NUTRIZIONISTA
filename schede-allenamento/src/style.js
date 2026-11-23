@@ -503,4 +503,50 @@ button.chip.flag-hard,button.chip.flag-soft{cursor:pointer;border-color:transpar
 .cons-bar.bad{background:var(--bad-l);border-color:#efb7b1;color:var(--ink)}
 .cons-pick{display:grid;gap:6px;margin:4px 0 8px;font-size:12.5px}
 .cons-pick .cp-alt{display:grid;gap:4px;background:var(--warn-l);border-radius:8px;padding:7px 10px}
+/* ---- registro carichi ---- */
+button.chip.logchip{background:#fff;border:1px dashed #a8d8d3;color:var(--pri-d);padding:1px 9px;cursor:pointer}
+button.chip.logchip:hover{background:var(--pri-l)}
+button.chip.logchip.on{background:var(--pri-l);border-style:solid;font-weight:600}
+.logp{margin:6px 0 4px 54px;padding:10px 12px;border:1px solid #cfe6e3;background:#f7fcfb;border-radius:10px;display:grid;gap:9px}
+.logp-h{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-size:12.5px}
+.logp-t{display:inline-flex;gap:6px;align-items:center;color:var(--pri-d)}
+.logp-d{display:inline-flex;align-items:center;gap:6px}
+.logp-d .inp{width:auto;padding:3px 8px;font-size:12.5px}
+.logp-sets{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.logp-set{display:inline-flex;align-items:center;gap:5px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:3px 7px 3px 5px}
+.logp-n{font-size:11px;font-weight:600;color:var(--mut);width:14px;text-align:center}
+.logp-in{width:60px;padding:5px 6px;border:1px solid var(--line);border-radius:6px;text-align:center;background:#fff}
+.logp-x{color:var(--mut)}
+.logp-info{display:flex;gap:4px 18px;flex-wrap:wrap;align-items:center;font-size:12.5px}
+.logp-hint{display:flex;gap:6px;align-items:flex-start;margin:0;font-size:12.5px;background:var(--warn-l);border-radius:8px;padding:6px 10px}
+.logp-hint svg{flex:none;margin-top:2px;color:var(--warn)}
+.logp-note{display:grid;gap:3px}
+.logp-note .inp{font-size:12.5px}
+.lc-svg{width:100%;height:auto;display:block;background:#fff;border:1px solid var(--line);border-radius:10px}
+.lc-grid{stroke:var(--line2);stroke-width:1}
+.lc-tick{font-size:11px;fill:var(--mut)}
+.lc-line{fill:none;stroke:var(--pri);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round}
+.lc-dot{fill:#fff;stroke:var(--pri);stroke-width:2}
+.lc-dot.last{fill:var(--pri)}
+.lc-lastv{font-size:12px;font-weight:600;fill:var(--pri-d)}
+.prg{display:grid;gap:10px}
+.prg-sum{margin:0;font-size:13px}
+.prg-tab{width:100%;border-collapse:collapse;font-size:12.5px}
+.prg-tab th,.prg-tab td{padding:5px 8px;border-bottom:1px solid var(--line2);text-align:left}
+.prg-tab th{font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.prg-n{color:var(--mut);font-style:normal}
+@media(max-width:720px){.logp{margin-left:0}.logp-in{width:54px}}
+
+/* ---- varianti e livelli degli esercizi ---- */
+.lvrow{margin:2px 0 6px}
+.lvrow .sel{padding:3px 8px;font-size:12.5px}
+.var-strip{display:grid;gap:6px;margin:4px 0 8px;padding:8px 10px;border:1px solid #cfe6e3;background:#f7fcfb;border-radius:10px;font-size:12.5px}
+.vs-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--pri-d)}
+.vs-row{display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap}
+.vs-l{flex:none;min-width:84px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);padding-top:3px}
+button.chip.var-pick{background:#fff;border-color:#a8d8d3;color:var(--pri-d);font-size:12px;padding:2px 10px}
+button.chip.var-pick:hover{background:var(--pri-l)}
+button.chip.var-pick.flagged{border-color:#ecd9a0;color:var(--warn)}
+.chip.lvl3{background:#efe9fb;color:#5b21b6}
+
 `;

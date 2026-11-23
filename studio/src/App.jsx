@@ -168,6 +168,16 @@ export default function App() {
     if (el) { el.focus(); el.select && el.select(); }
   }, []);
   const openSettings = useCallback(() => setDlg({ t: 'prac' }), []);
+  // anamnesi in bianco da stampare: la crea la parte «dieta» (ha già il PDF e l'intestazione dello studio), la salva questa pagina
+  const blankAnamPdf = useCallback(async () => {
+    try {
+      if (!mountedRef.current.diet) { setMounted((m) => ({ ...m, diet: true })); await new Promise((r) => setTimeout(r, 120)); }
+      const blob = await callApp('diet', 'anamBlank');
+      if (!blob) { toast('Non riesco a creare il PDF adesso: riprova tra un momento', { tone: 'bad' }); return; }
+      await saveFile('Anamnesi-in-bianco.pdf', blob);
+      toast('Anamnesi in bianco salvata (PDF)');
+    } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
+  }, [callApp]); // eslint-disable-line react-hooks/exhaustive-deps
   // oggetto che le due parti trovano in window.parent.__studioHost
   useEffect(() => {
     window.__studioHost = {
@@ -495,7 +505,9 @@ export default function App() {
         ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
             onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
-            onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }} />
+            onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}
+            onBlankPdf={blankAnamPdf}
+            onMeas={(meas) => { updatePatientFields(cur.id, { meas }); afterOwnWrite(); }} />
         : <main className="page"><p className="empty">Paziente non trovato. <button type="button" className="link" onClick={() => go({ name: 'home' })}>Torna all’elenco</button></p></main>)}
       {page.name === 'lib' && <Library onOpen={openLib} />}
       <Stage show={stageShow} mounted={mounted} gen={gen} frames={frames} label={crumb} />

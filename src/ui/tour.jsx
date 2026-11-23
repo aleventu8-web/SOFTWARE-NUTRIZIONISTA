@@ -109,6 +109,7 @@ export const TOURS = {
     { title: 'Piano settimanale', body: 'Distribuisce il piano sui 7 giorni con alimenti specifici al posto dei gruppi di scambio, rispettando pasti, grammature e frequenze del protocollo. Il PDF sta in una pagina.' },
     { sel: '[data-week-grid]', title: 'Griglia dei 7 giorni', body: 'Clicca una cella per cambiare alimento o grammatura; il pulsante con le frecce rigenera un giorno. Se il piano cambia, ti avviso e puoi aggiornare le grammature.' },
     { sel: '[data-week-pdf]', title: 'PDF settimanale', body: 'Scarica la settimana in una sola pagina, senza note.' },
+    { sel: '[data-shop-open]', title: 'Lista della spesa', body: 'Somma gli alimenti della settimana e li divide per reparto. Scegli i giorni che vuoi coprire, spunta le voci mentre fai la spesa, copia l’elenco in un messaggio o scaricalo in PDF per il paziente.' },
   ],
   foods: [
     { title: 'Database alimenti', body: 'Tutti gli alimenti usati nei piani, con valori per 100 g e misure casalinghe. Le modifiche valgono subito nel piano aperto.' },

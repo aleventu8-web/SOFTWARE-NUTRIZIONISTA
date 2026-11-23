@@ -116,6 +116,8 @@ function App() {
   const apiRef = useRef(null);
   apiRef.current = {
     flush: () => pats.flushNow(),
+    // modulo di anamnesi in bianco (PDF) con l'intestazione dello studio; lo salva poi il programma principale
+    anamBlank: async () => (await import('./anamPdf.js')).makeAnamBlankBlob({ prac }),
     // schermata di scelta del protocollo per un paziente; senza paziente, la libreria dei protocolli
     chooser: (patient) => {
       pats.flushNow();
@@ -176,11 +178,11 @@ function App() {
   const { importText } = files;
   // prima di esportare un piano con alimenti in conflitto con l'anamnesi si chiede una seconda conferma (premere di nuovo)
   const armed = useRef(0);
-  const guard = (fn) => () => {
+  const guard = (fn) => (...args) => {
     const bad = calc.warnings.filter((w) => w.type === 'avoid').length;
     if (!bad || Date.now() - armed.current < 12000) {
       armed.current = 0;
-      return fn();
+      return fn(...args);
     }
     armed.current = Date.now();
     toast(
@@ -189,6 +191,7 @@ function App() {
   };
   const pdfGuarded = guard(files.exportPdf);
   const weekPdfGuarded = guard(files.exportWeekPdf);
+  const shopPdfGuarded = guard(files.exportShoppingPdf);
 
   const goHome = () => {
     if (editProto) protocols.exitEdit();
@@ -328,6 +331,7 @@ function App() {
             onRegram={week.regramWeekNow}
             onCreate={week.createWeek}
             onPdf={weekPdfGuarded}
+            onShopPdf={shopPdfGuarded}
             setView={setView}
           />
         ) : (

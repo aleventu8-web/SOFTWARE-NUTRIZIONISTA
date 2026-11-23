@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';
 import { useCons, FlagChip, ConsBar } from './cons.jsx';
+import { useLifts, LogPanel, logSummary } from './Lifts.jsx';
+import { getEntry } from '../../src/lifts.js';
 import {
   fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList,
   MUSCLE_LABEL, newExBlock, newGroup, newTextBlock, weekVolume,
@@ -55,8 +57,12 @@ function NotesEditor({ row, block, itemId, w, dispatch, weekLabel }) {
   );
 }
 
-function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu }) {
+function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu, sessionId, planned }) {
   const [openNote, setOpenNote] = useState(false);
+  const [openLog, setOpenLog] = useState(false);
+  const lifts = useLifts();
+  const logKey = (itemId ? `${block.id}:${itemId}` : block.id) + (row.exId ? `@${row.exId}` : ''); // con l'esercizio: se in seguito lo cambi, quanto scritto resta all'esercizio svolto
+  const logged = lifts && sessionId ? getEntry(plan.log, w, sessionId, logKey) : null;
   const scale = plan.params.scale;
   const info = weekInfo(plan.params, w);
   const base = { id: block.id, itemId, w };
@@ -94,6 +100,7 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
                 {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? 'Variante del 2° blocco di settimane' : 'Esercizio del 1° blocco di settimane (anche nel deload)'}>Blocco {variantBadge === 'B' ? '2' : '1'}</Chip>}
                 {row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
                 {row.uni && <Chip tone="uni">monolaterale</Chip>}
+                {lifts && sessionId && row.name && <Chip tone="logchip" on={!!logged || openLog} onClick={() => setOpenLog((o) => !o)} title="Registra i kg e le ripetizioni svolti, serie per serie"><span data-log-btn style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon n="dumbbell" s={11} /> {logged ? logSummary(logged) : 'Carichi'}</span></Chip>}
                 {row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
               </div>
             </div>
@@ -129,11 +136,12 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
         </div>
       </div>
       {openNote && <NotesEditor row={row} block={block} itemId={itemId} w={w} dispatch={dispatch} weekLabel={weekLabel} />}
+      {openLog && sessionId && <LogPanel plan={plan} w={w} sid={sessionId} k={logKey} row={row} planned={planned !== undefined ? planned : row.sets} dispatch={dispatch} weekLabel={weekLabel} />}
     </div>
   );
 }
 
-function GroupBlock({ row, block, w, plan, dispatch, openPicker, hi, dragProps, confirm }) {
+function GroupBlock({ row, block, w, plan, dispatch, openPicker, hi, dragProps, confirm, sessionId }) {
   const info = weekInfo(plan.params, w);
   const setG = (field, val) => {
     const gen = row.gen[field];
@@ -162,7 +170,7 @@ function GroupBlock({ row, block, w, plan, dispatch, openPicker, hi, dragProps, 
         </Menu>
       </div>
       {row.items.map((it) => (
-        <ExRow key={it.id} row={it} block={block} itemId={it.id} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} inGroup
+        <ExRow key={it.id} row={it} block={block} itemId={it.id} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} inGroup sessionId={sessionId} planned={row.sets}
           groupMenu={block.items.length > 2 ? <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'group.item.del', id: block.id, itemId: it.id })}>Rimuovi dal gruppo</MenuItem> : null} />
       ))}
     </div>
@@ -267,8 +275,8 @@ function SessionCard({ rs, raw, plan, w, dispatch, openPicker, confirm, hi, drag
             return (
               <React.Fragment key={block.id}>
                 <DropZone sessionId={raw.id} index={i} dragId={dragId} dispatch={dispatch} />
-                {row.kind === 'ex' && <ExRow row={row} block={block} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={dragFor(block.id)} idxMenu={moveItems} />}
-                {row.kind === 'group' && <GroupBlock row={row} block={block} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={dragFor(block.id)} confirm={confirm} />}
+                {row.kind === 'ex' && <ExRow row={row} block={block} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={dragFor(block.id)} idxMenu={moveItems} sessionId={raw.id} />}
+                {row.kind === 'group' && <GroupBlock row={row} block={block} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={dragFor(block.id)} confirm={confirm} sessionId={raw.id} />}
                 {row.kind === 'text' && <TextRow row={row} block={block} dispatch={dispatch} dragProps={dragFor(block.id)} />}
               </React.Fragment>
             );

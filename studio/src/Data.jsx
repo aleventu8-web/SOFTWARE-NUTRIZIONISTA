@@ -42,7 +42,7 @@ export function DataDialog({ cloud, cloudOn, onCloud, onRetry, info, dirtyData, 
 
         <section className="dcard" data-card="data">
           <h3><Ic n="shield" s={17} /> Pazienti e dati personali</h3>
-          <p className="d-what">Cartelle, anamnesi, piani, schede e note dei pazienti. Restano <b>su questo dispositivo</b>: non vengono mai salvati nel programma.</p>
+          <p className="d-what">Cartelle, anamnesi, controlli (misure, esami, test), piani, schede e note dei pazienti. Restano <b>su questo dispositivo</b>: non vengono mai salvati nel programma.</p>
           <p className={cx('d-status', dirtyData ? 'warn' : dataAt ? 'ok' : 'mut')}>
             {dataAt ? (dirtyData ? `Modifiche non ancora salvate in un file · ultima copia ${agoText(dataAt)}` : `Tutto salvato in un file · ${fmtDay(dataAt)}`) : 'Nessuna copia su file ancora: salvane una.'}
           </p>
@@ -102,7 +102,8 @@ export function RestoreDialog({ parsed, name, current, onApply, onClose }) {
     canApply = hasLib || hasData;
   } else if (t === 'patient') {
     const f = parsed.file;
-    body = <p className="para">Cartella di <b>{[f.patient.surname, f.patient.first].filter(Boolean).join(' ')}</b>: {plural((f.diet && f.diet.plans && f.diet.plans.length) || 0, 'piano alimentare', 'piani alimentari')} e {plural((f.train || []).length, 'scheda', 'schede')}{f.patient.anam ? ', più l’anamnesi' : ''}. Verrà aggiunta ai pazienti: quello che c’è già non viene toccato{f.patient.anam ? ', tranne l’anamnesi se quella del file è più recente' : ''}.</p>;
+    const nMeas = (f.patient.meas && f.patient.meas.rows && f.patient.meas.rows.length) || 0;
+    body = <p className="para">Cartella di <b>{[f.patient.surname, f.patient.first].filter(Boolean).join(' ')}</b>: {plural((f.diet && f.diet.plans && f.diet.plans.length) || 0, 'piano alimentare', 'piani alimentari')} e {plural((f.train || []).length, 'scheda', 'schede')}{f.patient.anam ? ', più l’anamnesi' : ''}{nMeas ? `${f.patient.anam ? ' e' : ', più'} ${plural(nMeas, 'controllo', 'controlli')} di andamento` : ''}. Verrà aggiunta ai pazienti: quello che c’è già non viene toccato{f.patient.anam ? ', tranne l’anamnesi se quella del file è più recente' : ''}{nMeas ? '; i controlli si sommano a quelli già registrati' : ''}.</p>;
   } else if (t === 'diet-folders') {
     body = <p className="para">Il file «{name}» contiene {plural(parsed.patients.length, 'cartella', 'cartelle')} di piani alimentari del vecchio programma. Verranno aggiunte ai pazienti: quello che c’è già non viene toccato.</p>;
   } else if (t === 'train-folders') {

@@ -194,13 +194,14 @@ export function constraintsOf(anam) {
     items,
     // c'è qualcosa che cambia i piani alimentari / le schede?
     diet: !!(variants.length || tags.length || a.choices.length || words.length),
-    train: !!(Object.keys(limits).length || a.conds.some((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(c))),
+    train: !!(Object.keys(limits).length || a.conds.some((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(c)) || a.level === 'principiante'),
     dca: a.conds.includes('dca'),
+    level: a.level || '', // principiante · intermedio · avanzato (serve a segnalare gli esercizi troppo avanzati)
     checked: hasAnam(anam),
   };
   // firme: servono a capire se i vincoli applicati a un piano sono ancora quelli dell'anamnesi (una per la dieta, una per l'allenamento)
   out.dsig = [out.variants || '', out.tags.join(','), out.choices.join(','), out.words.join(',')].join('|');
-  out.tsig = Object.keys(limits).sort().map((z) => z + limits[z]).join(',') + '|' + out.conds.join(',');
+  out.tsig = Object.keys(limits).sort().map((z) => z + limits[z]).join(',') + '|' + out.conds.join(',') + '|' + (a.level === 'principiante' ? 'p' : '');
   return out;
 }
 // frase breve per banner e tooltip
@@ -411,42 +412,74 @@ const XC = [
 ];
 XC.push(['cardiopatia', XC[0][1], XC[0][2]]);
 
-// Segnalazioni di un esercizio per i limiti del paziente. limits: {zona: 1|2}; conds: ['gravidanza', …]
+// Livello dell'esercizio (1 principiante · 2 intermedio · 3 avanzato, indicativo) e del paziente (dall'anamnesi)
+export const LEVEL_NUM = { principiante: 1, intermedio: 2, avanzato: 3 };
+const LEVEL_WORD = { 1: 'principiante', 2: 'intermedio', 3: 'avanzato' };
+export const levelWord = (n) => LEVEL_WORD[n] || '';
+// Un esercizio avanzato per un principiante si segnala come «da valutare» (mai «sconsigliato»): spesso basta una versione più accessibile.
+export function levelFlag(ex, level) {
+  const want = LEVEL_NUM[level];
+  const lv = ex && Number(ex.lv);
+  if (!want || !(lv >= 1 && lv <= 3) || lv - want < 2) return null;
+  return { level: 'soft', zone: 'livello', why: `esercizio avanzato per un ${level}: valuta una versione più accessibile` };
+}
+
+// Carico di un esercizio su una zona: { load: 'H'|'M', why } oppure null.
+// Se l'esercizio ha le zone scritte (ex.z = {zona: 'H'|'M'}, per le varianti aggiunte) valgono quelle e le zone non elencate sono a basso carico;
+// altrimenti si riconosce dal nome (tabella X).
+function loadOnZone(ex, name, z) {
+  if (ex.z && typeof ex.z === 'object') {
+    const l = ex.z[z];
+    if (l !== 'H' && l !== 'M') return null;
+    const rule = X.find((r) => r[0] === z && r[1] === l);
+    return { load: l, why: rule ? rule[3] : 'sollecita la zona' };
+  }
+  const hits = X.filter((r) => r[0] === z && r[2].test(name) && !(r[4] && r[4].test(name)));
+  if (!hits.length) return null;
+  const high = hits.find((r) => r[1] === 'H');
+  return high ? { load: 'H', why: high[3] } : { load: 'M', why: hits[0][3] };
+}
+
+// Segnalazioni di un esercizio per i limiti del paziente. limits: {zona: 1|2}; conds: ['gravidanza', …]; level: livello del paziente
 // Ritorna [{level:'hard'|'soft', zone, why}], ordinato dal più grave.
-export function exerciseFlags(ex, limits, conds) {
+export function exerciseFlags(ex, limits, conds, level) {
   if (!ex) return [];
   const name = nz(ex.name);
   const out = [];
   const lim = limits || {};
   for (const z of Object.keys(lim)) {
-    const hits = X.filter((r) => r[0] === z && r[2].test(name) && !(r[4] && r[4].test(name)));
-    if (!hits.length) continue;
-    const high = hits.find((r) => r[1] === 'H');
+    const r = loadOnZone(ex, name, z);
+    if (!r) continue;
     const now = lim[z] === LIMIT_NOW;
     const label = ZONE_BY[z] ? ZONE_BY[z].label.toLowerCase().replace(/ \(.*/, '') : z;
-    if (high) out.push({ level: now ? 'hard' : 'soft', zone: z, why: `${label}${now ? '' : ' (pregresso)'}: ${high[3]}` });
-    else if (now) out.push({ level: 'soft', zone: z, why: `${label}: ${hits[0][3]}` });
+    if (r.load === 'H') out.push({ level: now ? 'hard' : 'soft', zone: z, why: `${label}${now ? '' : ' (pregresso)'}: ${r.why}` });
+    else if (now) out.push({ level: 'soft', zone: z, why: `${label}: ${r.why}` });
   }
   for (const c of conds || []) {
     const r = XC.find((x) => x[0] === c);
     if (r && r[1].test(name)) out.push({ level: 'soft', zone: c, why: `${labelOf('cond', c).toLowerCase()}: ${r[2]}` });
   }
+  const lf = levelFlag(ex, level);
+  if (lf) out.push(lf);
   out.sort((a, b) => (a.level === b.level ? 0 : a.level === 'hard' ? -1 : 1));
   return out;
 }
-// alternative dello stesso lavoro muscolare, senza segnalazioni (ordinate per somiglianza)
-export function exerciseAlternatives(ex, all, limits, conds, n = 4) {
+// alternative dello stesso lavoro muscolare, senza segnalazioni (ordinate per somiglianza).
+// near: id delle varianti vicine (più facili o più difficili, dalla più vicina) — passano davanti alle altre, anche se i muscoli non coincidono del tutto
+export function exerciseAlternatives(ex, all, limits, conds, n = 4, level = '', near = []) {
   if (!ex) return [];
   const p0 = (ex.p || [])[0];
+  const pos = new Map(near.map((id, i) => [id, i]));
   const score = (e) => {
     if (e.id === ex.id) return -1;
+    if (pos.has(e.id)) return 20 - pos.get(e.id) * 0.01;
     const shared = (e.p || []).filter((m) => (ex.p || []).includes(m)).length;
     if (!shared && !(ex.cat === 'cardio' && e.cat === 'cardio')) return -1;
     return (e.p || [])[0] === p0 ? 4 : 2 + (e.cat === ex.cat ? 2 : 0) + (e.role && e.role === ex.role ? 1 : 0) + (e.uni === ex.uni ? 0.5 : 0);
   };
   return all
     .map((e) => [score(e), e])
-    .filter(([s, e]) => s >= 0 && !exerciseFlags(e, limits, conds).length)
+    .filter(([s, e]) => s >= 0 && !exerciseFlags(e, limits, conds, level).length)
     .sort((a, b) => b[0] - a[0] || String(a[1].name).localeCompare(String(b[1].name), 'it'))
     .slice(0, n)
     .map(([, e]) => e);

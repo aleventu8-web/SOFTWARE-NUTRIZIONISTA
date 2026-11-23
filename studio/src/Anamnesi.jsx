@@ -105,9 +105,10 @@ export function ConsChips({ cons, onClick }) {
   );
 }
 
-export function Anamnesi({ p, onSave, onNew, onOpenPlan }) {
+export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
   const [a, setA] = useState(() => normAnam(p.anam));
   const [saved, setSaved] = useState(0);
+  const [busy, setBusy] = useState(false);
   const aRef = useRef(a);
   const dirty = useRef(false);
   const timer = useRef(null);
@@ -193,6 +194,15 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan }) {
           <Ic n="shield" s={13} /> Sono dati sanitari: restano solo su questo dispositivo, nella cartella del paziente e nei file che salvi tu. Non entrano nella libreria,
           non vanno nello spazio del programma e non compaiono mai nei PDF.
         </p>
+
+        {onBlankPdf && (
+          <div className="an-print" data-anam-blank>
+            <button type="button" className="btn sm" onClick={() => { setBusy(true); Promise.resolve(onBlankPdf()).finally(() => alive.current && setBusy(false)); }} disabled={busy} data-anam-blank-btn>
+              <Ic n="download" s={14} /> {busy ? 'Preparo il PDF…' : 'Anamnesi in bianco da stampare (PDF)'}
+            </button>
+            <small>Stessi campi di questa pagina, da far compilare a mano al paziente. Contiene solo l’intestazione del tuo studio, nessun dato.</small>
+          </div>
+        )}
 
         <nav className="an-nav" aria-label="Sezioni dell’anamnesi">
           {SEC.map(([id, l]) => (
@@ -482,6 +492,11 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan }) {
                 {cons.conds.some((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(c)) && (
                   <p>
                     Da tenere presente: <b>{cons.conds.filter((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(c)).map((c) => labelOf('cond', c).toLowerCase()).join(', ')}</b>.
+                  </p>
+                )}
+                {cons.level === 'principiante' && (
+                  <p data-sum-level>
+                    Livello <b>principiante</b>: gli esercizi avanzati sono segnalati e, nella scelta dell'esercizio, compaiono prima le varianti più facili.
                   </p>
                 )}
                 <p className="hint">Le schede segnalano gli esercizi del paziente e propongono alternative per lo stesso lavoro muscolare.</p>

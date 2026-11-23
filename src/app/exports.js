@@ -2,6 +2,7 @@
 import { useState } from '../react-shim.js';
 import { makePdfBlob, saveFile } from '../pdf.js';
 import { makeWeekPdf } from '../week/pdf.js';
+import { makeShoppingPdf } from '../week/shoppingpdf.js';
 import { sanitizeWdb, wdbIsDefault } from '../week/db.js';
 import { REG } from '../registry.js';
 import { todayIso, fmtDate } from '../dates.js';
@@ -65,6 +66,22 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
     }
     setBusy(false);
   };
+  const exportShoppingPdf = async (list) => {
+    if (!list || !list.count) return;
+    setBusy(true);
+    try {
+      const r = await makeShoppingPdf({
+        list,
+        doc: { ...doc, patient: { ...doc.patient, date: fmtDate(doc.patient.date) } },
+        prac,
+      });
+      await saveFile(`${fileBase().replace(/^DIETA/, 'LISTA DELLA SPESA')}.pdf`, r.blob);
+      toast('PDF della lista della spesa pronto');
+    } catch (e) {
+      toast(saveError(e));
+    }
+    setBusy(false);
+  };
   const saveJson = async () => {
     try {
       const payload = JSON.stringify(
@@ -102,5 +119,5 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
       return false;
     }
   };
-  return { busy, exportPdf, exportWeekPdf, saveJson, importText };
+  return { busy, exportPdf, exportWeekPdf, exportShoppingPdf, saveJson, importText };
 }

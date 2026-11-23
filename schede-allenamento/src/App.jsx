@@ -13,9 +13,10 @@ import { DEFAULT_PROTOCOLS, LIBRARY, COVER, PROFILES } from './data.js';
 import { store, saveFile, copyText, todayIso, sigOf } from './store.js';
 import { EMBED, host, studioPro, usePatientCons } from './embed.js';
 import { ConsCtx, useConsValue } from './cons.jsx';
+import { LiftsCtx, useLiftsValue } from './Lifts.jsx';
 import {
   reduce, resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, planFileName, clone, uid, targetsForLevel,
-  DEFAULT_PARAMS, countOverrides,
+  DEFAULT_PARAMS, countOverrides, scrubProtocols,
 } from './engine.js';
 
 const DEFAULT_CV = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true };
@@ -27,6 +28,12 @@ function histReducer(h, a) {
     case 'do': {
       const next = reduce(h.present, a.action);
       if (same(next, h.present)) return h;
+      if (a.action.type.startsWith('log.')) {
+        // i carichi registrati non fanno parte di annulla/ripeti: Ctrl+Z annulla le modifiche alla scheda, mai i dati già scritti
+        const L = next.log;
+        const withLog = (x) => { const c = { ...x }; if (L) c.log = L; else delete c.log; return c; };
+        return { past: h.past.map(withLog), present: next, future: h.future.map(withLog) };
+      }
       return { past: [...h.past.slice(-99), h.present], present: next, future: [] };
     }
     case 'undo': return h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h;
@@ -53,7 +60,13 @@ class Boundary extends React.Component {
 }
 
 function App() {
-  const [protocols, setProtocolsState] = useState(() => store.get('protocols', null) || clone(DEFAULT_PROTOCOLS));
+  const [protocols, setProtocolsState] = useState(() => {
+    const saved = store.get('protocols', null);
+    if (!saved) return clone(DEFAULT_PROTOCOLS);
+    const clean = scrubProtocols(saved); // protocolli salvati in passato con il nome del cliente nella descrizione
+    if (clean !== saved) store.set('protocols', clean);
+    return clean;
+  });
   const setProtocols = (p) => { setProtocolsState(p); store.set('protocols', p); };
   const [custom, setCustomState] = useState(() => normCustom(store.get('exercises', null)));
   const setCustom = (c) => { setCustomState(c); store.set('exercises', c); };
@@ -73,6 +86,7 @@ function App() {
   const plan = hs.present;
   const planRef = useRef(null); planRef.current = plan;
   const pname = plan ? `${plan.client.surname} ${plan.client.name}`.trim() : null;
+  const liftsV = useLiftsValue(plan, plans, todayIso()); // registro carichi: storico del paziente su tutti i suoi piani
   const consV = useConsValue(usePatientCons(pname), pname); // anamnesi del cliente: segnala gli esercizi non adatti (solo dentro il programma unico)
 
   const [week, setWeek] = useState('1');
@@ -140,10 +154,10 @@ function App() {
   const openSaved = (id) => { const p = plansRef.current.find((x) => x.id === id); if (p) openPlan(clone(p)); };
   const nextCycle = (id) => {
     const src = plansRef.current.find((x) => x.id === id); if (!src) return;
-    const p = clone(src); p.id = uid('plan'); p.date = todayIso();
+    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); delete p.log; // il registro dei carichi resta nel piano di origine
     openPlan(p); flash('Nuovo ciclo creato dall\'ultima scheda salvata');
   };
-  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); persistPlan(plan); openPlan(p); flash('Scheda duplicata'); };
+  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); flash('Scheda duplicata'); };
   const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
   const goHome = () => { if (plan) persistPlan(plan); hdispatch({ type: 'close' }); };
   const importFile = (file) => {
@@ -266,7 +280,7 @@ function App() {
       if (planRef.current) persistPlan(planRef.current);
       setCtxPatient({ surname: list[0].client.surname, name: list[0].client.name });
       setShowEx(false);
-      const p = clone(list[0]); p.id = uid('plan'); p.date = todayIso();
+      const p = clone(list[0]); p.id = uid('plan'); p.date = todayIso(); delete p.log;
       openPlan(p);
       return true;
     },
@@ -307,6 +321,7 @@ function App() {
 
   return (
     <ConsCtx.Provider value={consV}>
+    <LiftsCtx.Provider value={liftsV}>
     <div className="app">
       {!plan ? (
         <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} plans={plans}
@@ -370,7 +385,7 @@ function App() {
       {saveProto !== null && (
         <Modal title="Salva come protocollo" onClose={() => setSaveProto(null)}
           foot={<><button type="button" className="btn" onClick={() => setSaveProto(null)}>Annulla</button><button type="button" className="btn primary" disabled={!saveProto.trim()} onClick={submitSaveProto}>Salva</button></>}>
-          <p className="hint">La struttura attuale (sedute, esercizi, serie, profili e parametri) diventa un nuovo protocollo riutilizzabile dalla home. I dati del cliente non vengono copiati.</p>
+          <p className="hint">La struttura attuale (sedute, esercizi, serie, profili e parametri) diventa un nuovo protocollo riutilizzabile dalla home. Il nome del cliente e i carichi registrati non vengono copiati; controlla solo che le note scritte a mano non contengano dati personali.</p>
           <label className="fld"><span>Nome del protocollo</span><input className="inp" autoFocus value={saveProto} onChange={(e) => setSaveProto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitSaveProto(); }} /></label>
         </Modal>
       )}
@@ -390,6 +405,7 @@ function App() {
       {tour && <Tour key={tour} name={tour} onClose={() => setTour(null)} />}
       <Toast msg={toast} />
     </div>
+    </LiftsCtx.Provider>
     </ConsCtx.Provider>
   );
 }

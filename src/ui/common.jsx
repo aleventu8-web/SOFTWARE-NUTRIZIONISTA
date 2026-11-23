@@ -36,6 +36,7 @@ const P = {
   calendar: 'M5 6h14v14H5zM5 10h14M9 3v4M15 3v4',
   swap: 'M5 9h13l-3-3M19 15H6l3 3',
   lib: 'M4 5h4v14H4zM10 5h4v14h-4zM16 6l4-1 2 14-4 1z',
+  cart: 'M3 4h2l2.500 11h10.500l2-8H6.500M9.500 20h.01M17 20h.01',
 };
 export const Ic = ({ n, s = 16, sw = 1.7, cls = '' }) => (
   <svg

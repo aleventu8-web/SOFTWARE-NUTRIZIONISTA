@@ -3,6 +3,8 @@
 // Le settimane NON sono memorizzate: si generano da "profili di progressione" (onde di reps/recupero/RIR)
 // + regole (specializzazioni, deload, varianti di blocco) + eccezioni manuali per cella (block.over).
 
+import { setEntry, setDate } from '../../src/lifts.js';
+
 export const NDASH = '–';
 
 export const MUSCLES = [
@@ -269,11 +271,22 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true },
   };
 }
+// Descrizione dei protocolli nati da una scheda: mai il nome del cliente (la libreria viaggia nello spazio del programma, i pazienti no)
+export const SAVED_DESC = 'Creato da una scheda personalizzata';
+export function scrubProtocols(list) {
+  if (!Array.isArray(list)) return list;
+  let changed = false;
+  const out = list.map((p) => {
+    if (p && typeof p.desc === 'string' && /^Creato dal piano\b/i.test(p.desc)) { changed = true; return { ...p, desc: SAVED_DESC }; }
+    return p;
+  });
+  return changed ? out : list;
+}
 export function planToProtocol(plan, name) {
   const sessions = plan.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) }));
   const params = clone(plan.params); params.spec = [];
   return {
-    id: uid('prot'), name, desc: `Creato dal piano ${plan.client.surname || ''} ${plan.client.name || ''}`.trim(),
+    id: uid('prot'), name, desc: SAVED_DESC,
     params, profiles: clone(plan.profiles), weekNotes: clone(plan.weekNotes || {}),
     variants: [{ id: 'base', label: 'Base', spec: clone(plan.params.spec || []), sessions, weekNotes: clone(plan.weekNotes || {}) }],
   };
@@ -369,6 +382,8 @@ export function reduce(plan, a) {
       for (const s of p.sessions) for (const b of s.blocks) { if (b.over) { for (const w of Object.keys(b.over)) { for (const k of ['sets', 'reps', 'rest', 'rir']) delete b.over[w][k]; if (!Object.keys(b.over[w]).length) delete b.over[w]; } } }
       return p;
     }
+    case 'log.set': { p.log = setEntry(p.log, { w: a.w, sid: a.sid, key: a.key, id: a.id, nm: a.nm, sets: a.sets, n: a.n, today: a.today }); return p; }
+    case 'log.date': { p.log = setDate(p.log, a.w, a.sid, a.d); return p; }
     default: return p;
   }
 }
