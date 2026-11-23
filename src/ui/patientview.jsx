@@ -7,6 +7,7 @@ import { fmtDate } from '../dates.js';
 
 export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, setView }) {
   const { doc, db, calc, edit } = useContext(Ctx);
+  const bad = calc.warnings.filter((w) => w.type === 'avoid');
   return (
     <div className="work patient">
       <div className="paper-wrap">
@@ -49,8 +50,21 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
             <span className="sw" />
             <span>Mostra il totale giornaliero</span>
           </label>
+          {bad.length > 0 && (
+            <div className="cons-banner bad" role="alert" data-pdf-conflicts>
+              <span className="cb-ic">
+                <Ic n="warn" s={16} />
+              </span>
+              <div className="cb-t">
+                <b>
+                  {bad.length} {bad.length === 1 ? 'alimento in conflitto' : 'alimenti in conflitto'} con l'anamnesi
+                </b>
+                <small>{[...new Set(bad.map((w) => w.text))].slice(0, 4).join(' · ')}</small>
+              </div>
+            </div>
+          )}
           <button className="btn primary big" data-tour="p-pdf" onClick={exportPdf} disabled={busy}>
-            <Ic n="download" s={16} /> {busy ? 'Creo il PDF…' : 'Scarica il PDF'}
+            <Ic n="download" s={16} /> {busy ? 'Creo il PDF…' : bad.length ? 'Scarica comunque il PDF' : 'Scarica il PDF'}
           </button>
           <button className="btn" onClick={() => setView('pro')}>
             Torna alla vista professionista

@@ -2,6 +2,7 @@
 import { docFromProtocol } from '../doc.js';
 import { uid, cloneWithNewIds } from '../engine.js';
 import { norm } from '../text.js';
+import { ownVariant } from '../constraints.js';
 
 export const MINE = 'Altri protocolli';
 // documento di un protocollo (di serie o proprio), senza dati del paziente
@@ -36,10 +37,12 @@ export function planFromProtocol(p, { keepNotes = false } = {}) {
   return nd;
 }
 
-// il piano settimanale è di un paziente: non entra nei protocolli
+// il piano settimanale è di un paziente: non entra nei protocolli. Nemmeno i vincoli dell'anamnesi (dati sanitari del paziente).
 export const snapshotOf = (d) => {
-  const { week, ...rest } = d;
-  return { ...rest, patient: { name: '', date: '' } };
+  const { week, avoid, anamSig, anamVariants, ...rest } = d; // eslint-disable-line no-unused-vars
+  const out = { ...rest, patient: { name: '', date: '' } };
+  if (anamSig || anamVariants) out.variant = ownVariant(d); // la variante arrivata dall'anamnesi (es. senza lattosio) non entra nel protocollo
+  return out;
 };
 export const isPatient = (x) => x && x.id && x.name && Array.isArray(x.plans);
 export const lastPlanOf = (pz) => [...pz.plans].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];

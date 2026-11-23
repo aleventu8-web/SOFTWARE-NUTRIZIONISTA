@@ -1,5 +1,6 @@
 // Motore di calcolo del piano: funzioni pure, nessuna dipendenza (usato dall'app e dai test Node).
 // Tutti i calcoli lavorano su grammi ESATTI e su valori per 100 g del database alimenti.
+import { variantKeys, foodConflicts } from './constraints.js';
 
 export const zero = () => ({ kcal: 0, pro: 0, fat: 0, cho: 0, fib: 0 });
 export const add = (a, b) => ({
@@ -40,13 +41,19 @@ export function nutrientsOf(food, grams) {
   };
 }
 
-// nome mostrato in base alla variante del documento (senza lattosio, FODMAP...)
+// nome mostrato in base alla variante del documento (senza lattosio, FODMAP...). La variante può essere combinata («sl+sg»):
+// l'alimento è «non previsto» se una qualsiasi la esclude; il nome è quello della prima variante (in ordine fisso) che lo rinomina.
 export function displayName(food, variant) {
   if (!food) return { name: '', unavailable: false };
-  if (variant && food.labels && Object.prototype.hasOwnProperty.call(food.labels, variant)) {
-    const l = food.labels[variant];
-    if (l === null) return { name: food.name, unavailable: true };
-    if (l) return { name: l, unavailable: false };
+  if (variant && food.labels) {
+    let name = null;
+    for (const k of variantKeys(variant)) {
+      if (!Object.prototype.hasOwnProperty.call(food.labels, k)) continue;
+      const l = food.labels[k];
+      if (l === null) return { name: food.name, unavailable: true };
+      if (l && name === null && l !== food.name) name = l;
+    }
+    if (name !== null) return { name, unavailable: false };
   }
   return { name: food.name, unavailable: false };
 }
@@ -133,6 +140,19 @@ export function calcDoc(db, doc, opts) {
           rowId: row.id,
           where,
           text: `${r.food.name}: non previsto nella variante scelta`,
+        });
+    }
+    if (doc.avoid) {
+      // vincoli dell'anamnesi (allergie, scelte alimentari, alimenti da evitare): vale anche per le righe scritte a mano
+      const subject = r.food || (String(row.label || '').trim() ? { name: row.label } : null);
+      const cf = subject ? foodConflicts(subject, doc.avoid, variant) : [];
+      if (cf.length) r.conflicts = cf;
+      for (const c of cf)
+        res.warnings.push({
+          type: c.level === 'hard' ? 'avoid' : 'avoid-soft',
+          rowId: row.id,
+          where,
+          text: `${subject.name}: ${c.why}`,
         });
     }
     return r;

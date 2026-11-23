@@ -2,6 +2,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon, Modal, Chip, cx } from './ui.jsx';
 import { MUSCLES, MUSCLE_LABEL, SPEC_GROUPS, SPEC_LABEL, uid } from './engine.js';
 import { Thumb } from './ExImg.jsx';
+import { useCons, FlagChip, worstOf } from './cons.jsx';
 
 const CATS = [
   ['tutti', 'Tutti'], ['petto', 'Petto'], ['dorso', 'Dorso'], ['spalle', 'Spalle'], ['bicipiti', 'Bicipiti'], ['tricipiti', 'Tricipiti'],
@@ -43,10 +44,24 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
   const [form, setForm] = useState(null); // null | {mode:'new'|'edit', ex}
   const inp = useRef(null);
   useEffect(() => { if (inp.current) inp.current.focus(); }, []);
+  const cx_ = useCons(); // anamnesi del cliente: segnala (e di solito nasconde) gli esercizi non adatti
+  const [onlyOk, setOnlyOk] = useState(true);
+  const flagged = useMemo(() => {
+    const m = new Map();
+    if (cx_ && cx_.cons.train) for (const e of exercises) { const f = cx_.flagsOf(e); if (f.length) m.set(e.id, f); }
+    return m;
+  }, [cx_, exercises]);
+  const nHard = useMemo(() => [...flagged.values()].filter((f) => worstOf(f) === 'hard').length, [flagged]);
+  const hideHard = !!(cx_ && cx_.cons.train && onlyOk);
   const list = useMemo(() => {
     const nq = norm(q).trim();
-    return exercises.filter((e) => (cat === 'tutti' || catOf(e) === cat) && (!nq || norm(e.name).includes(nq) || norm(e.alias).includes(nq) || (e.p || []).some((m) => norm(MUSCLE_LABEL[m]).includes(nq))));
-  }, [exercises, q, cat]);
+    return exercises.filter((e) => (cat === 'tutti' || catOf(e) === cat) && (!nq || norm(e.name).includes(nq) || norm(e.alias).includes(nq) || (e.p || []).some((m) => norm(MUSCLE_LABEL[m]).includes(nq)))
+      && !(hideHard && flagged.has(e.id) && worstOf(flagged.get(e.id)) === 'hard' && e.id !== current));
+  }, [exercises, q, cat, hideHard, flagged, current]);
+  const curEx = current ? exercises.find((e) => e.id === current) : null;
+  const curFlags = curEx && cx_ ? cx_.flagsOf(curEx) : [];
+  const alts = useMemo(() => (curFlags.length && cx_ ? cx_.alternatives(curEx, exercises, 4) : []), [curEx, exercises, cx_]); // eslint-disable-line react-hooks/exhaustive-deps
+  const who = cx_ ? (cx_.name.split(' ').slice(1).join(' ') || cx_.name) : '';
   const pick = (id, ex) => { onPick(id, scope, ex); onClose(); };
   const defRole = (profiles.find((p) => p.id === 'sec812') || profiles[0]).id;
   const blank = { id: uid('ex'), name: q.trim(), alias: '', cat: cat === 'tutti' || cat === 'altro' ? 'petto' : cat, p: [], s: [], spec: null, uni: false, role: defRole, media: '' };
@@ -58,6 +73,16 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
         <>
           <div className="psearch"><Icon n="search" s={16} /><input ref={inp} className="inp" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Cerca per nome o muscolo (es. «panca», «glutei»)…" aria-label="Cerca esercizio" onKeyDown={(e) => { if (e.key === 'Enter' && list.length) pick(list[0].id); }} /></div>
           <div className="chips cats">{CATS.map(([k, l]) => <Chip key={k} tone="sel" on={cat === k} onClick={() => setCat(k)}>{l}</Chip>)}</div>
+          {cx_ && cx_.cons.train && (
+            <div className="cons-pick" data-cons-pick>
+              <label className="chk"><input type="checkbox" checked={onlyOk} onChange={(e) => setOnlyOk(e.target.checked)} /> Nascondi gli esercizi sconsigliati per {who}{nHard ? ` (${nHard})` : ''}</label>
+              {curFlags.length > 0 && (
+                <div className="cp-alt"><b>«{curEx.name}» è segnalato</b> ({curFlags[0].why}).{alts.length ? ' Alternative per lo stesso lavoro:' : ' Nessuna alternativa trovata.'}
+                  <span className="chips">{alts.map((a) => <Chip key={a.id} tone="sel" onClick={() => pick(a.id)} title={`Scegli ${a.name}`}>{a.name}</Chip>)}</span>
+                </div>
+              )}
+            </div>
+          )}
           {scopeInfo && !scopeInfo.deload && (
             <div className="scope" role="radiogroup" aria-label="Dove applicare la sostituzione">
               <label className="chk"><input type="radio" name="scope" checked={scope === 'block'} onChange={() => setScope('block')} /> {scopeInfo.variant === 1 ? 'Per tutto il 2° blocco di settimane' : 'Per tutto il 1° blocco di settimane (e il deload)'}</label>
@@ -70,12 +95,12 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
                 <button type="button" className="pitem" role="option" aria-selected={e.id === current} onClick={() => pick(e.id)}>
                   <Thumb id={e.id} size={36} ph />
                   <b>{e.name}</b>{e.alias && <i className="alias">{e.alias}</i>}
-                  <span className="chips">{(e.p || []).map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}{e.uni && <Chip tone="uni">monolaterale</Chip>}</span>
+                  <span className="chips">{(e.p || []).map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}{e.uni && <Chip tone="uni">monolaterale</Chip>}<FlagChip flags={flagged.get(e.id)} /></span>
                 </button>
                 <button type="button" className="iconbtn" aria-label={`Modifica ${e.name}`} title="Modifica muscoli e impostazioni" onClick={() => setForm({ mode: 'edit', ex: { ...e, p: [...(e.p || [])], s: [...(e.s || [])] } })}><Icon n="edit" s={14} /></button>
               </li>
             ))}
-            {list.length === 0 && <li className="empty">Nessun esercizio trovato.</li>}
+            {list.length === 0 && <li className="empty">Nessun esercizio trovato.{hideHard && nHard ? ` Alcuni esercizi sono nascosti perché sconsigliati per ${who}: togli la spunta qui sopra per vederli.` : ''}</li>}
           </ul>
           <div className="pfoot"><button type="button" className="btn" onClick={() => setForm({ mode: 'new', ex: blank })}><Icon n="plus" s={14} /> Crea nuovo esercizio{q.trim() ? ` «${q.trim()}»` : ''}</button></div>
         </>

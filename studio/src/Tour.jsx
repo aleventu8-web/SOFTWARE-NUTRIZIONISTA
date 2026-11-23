@@ -13,8 +13,9 @@ export const TOURS = {
     { sel: '[data-tour="nav-me"]', title: 'Il mio studio', body: 'Nome, qualifica, studio e contatti compaiono in tutti i PDF. Si scrivono una volta sola e valgono per diete e schede.' },
   ],
   folder: [
-    { title: 'La cartella del paziente', body: 'Qui trovi tutto di una persona: dati, piani alimentari e schede di allenamento. Una guida in 4 passi.' },
+    { title: 'La cartella del paziente', body: 'Qui trovi tutto di una persona: dati, anamnesi, piani alimentari e schede di allenamento. Una guida in 5 passi.' },
     { sel: '[data-tour="f-new"]', title: 'Nuovo piano', body: '«Nuova dieta» e «Nuova scheda» aprono la scelta del protocollo per questo paziente, senza riscrivere il nome. Per i controlli usa «Riparti dall’ultimo piano»: copia l’ultimo e lo aggiorni.' },
+    { sel: '[data-tour="f-anam"]', title: 'Anamnesi', body: 'Intolleranze, allergie, scelte alimentari, condizioni e zone con dolore: si scrivono una volta sola e dieta e schede le rispettano da sole. Ogni nuova dieta parte già «senza lattosio» se serve, gli alimenti in conflitto sono segnati e gli esercizi a rischio segnalati. Resta su questo dispositivo e non finisce mai nei PDF.' },
     { sel: '[data-tour="f-lists"]', title: 'Piani e schede salvati', body: 'Si salvano da soli. Clicca una riga per riaprirla e continuare a lavorarci; dal menu a tre puntini si elimina.' },
     { sel: '[data-tour="f-notes"]', title: 'Note private', body: 'Appunti solo per te (non finiscono mai nei PDF). Dal pulsante «Modifica dati» cambi nome, cognome e contatto in un solo punto: si aggiorna ovunque.' },
   ],

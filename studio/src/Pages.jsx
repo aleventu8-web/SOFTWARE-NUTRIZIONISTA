@@ -2,6 +2,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
+import { Anamnesi, ConsChips } from './Anamnesi.jsx';
+import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
 import { fmtDay, agoText, daysAgo, initials, clean } from './util.js';
 
 const DUE_DAYS = 42; // «da ricontrollare»: nessun piano da più di 6 settimane
@@ -58,6 +60,7 @@ function Row({ p, sel, onOpen, onNew }) {
       <div className="pr-chips">
         <span className={cx('pchip', !p.dPlans.length && 'off')} title="Piani alimentari"><Ic n="leaf" s={13} /> {p.dPlans.length ? <>{p.dPlans.length} · {dietWhen(p)}</> : '—'}</span>
         <span className={cx('pchip', !p.tPlans.length && 'off')} title="Schede di allenamento"><Ic n="dumbbell" s={13} /> {p.tPlans.length ? <>{p.tPlans.length} · {trainWhen(p)}</> : '—'}</span>
+        <span className={cx('pchip', !hasAnam(p.anam) && 'off')} title={hasAnam(p.anam) ? 'Anamnesi compilata' : 'Anamnesi da compilare'} data-anam-chip={hasAnam(p.anam) ? 'ok' : 'todo'}><Ic n="clipboard" s={13} /> {hasAnam(p.anam) ? 'Anamnesi' : '—'}</span>
       </div>
       <div className="pr-act" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="btn sm" onClick={() => onNew(p.id, 'diet')} title="Nuovo piano alimentare per questo paziente"><Ic n="plus" s={13} /> Dieta</button>
@@ -161,6 +164,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
             <button type="button" className="pl-open" onClick={() => onOpen(r.id)} title="Apri e continua a lavorarci">
               <b>{r.when}</b>
               <span>{r.label}</span>
+              {r.flag && <i className="badge warn" title={r.flag} data-stale><Ic n="alert" s={11} /> Non segue l’anamnesi</i>}
               {r.extra && <em>{r.extra}</em>}
             </button>
             <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni"><Ic n="more" s={16} /></button>}>
@@ -174,17 +178,29 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ p, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes }) {
+export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam }) {
+  const [tab, setTab] = useState(tab0 === 'anam' ? 'anam' : 'plans');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
+  const pending = useRef(null); // note scritte ma non ancora salvate: uscendo dalla cartella si salvano subito
+  const notesRef = useRef(onNotes);
+  notesRef.current = onNotes;
   useEffect(() => { setNotes(p.notes || ''); }, [p.id]);
   const change = (v) => {
     setNotes(v);
+    pending.current = v;
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => onNotes(v), 500);
+    timer.current = setTimeout(() => { pending.current = null; onNotes(v); }, 500);
   };
-  useEffect(() => () => clearTimeout(timer.current), []);
-  const dRows = p.dPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', extra: pl.kcal ? `${pl.kcal} kcal` : '' }));
+  useEffect(() => () => {
+    clearTimeout(timer.current);
+    if (pending.current != null) notesRef.current(pending.current);
+  }, []);
+  const cons = useMemo(() => constraintsOf(p.anam), [p.anam]);
+  const dRows = p.dPlans.map((pl) => ({
+    id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', extra: pl.kcal ? `${pl.kcal} kcal` : '',
+    flag: cons.checked && pl.doc && docDrift(pl.doc, cons) ? 'Aprilo e premi «Applica al piano» per adeguarlo all’anamnesi' : '',
+  }));
   const tRows = p.tPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
   return (
     <main className="page folder" data-page="folder">
@@ -197,6 +213,7 @@ export function Folder({ p, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onE
             {p.contact ? <span><Ic n="phone" s={13} /> {p.contact}</span> : <button type="button" className="link small" onClick={onEdit}>Aggiungi un contatto</button>}
             <span>{p.dPlans.length || p.tPlans.length ? `Ultimo piano ${agoText(p.last)}` : 'Cartella nuova'}</span>
           </p>
+          <ConsChips cons={cons} onClick={() => setTab('anam')} />
         </div>
         <div className="fh-act">
           <button type="button" className="btn" onClick={onEdit} data-edit><Ic n="edit" s={14} /> Modifica dati</button>
@@ -208,6 +225,27 @@ export function Folder({ p, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onE
         </div>
       </header>
 
+      <nav className="ftabs" role="tablist" aria-label="Sezioni della cartella" data-tour="f-anam">
+        <button type="button" role="tab" aria-selected={tab === 'plans'} className={cx('ftab', tab === 'plans' && 'on')} onClick={() => setTab('plans')} data-tab="plans"><Ic n="folder" s={15} /> Piani</button>
+        <button type="button" role="tab" aria-selected={tab === 'anam'} className={cx('ftab', tab === 'anam' && 'on')} onClick={() => setTab('anam')} data-tab="anam">
+          <Ic n="clipboard" s={15} /> Anamnesi{!cons.checked && <i className="ftab-dot" title="Da compilare" />}
+        </button>
+      </nav>
+
+      {tab === 'anam' ? (
+        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} />
+      ) : (
+      <>
+      {!cons.checked && (
+        <div className="card nudge" data-anam-nudge>
+          <Ic n="clipboard" s={20} />
+          <div>
+            <b>Anamnesi non compilata</b>
+            <p>Intolleranze, allergie e infortuni non sono stati verificati: dieta e schede non possono segnalarli. Bastano pochi minuti.</p>
+          </div>
+          <button type="button" className="btn primary" onClick={() => setTab('anam')} data-anam-open>Compila l’anamnesi</button>
+        </div>
+      )}
       <div className="quick" data-tour="f-new">
         <button type="button" className="btn primary big" onClick={() => onNew('diet')} data-new-diet><Ic n="leaf" s={16} /> Nuova dieta</button>
         <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuova scheda di allenamento</button>
@@ -226,9 +264,11 @@ export function Folder({ p, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onE
 
       <section className="card notes" data-tour="f-notes">
         <h2><Ic n="edit" s={16} /> Note private</h2>
-        <textarea className="inp" rows={4} value={notes} onChange={(e) => change(e.target.value)} placeholder="Appunti solo per te: obiettivi, intolleranze, cose da ricordare al prossimo controllo. Non compaiono mai nei PDF." data-notes />
+        <textarea className="inp" rows={4} value={notes} onChange={(e) => change(e.target.value)} placeholder="Appunti solo per te: cose da ricordare al prossimo controllo. Intolleranze, allergie e infortuni vanno nell’anamnesi, così dieta e schede li rispettano. Non compaiono mai nei PDF." data-notes />
         <p className="hint">Si salvano da sole, su questo dispositivo insieme al resto dei dati del paziente.</p>
       </section>
+      </>
+      )}
     </main>
   );
 }

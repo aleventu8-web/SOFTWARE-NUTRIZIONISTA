@@ -4,6 +4,7 @@ import { React, useContext } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { BlockList } from './blocks.jsx';
 import { Summary } from './views.jsx';
+import { ConsBanner } from './consbanner.jsx';
 import { ops } from '../store.js';
 import { equalizeAlts } from '../engine.js';
 import { REG } from '../registry.js';
@@ -59,6 +60,7 @@ export function ProView({
             </div>
           </div>
         )}
+        {!editProto && <ConsBanner />}
         <div className="docmeta" data-tour="w-meta">
           {doc.protocolId && (REG.protocols.find((p) => p.id === doc.protocolId) || {}).name && (
             <span className="from">

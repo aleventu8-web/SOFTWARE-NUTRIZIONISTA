@@ -2,9 +2,11 @@
 import { React, useState, useRef, useEffect } from '../react-shim.js';
 import { displayName, fmtNum } from '../engine.js';
 import { norm } from '../text.js';
+import { foodConflicts, worst } from '../constraints.js';
 
 // Cerca nel database ignorando maiuscole e accenti: prima i nomi che iniziano con il testo, poi quelli con una parola che inizia così.
-function searchFoods(foods, q, variant, limit = 8) {
+// Con vincoli dell'anamnesi (avoid) gli alimenti in conflitto passano in fondo e portano il motivo.
+function searchFoods(foods, q, variant, avoid, limit = 8) {
   const toks = norm(q).split(/\s+/).filter(Boolean);
   if (!toks.length) return [];
   const out = [];
@@ -17,10 +19,14 @@ function searchFoods(foods, q, variant, limit = 8) {
     if (n.startsWith(toks[0])) s -= 10;
     else if (n.split(/[\s(/]/).some((w) => w.startsWith(toks[0]))) s -= 5;
     s += n.length / 100;
-    out.push([s, f]);
+    const cf = avoid ? foodConflicts(f, avoid, variant) : [];
+    const w = worst(cf);
+    if (w === 'hard') s += 1000;
+    else if (w === 'soft') s += 100;
+    out.push([s, f, cf]);
   }
   out.sort((a, b) => a[0] - b[0]);
-  return out.slice(0, limit).map((x) => x[1]);
+  return out.slice(0, limit).map((x) => Object.assign(Object.create(x[1]), { _cf: x[2] }));
 }
 
 const LIST_H = 8 * 38 + 8; // altezza massima dell'elenco (8 voci): serve a decidere se aprirlo sopra o sotto il campo
@@ -34,6 +40,7 @@ const LIST_H = 8 * 38 + 8; // altezza massima dell'elenco (8 voci): serve a deci
 export function FoodSearchInput({
   db,
   variant,
+  avoid,
   className,
   shown,
   placeholder = 'Cerca un alimento…',
@@ -57,7 +64,7 @@ export function FoodSearchInput({
     if (autoFocus && ref.current) ref.current.focus();
   }, []);
   const editing = text !== null;
-  const matches = editing ? searchFoods(db.foods, text, variant) : [];
+  const matches = editing ? searchFoods(db.foods, text, variant, avoid) : [];
   const place = () => {
     if (!ref.current) return;
     const r = ref.current.getBoundingClientRect();
@@ -81,7 +88,7 @@ export function FoodSearchInput({
     setText(null);
   };
   const pick = (f) => {
-    onPick(f);
+    onPick(db.byId.get(f.id) || f);
     setText(null);
     done();
   };
@@ -147,6 +154,11 @@ export function FoodSearchInput({
               onMouseEnter={() => setHi(i)}
             >
               <span className="ac-n">{displayName(f, variant).name}</span>
+              {f._cf && f._cf.length > 0 && (
+                <span className={'ac-w ' + worst(f._cf)} title={f._cf.map((c) => c.why).join(' · ')}>
+                  {worst(f._cf) === 'hard' ? 'non adatto' : 'da verificare'}: {f._cf[0].why}
+                </span>
+              )}
               <span className="ac-c">{f.cat}</span>
               <span className="ac-k">{fmtNum(f.per100.kcal, 0)} kcal</span>
             </li>

@@ -2,6 +2,7 @@
 // Il programma unico sceglie il paziente, mostra la barra superiore e custodisce il nome dello studio, la libreria e le copie di sicurezza.
 // Aperta da sola (come nei test) l'app si comporta come sempre: niente di ciò che segue è attivo.
 import { useState, useEffect } from './react-shim.js';
+import { REG_KEY, consOfName } from './constraints.js';
 
 export const EMBED = (() => {
   try {
@@ -67,3 +68,22 @@ if (EMBED)
     },
     true,
   );
+
+// vincoli dell'anamnesi del paziente con questo nome («Cognome Nome»); null senza paziente o fuori dal programma unico.
+// Si aggiorna da solo quando l'anamnesi cambia nella cartella del paziente.
+export function usePatientCons(name) {
+  const [c, setC] = useState(() => (EMBED && name ? consOfName(name) : null));
+  useEffect(() => {
+    if (!EMBED || !name) {
+      setC(null);
+      return undefined;
+    }
+    setC(consOfName(name));
+    const on = (e) => {
+      if (e.key === REG_KEY || e.key === null) setC(consOfName(name));
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, [name]);
+  return c;
+}

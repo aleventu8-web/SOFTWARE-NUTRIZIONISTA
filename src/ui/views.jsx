@@ -244,8 +244,9 @@ function WarnList({ list }) {
 }
 
 export function Summary({ doc, calc }) {
-  const hard = calc.warnings.filter((w) => w.type !== 'variant');
+  const hard = calc.warnings.filter((w) => w.type !== 'variant' && w.type !== 'avoid-soft');
   const soft = calc.warnings.filter((w) => w.type === 'variant');
+  const check = calc.warnings.filter((w) => w.type === 'avoid-soft'); // dall'anamnesi: «controlla l'etichetta»
   const { dispatch } = useContext(Ctx);
   const d = calc.day,
     sp = macroSplit(d),
@@ -356,6 +357,12 @@ export function Summary({ doc, calc }) {
           </span>
           <WarnList list={hard} />
         </div>
+      )}
+      {check.length > 0 && (
+        <details className="sum-card soft" data-avoid-soft>
+          <summary>Da verificare in etichetta ({check.length})</summary>
+          <WarnList list={check} />
+        </details>
       )}
       {soft.length > 0 && (
         <details className="sum-card soft">

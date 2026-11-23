@@ -17,7 +17,8 @@ import { todayIso } from './dates.js';
 import { LS, sigOf, useStored, setSaveFailHandler } from './storage.js';
 import { startOffline } from './offline.js';
 import { Tour, tourSeen } from './ui/tour.jsx';
-import { EMBED, host, useStudioPrac } from './embed.js';
+import { EMBED, host, useStudioPrac, usePatientCons } from './embed.js';
+import { applyToDoc, docDrift } from './constraints.js';
 import { norm } from './text.js';
 import { lastPlanOf } from './app/plans.js';
 import { useDocState } from './app/docstate.js';
@@ -31,6 +32,7 @@ function App() {
   // documento aperto (con annulla/ripeti) e calcoli derivati
   const [state, dispatch] = useDocState();
   const { doc, foods } = state;
+  const cons = usePatientCons(doc.patient.name); // vincoli dell'anamnesi del paziente (solo dentro il programma unico)
   const db = useMemo(() => makeDB(foods), [foods]);
   const calc = useMemo(() => calcDoc(db, doc), [db, doc]);
   const setFoods = (f) => dispatch({ type: 'foods', foods: f });
@@ -97,6 +99,19 @@ function App() {
     protoLabel: protocols.protoLabel,
   });
   const { patients } = pats;
+  // anamnesi cambiata (o piano fatto prima): il piano non segue ancora i vincoli attuali del paziente
+  const drift = !!(EMBED && cons && screen === 'work' && !editProto && docDrift(doc, cons));
+  const applyCons = () => {
+    edit((d) => {
+      const nd = applyToDoc(d, cons);
+      d.variant = nd.variant;
+      d.anamSig = nd.anamSig;
+      if (nd.anamVariants) d.anamVariants = nd.anamVariants;
+      if (nd.avoid) d.avoid = nd.avoid;
+      else delete d.avoid;
+    }, 'anam');
+    toast("Vincoli dell'anamnesi applicati al piano (Ctrl+Z per annullare)");
+  };
   // comandi usati dal programma unico che contiene l'app (solo in modalità incorporata)
   const apiRef = useRef(null);
   apiRef.current = {
@@ -159,6 +174,21 @@ function App() {
     openPaste: () => setShowIO(true),
   });
   const { importText } = files;
+  // prima di esportare un piano con alimenti in conflitto con l'anamnesi si chiede una seconda conferma (premere di nuovo)
+  const armed = useRef(0);
+  const guard = (fn) => () => {
+    const bad = calc.warnings.filter((w) => w.type === 'avoid').length;
+    if (!bad || Date.now() - armed.current < 12000) {
+      armed.current = 0;
+      return fn();
+    }
+    armed.current = Date.now();
+    toast(
+      `Attenzione: ${bad} ${bad === 1 ? 'alimento è' : 'alimenti sono'} in conflitto con l'anamnesi di ${doc.patient.name}. Premi di nuovo per esportare comunque`,
+    );
+  };
+  const pdfGuarded = guard(files.exportPdf);
+  const weekPdfGuarded = guard(files.exportWeekPdf);
 
   const goHome = () => {
     if (editProto) protocols.exitEdit();
@@ -224,6 +254,10 @@ function App() {
     dispatch,
     view,
     variant: doc.variant,
+    avoid: doc.avoid,
+    cons,
+    drift,
+    applyCons,
     openLib: setLib,
     fold,
   };
@@ -243,8 +277,8 @@ function App() {
           goHome={goHome}
           setShowFoods={setShowFoods}
           onGuide={() => setTour(showFoods ? 'foods' : tourKey)}
-          exportPdf={files.exportPdf}
-          exportWeekPdf={files.exportWeekPdf}
+          exportPdf={pdfGuarded}
+          exportWeekPdf={weekPdfGuarded}
           saveJson={files.saveJson}
           importText={importText}
           setShowIO={setShowIO}
@@ -293,7 +327,7 @@ function App() {
             onGen={week.makeWeek}
             onRegram={week.regramWeekNow}
             onCreate={week.createWeek}
-            onPdf={files.exportWeekPdf}
+            onPdf={weekPdfGuarded}
             setView={setView}
           />
         ) : (
@@ -302,7 +336,7 @@ function App() {
             setWithGrams={setWithGrams}
             prac={prac}
             busy={files.busy}
-            exportPdf={files.exportPdf}
+            exportPdf={pdfGuarded}
             setView={setView}
           />
         )}

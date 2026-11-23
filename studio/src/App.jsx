@@ -178,6 +178,11 @@ export default function App() {
         waiters.current[app] = [];
       },
       openSettings: () => openSettings(),
+      // la dieta e le schede rimandano qui («Compila l'anamnesi»): si apre la scheda Anamnesi della cartella di quel paziente
+      openAnamnesi: (name) => {
+        const p = list.current.find((x) => x.key === normName(name));
+        if (p) go({ name: 'folder', id: p.id, tab: 'anam', n: Date.now() });
+      },
       focusSearch: () => { if (pageRef.current.name === 'app') go({ name: 'home' }).then(() => setTimeout(searchFocus, 60)); else searchFocus(); },
       event: (app, name) => {
         if (name === 'foods-closed' || name === 'exercises-closed') {
@@ -487,9 +492,10 @@ export default function App() {
 
       {page.name === 'home' && <Home list={lst} q={q} setQ={setQ} inputRef={homeInput} onOpen={openFolder} onNew={newPlan} onCreate={onCreate} onOpenFile={() => fileInput.current && fileInput.current.click()} />}
       {page.name === 'folder' && (cur
-        ? <Folder p={cur} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
+        ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
             onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
-            onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }} />
+            onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
+            onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }} />
         : <main className="page"><p className="empty">Paziente non trovato. <button type="button" className="link" onClick={() => go({ name: 'home' })}>Torna all’elenco</button></p></main>)}
       {page.name === 'lib' && <Library onOpen={openLib} />}
       <Stage show={stageShow} mounted={mounted} gen={gen} frames={frames} label={crumb} />

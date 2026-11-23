@@ -7,6 +7,8 @@ import { todayIso, fmtDate } from '../dates.js';
 import { LS, lsRaw, lsRawSet, lsSet, sigOf, useStored } from '../storage.js';
 import { planFromProtocol, isPatient, lastPlanOf, putPlan } from './plans.js';
 import { saveError } from './exports.js';
+import { EMBED } from '../embed.js';
+import { applyToDoc, consOfName } from '../constraints.js';
 
 export function usePatients({ doc, calc, screen, editProto, setEditProto, openPlan, toast, protoLabel }) {
   const [patients, setPatients] = useStored(LS.pat, (a) => (Array.isArray(a) ? a.filter(isPatient) : []));
@@ -19,7 +21,8 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
   };
   const startVisit = (d, name, date) => {
     const pid = pidFor(name);
-    const nd = { ...d, patientId: pid, patient: { name: name.trim(), date: date || todayIso() } };
+    let nd = { ...d, patientId: pid, patient: { name: name.trim(), date: date || todayIso() } };
+    if (EMBED) nd = applyToDoc(nd, consOfName(name)); // allergie, intolleranze e scelte dell'anamnesi entrano da sole nel piano
     setEditProto(null);
     setPatients((l) => upsertPlan(l, nd, 0));
     return nd;
@@ -32,7 +35,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     const last = lastPlanOf(pz);
     if (!last) return;
     const d = last.doc;
-    const nd = {
+    let nd = {
       ...d,
       id: uid('d'),
       patientId: pz.id,
@@ -42,6 +45,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
       notes: { ...d.notes, blocks: (d.notes.blocks || []).map(cloneWithNewIds) },
     };
     delete nd.week; // gli id dei pasti sono nuovi: la settimana va ricreata dal nuovo piano
+    if (EMBED) nd = applyToDoc(nd, consOfName(pz.name)); // l'anamnesi può essere cambiata dall'ultimo piano
     setEditProto(null);
     setPatients((l) => upsertPlan(l, nd, 0));
     openPlan(nd, quiet ? null : `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`);

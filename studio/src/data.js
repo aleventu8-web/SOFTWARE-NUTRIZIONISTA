@@ -236,12 +236,19 @@ export function mergeTrain(cur, inc) {
   const have = new Set(cur.map((p) => p.id));
   return [...cur, ...inc.filter(isTrainPlan).filter((p) => !have.has(p.id))];
 }
+// anamnesi: vince la più recente (non quella «già presente»), perché è un dato clinico che si aggiorna nel tempo
+const newerAnam = (a, b) => (a && b ? ((Number(b.updated) || 0) > (Number(a.updated) || 0) ? b : a) : a || b);
 export function mergeReg(cur, inc) {
   const out = [...cur];
   inc.filter((p) => p && p.id && (p.surname || p.first)).forEach((p) => {
     const i = out.findIndex((x) => x.id === p.id || keyOf(fullName(x)) === keyOf(fullName(p)));
     if (i < 0) out.push(p);
-    else out[i] = { ...p, ...Object.fromEntries(Object.entries(out[i]).filter(([, v]) => v !== '' && v != null)) };
+    else {
+      const merged = { ...p, ...Object.fromEntries(Object.entries(out[i]).filter(([, v]) => v !== '' && v != null)) };
+      const an = newerAnam(out[i].anam, p.anam);
+      if (an) merged.anam = an;
+      out[i] = merged;
+    }
   });
   return out;
 }

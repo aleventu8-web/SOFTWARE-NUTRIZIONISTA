@@ -11,7 +11,8 @@ import { makePlanPdfBlob } from './pdf.js';
 import { normCustom, allExercises, visibleExercises, saveEx, addEx } from './exlib.js';
 import { DEFAULT_PROTOCOLS, LIBRARY, COVER, PROFILES } from './data.js';
 import { store, saveFile, copyText, todayIso, sigOf } from './store.js';
-import { EMBED, host, studioPro } from './embed.js';
+import { EMBED, host, studioPro, usePatientCons } from './embed.js';
+import { ConsCtx, useConsValue } from './cons.jsx';
 import {
   reduce, resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, planFileName, clone, uid, targetsForLevel,
   DEFAULT_PARAMS, countOverrides,
@@ -71,6 +72,8 @@ function App() {
   const [hs, hdispatch] = useReducer(histReducer, { past: [], present: null, future: [] });
   const plan = hs.present;
   const planRef = useRef(null); planRef.current = plan;
+  const pname = plan ? `${plan.client.surname} ${plan.client.name}`.trim() : null;
+  const consV = useConsValue(usePatientCons(pname), pname); // anamnesi del cliente: segnala gli esercizi non adatti (solo dentro il programma unico)
 
   const [week, setWeek] = useState('1');
   const [view, setView] = useState('coach');
@@ -303,6 +306,7 @@ function App() {
   }, [view, !!plan, vis]);
 
   return (
+    <ConsCtx.Provider value={consV}>
     <div className="app">
       {!plan ? (
         <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} plans={plans}
@@ -386,6 +390,7 @@ function App() {
       {tour && <Tour key={tour} name={tour} onClose={() => setTour(null)} />}
       <Toast msg={toast} />
     </div>
+    </ConsCtx.Provider>
   );
 }
 

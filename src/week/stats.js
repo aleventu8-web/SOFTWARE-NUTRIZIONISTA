@@ -78,7 +78,8 @@ export function optionsOfSlot(doc, db, calc, slotId, wdb) {
 
 // ------------------------------------------------------------------ firma del piano (per accorgersi che il piano è cambiato dopo la creazione della settimana)
 export function weekSigOf(doc) {
-  const t = JSON.stringify([doc.variant || null, doc.plan]);
+  // le esclusioni dell'anamnesi contano solo se ci sono: così le settimane già salvate restano «aggiornate»
+  const t = JSON.stringify(doc.avoid ? [doc.variant || null, doc.plan, doc.avoid] : [doc.variant || null, doc.plan]);
   let h = 5381;
   for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0;
   return (h >>> 0).toString(36) + ':' + t.length;

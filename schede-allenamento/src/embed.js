@@ -2,6 +2,7 @@
 // Il programma unico sceglie il paziente, mostra la barra superiore e custodisce nome dello studio, libreria e copie di sicurezza.
 // Aperto da solo il programma si comporta come sempre: niente di ciò che segue è attivo.
 import { useState, useEffect } from 'react';
+import { REG_KEY, consOfName } from '../../src/constraints.js';
 
 export const EMBED = (() => {
   try { return window.parent !== window && /(?:^|[?&])embed=1(?:&|$)/.test(window.location.search); } catch (e) { return false; }
@@ -46,4 +47,18 @@ if (EMBED) {
       if (h && h.focusSearch) { e.preventDefault(); h.focusSearch(); }
     }
   }, true);
+}
+
+// vincoli dell'anamnesi del paziente con questo nome («Cognome Nome»); null senza paziente o fuori dal programma unico.
+// Si aggiorna da solo quando l'anamnesi cambia nella cartella del paziente.
+export function usePatientCons(name) {
+  const [c, setC] = useState(() => (EMBED && name ? consOfName(name) : null));
+  useEffect(() => {
+    if (!EMBED || !name) { setC(null); return undefined; }
+    setC(consOfName(name));
+    const on = (e) => { if (e.key === REG_KEY || e.key === null) setC(consOfName(name)); };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, [name]);
+  return c;
 }

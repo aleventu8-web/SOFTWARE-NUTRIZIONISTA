@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';
+import { useCons, FlagChip, ConsBar } from './cons.jsx';
 import {
   fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList,
   MUSCLE_LABEL, newExBlock, newGroup, newTextBlock, weekVolume,
@@ -73,6 +74,8 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
     title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, scopeInfo: { label: weekLabel, variant: info.variant, deload: info.deload },
     onPick: (exId, scope) => dispatch({ type: 'block.exchange', id: block.id, itemId, exId, w, scope }),
   });
+  const cons = useCons();
+  const flags = cons && row.name ? cons.flagsOf(row) : [];
   const variantBadge = !row.exOv && ((itemId ? block.items.find((i) => i.id === itemId) : block).exId2) ? (info.variant === 1 ? 'B' : 'A') : null;
   return (
     <div className={cx('row', inGroup && 'in-group', hl && 'hl', dim && 'dim', openNote && 'open')}>
@@ -85,6 +88,7 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
             <div className="nm-body">
               <button type="button" className={cx('nm', !row.name && 'empty')} onClick={pickEx} title="Clic per sostituire l'esercizio">{row.name || 'Scegli esercizio…'}</button>
               <div className="meta">
+                <FlagChip flags={flags} onClick={pickEx} />
                 <RoleSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { role: v } })} />
                 {row.p.map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}
                 {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? 'Variante del 2° blocco di settimane' : 'Esercizio del 1° blocco di settimane (anche nel deload)'}>Blocco {variantBadge === 'B' ? '2' : '1'}</Chip>}
@@ -330,6 +334,7 @@ export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, o
   const jump = (id) => { const el = document.getElementById('sess-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   return (
     <div className="editor-main">
+      <ConsBar plan={plan} lib={lib} />
       <nav className="weekbar" data-tour="e-weeks" aria-label="Settimane del mesociclo">
         {weeks.map((w, i) => (
           <button type="button" key={w} className={cx('wk', week === w && 'on', w === 'D' && 'dl')} onClick={() => setWeek(w)} aria-current={week === w ? 'true' : undefined}>

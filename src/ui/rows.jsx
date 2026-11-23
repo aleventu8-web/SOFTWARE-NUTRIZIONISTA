@@ -4,18 +4,20 @@ import { Ctx, Ic, Menu } from './common.jsx';
 import { FoodSearchInput } from './foodsearch.jsx';
 import { ops, emptyRow } from '../store.js';
 import { displayName, parseQty, fmtNum, plural, unitInfo } from '../engine.js';
+import { worst } from '../constraints.js';
 
 const STEPS_G = [1, 5, 10, 25, 50];
 const STEPS_U = [0.25, 0.5, 1];
 
 // ---- alimento: campo di ricerca della riga ---------------------------------
-function FoodInput({ row, food, cellId, onPick, onFree, onNext }) {
-  const { db, variant, view } = useContext(Ctx);
+function FoodInput({ row, food, cellId, conflicts, onPick, onFree, onNext }) {
+  const { db, variant, avoid, view } = useContext(Ctx);
   const shown = food ? displayName(food, variant).name : row.label || '';
   return (
     <FoodSearchInput
       db={db}
       variant={variant}
+      avoid={avoid}
       className={'food-in' + (food ? '' : row.free ? ' is-free' : shown ? ' unlinked' : '')}
       shown={shown}
       inputProps={{ 'data-cell': cellId + ':f' }}
@@ -24,17 +26,25 @@ function FoodInput({ row, food, cellId, onPick, onFree, onNext }) {
       onClear={() => onFree('')}
       onDone={onNext}
       badge={
-        !food &&
-        shown &&
-        !row.free &&
-        view === 'pro' && (
-          <span
-            className="chip-warn"
-            title="Non collegato al database: calorie e macro non calcolati. Scrivi per cercare un alimento."
-          >
-            <Ic n="warn" s={13} />
-          </span>
-        )
+        <>
+          {!food && shown && !row.free && view === 'pro' && (
+            <span
+              className="chip-warn"
+              title="Non collegato al database: calorie e macro non calcolati. Scrivi per cercare un alimento."
+            >
+              <Ic n="warn" s={13} />
+            </span>
+          )}
+          {conflicts && conflicts.length > 0 && (
+            <span
+              className={'chip-avoid ' + worst(conflicts)}
+              data-avoid={worst(conflicts)}
+              title={conflicts.map((c) => c.why).join(' · ')}
+            >
+              <Ic n="warn" s={13} /> {conflicts[0].why.replace(/: controlla l'etichetta.*$/, '')}
+            </span>
+          )}
+        </>
       }
     />
   );
@@ -242,6 +252,7 @@ export function RowsTable({ block, exchange }) {
               (isRef ? ' is-ref' : '') +
               (row.hidden ? ' is-hidden' : '') +
               (over === i ? ' drop' : '') +
+              (r.conflicts ? ' avoid-' + worst(r.conflicts) : '') +
               (r.status === 'unit-missing' ? ' bad' : '')
             }
             onDragOver={(e) => {
@@ -299,6 +310,7 @@ export function RowsTable({ block, exchange }) {
                 row={row}
                 food={food}
                 cellId={cid}
+                conflicts={r.conflicts}
                 onPick={(f) => {
                   const keep = row.unit && f.units && f.units.some((u) => u.name === row.unit) ? row.unit : 'g';
                   const q =

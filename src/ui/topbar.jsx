@@ -5,6 +5,7 @@ import { Ctx, Ic, Menu } from './common.jsx';
 import { ops } from '../store.js';
 import { REG } from '../registry.js';
 import { EMBED } from '../embed.js';
+import { variantKeys, joinVariants } from '../constraints.js';
 
 export function TopBar({
   screen,
@@ -29,7 +30,9 @@ export function TopBar({
 }) {
   const { doc, edit, dispatch } = useContext(Ctx);
   const fileRef = useRef(null);
-  const varName = (REG.variants.find((v) => v.key === doc.variant) || {}).name;
+  const vk = variantKeys(doc.variant);
+  // le varianti si possono combinare (es. senza lattosio + senza glutine): ogni voce si accende e si spegne
+  const varName = vk.map((k) => (REG.variants.find((v) => v.key === k) || {}).name).filter(Boolean).join(' + ');
   return (
     <header className="topbar">
       <div
@@ -63,7 +66,7 @@ export function TopBar({
             </>
           }
           items={[
-            { head: 'Variante (cambia i nomi degli alimenti)' },
+            { head: 'Variante (cambia i nomi degli alimenti): se ne possono unire più di una' },
             {
               label: 'Nessuna variante',
               checked: !doc.variant,
@@ -71,8 +74,9 @@ export function TopBar({
             },
             ...REG.variants.map((v) => ({
               label: v.name,
-              checked: doc.variant === v.key,
-              onClick: () => edit(ops.setField(['variant'], v.key)),
+              checked: vk.includes(v.key),
+              onClick: () =>
+                edit(ops.setField(['variant'], joinVariants(vk.includes(v.key) ? vk.filter((k) => k !== v.key) : [...vk, v.key]))),
             })),
           ]}
         />
