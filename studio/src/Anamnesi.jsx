@@ -137,48 +137,97 @@ function Grow({ multi, rows = 1, onChange, className = 'inp', ...r }) {
     />
   );
 }
-// elenco a tendina: una sola scelta (si toglie riscegliendo la stessa) o più scelte; le opzioni restano nella pagina, nascoste, e si aprono dal pulsante
-function Drop({ items, value, onPick, dk, label, empty = 'Non indicato', multi, others = [], onAddOther, onDropOther, otherHint }) {
+// elenco a tendina con ricerca: si scrive subito, l'elenco si restringe (senza badare ad accenti e maiuscole), Invio sceglie la prima voce
+// oppure, dove è consentito, aggiunge quello che hai scritto. Una sola scelta (si toglie con la ×) o più scelte.
+const nrm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+function Drop({ items, value, onPick, dk, label, empty = 'Scrivi per cercare…', multi, others = [], onAddOther, onDropOther }) {
   const [open, setOpen] = useState(false);
-  const [txt, setTxt] = useState('');
+  const [q, setQ] = useState('');
+  const [hi, setHi] = useState(0);
   const ref = useRef(null);
+  const inp = useRef(null);
+  const close = () => { setOpen(false); setQ(''); setHi(0); };
   useEffect(() => {
     if (!open) return undefined;
-    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
-    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
+    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) close(); };
+    document.addEventListener('mousedown', h);
+    return () => document.removeEventListener('mousedown', h);
   }, [open]);
   const vals = multi ? value : value === '' || value == null ? [] : [value];
   const sel = items.filter((d) => vals.includes(d.id));
-  const add = () => { const t = txt.trim(); if (t && onAddOther) { onAddOther(t); setTxt(''); } };
+  const toks = nrm(q).split(/\s+/).filter(Boolean);
+  const shown = (d) => !toks.length || toks.every((t) => nrm(d.label).includes(t));
+  const vis = items.filter(shown);
+  const typed = q.trim();
+  const canAdd = !!onAddOther && typed.length > 0 && !others.some((x) => nrm(x) === nrm(typed)) && !items.some((d) => nrm(d.label) === nrm(typed));
+  const rowsN = vis.length + (canAdd ? 1 : 0);
+  const choose = (k) => {
+    if (k < vis.length) {
+      onPick(vis[k].id);
+      if (multi) { setQ(''); setHi(0); } else close();
+    } else if (canAdd) {
+      onAddOther(typed.slice(0, 60));
+      setQ(''); setHi(0);
+    }
+    if (inp.current) inp.current.focus();
+  };
   return (
-    <div className="ms" ref={ref} data-ms={dk}>
-      <button type="button" className="ms-b" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label={label} data-ms-open={dk}>
+    <div className={cx('ms', open && 'open')} ref={ref} data-ms={dk}>
+      <div className="ms-b" onClick={() => { setOpen(true); if (inp.current) inp.current.focus(); }}>
         <span className="ms-v">
-          {sel.length || others.length ? (
-            <>
-              {sel.map((d) => <i key={d.id} className="ms-c">{d.label}</i>)}
-              {others.map((t) => <i key={'x' + t} className="ms-c other">{t}</i>)}
-            </>
-          ) : <em>{empty}</em>}
-        </span>
-        <Ic n="chevron" s={15} />
-      </button>
-      <div className="ms-pop" hidden={!open} role="group" aria-label={label}>
-        {onAddOther && (
+          {sel.map((d) => (
+            <i key={d.id} className="ms-c">{d.label}<button type="button" className="ms-x" aria-label={'Togli ' + d.label} onClick={(e) => { e.stopPropagation(); onPick(d.id); }}>×</button></i>
+          ))}
+          {others.map((t) => (
+            <i key={'x' + t} className="ms-c other">{t}<button type="button" className="ms-x" aria-label={'Togli ' + t} onClick={(e) => { e.stopPropagation(); onDropOther && onDropOther(t); }}>×</button></i>
+          ))}
           <input
-            className="inp ms-add" value={txt} placeholder={otherHint || 'Scrivi un’altra voce e premi Invio'} data-ms-add={dk}
-            onChange={(e) => setTxt(e.target.value)}
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); add(); } }}
+            ref={inp}
+            className="ms-in"
+            value={q}
+            aria-label={label}
+            role="combobox"
+            aria-expanded={open}
+            placeholder={sel.length || others.length ? '' : empty}
+            data-ms-open={dk}
+            data-ms-add={dk}
+            autoComplete="off"
+            onFocus={() => setOpen(true)}
+            onChange={(e) => { setQ(e.target.value); setOpen(true); setHi(0); }}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setHi((h) => Math.min(h + 1, Math.max(0, rowsN - 1))); }
+              else if (e.key === 'ArrowUp') { e.preventDefault(); setHi((h) => Math.max(h - 1, 0)); }
+              else if (e.key === 'Enter') {
+                e.preventDefault(); e.stopPropagation();
+                if (open && rowsN > 0 && typed) choose(Math.min(hi, rowsN - 1));
+                else if (open && rowsN > 0 && hi > 0) choose(Math.min(hi, rowsN - 1));
+                else focusNext(e.currentTarget);
+              }
+              else if (e.key === 'Escape') { e.stopPropagation(); close(); }
+              else if (e.key === 'Backspace' && !q) {
+                if (others.length && onDropOther) onDropOther(others[others.length - 1]);
+                else if (sel.length) onPick(sel[sel.length - 1].id);
+              }
+            }}
           />
+        </span>
+        <button type="button" className="ms-chev" tabIndex={-1} aria-label="Apri l’elenco" onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }}><Ic n="chevron" s={15} /></button>
+      </div>
+      <div className="ms-pop" hidden={!open} role="listbox" aria-label={label}>
+        {vis.length === 0 && !canAdd && <p className="ms-none">Nessun risultato</p>}
+        {items.map((d) => {
+          const k = vis.indexOf(d);
+          return (
+            <div key={d.id} hidden={k < 0} className={cx('ms-row', k === hi && 'hi')} onMouseEnter={() => k >= 0 && setHi(k)}>
+              <Pick on={vals.includes(d.id)} onClick={() => choose(k)} label={d.label} hint={d.hint} dk={dk + ':' + d.id} />
+            </div>
+          );
+        })}
+        {canAdd && (
+          <button type="button" className={cx('ms-addrow', hi === vis.length && 'hi')} onClick={() => choose(vis.length)} onMouseEnter={() => setHi(vis.length)} data-ms-addrow={dk}>
+            <Ic n="plus" s={13} /> Aggiungi «{typed}»
+          </button>
         )}
-        {others.map((t) => (
-          <Pick key={'x' + t} on onClick={() => onDropOther && onDropOther(t)} label={t} hint="voce scritta da te: clic per toglierla" dk={dk + ':x'} />
-        ))}
-        {items.map((d) => (
-          <Pick key={d.id} on={vals.includes(d.id)} onClick={() => { onPick(d.id); if (!multi) setOpen(false); }} label={d.label} hint={d.hint} dk={dk + ':' + d.id} />
-        ))}
       </div>
     </div>
   );
@@ -495,7 +544,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
 
         <Sec id="salute" icon="heart" title="Salute" sub="Il programma non dà indicazioni cliniche: ricorda queste condizioni nei piani, la valutazione resta tua.">
           <Fld label="Condizioni">
-            <Drop multi items={CONDITIONS} value={a.conds} onPick={(id) => tog('conds', id)} dk="cond" label="Condizioni" empty="Nessuna" others={a.condsX} onAddOther={(t) => addX('condsX', t)} onDropOther={(t) => dropX('condsX', t)} otherHint="Scrivi un’altra condizione e premi Invio" />
+            <Drop multi items={CONDITIONS} value={a.conds} onPick={(id) => tog('conds', id)} dk="cond" label="Condizioni" empty="Nessuna" others={a.condsX} onAddOther={(t) => addX('condsX', t)} onDropOther={(t) => dropX('condsX', t)} />
           </Fld>
           {a.conds.includes('dca') && (
             <p className="callout warn">
