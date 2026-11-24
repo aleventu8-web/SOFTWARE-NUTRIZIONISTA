@@ -150,39 +150,40 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
   const pro = prac || proOf(plan);
   const content = [];
 
-  if (pro.name) content.push({ text: clean(pro.name).toUpperCase(), style: 'prac' });
-  const sub = clean([pro.role, pro.web].filter(Boolean).join('  ·  '));
-  if (sub) content.push({ text: sub, style: 'pracSub' });
-  content.push({ text: 'Scheda di allenamento', style: 'title' });
-  const meta = [who && `Cliente: ${clean(who.toUpperCase())}`, plan.date && `Data: ${clean(fmtDate(plan.date))}`, `Protocollo: ${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' - ' + clean(plan.variant) : ''}`]
-    .filter(Boolean)
-    .join('      ');
-  content.push({ text: meta, style: 'meta' });
+  const meta = [plan.date && clean(fmtDate(plan.date)), `${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + clean(plan.variant) : ''}`].filter(Boolean).join('  ·  ');
   content.push({
-    canvas: [
-      { type: 'rect', x: 0, y: 0, w: 56, h: 3, color: ACC },
-      { type: 'line', x1: 56, y1: 1.5, x2: 507, y2: 1.5, lineWidth: 0.6, lineColor: LINE },
-    ],
-    margin: [0, 8, 0, 12],
+    table: {
+      widths: ['*'],
+      body: [[{
+        stack: [
+          { text: 'SCHEDA DI ALLENAMENTO', fontSize: 8, color: '#d7efec', characterSpacing: 1.8, bold: true },
+          { text: clean(who ? who.toUpperCase() : 'NOME COGNOME'), fontSize: 24, bold: true, color: '#ffffff', margin: [0, 5, 0, 3], lineHeight: 1.15 },
+          { text: meta, fontSize: 9.5, color: '#e8f6f4' },
+        ],
+      }]],
+    },
+    layout: { fillColor: () => ACC, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 20, paddingRight: () => 20, paddingTop: () => 18, paddingBottom: () => 16 },
+    margin: [0, 0, 0, 14],
   });
-  if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], TINT, ACC));
+  if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], '#f1f7f6', ACC));
 
   if (cv.principi && t.principi.length) {
-    content.push({ text: 'Principi dell\'allenamento', style: 'h2' });
+    content.push({ text: 'PRINCIPI DELL\'ALLENAMENTO', style: 'h2' });
     content.push({
       columns: t.principi.map((x) => ({
         width: '*',
-        stack: [
-          { text: clean(x.title), bold: true, fontSize: 10.5, color: ACC, margin: [0, 0, 0, 2] },
+        table: { widths: ['*'], body: [[{ stack: [
+          { text: clean(x.title), bold: true, fontSize: 10.5, color: INK, margin: [0, 0, 0, 3] },
           { text: clean(x.body), fontSize: 9, color: MUTED },
-        ],
+        ] }]] },
+        layout: { hLineWidth: () => 0.7, vLineWidth: () => 0.7, hLineColor: () => '#e3e9ee', vLineColor: () => '#e3e9ee', paddingLeft: () => 10, paddingRight: () => 10, paddingTop: () => 9, paddingBottom: () => 9 },
       })),
-      columnGap: 14,
+      columnGap: 10,
       margin: [0, 0, 0, 8],
     });
   }
   if (cv.riscaldamento && t.riscaldamento.length) {
-    content.push({ text: 'Riscaldamento', style: 'h2' });
+    content.push({ text: 'RISCALDAMENTO', style: 'h2' });
     content.push({
       table: {
         widths: [46, '*'],
@@ -196,12 +197,12 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     });
   }
   if (cv.progressione && t.progressione) {
-    content.push({ text: 'Come progredire', style: 'h2' });
+    content.push({ text: 'COME PROGREDIRE', style: 'h2' });
     content.push({ text: clean(t.progressione), style: 'p' });
   }
   const leg = legendFor(plan);
   if (cv.legenda && leg.length) {
-    content.push({ text: 'Legenda', style: 'h2' });
+    content.push({ text: 'LEGENDA', style: 'h2' });
     content.push({
       table: { widths: [44, '*'], body: leg.map((x) => [{ text: clean(x.k), bold: true, color: ACC, fontSize: 9.5 }, { text: clean(x.v), fontSize: 9, color: MUTED }]) },
       layout: { hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 0.4), vLineWidth: () => 0, hLineColor: () => LINE, paddingTop: () => 3.5, paddingBottom: () => 3.5, paddingLeft: () => 0, paddingRight: () => 4 },
@@ -211,15 +212,19 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
 
   chosen.forEach((w, i) => {
     const title = w.deload ? 'Settimana di scarico (deload)' : `Settimana ${w.n}`;
-    content.push({ text: title, style: 'wk', pageBreak: 'before', margin: [0, i === 0 ? 0 : 0, 0, 6] });
+    content.push({ text: title, style: 'wk', pageBreak: 'before', margin: [0, 0, 0, 4] });
+    content.push({ canvas: [{ type: 'line', x1: 0, y1: 1, x2: 507, y2: 1, lineWidth: 1.6, lineColor: ACC }], margin: [0, 0, 0, 8] });
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
     w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
   });
 
-  if (t.footerTip || t.footerRef) {
-    const parts = [];
+  if (t.footerTip || t.footerRef || pro.name) {
+    const parts = [{ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.6, lineColor: LINE }], margin: [0, 0, 0, 8] }];
     if (t.footerTip) parts.push({ text: clean(t.footerTip), fontSize: 9.5, color: INK, margin: [0, 0, 0, 3] });
     if (t.footerRef) parts.push({ text: clean(t.footerRef), fontSize: 8, color: MUTED });
+    if (pro.name) parts.push({ text: clean(pro.name), bold: true, fontSize: 10, margin: [0, 8, 0, 0] });
+    if (pro.role) parts.push({ text: clean(pro.role), fontSize: 8.5, color: MUTED });
+    if (pro.web) parts.push({ text: clean(pro.web), fontSize: 8.5, color: MUTED });
     content.push({ stack: parts, margin: [0, 16, 0, 0], unbreakable: true });
   }
 
@@ -248,7 +253,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
       pracSub: { fontSize: 8.5, color: MUTED, margin: [0, 2, 0, 14] },
       title: { fontSize: 26, bold: true, margin: [0, 0, 0, 4], lineHeight: 1.15 },
       meta: { fontSize: 10, color: MUTED },
-      h2: { fontSize: 12, bold: true, color: ACC, characterSpacing: 0.6, margin: [0, 14, 0, 6] },
+      h2: { fontSize: 9.5, bold: true, color: ACC, characterSpacing: 1.1, margin: [0, 14, 0, 7] },
       wk: { fontSize: 18, bold: true, color: INK },
       sess: { fontSize: 12.5, bold: true },
       sessDur: { fontSize: 9, color: MUTED },
