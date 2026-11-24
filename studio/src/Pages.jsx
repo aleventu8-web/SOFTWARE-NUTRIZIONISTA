@@ -182,7 +182,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
 }
 
 export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onBlankPdf, onExportSheet }) {
-  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'track' || tab0 === 'meas' ? tab0 : 'plans');
+  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'diet');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
   const pending = useRef(null); // note scritte ma non ancora salvate: uscendo dalla cartella si salvano subito
@@ -236,7 +236,8 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         <button type="button" role="tab" aria-selected={tab === 'meas'} className={cx('ftab', tab === 'meas' && 'on')} onClick={() => setTab('meas')} data-tab="meas">
           <Ic n="ruler" s={15} /> Misurazioni
         </button>
-        <button type="button" role="tab" aria-selected={tab === 'plans'} className={cx('ftab', tab === 'plans' && 'on')} onClick={() => setTab('plans')} data-tab="plans"><Ic n="folder" s={15} /> Piani</button>
+        <button type="button" role="tab" aria-selected={tab === 'diet'} className={cx('ftab', tab === 'diet' && 'on')} onClick={() => setTab('diet')} data-tab="diet"><Ic n="leaf" s={15} /> Dieta</button>
+        <button type="button" role="tab" aria-selected={tab === 'train'} className={cx('ftab', tab === 'train' && 'on')} onClick={() => setTab('train')} data-tab="train"><Ic n="dumbbell" s={15} /> Allenamento</button>
         <button type="button" role="tab" aria-selected={tab === 'track'} className={cx('ftab', tab === 'track' && 'on')} onClick={() => setTab('track')} data-tab="track">
           <Ic n="trend" s={15} /> Andamento{hasMeas(p.meas) ? <small className="ftab-n">{p.meas.rows.length}</small> : null}
         </button>
@@ -261,19 +262,23 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         </div>
       )}
       <div className="quick" data-tour="f-new">
-        <button type="button" className="btn primary big" onClick={() => onNew('diet')} data-new-diet><Ic n="leaf" s={16} /> Nuova dieta</button>
-        <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuova scheda di allenamento</button>
+        {tab === 'diet'
+          ? <button type="button" className="btn primary big" onClick={() => onNew('diet')} data-new-diet><Ic n="leaf" s={16} /> Nuova dieta</button>
+          : <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuova scheda di allenamento</button>}
       </div>
 
-      <div className="grid2 plans-grid" data-tour="f-lists">
-        <PlanList icon="leaf" title="Alimentazione" count={dRows.length} empty="Nessun piano alimentare ancora."
-          rows={dRows} onNew={() => onNew('diet')} newLabel="Nuovo piano"
-          onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Riparti dall’ultimo"
-          onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} tourId="diet" />
-        <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessuna scheda di allenamento ancora."
-          rows={tRows} onNew={() => onNew('train')} newLabel="Nuova scheda"
-          onNext={tRows.length ? () => onNext('train') : null} nextLabel="Ciclo successivo"
-          onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
+      <div className="plans-grid" data-tour="f-lists">
+        {tab === 'diet' ? (
+          <PlanList icon="leaf" title="Alimentazione" count={dRows.length} empty="Nessun piano alimentare ancora."
+            rows={dRows} onNew={() => onNew('diet')} newLabel="Nuovo piano"
+            onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Riparti dall’ultimo"
+            onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} tourId="diet" />
+        ) : (
+          <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessuna scheda di allenamento ancora."
+            rows={tRows} onNew={() => onNew('train')} newLabel="Nuova scheda"
+            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Ciclo successivo"
+            onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
+        )}
       </div>
 
       <section className="card notes" data-tour="f-notes">
