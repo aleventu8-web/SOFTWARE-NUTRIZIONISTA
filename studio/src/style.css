@@ -509,3 +509,4 @@ i.badge{font-style:normal}
 .sec-b[hidden]{display:none}
 .sec-t[aria-expanded=true] .sec-chev{transform:rotate(180deg)}
 .ms-b[aria-expanded=true] svg{transform:rotate(180deg)}
+.an-sec.foldable .sec-b[hidden]{display:none}
