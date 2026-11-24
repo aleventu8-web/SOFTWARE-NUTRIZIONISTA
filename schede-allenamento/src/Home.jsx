@@ -3,20 +3,24 @@ import { Icon, Menu, MenuItem, MenuSep, Modal, Seg, Chip, cx } from './ui.jsx';
 import { LEVELS, uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
 import { todayIso, dietPatientNames } from './store.js';
-import { EMBED } from './embed.js';
+import { EMBED, usePatientCons } from './embed.js';
+import { AutoDialog, autoFromCons } from './AutoDialog.jsx';
+import { protocolFromAuto, normAuto } from './autoplan.js';
+import { exerciseFlags } from '../../src/constraints.js';
 
 const initials = (a, b) => `${(a || '').trim().charAt(0)}${(b || '').trim().charAt(0)}`.toUpperCase();
 const keyOf = (p) => `${(p.client.surname || '').trim().toUpperCase()}|${(p.client.name || '').trim().toUpperCase()}`;
 
-function ProtocolCard({ p, idx, count, vid, setVid, onUse, onRename, onDup, onMove, onDelete }) {
+function ProtocolCard({ p, idx, count, vid, setVid, onUse, onRename, onDup, onMove, onDelete, onAuto }) {
   const v = p.variants.find((x) => x.id === vid) || p.variants[0];
   const nEx = v.sessions.reduce((a, s) => a + s.blocks.filter((b) => b.type !== 'text').length, 0);
   return (
     <article className="pcard">
       <div className="pc-h">
-        <h3>{p.name}</h3>
+        <h3>{p.name}{p.auto && <span className="auto-badge" title="Protocollo da parametri: la scheda si costruisce sul paziente">da parametri</span>}</h3>
         <Menu trigger={<button type="button" className="iconbtn" aria-label={`Azioni per ${p.name}`}><Icon n="more" s={16} /></button>}>
           <MenuItem icon="edit" onClick={onRename}>Rinomina</MenuItem>
+          {p.auto && <MenuItem icon="sliders" onClick={onAuto}>Parametri…</MenuItem>}
           <MenuItem icon="copy" onClick={onDup}>Duplica</MenuItem>
           <MenuItem icon="arrowUp" disabled={idx === 0} onClick={() => onMove(-1)}>Sposta prima</MenuItem>
           <MenuItem icon="arrowDown" disabled={idx === count - 1} onClick={() => onMove(1)}>Sposta dopo</MenuItem>
@@ -35,7 +39,7 @@ function ProtocolCard({ p, idx, count, vid, setVid, onUse, onRename, onDup, onMo
   );
 }
 
-export default function Home({ protocols, setProtocols, defaultProtocols, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm, onGuide, onExercises, plansDirty, onExportFolders, onImportFolders, embed }) {
+export default function Home({ protocols, setProtocols, defaultProtocols, libList, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm, onGuide, onExercises, plansDirty, onExportFolders, onImportFolders, embed }) {
   const E = !!embed; // dentro il programma unico: il cliente lo sceglie il programma unico, qui si sceglie solo il protocollo
   const ctx = embed && embed.patient;
   const [surname0, setSurname] = useState('');
@@ -48,6 +52,8 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
   const [dlg, setDlg] = useState(null); // {type:'add'|'rename', ...}
   const [dlgName, setDlgName] = useState('');
   const [dlgFrom, setDlgFrom] = useState('');
+  const [autoDlg, setAutoDlg] = useState(null); // {mode:'plan'|'protocol'|'edit', id?}
+  const patCons = usePatientCons(E && ctx ? `${ctx.surname} ${ctx.name}`.trim() : null);
   const fileRef = useRef(null);
   const foldersRef = useRef(null);
 
@@ -70,7 +76,28 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
   const mine = useMemo(() => (ctx ? (groups.find((g) => g.k === `${(ctx.surname || '').trim().toUpperCase()}|${(ctx.name || '').trim().toUpperCase()}`) || { list: [] }).list : []), [groups, ctx]);
   const lastPlan = mine[0] || null;
   const missing = defaultProtocols.filter((d) => !protocols.some((p) => p.id === d.id));
-  const use = (p) => onCreate({ protocol: p, variantId: vids[p.id] || p.variants[0].id, who: { surname: surname.trim(), name: name.trim(), date }, setup });
+  const flagsFor = () => (patCons && patCons.train ? (ex) => exerciseFlags(ex, patCons.limits, patCons.conds, patCons.level) : null);
+  const useAuto = (a) => onCreate({ auto: normAuto(a), who: { surname: surname.trim(), name: name.trim(), date }, setup: {}, flagsOf: flagsFor() });
+  const use = (p) => {
+    if (p.auto) { // protocollo da parametri: si ricostruisce sul paziente; le impostazioni iniziali compilate hanno la precedenza
+      const o = { ...p.auto };
+      if (setup.level) o.level = setup.level;
+      if (setup.weeks) o.weeks = Number(setup.weeks);
+      if (setup.deload) o.deload = setup.deload === 'si';
+      if (setup.scale) o.scale = setup.scale;
+      useAuto(o);
+      return;
+    }
+    onCreate({ protocol: p, variantId: vids[p.id] || p.variants[0].id, who: { surname: surname.trim(), name: name.trim(), date }, setup });
+  };
+  const baseProto = () => defaultProtocols.find((x) => x.id === 'ul-4') || protocols[0] || defaultProtocols[0];
+  const submitAuto = (a, pname) => {
+    const d = autoDlg; setAutoDlg(null);
+    if (d.mode === 'plan') { useAuto(a); return; }
+    const prev = d.mode === 'edit' ? protocols.find((x) => x.id === d.id) : null;
+    const np = protocolFromAuto({ base: baseProto(), auto: a, name: pname, libList, id: prev ? prev.id : undefined });
+    setProtocols(prev ? protocols.map((x) => (x.id === prev.id ? np : x)) : [...protocols, np]);
+  };
   const move = (i, dir) => { const j = i + dir; if (j < 0 || j >= protocols.length) return; const a = [...protocols]; [a[i], a[j]] = [a[j], a[i]]; setProtocols(a); };
   const dup = (p) => { const c = { ...clone(p), id: uid('prot'), name: p.name + ' (copia)' }; const i = protocols.findIndex((x) => x.id === p.id); const a = [...protocols]; a.splice(i + 1, 0, c); setProtocols(a); };
   const del = (p) => confirm({ title: 'Eliminare il protocollo?', body: `«${p.name}» sparisce dalla tua libreria. Le schede già create non cambiano.`, yes: 'Elimina', onYes: () => setProtocols(protocols.filter((x) => x.id !== p.id)) });
@@ -178,8 +205,10 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
         <div className="pgrid">
           {protocols.map((p, i) => (
             <ProtocolCard key={p.id} p={p} idx={i} count={protocols.length} vid={vids[p.id] || p.variants[0].id} setVid={(v) => setVids((x) => ({ ...x, [p.id]: v }))}
-              onUse={E && !ctx ? null : () => use(p)} onRename={() => openRename(p)} onDup={() => dup(p)} onMove={(d) => move(i, d)} onDelete={() => del(p)} />
+              onUse={E && !ctx ? null : () => use(p)} onAuto={() => setAutoDlg({ mode: 'edit', id: p.id })} onRename={() => openRename(p)} onDup={() => dup(p)} onMove={(d) => move(i, d)} onDelete={() => del(p)} />
           ))}
+          {(!E || ctx) && <button type="button" className="pcard add auto" onClick={() => setAutoDlg({ mode: 'plan' })} data-auto-open><Icon n="sliders" s={22} /><b>Scheda automatica</b><span>dai parametri: giorni, struttura, volume, attrezzatura</span></button>}
+          <button type="button" className="pcard add" onClick={() => setAutoDlg({ mode: 'protocol' })} data-auto-proto><Icon n="sliders" s={22} /><b>Protocollo da parametri</b><span>imposti la logica una volta, vale per ogni paziente</span></button>
           <button type="button" className="pcard add" onClick={openAdd}><Icon n="plus" s={22} /><b>Aggiungi protocollo</b><span>copia uno esistente e personalizzalo</span></button>
         </div>
         {missing.length > 0 && (
@@ -222,6 +251,11 @@ export default function Home({ protocols, setProtocols, defaultProtocols, plans,
           })}
         </div>
       </section>}
+
+      {autoDlg && (() => {
+        const prev = autoDlg.mode === 'edit' ? protocols.find((x) => x.id === autoDlg.id) : null;
+        return <AutoDialog key={autoDlg.mode + (autoDlg.id || '')} mode={autoDlg.mode} initial={prev ? prev.auto : autoDlg.mode === 'plan' ? autoFromCons(patCons) : null} name={prev ? prev.name : ''} who={autoDlg.mode === 'plan' ? `${name}`.trim() : ''} onClose={() => setAutoDlg(null)} onSubmit={submitAuto} />;
+      })()}
 
       {dlg && (
         <Modal title={dlg.type === 'add' ? 'Nuovo protocollo' : 'Rinomina protocollo'} onClose={() => setDlg(null)}

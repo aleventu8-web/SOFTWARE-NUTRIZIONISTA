@@ -548,5 +548,19 @@ button.chip.var-pick{background:#fff;border-color:#a8d8d3;color:var(--pri-d);fon
 button.chip.var-pick:hover{background:var(--pri-l)}
 button.chip.var-pick.flagged{border-color:#ecd9a0;color:var(--warn)}
 .chip.lvl3{background:#efe9fb;color:#5b21b6}
+.auto{display:grid;gap:12px}
+.auto .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.auto-chips{display:flex;flex-wrap:wrap;gap:6px}
+.achip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:500;color:var(--mut)}
+.achip.on{background:var(--pri-l);border-color:var(--pri);color:var(--pri-d)}
+.achip.static{cursor:default;background:#eef2f5}
+.auto-pre{display:flex;gap:12px;flex-wrap:wrap;margin-top:4px}
+.auto-pre .cur{font-weight:700;text-decoration:none}
+.auto-prev{background:#f6f8fa;border:1px solid var(--line2);border-radius:10px;padding:10px 12px;display:grid;gap:6px}
+.auto-sess{display:flex;flex-wrap:wrap;gap:6px}
+.auto-badge{margin-left:8px;font-size:10.5px;font-weight:600;background:#efe9fb;color:#5b21b6;border-radius:999px;padding:2px 8px;vertical-align:middle}
+.pcard.add.auto{border-style:solid;border-color:var(--pri)}
+@media(max-width:640px){.auto .grid2{grid-template-columns:1fr}}
+
 
 `;

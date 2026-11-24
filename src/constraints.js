@@ -259,6 +259,9 @@ export function constraintsOf(anam) {
     diet: !!(variants.length || tags.length || a.choices.length || words.length || watch.length),
     train: !!(Object.keys(limits).length || a.conds.some((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza'].includes(c)) || a.level === 'principiante'),
     dca: a.conds.includes('dca'),
+    days: a.days || 0, // giorni a settimana in cui può allenarsi
+    place: a.place || '', // palestra · casa · outdoor · misto
+    goals: [...a.goals],
     level: a.level || '', // principiante · intermedio · avanzato (serve a segnalare gli esercizi troppo avanzati)
     checked: hasAnam(anam),
   };

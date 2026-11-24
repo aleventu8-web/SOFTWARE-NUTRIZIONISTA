@@ -13,6 +13,7 @@ import { DEFAULT_PROTOCOLS, LIBRARY, COVER, PROFILES } from './data.js';
 import { store, saveFile, copyText, todayIso, sigOf } from './store.js';
 import { EMBED, host, studioPro, usePatientCons } from './embed.js';
 import { ConsCtx, useConsValue } from './cons.jsx';
+import { planFromAuto } from './autoplan.js';
 import { LiftsCtx, useLiftsValue } from './Lifts.jsx';
 import {
   reduce, resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, planFileName, clone, uid, targetsForLevel,
@@ -143,7 +144,14 @@ function App() {
 
   // ----- apertura / creazione -----
   const openPlan = (p) => { hdispatch({ type: 'load', plan: p }); setWeek('1'); setView('coach'); setTab('volume'); setHi(null); setSavedAt(null); };
-  const createPlan = ({ protocol, variantId, who, setup }) => {
+  const createPlan = ({ protocol, variantId, who, setup, auto, flagsOf }) => {
+    if (auto) { // scheda automatica dai parametri
+      const base = DEFAULT_PROTOCOLS.find((x) => x.id === 'ul-4') || DEFAULT_PROTOCOLS[0];
+      const p = planFromAuto({ base, auto, who, text: { ...COVER, pro: studioPro() || COVER.pro }, libList: exercises, flagsOf: flagsOf || undefined });
+      openPlan(p);
+      if (p.autoNotes && p.autoNotes.length) flash(p.autoNotes[0]);
+      return;
+    }
     const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
     if (setup.level) { p.params.level = setup.level; p.params.targets = targetsForLevel(setup.level); }
     if (setup.weeks) p.params.weeks = Number(setup.weeks);
@@ -324,7 +332,7 @@ function App() {
     <LiftsCtx.Provider value={liftsV}>
     <div className="app">
       {!plan ? (
-        <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} plans={plans}
+        <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} libList={exercises} plans={plans}
           onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour('home')}
           onExercises={() => setShowEx(true)} plansDirty={sigOf(plans) !== plansSig} onExportFolders={exportFolders} onImportFolders={importFolders}
           embed={EMBED ? { patient: ctxPatient } : null} />
