@@ -278,6 +278,14 @@ export default function App() {
   const newPlan = (id, app) => go({ name: 'app', app, id, intent: { t: 'chooser' } });
   const nextPlan = (id, app) => go({ name: 'app', app, id, intent: { t: 'next' } });
   const openPlan = (id, app, planId) => go({ name: 'app', app, id, intent: { t: 'open', planId } });
+  // passaggio rapido fra le parti del paziente aperto: apre l'ultimo piano, o la scelta del nuovo se non ce n'è ancora
+  const jump = (id, what) => {
+    if (what === 'anam') return go({ name: 'folder', id, tab: 'anam', n: Date.now() });
+    const p = patientOf(id); const app = what;
+    const rows = (app === 'diet' ? p && p.dPlans : p && p.tPlans) || [];
+    const last = [...rows].sort((a, b) => String(b.savedAt || b.date || '').localeCompare(String(a.savedAt || a.date || '')))[0];
+    return last ? openPlan(id, app, last.id) : newPlan(id, app);
+  };
   const openLib = (tile) => {
     const [app] = LIB_APP[tile];
     go({ name: 'app', app, lib: tile, intent: { t: tile === 'foods' ? 'foods' : tile === 'exercises' ? 'exercises' : 'library' } });
@@ -476,6 +484,14 @@ export default function App() {
           <button type="button" className={cx('nav-b', (page.name === 'home' || page.name === 'folder' || (inApp && !page.lib)) && 'on')} onClick={() => go({ name: 'home' })} data-nav="pazienti"><Ic n="users" s={16} /><span>Pazienti</span></button>
           <button type="button" className={cx('nav-b', (page.name === 'lib' || (inApp && page.lib)) && 'on')} onClick={() => go({ name: 'lib' })} data-tour="nav-lib" data-nav="libreria"><Ic n="book" s={16} /><span>Libreria</span></button>
         </nav>
+        {cur && (page.name === 'folder' || (inApp && !page.lib)) && (
+          <div className="pjump" role="group" aria-label={`Passa a: ${cur.full}`}>
+            {[['anam', 'Anamnesi', 'user'], ['diet', 'Dieta', 'leaf'], ['train', 'Allenamento', 'dumbbell']].map(([k, l, ic]) => (
+              <button type="button" key={k} data-jump={k} aria-pressed={(k === 'anam' && page.name === 'folder') || (inApp && page.app === k)}
+                className={cx('pj', ((k === 'anam' && page.name === 'folder') || (inApp && page.app === k)) && 'on')} onClick={() => jump(cur.id, k)}><Ic n={ic} s={14} /><span>{l}</span></button>
+            ))}
+          </div>
+        )}
         {inApp && (
           <div className="crumb" aria-label="Dove sei">
             {cur ? <><button type="button" className="crumb-b" onClick={() => go({ name: 'folder', id: cur.id })} data-crumb-folder><Ic n="left" s={14} /> {cur.full}</button><span className="crumb-sep">/</span><b>{crumb}</b></>
