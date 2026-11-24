@@ -3,6 +3,9 @@
 // DATI SANITARI: stanno nel record del paziente (`meas`), quindi solo sul dispositivo e nei file di copia che salva l'utente.
 // Mai nella libreria sincronizzata, nei protocolli, nei PDF o nell'elenco pazienti.
 import { REG_KEY } from './constraints.js';
+import { parseNum } from './num.js';
+import { ageAt, jp7, jp3, rfm, fatFromWaist, fatFromSkin, fatMean, sum7, SKIN } from './body.js';
+import { cleanQ } from './checkup.js';
 
 import { normFuel, emptyFuel } from './fuel.js';
 
@@ -10,6 +13,7 @@ export const MEAS_VERSION = 1;
 
 export const GROUPS = [
   { id: 'body', label: 'Misure', icon: 'user' },
+  { id: 'skin', label: 'Pliche', icon: 'clipboard' },
   { id: 'lab', label: 'Esami del sangue', icon: 'heart' },
   { id: 'test', label: 'Test fisici', icon: 'dumbbell' },
 ];
@@ -25,9 +29,16 @@ export const METRICS = [
   { id: 'torace', g: 'body', label: 'Torace', unit: 'cm', dec: 1, min: 30, max: 250 },
   { id: 'braccio', g: 'body', label: 'Braccio', unit: 'cm', dec: 1, min: 10, max: 100 },
   { id: 'coscia', g: 'body', label: 'Coscia', unit: 'cm', dec: 1, min: 20, max: 150 },
+  { id: 'addome', g: 'body', label: 'Addome', unit: 'cm', dec: 1, min: 30, max: 250, hint: 'All’altezza dell’ombelico' },
+  { id: 'bflesso', g: 'body', label: 'Braccio flesso', unit: 'cm', dec: 1, min: 10, max: 100, hint: 'Bicipite contratto, nel punto di massima circonferenza' },
+  { id: 'spalle', g: 'body', label: 'Spalle', unit: 'cm', dec: 1, min: 40, max: 250, hint: 'Circonferenza al massimo sviluppo dei deltoidi' },
+  { id: 'polpaccio', g: 'body', label: 'Polpaccio', unit: 'cm', dec: 1, min: 15, max: 100 },
+  { id: 'avambraccio', g: 'body', label: 'Avambraccio', unit: 'cm', dec: 1, min: 10, max: 80 },
   { id: 'pas', g: 'body', label: 'Pressione massima', unit: 'mmHg', dec: 0, min: 60, max: 260 },
   { id: 'pad', g: 'body', label: 'Pressione minima', unit: 'mmHg', dec: 0, min: 30, max: 160 },
   { id: 'fc', g: 'body', label: 'Frequenza a riposo', unit: 'bpm', dec: 0, min: 30, max: 200 },
+  // pliche cutanee (mm): le 7 sedi del foglio, con le stesse sigle usate dalle formule di Jackson-Pollock
+  ...SKIN.map(([id, label], i) => ({ id, g: 'skin', label, unit: 'mm', dec: 1, min: 1, max: 80, quick: true, ...(i === 0 ? { hint: 'Plica a pinza, sempre sullo stesso lato del corpo. Si legge dopo circa 2 secondi.' } : {}) })),
   // esami del sangue (unità più usate nei referti italiani: l'intervallo del laboratorio lo scrivi tu accanto al grafico)
   { id: 'glicemia', g: 'lab', label: 'Glicemia', unit: 'mg/dL', dec: 0, min: 20, max: 700, quick: true },
   { id: 'hba1c', g: 'lab', label: 'Emoglobina glicata (HbA1c)', unit: 'mmol/mol', dec: 0, min: 10, max: 200 },
@@ -43,9 +54,11 @@ export const METRICS = [
   { id: 'uric', g: 'lab', label: 'Acido urico', unit: 'mg/dL', dec: 1, min: 0.5, max: 30 },
   { id: 'tsh', g: 'lab', label: 'TSH', unit: 'mUI/L', dec: 2, min: 0.001, max: 200 },
   { id: 'emo', g: 'lab', label: 'Emoglobina', unit: 'g/dL', dec: 1, min: 3, max: 25 },
+  { id: 'fe', g: 'lab', label: 'Ferro (sideremia)', unit: 'µg/dL', dec: 0, min: 5, max: 500 },
   { id: 'ferr', g: 'lab', label: 'Ferritina', unit: 'ng/mL', dec: 0, min: 1, max: 10000 },
   { id: 'vitd', g: 'lab', label: 'Vitamina D (25-OH)', unit: 'ng/mL', dec: 1, min: 1, max: 300 },
   { id: 'b12', g: 'lab', label: 'Vitamina B12', unit: 'pg/mL', dec: 0, min: 20, max: 5000 },
+  { id: 'ca', g: 'lab', label: 'Calcio', unit: 'mg/dL', dec: 1, min: 4, max: 20 },
   { id: 'pcr', g: 'lab', label: 'PCR', unit: 'mg/L', dec: 1, min: 0.01, max: 500 },
   // test fisici (si confronta la stessa persona nel tempo: nessun valore normativo)
   { id: 'sit30', g: 'test', label: 'Alzarsi dalla sedia in 30 s', unit: 'rip', dec: 0, min: 0, max: 80, better: 'up', quick: true, hint: 'Da seduti su una sedia di circa 43 cm, braccia incrociate sul petto: alzate complete in 30 secondi.' },
@@ -59,27 +72,47 @@ export const METRICS = [
   { id: 'tug', g: 'test', label: 'Alzati e cammina (TUG)', unit: 's', dec: 1, min: 2, max: 120, better: 'down', hint: 'Da seduti: alzarsi, camminare 3 metri, tornare e sedersi. Tempo in secondi.' },
 ];
 
-// valori calcolati da altri (non si digitano): servono l'altezza dell'anamnesi o altri valori della stessa riga
+// valori calcolati da altri (non si digitano): servono l'altezza e il sesso dell'anamnesi, la data di nascita o altri valori della stessa riga.
+// ctx = { height (cm), sex ('M' | 'F'), born (AAAA-MM-GG), date (del controllo) }: i metodi che dipendono dal sesso restano vuoti se manca (come nel foglio, che ha un
+// quadro per l'uomo e uno per la donna).
+const S = (c) => (c && (c.sex === 'M' || c.sex === 'F') ? c.sex : null);
+const ageOf = (c) => ageAt(c.born, c.date);
+const rfmOf = (v, c) => (S(c) && c.height && v.vita ? rfm(S(c), c.height, v.vita) : null);
+const jp3Of = (v, c) => {
+  const a = ageOf(c);
+  const r = S(c) && a != null ? jp3(S(c), a, v) : null;
+  return r ? r.pct : null;
+};
+const jp7Of = (v, c) => {
+  const a = ageOf(c);
+  const r = S(c) && a != null ? jp7(S(c), a, v) : null;
+  return r ? r.pct : null;
+};
+const skinMixOf = (v, c) => fatFromSkin(rfmOf(v, c), jp3Of(v, c));
+const circOf = (v, c) => (S(c) && c.height && v.vita ? fatFromWaist(c.height, v.vita) : null);
 export const DERIVED = [
   { id: 'bmi', g: 'body', label: 'BMI', unit: 'kg/m²', dec: 1, needs: 'altezza', calc: (v, c) => (c.height && v.peso ? v.peso / (c.height / 100) ** 2 : null) },
   { id: 'whr', g: 'body', label: 'Rapporto vita/fianchi', unit: '', dec: 2, calc: (v) => (v.vita && v.fianchi ? v.vita / v.fianchi : null) },
   { id: 'whtr', g: 'body', label: 'Rapporto vita/altezza', unit: '', dec: 2, needs: 'altezza', calc: (v, c) => (c.height && v.vita ? v.vita / c.height : null) },
   { id: 'magra', g: 'body', label: 'Massa magra stimata', unit: 'kg', dec: 1, calc: (v) => (v.peso && v.grasso != null && v.grasso < 100 ? v.peso * (1 - v.grasso / 100) : null) },
+  { id: 'rfm', g: 'body', label: 'Grasso stimato dalla vita (RFM)', unit: '%', dec: 1, needs: 'altezza e sesso', calc: rfmOf },
+  { id: 'bfCirc', g: 'body', label: 'Grasso stimato dalle circonferenze', unit: '%', dec: 1, needs: 'altezza e sesso', calc: circOf },
+  { id: 'sum7', g: 'skin', label: 'Somma delle 7 pliche', unit: 'mm', dec: 1, calc: (v) => sum7(v) },
+  { id: 'jp3', g: 'skin', label: 'Grasso a 3 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp3Of },
+  { id: 'jp7', g: 'skin', label: 'Grasso a 7 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp7Of },
+  { id: 'bfSkin', g: 'skin', label: 'Grasso medio da pliche (con RFM)', unit: '%', dec: 1, needs: 'sesso, data di nascita e altezza', calc: skinMixOf },
+  { id: 'bfEst', g: 'body', label: 'Grasso stimato (media dei metodi)', unit: '%', dec: 1, needs: 'sesso, altezza e, per le pliche, data di nascita', calc: (v, c) => fatMean(skinMixOf(v, c), circOf(v, c)) },
 ];
+
+// intervalli di riferimento scritti nel foglio del professionista: si usano finché per quel paziente non ne indichi uno tuo (setRef)
+export const LAB_REFS = { glicemia: [70, 100], colTot: [null, 200], ldl: [null, 100], hdl: [40, null], tg: [null, 150], b12: [200, 900] };
 
 const BY = Object.fromEntries(METRICS.map((m) => [m.id, m]));
 const DBY = Object.fromEntries(DERIVED.map((m) => [m.id, m]));
 
 // ============================================================== numeri
-// «82,4», «82.4», « 82 » → numero; il resto (vuoto, lettere, due separatori) → null
-export const parseNum = (s) => {
-  if (typeof s === 'number') return Number.isFinite(s) ? s : null;
-  if (s == null) return null;
-  const t = String(s).trim().replace(/\s+/g, '').replace(',', '.');
-  if (!/^-?(\d+\.?\d*|\.\d+)$/.test(t)) return null;
-  const n = parseFloat(t);
-  return Number.isFinite(n) ? n : null;
-};
+// «82,4», «82.4», « 82 » → numero; il resto (vuoto, lettere, due separatori) → null (vedi num.js)
+export { parseNum };
 // arrotonda «per eccesso a metà» in modo simmetrico (82,45 → 82,5 e −82,45 → −82,5), senza i soliti errori dei decimali binari:
 // 70,5 × 0,7 in binario fa 49,349999999999994, ma per chi lo calcola a mano è 49,35 → 49,4
 const round = (v, dec) => {
@@ -121,10 +154,11 @@ export function normMeas(x) {
   for (const r of Array.isArray(x.rows) ? x.rows : []) {
     if (!r || typeof r.id !== 'string' || !isDate(r.d) || seen.has(r.id)) continue;
     const v = cleanVals(r.v);
+    const q = cleanQ(r.q);
     const n = typeof r.n === 'string' ? r.n.trim() : '';
-    if (!Object.keys(v).length && !n) continue;
+    if (!Object.keys(v).length && !n && !Object.keys(q).length) continue;
     seen.add(r.id);
-    m.rows.push({ id: r.id, d: r.d, v, n, u: Number(r.u) || 0 });
+    m.rows.push({ id: r.id, d: r.d, v, n, q, u: Number(r.u) || 0 });
   }
   m.rows.sort(byDate);
   for (const [k, g] of Object.entries(x.goals && typeof x.goals === 'object' ? x.goals : {})) {
@@ -169,7 +203,7 @@ export function valueOf(row, key, ctx = {}) {
   if (row.v[key] != null) return row.v[key];
   const d = DBY[key];
   if (!d) return null;
-  const v = d.calc(row.v, ctx);
+  const v = d.calc(row.v, { ...ctx, date: row.d });
   return v != null && Number.isFinite(v) ? v : null;
 }
 export function seriesOf(meas, key, ctx = {}) {
@@ -216,7 +250,7 @@ export const outOfRef = (ref, v) => !!ref && v != null && ((ref[0] != null && v 
 const newId = (now) => 'm' + Math.random().toString(36).slice(2, 8) + now.toString(36).slice(-4);
 // Aggiunge o modifica un controllo. Con `id` sostituisce quella riga; senza, i valori si uniscono alla riga dello stesso giorno
 // (così un referto e una misura dello stesso giorno stanno insieme). Un valore vuoto (null) toglie quella voce.
-export function upsertRow(meas, { id, d, v, n }, now = Date.now()) {
+export function upsertRow(meas, { id, d, v, n, q }, now = Date.now()) {
   const m = normMeas(meas);
   if (!isDate(d)) return m;
   const vals = cleanVals(v);
@@ -226,6 +260,7 @@ export function upsertRow(meas, { id, d, v, n }, now = Date.now()) {
     row.d = d;
     row.v = vals;
     row.n = note;
+    if (q !== undefined) row.q = cleanQ(q); // senza `q` le risposte del colloquio restano com'erano
   } else if (row) {
     const merged = { ...row.v };
     for (const [k, x] of Object.entries(v || {})) {
@@ -235,12 +270,21 @@ export function upsertRow(meas, { id, d, v, n }, now = Date.now()) {
     }
     row.v = merged;
     if (note) row.n = note;
+    if (q && typeof q === 'object') {
+      const mq = { ...(row.q || {}) };
+      for (const [k, x] of Object.entries(q)) {
+        const c = cleanQ({ [k]: x });
+        if (c[k] != null) mq[k] = c[k];
+        else delete mq[k];
+      }
+      row.q = mq;
+    }
   } else {
-    row = { id: id || newId(now), d, v: vals, n: note, u: now };
+    row = { id: id || newId(now), d, v: vals, n: note, q: cleanQ(q), u: now };
     m.rows.push(row);
   }
   row.u = now;
-  m.rows = m.rows.filter((r) => Object.keys(r.v).length || r.n);
+  m.rows = m.rows.filter((r) => Object.keys(r.v).length || r.n || Object.keys(r.q || {}).length);
   m.rows.sort(byDate);
   m.u = now;
   return m;

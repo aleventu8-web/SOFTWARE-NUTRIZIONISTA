@@ -8,6 +8,8 @@
 // DATI SANITARI: l'anamnesi vive solo nella cartella del paziente (chiave studio.patients.v1, solo sul dispositivo). Da qui in
 // poi, nei piani, restano solo i vincoli necessari a segnalare i conflitti (doc.avoid), mai la storia clinica.
 
+import { normEnergy, emptyEnergy } from './energy.js';
+
 const nz = (s) =>
   String(s == null ? '' : s)
     .toLowerCase()
@@ -79,6 +81,11 @@ export const ZONES = [
   { id: 'ginocchio', label: 'Ginocchio' },
   { id: 'caviglia', label: 'Caviglia / piede' },
 ];
+// risposte a scelta rapida dell'anamnesi (dal foglio del professionista)
+export const SMOKE = [['no', 'No'], ['ex', 'Ex fumatore'], ['si', 'Sì']];
+export const MENO = [['no', 'No'], ['peri', 'In corso'], ['si', 'Sì']];
+export const SLEEPS = [['ok', 'Dorme bene'], ['dist', 'Disturbi del sonno']];
+export const MEALS = [['b', 'Colazione'], ['s1', 'Spuntino mattina'], ['l', 'Pranzo'], ['s2', 'Spuntino pomeridiano'], ['d', 'Cena'], ['s3', 'Snack serale']];
 // stato di una zona: 1 = dolore o limitazione attuale · 2 = pregresso (recuperato, da riguardare)
 export const LIMIT_NOW = 1;
 export const LIMIT_PAST = 2;
@@ -124,11 +131,46 @@ export const emptyAnam = () => ({
   goals: [],
   goalNote: '',
   life: '',
+  // anamnesi patologica e farmacologica
+  past: '', // patologie pregresse
+  gut: '', // disturbi intestinali
+  preg: '', // gravidanze
+  meno: '', // menopausa: '' · no · peri · si
+  smoke: '', // fumo: '' · no · ex · si
+  smokeNote: '',
+  sleep: '', // '' · ok · dist
+  sleepH: '', // ore di sonno a notte
+  stress: '', // livello di stress, da 1 a 10
+  motiv: '', // motivazione, da 1 a 10
+  rel: '', // rapporto con il cibo
+  supp: '', // integratori
+  // storia nutrizionale e giornata tipo
+  cohab: '', // conviventi
+  pastDiets: '', // diete passate ed esperienze
+  prefs: '', // preferenze alimentari
+  day: { b: '', s1: '', l: '', s2: '', d: '', s3: '' },
+  water: '', // litri al giorno
+  alcohol: '',
+  move: '', // attività fisica / movimento
+  steps: '', // passi giornalieri medi / km
+  // anamnesi familiare e abitudini
+  eatOut: '', // frequenza dei pasti fuori casa
+  cook: '', // chi cucina in casa
+  famObese: '', // sovrappeso / obesità in famiglia
+  famComp: '', // complicanze del sovrappeso in famiglia
+  // fabbisogno energetico (obiettivo, movimento, sport)
+  en: emptyEnergy(),
   // consensi
   privacy: '', // data in cui è stata consegnata l'informativa privacy
   consent: '', // data del consenso al trattamento dei dati sulla salute
   note: '',
 });
+const TEXTS = ['avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp'];
+const oneOf = (x, list) => (list.some(([k]) => k === x) ? x : '');
+const scale10 = (x) => {
+  const n = parseInt(x, 10);
+  return n >= 1 && n <= 10 && String(n) === String(x).trim() ? String(n) : '';
+};
 const strArr = (a, allowed) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && (!allowed || allowed[x])) : []);
 const str = (x) => (typeof x === 'string' ? x : '');
 // accetta qualunque cosa (file vecchi o incompleti) e restituisce un'anamnesi valida
@@ -140,7 +182,14 @@ export function normAnam(a) {
     for (const z of Object.keys(a.limits)) if (ZONE_BY[z] && (a.limits[z] === 1 || a.limits[z] === 2)) lim[z] = a.limits[z];
   return {
     ...e,
-    ...Object.fromEntries(['avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note'].map((k) => [k, str(a[k])])),
+    ...Object.fromEntries(TEXTS.map((k) => [k, str(a[k])])),
+    meno: oneOf(a.meno, MENO),
+    smoke: oneOf(a.smoke, SMOKE),
+    sleep: oneOf(a.sleep, SLEEPS),
+    stress: scale10(a.stress),
+    motiv: scale10(a.motiv),
+    day: Object.fromEntries(MEALS.map(([k]) => [k, str(a.day && a.day[k])])),
+    en: normEnergy(a.en),
     updated: Number(a.updated) || 0,
     diets: strArr(a.diets, DIET_BY),
     allergies: strArr(a.allergies, ALLERGEN_BY),

@@ -35,7 +35,7 @@ const miss = all.filter((x) => !has(x.label));
 ok(miss.length === 0, `tutte le voci dell'anamnesi presenti (${all.length})${miss.length ? ': mancano ' + miss.map((x) => x.label).join(', ') : ''}`);
 const missG = GOALS_BLANK.filter((g) => !has(g));
 ok(missG.length === 0, `obiettivi presenti (${GOALS_BLANK.length})`);
-for (const s of ['Data di nascita', 'Altezza', 'Peso', 'Farmaci e integratori', 'Esami recenti', 'Livello', 'Dove ti alleni', 'Certificato medico', 'Stile di vita', 'Informativa privacy', 'Consenso', 'Firma del paziente', 'Principiante', 'Palestra'])
+for (const s of ['Data di nascita', 'Altezza', 'Peso', 'Farmaci e integratori', 'Esami recenti', 'Livello', 'Dove ti alleni', 'Certificato medico', 'Stile di vita', 'Giornata tipo', 'Preferenze alimentari', 'Patologie pregresse', 'Menopausa', 'Fumo', 'Fabbisogno energetico', 'Peso da perdere', 'Sport praticati', 'Informativa privacy', 'Consenso', 'Firma del paziente', 'Principiante', 'Palestra'])
   ok(has(s), `campo «${s}»`);
 ok(has('www.parqplus.org') && has('Tutte le risposte') && has('Almeno un SÌ'), 'PAR-Q+: solo data, esito e rimando al sito ufficiale');
 ok(!/hai mai|il tuo medico ti ha detto|dolore al petto|capogiri/i.test(txt), 'il testo del PAR-Q+ non è riprodotto');

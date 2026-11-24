@@ -178,6 +178,13 @@ export default function App() {
       toast('Anamnesi in bianco salvata (PDF)');
     } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
   }, [callApp]); // eslint-disable-line react-hooks/exhaustive-deps
+  // foglio Excel dell'anamnesi (dati, percentuali e grafici): lo costruisce la pagina, qui si salva
+  const exportAnamSheet = useCallback(async (filename, bytes) => {
+    try {
+      await saveFile(filename, bytes);
+      toast('Foglio Excel salvato');
+    } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // oggetto che le due parti trovano in window.parent.__studioHost
   useEffect(() => {
     window.__studioHost = {
@@ -507,6 +514,7 @@ export default function App() {
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
             onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}
             onBlankPdf={blankAnamPdf}
+            onExportSheet={exportAnamSheet}
             onMeas={(meas) => { updatePatientFields(cur.id, { meas }); afterOwnWrite(); }} />
         : <main className="page"><p className="empty">Paziente non trovato. <button type="button" className="link" onClick={() => go({ name: 'home' })}>Torna all’elenco</button></p></main>)}
       {page.name === 'lib' && <Library onOpen={openLib} />}

@@ -7,6 +7,11 @@ import {
   DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES, LIMIT_NOW, LIMIT_PAST, normAnam, constraintsOf, describeDiet, docDrift, labelOf,
 } from '../../src/constraints.js';
 import { fmtDay, daysAgo, tsOf } from './util.js';
+import { SMOKE, MENO, SLEEPS, MEALS } from '../../src/constraints.js';
+import { SPORTS } from '../../src/energy.js';
+import { METRICS, upsertRow, normMeas, LAB_REFS } from '../../src/track.js';
+import { snapshot, buildAnamSheet, sheetFileName } from '../../src/anamSheet.js';
+import { RangeBar, Donut, DevBars, Stack } from './Charts.jsx';
 
 const GOALS = [
   ['dimagrimento', 'Dimagrimento'],
@@ -27,10 +32,16 @@ const SEC = [
   ['dati', 'Dati e obiettivi'],
   ['alim', 'Alimentazione'],
   ['salute', 'Salute'],
+  ['esami', 'Esami'],
   ['alle', 'Allenamento'],
   ['vita', 'Stile di vita'],
+  ['energia', 'Fabbisogno'],
   ['consensi', 'Consensi'],
 ];
+// esami più usati nell'anamnesi (gli altri si inseriscono dalla scheda Andamento)
+const LAB_QUICK = ['glicemia', 'hba1c', 'colTot', 'ldl', 'hdl', 'tg', 'alt', 'ast', 'creat', 'uric', 'tsh', 'emo', 'ferr', 'vitd', 'b12'];
+const todayIso = () => new Date().toISOString().slice(0, 10);
+const COL = { fat: '#b45309', lean: '#0f766e', p: '#0f766e', c: '#b45309', f: '#6d28d9' };
 const REVIEW_DAYS = 365; // oltre un anno: da riverificare con il paziente
 
 const num = (s) => parseFloat(String(s || '').replace(',', '.'));
@@ -105,10 +116,12 @@ export function ConsChips({ cons, onClick }) {
   );
 }
 
-export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
+export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onExport }) {
   const [a, setA] = useState(() => normAnam(p.anam));
   const [saved, setSaved] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [xbusy, setXbusy] = useState(false);
+  const [labDate, setLabDate] = useState(todayIso);
   const aRef = useRef(a);
   const dirty = useRef(false);
   const timer = useRef(null);
@@ -156,6 +169,39 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
   };
 
   const cons = useMemo(() => constraintsOf(a), [a]);
+  const snap = useMemo(() => snapshot({ anam: a, meas: p.meas }), [a, p.meas]);
+  const { an, en, kg: kgNow, last: lastRow } = snap;
+  const setEn = (patch) => set({ en: { ...aRef.current.en, ...patch } });
+  const setSport = (id, patch) => {
+    const cur = aRef.current.en.sport;
+    setEn({ sport: { ...cur, [id]: { ...(cur[id] || { h: '', f: '' }), ...patch } } });
+  };
+  const togSport = (id) => {
+    const cur = { ...aRef.current.en.sport };
+    if (cur[id]) delete cur[id];
+    else cur[id] = { h: '', f: '' };
+    setEn({ sport: cur });
+  };
+  const setExtra = (i, patch) => setEn({ extra: aRef.current.en.extra.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+  const doExport = async () => {
+    if (!onExport || xbusy) return;
+    flush();
+    setXbusy(true);
+    try {
+      const bytes = buildAnamSheet({ name: `${p.surname || ''} ${p.first || ''}`.trim(), anam: aRef.current, meas: p.meas });
+      await onExport(sheetFileName(`${p.surname || ''} ${p.first || ''}`.trim()), bytes);
+    } finally {
+      if (alive.current) setXbusy(false);
+    }
+  };
+  // esami: si salvano nel controllo della data scelta (insieme alle misure dello stesso giorno)
+  const labRow = normMeas(p.meas).rows.find((r) => r.d === labDate);
+  const setLab = (id, text) => {
+    if (!onMeas) return;
+    const cur = labRow && labRow.v[id] != null ? String(labRow.v[id]).replace('.', ',') : '';
+    if (String(text).trim() === cur) return;
+    onMeas(upsertRow(p.meas, { d: labDate, v: { [id]: text } }));
+  };
   const stale = useMemo(() => p.dPlans.filter((pl) => pl.doc && docDrift(pl.doc, cons)), [p.dPlans, cons]);
   const first = p.first || p.surname;
   const age = ageOf(a.born);
@@ -238,6 +284,11 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
               <input className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
             </Fld>
           </div>
+          {lastRow && lastRow.v.peso != null && (
+            <p className="hint" data-anam-weight-from-meas>
+              Nei calcoli vale il peso dell’ultimo controllo ({String(lastRow.v.peso).replace('.', ',')} kg, {fmtDay(lastRow.d)}): lo aggiorni dalla scheda Andamento.
+            </p>
+          )}
           {bmi != null && <p className="hint">BMI {String(bmi).replace('.', ',')} (solo indicativo).</p>}
           <Fld label="Obiettivi">
             <div className="pills">
@@ -293,6 +344,42 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
               data-f="habits"
             />
           </Fld>
+          <div className="grid2">
+            <Fld label="Preferenze alimentari">
+              <input className="inp" value={a.prefs} onChange={text('prefs')} placeholder="cibi che ama, cucina preferita" data-f="prefs" />
+            </Fld>
+            <Fld label="Diete fatte in passato ed esperienze">
+              <input className="inp" value={a.pastDiets} onChange={text('pastDiets')} data-f="pastDiets" />
+            </Fld>
+            <Fld label="Rapporto con il cibo" hint="(fame nervosa, abbuffate, senso di colpa…)">
+              <input className="inp" value={a.rel} onChange={text('rel')} data-f="rel" />
+            </Fld>
+            <Fld label="Integratori">
+              <input className="inp" value={a.supp} onChange={text('supp')} data-f="supp" />
+            </Fld>
+            <Fld label="Pasti fuori casa" hint="(quanti a settimana)">
+              <input className="inp" value={a.eatOut} onChange={text('eatOut')} data-f="eatOut" />
+            </Fld>
+            <Fld label="Chi cucina in casa">
+              <input className="inp" value={a.cook} onChange={text('cook')} data-f="cook" />
+            </Fld>
+            <Fld label="Acqua" hint="litri al giorno">
+              <input className="inp" inputMode="decimal" maxLength={5} value={a.water} onChange={text('water')} data-f="water" />
+            </Fld>
+            <Fld label="Alcol">
+              <input className="inp" value={a.alcohol} onChange={text('alcohol')} placeholder="es. 2 bicchieri nel weekend" data-f="alcohol" />
+            </Fld>
+          </div>
+          <Fld label="Giornata tipo">
+            <div className="day-grid">
+              {MEALS.map(([id, l]) => (
+                <label key={id} className="day-i">
+                  <span>{l}</span>
+                  <input className="inp" value={a.day[id]} onChange={(e) => set({ day: { ...aRef.current.day, [id]: e.target.value } })} data-f={'day-' + id} />
+                </label>
+              ))}
+            </div>
+          </Fld>
         </Sec>
 
         <Sec id="salute" icon="heart" title="Salute" sub="Il programma non dà indicazioni cliniche: ricorda queste condizioni nei piani, la valutazione resta tua.">
@@ -317,9 +404,69 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
               <textarea className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
             </Fld>
           </div>
+          <div className="grid2">
+            <Fld label="Patologie pregresse">
+              <input className="inp" value={a.past} onChange={text('past')} data-f="past" />
+            </Fld>
+            <Fld label="Disturbi intestinali">
+              <input className="inp" value={a.gut} onChange={text('gut')} placeholder="gonfiore, stitichezza, diarrea…" data-f="gut" />
+            </Fld>
+            <Fld label="Sovrappeso o obesità in famiglia">
+              <input className="inp" value={a.famObese} onChange={text('famObese')} data-f="famObese" />
+            </Fld>
+            <Fld label="Complicanze in famiglia" hint="(diabete, cuore…)">
+              <input className="inp" value={a.famComp} onChange={text('famComp')} data-f="famComp" />
+            </Fld>
+            {a.sex !== 'M' && (
+              <>
+                <Fld label="Gravidanze">
+                  <input className="inp" value={a.preg} onChange={text('preg')} data-f="preg" />
+                </Fld>
+                <Fld label="Menopausa">
+                  <div className="pills">
+                    {MENO.map(([v, l]) => (
+                      <Pill key={v} on={a.meno === v} onClick={() => one('meno', v)} dk={'meno:' + v}>
+                        {l}
+                      </Pill>
+                    ))}
+                  </div>
+                </Fld>
+              </>
+            )}
+          </div>
           <Fld label="Altre note sanitarie" hint="(interventi, familiarità, apparato digerente, ciclo…)">
             <textarea className="inp" rows={2} value={a.health} onChange={text('health')} data-f="health" />
           </Fld>
+        </Sec>
+
+        <Sec id="esami" icon="heart" title="Esami del sangue" sub="Si salvano nel controllo della data scelta e finiscono nei grafici dell’Andamento e nel foglio Excel. Gli intervalli sono quelli del foglio; il programma non interpreta gli esami.">
+          <div className="lab-top">
+            <Fld label="Data del referto">
+              <input className="inp" type="date" value={labDate} max={todayIso()} onChange={(e) => e.target.value && setLabDate(e.target.value)} data-f="lab-date" />
+            </Fld>
+            {!onMeas && <p className="hint">Si inseriscono dalla scheda Andamento.</p>}
+          </div>
+          <div className="lab-grid">
+            {LAB_QUICK.map((id) => {
+              const mt = METRICS.find((x) => x.id === id);
+              const v = labRow && labRow.v[id] != null ? String(labRow.v[id]).replace('.', ',') : '';
+              const ref = (p.meas && p.meas.refs && p.meas.refs[id]) || LAB_REFS[id];
+              const out = ref && labRow && labRow.v[id] != null && ((ref[0] != null && labRow.v[id] < ref[0]) || (ref[1] != null && labRow.v[id] > ref[1]));
+              return (
+                <label key={id} className={cx('lab-i', out && 'out')}>
+                  <span>
+                    {mt.label} <small>{mt.unit}</small>
+                  </span>
+                  <input key={labDate + id + v} className="inp" inputMode="decimal" maxLength={8} defaultValue={v} onBlur={(e) => setLab(id, e.target.value)} disabled={!onMeas} data-lab={id} />
+                  {ref && (
+                    <small className="lab-ref">
+                      {ref[0] != null && ref[1] != null ? `${ref[0]}–${ref[1]}` : ref[0] != null ? `≥ ${ref[0]}` : `≤ ${ref[1]}`}
+                    </small>
+                  )}
+                </label>
+              );
+            })}
+          </div>
         </Sec>
 
         <Sec
@@ -421,6 +568,55 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
         </Sec>
 
         <Sec id="vita" icon="sun" title="Stile di vita">
+          <div className="grid2">
+            <Fld label="Fumo">
+              <div className="pills">
+                {SMOKE.map(([v, l]) => (
+                  <Pill key={v} on={a.smoke === v} onClick={() => one('smoke', v)} dk={'smoke:' + v}>
+                    {l}
+                  </Pill>
+                ))}
+              </div>
+              {a.smoke && a.smoke !== 'no' && <input className="inp" value={a.smokeNote} onChange={text('smokeNote')} placeholder="quante al giorno, da quanto" data-f="smokeNote" />}
+            </Fld>
+            <Fld label="Sonno">
+              <div className="pills">
+                {SLEEPS.map(([v, l]) => (
+                  <Pill key={v} on={a.sleep === v} onClick={() => one('sleep', v)} dk={'sleep:' + v}>
+                    {l}
+                  </Pill>
+                ))}
+              </div>
+              <input className="inp" inputMode="decimal" maxLength={4} value={a.sleepH} onChange={text('sleepH')} placeholder="ore a notte" data-f="sleepH" />
+            </Fld>
+            <Fld label="Stress" hint="da 1 a 10">
+              <div className="pills sc">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                  <Pill key={n} on={a.stress === String(n)} onClick={() => one('stress', String(n))} dk={'stress:' + n}>
+                    {n}
+                  </Pill>
+                ))}
+              </div>
+            </Fld>
+            <Fld label="Motivazione" hint="da 1 a 10">
+              <div className="pills sc">
+                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                  <Pill key={n} on={a.motiv === String(n)} onClick={() => one('motiv', String(n))} dk={'motiv:' + n}>
+                    {n}
+                  </Pill>
+                ))}
+              </div>
+            </Fld>
+            <Fld label="Attività fisica e movimento">
+              <input className="inp" value={a.move} onChange={text('move')} data-f="move" />
+            </Fld>
+            <Fld label="Passi o km al giorno">
+              <input className="inp" value={a.steps} onChange={text('steps')} data-f="steps" />
+            </Fld>
+            <Fld label="Con chi vive">
+              <input className="inp" value={a.cohab} onChange={text('cohab')} data-f="cohab" />
+            </Fld>
+          </div>
           <textarea
             className="inp"
             rows={3}
@@ -430,6 +626,87 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
             aria-label="Stile di vita"
             data-f="life"
           />
+        </Sec>
+
+        <Sec id="energia" icon="trend" title="Fabbisogno energetico" sub="Metabolismo basale (media di Harris-Benedict e Mifflin), cammino e sport: stessi calcoli del tuo foglio. Le proporzioni dei macronutrienti sono una proposta.">
+          {!en.ok && (
+            <p className="hint" data-en-missing>
+              Per il calcolo mancano: {en.missing.join(', ')}.
+            </p>
+          )}
+          <div className="grid3">
+            <Fld label="Peso da perdere" hint="kg al mese">
+              <input className="inp" inputMode="decimal" maxLength={5} value={a.en.loss} onChange={(e) => setEn({ loss: e.target.value })} data-f="en-loss" />
+            </Fld>
+            <Fld label="Peso da prendere" hint="kg al mese">
+              <input className="inp" inputMode="decimal" maxLength={5} value={a.en.gain} onChange={(e) => setEn({ gain: e.target.value })} data-f="en-gain" />
+            </Fld>
+            <Fld label="Proteine" hint="g per kg di peso">
+              <input className="inp" inputMode="decimal" maxLength={5} value={a.en.prot} onChange={(e) => setEn({ prot: e.target.value })} placeholder="es. 1,6" data-f="en-prot" />
+            </Fld>
+            <Fld label="Passi al giorno">
+              <input className="inp" inputMode="numeric" maxLength={6} value={a.en.steps} onChange={(e) => setEn({ steps: e.target.value })} data-f="en-steps" />
+            </Fld>
+            <Fld label="Km a piedi al giorno">
+              <input className="inp" inputMode="decimal" maxLength={5} value={a.en.km} onChange={(e) => setEn({ km: e.target.value })} data-f="en-km" />
+            </Fld>
+            <Fld label="Grassi" hint="% delle kcal (vuoto = 30)">
+              <input className="inp" inputMode="decimal" maxLength={4} value={a.en.fat} onChange={(e) => setEn({ fat: e.target.value })} data-f="en-fat" />
+            </Fld>
+          </div>
+          <Fld label="Sport" hint="(scegli quelli che pratica)">
+            <div className="pills">
+              {SPORTS.map((sp) => (
+                <Pill key={sp.id} on={!!a.en.sport[sp.id]} onClick={() => togSport(sp.id)} dk={'sport:' + sp.id}>
+                  {sp.label}
+                </Pill>
+              ))}
+            </div>
+          </Fld>
+          {SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => (
+            <div className="sport-r" key={sp.id}>
+              <b>{sp.label}</b>
+              <label>
+                <span>ore a seduta</span>
+                <input className="inp" inputMode="decimal" maxLength={4} value={a.en.sport[sp.id].h} onChange={(e) => setSport(sp.id, { h: e.target.value })} data-f={'sp-h-' + sp.id} />
+              </label>
+              <label>
+                <span>sedute a settimana</span>
+                <input className="inp" inputMode="numeric" maxLength={2} value={a.en.sport[sp.id].f} onChange={(e) => setSport(sp.id, { f: e.target.value })} data-f={'sp-f-' + sp.id} />
+              </label>
+            </div>
+          ))}
+          {a.en.extra.map((x, i) => (
+            <div className="sport-r" key={i}>
+              <input className="inp" value={x.n} onChange={(e) => setExtra(i, { n: e.target.value })} placeholder="Altra attività" />
+              <label>
+                <span>MET</span>
+                <input className="inp" inputMode="decimal" maxLength={4} value={x.met} onChange={(e) => setExtra(i, { met: e.target.value })} />
+              </label>
+              <label>
+                <span>ore</span>
+                <input className="inp" inputMode="decimal" maxLength={4} value={x.h} onChange={(e) => setExtra(i, { h: e.target.value })} />
+              </label>
+              <label>
+                <span>sedute</span>
+                <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} />
+              </label>
+              <button type="button" className="btn sm" onClick={() => setEn({ extra: aRef.current.en.extra.filter((_, k) => k !== i) })} aria-label="Togli attività">
+                <Ic n="x" s={13} />
+              </button>
+            </div>
+          ))}
+          <div>
+            <button type="button" className="btn sm" onClick={() => setEn({ extra: [...aRef.current.en.extra, { n: '', met: '', h: '', f: '' }] })}>
+              <Ic n="plus" s={13} /> Altra attività
+            </button>
+          </div>
+          {en.warn.map((w) => (
+            <p className="callout warn" key={w.id} data-en-warn={w.id}>
+              <Ic n="alert" s={14} />
+              <span>{w.text}</span>
+            </p>
+          ))}
         </Sec>
 
         <Sec id="consensi" icon="shield" title="Consensi e note riservate">
@@ -453,6 +730,97 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf }) {
       </div>
 
       <aside className="an-side">
+        <div className="card an-glance" data-anam-glance>
+          <h2>
+            <Ic n="trend" s={16} /> Quadro d’insieme
+          </h2>
+          <div className="gl-k">
+            <div>
+              <small>Peso</small>
+              <b data-gl="kg">{kgNow ? String(Math.round(kgNow * 10) / 10).replace('.', ',') : '—'}</b>
+              <em>kg</em>
+            </div>
+            <div>
+              <small>BMI</small>
+              <b data-gl="bmi">{an.bmi != null ? String(Math.round(an.bmi * 10) / 10).replace('.', ',') : '—'}</b>
+              <em>{an.bmiClass}</em>
+            </div>
+            <div>
+              <small>Grasso</small>
+              <b data-gl="fat">{an.fm ? String(Math.round(an.fm.pct * 10) / 10).replace('.', ',') + '%' : '—'}</b>
+              <em>{an.fm ? an.fm.source : ''}</em>
+            </div>
+            <div>
+              <small>Obiettivo</small>
+              <b data-gl="kcal">{en.ok ? Math.round(en.target).toLocaleString('it-IT') : '—'}</b>
+              <em>kcal</em>
+            </div>
+          </div>
+          {an.band && kgNow && (
+            <RangeBar
+              label="Peso nell’intervallo BMI"
+              value={kgNow}
+              unit="kg"
+              min={Math.max(0, an.band.min * 0.7)}
+              max={an.band.bmi40}
+              zones={[
+                { from: Math.max(0, an.band.min * 0.7), to: an.band.min, color: '#f3c46b', label: 'sotto' },
+                { from: an.band.min, to: an.band.max, color: '#86cf9f', label: 'normale' },
+                { from: an.band.max, to: an.band.bmi40, color: '#e58b8b', label: 'sopra' },
+              ]}
+              text={`intervallo ${Math.round(an.band.min * 10) / 10}–${Math.round(an.band.max * 10) / 10} kg`}
+            />
+          )}
+          {an.fm && an.fatBand && (
+            <RangeBar
+              label="Massa grassa"
+              value={an.fm.pct}
+              unit="%"
+              min={3}
+              max={an.fatBand.top}
+              zones={[
+                { from: 3, to: an.fatBand.lo, color: '#f3c46b', label: 'bassa' },
+                { from: an.fatBand.lo, to: an.fatBand.hi, color: '#86cf9f', label: 'zona di riferimento' },
+                { from: an.fatBand.hi, to: an.fatBand.top, color: '#e58b8b', label: 'alta' },
+              ]}
+              text={`${an.fatClass} · riferimento ${an.fatBand.lo}–${an.fatBand.hi}%`}
+            />
+          )}
+          {an.fm && kgNow && <Donut parts={[{ label: 'Massa grassa', value: an.fm.pct, color: COL.fat, note: `${Math.round(an.fmKg * 10) / 10} kg` }, { label: 'Massa magra', value: 100 - an.fm.pct, color: COL.lean, note: `${Math.round(an.ffmKg * 10) / 10} kg` }]} center={`${Math.round(an.fm.pct)}%`} />}
+          {an.volumes.length > 0 && (
+            <div>
+              <small className="gl-t">Volumi rispetto all’atleta</small>
+              <DevBars rows={an.volumes.map((v) => ({ label: v.label, value: v.dev }))} />
+            </div>
+          )}
+          {en.ok && (
+            <div>
+              <small className="gl-t">Da dove vengono le kcal</small>
+              <Stack parts={en.parts.map((x, i) => ({ label: x.label, value: x.kcal, color: ['#0f766e', '#6d28d9', '#b45309', '#2563eb'][i] }))} />
+            </div>
+          )}
+          {en.ok && en.prot && en.prot.g != null && (
+            <div>
+              <small className="gl-t">Macronutrienti (proposta)</small>
+              <Donut
+                parts={[
+                  { label: 'Proteine', value: en.prot.kcal, color: COL.p, note: `${Math.round(en.prot.g)} g` },
+                  { label: 'Carboidrati', value: Math.max(0, en.carb.kcal), color: COL.c, note: `${Math.round(Math.max(0, en.carb.g))} g` },
+                  { label: 'Grassi', value: en.fat.kcal, color: COL.f, note: `${Math.round(en.fat.g)} g` },
+                ]}
+                center={`${Math.round(en.target)}`}
+              />
+              {en.fatDefault && <p className="hint">Grassi al 30 % delle kcal (valore di partenza).</p>}
+            </div>
+          )}
+          {!an.fm && !en.ok && !an.bmi && <p className="hint">Inserisci sesso, data di nascita, altezza e peso: compaiono indici e grafici.</p>}
+          {onExport && (
+            <button type="button" className="btn primary" onClick={doExport} disabled={xbusy} data-anam-xlsx>
+              <Ic n="download" s={14} /> {xbusy ? 'Preparo il foglio…' : 'Scarica il foglio Excel'}
+            </button>
+          )}
+          <small className="hint">Il foglio contiene tutti i dati, le percentuali, le formule e i grafici. Sono dati sanitari: consegnalo solo al paziente.</small>
+        </div>
         <div className="card an-sum" data-anam-sum>
           <h2>
             <Ic n="clipboard" s={16} /> Cosa cambia nei piani

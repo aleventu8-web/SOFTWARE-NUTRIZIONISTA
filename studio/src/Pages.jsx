@@ -180,7 +180,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onBlankPdf }) {
+export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onBlankPdf, onExportSheet }) {
   const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'track' ? tab0 : 'plans');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
@@ -238,7 +238,7 @@ export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePla
       </nav>
 
       {tab === 'anam' ? (
-        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} />
+        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} onMeas={onMeas} onExport={onExportSheet} />
       ) : tab === 'track' ? (
         <Andamento key={p.id} p={p} onSave={onMeas} />
       ) : (

@@ -63,12 +63,21 @@ export function buildAnamBlankDef({ prac } = {}) {
   content.push(checks2(CHOICES.map((d) => [d.label, d.hint])));
   content.push(lines(2, 'Alimenti che eviti o non ti piacciono'));
   content.push(lines(2, 'Abitudini alimentari (orari dei pasti, dove mangi, spuntini, bevande)'));
+  content.push({ columns: [line('Preferenze alimentari'), line('Diete fatte in passato')], columnGap: 14 });
+  content.push({ columns: [line('Rapporto con il cibo'), line('Integratori')], columnGap: 14 });
+  content.push({ columns: [line('Pasti fuori casa a settimana'), line('Chi cucina in casa'), line('Acqua (litri al giorno)')], columnGap: 14 });
+  content.push(line('Alcol'));
+  content.push(sub('Giornata tipo'));
+  for (const [a, b] of [['Colazione', 'Spuntino mattina'], ['Pranzo', 'Spuntino pomeridiano'], ['Cena', 'Snack serale']]) content.push({ columns: [line(a), line(b)], columnGap: 14 });
 
   content.push(h2('Salute'));
   content.push(sub('Condizioni'));
   content.push(checks2(CONDITIONS.map((d) => [d.label])));
   content.push(lines(2, 'Farmaci e integratori in corso'));
-  content.push(lines(2, 'Esami recenti (data e valori utili)'));
+  content.push(lines(2, 'Esami recenti (data e valori utili: glicemia, colesterolo, trigliceridi, ferritina, vitamina D, TSH…)'));
+  content.push({ columns: [line('Patologie pregresse'), line('Disturbi intestinali')], columnGap: 14 });
+  content.push({ columns: [line('Sovrappeso o obesità in famiglia'), line('Complicanze in famiglia (diabete, cuore…)')], columnGap: 14 });
+  content.push({ columns: [line('Gravidanze'), { columns: [{ text: 'Menopausa', style: 'lbl', width: 'auto' }, check('No'), check('In corso'), check('Sì')], columnGap: 8 }], columnGap: 14 });
   content.push(lines(3, 'Altre note sanitarie (interventi, familiarità, apparato digerente, ciclo…)'));
 
   const alleHead = [h2('Allenamento'), { text: 'Indica dove hai dolore o limitazioni.', style: 'note' }];
@@ -97,7 +106,15 @@ export function buildAnamBlankDef({ prac } = {}) {
   content.push(line('Certificato medico (tipo e scadenza)'));
 
   content.push(h2('Stile di vita'));
-  content.push(lines(3, 'Sonno (ore e qualità), stress, fumo, alcol, acqua, passi al giorno, lavoro sedentario…'));
+  content.push({ columns: [{ text: 'Fumo', style: 'lbl', width: 'auto' }, check('No'), check('Ex fumatore'), check('Sì'), line('Quante / da quanto')], columnGap: 8, margin: [0, 2, 0, 2] });
+  content.push({ columns: [{ text: 'Sonno', style: 'lbl', width: 'auto' }, check('Dormo bene'), check('Disturbi del sonno'), line('Ore a notte')], columnGap: 8, margin: [0, 0, 0, 2] });
+  content.push({ columns: [line('Stress (da 1 a 10)'), line('Motivazione (da 1 a 10)')], columnGap: 14 });
+  content.push({ columns: [line('Attività fisica e movimento'), line('Passi o km al giorno')], columnGap: 14 });
+  content.push(lines(2, 'Altro (lavoro sedentario, con chi vivi…)'));
+
+  content.push(h2('Fabbisogno energetico'));
+  content.push({ columns: [line('Peso da perdere (kg al mese)'), line('Peso da prendere (kg al mese)')], columnGap: 14 });
+  content.push(lines(2, 'Sport praticati (quale, ore a seduta, sedute a settimana)'));
 
   content.push({
     stack: [

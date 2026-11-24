@@ -1,5 +1,6 @@
 // Andamento del paziente: misure, esami del sangue e test fisici nel tempo, con grafici.
 // DATI SANITARI: stanno nel record del paziente (solo sul dispositivo e nei file di copia che salva l'utente); mai nei PDF né nel programma.
+import { CHECKUP, YN, cleanQ, answered } from '../../src/checkup.js';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Ic, Modal, Confirm, cx, toast } from './ui.jsx';
 import {
@@ -116,6 +117,8 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   const [more, setMore] = useState({});
   const [adding, setAdding] = useState(false);
   const [cust, setCust] = useState({ label: '', unit: '', better: '' });
+  const [q, setQ] = useState(() => cleanQ(row ? row.q : {}));
+  const setAns = (id, v) => setQ((cur) => { const n = { ...cur }; if (v === '' || v == null) delete n[id]; else n[id] = v; return n; });
 
   const list = (g) => metricsOfGroup(meas, g);
   const err = {};
@@ -128,7 +131,8 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   }
   const filled = (g) => list(g).filter((m) => String(vals[m.id] || '').trim()).length;
   const total = GROUPS.reduce((s, g) => s + filled(g.id), 0);
-  const ok = (total > 0 || note.trim()) && !Object.keys(err).length && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const nAns = answered(q);
+  const ok = (total > 0 || note.trim() || nAns > 0) && !Object.keys(err).length && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const submit = (e) => {
     e && e.preventDefault();
     if (!ok) return;
@@ -137,7 +141,7 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
       const t = String(vals[m.id] == null ? '' : vals[m.id]).trim();
       if (t) v[m.id] = parseNum(t); // ciò che è vuoto non si manda: su un controllo nuovo non tocca la riga dello stesso giorno, su una modifica la voce sparisce
     }
-    onSave({ id: row && row.id, d, v, n: note });
+    onSave({ id: row && row.id, d, v, n: note, q });
   };
   const addOwn = () => {
     if (!cust.label.trim()) return;
@@ -166,8 +170,42 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
                 {g.label}{filled(g.id) ? <b className="seg-n">{filled(g.id)}</b> : null}
               </button>
             ))}
+            <button type="button" role="tab" aria-selected={tab === 'talk'} className={cx('seg-b', tab === 'talk' && 'on')} onClick={() => setTab('talk')} data-trk-tab="talk">
+              Colloquio{nAns ? <b className="seg-n">{nAns}</b> : null}
+            </button>
           </div>
         </div>
+        {tab === 'talk' ? (
+          <div className="talk" data-trk-talk>
+            <p className="hint">Le domande del colloquio di controllo: rispondi solo a quelle che hai fatto. Le risposte restano nella cartella del paziente.</p>
+            {CHECKUP.map((sec) => (
+              <fieldset key={sec.id} className="talk-s">
+                <legend>{sec.title}</legend>
+                {sec.q.map((x) => (
+                  <div className="talk-q" key={x.id}>
+                    <span>{x.l}</span>
+                    {x.t === 'text' && <textarea className="inp" rows={1} value={q[x.id] || ''} onChange={(e) => setAns(x.id, e.target.value)} data-q={x.id} />}
+                    {x.t === 'num' && <input className="inp" inputMode="decimal" maxLength={6} value={q[x.id] || ''} onChange={(e) => setAns(x.id, e.target.value)} data-q={x.id} />}
+                    {x.t === 'scale' && (
+                      <div className="pills sc">
+                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
+                          <button type="button" key={n} role="checkbox" aria-checked={q[x.id] === String(n)} className={cx('pill', q[x.id] === String(n) && 'on')} onClick={() => setAns(x.id, q[x.id] === String(n) ? '' : String(n))} data-q={x.id} data-qv={n}>{n}</button>
+                        ))}
+                      </div>
+                    )}
+                    {x.t === 'yn' && (
+                      <div className="pills">
+                        {YN.map(([k, l]) => (
+                          <button type="button" key={k} role="checkbox" aria-checked={q[x.id] === k} className={cx('pill', q[x.id] === k && 'on')} onClick={() => setAns(x.id, q[x.id] === k ? '' : k)} data-q={x.id} data-qv={k}>{l}</button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </fieldset>
+            ))}
+          </div>
+        ) : (<>
         <p className="hint">Compila solo ciò che hai misurato oggi. Se registri più cose nello stesso giorno finiscono nello stesso controllo.</p>
         <div className="mf-grid">
           {shown.map((m) => (
@@ -197,6 +235,7 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
             <button type="button" className="btn sm" onClick={() => setAdding(false)}>Annulla</button>
           </div>
         )}
+        </>)}
         <label className="fld"><span>Nota <small>(facoltativa, solo per te)</small></span><textarea className="inp" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="es. a digiuno, dopo le vacanze, referto del laboratorio X" data-trk-note /></label>
         <button type="submit" hidden />
       </form>
@@ -226,7 +265,9 @@ export function Andamento({ p, onSave }) {
     const h = parseNum(p.anam && p.anam.height);
     return h && h > 80 && h < 250 ? h : null;
   }, [p.anam]);
-  const ctx = useMemo(() => ({ height }), [height]);
+  const sex = p.anam && (p.anam.sex === 'M' || p.anam.sex === 'F') ? p.anam.sex : '';
+  const born = (p.anam && p.anam.born) || '';
+  const ctx = useMemo(() => ({ height, sex, born }), [height, sex, born]);
   const keys = useMemo(() => keysWithData(m, ctx), [m, ctx]);
   const cur = sel && keys.includes(sel) ? sel : keys.includes('peso') ? 'peso' : keys[0] || '';
   useEffect(() => { setM(normMeas(p.meas)); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -235,8 +276,8 @@ export function Andamento({ p, onSave }) {
     setM(next);
     onSave(next);
   };
-  const save = ({ id, d, v, n }) => {
-    const next = upsertRow(m, { id, d, v, n });
+  const save = ({ id, d, v, n, q }) => {
+    const next = upsertRow(m, { id, d, v, n, q });
     const first = Object.keys(v).find((k) => v[k] != null);
     commit(next);
     if (first) setSel(first);
