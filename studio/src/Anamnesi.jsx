@@ -33,10 +33,10 @@ const SEC = [
   ['alim', 'Alimentazione'],
   ['salute', 'Salute'],
   ['esami', 'Esami'],
-  ['alle', 'Allenamento'],
   ['vita', 'Stile di vita'],
   ['energia', 'Fabbisogno'],
   ['consensi', 'Consensi'],
+  ['alle', 'Allenamento'],
 ];
 // esami più usati nell'anamnesi (gli altri si inseriscono dalla scheda Andamento)
 const LAB_QUICK = ['glicemia', 'hba1c', 'colTot', 'ldl', 'hdl', 'tg', 'alt', 'ast', 'creat', 'uric', 'tsh', 'emo', 'ferr', 'vitd', 'b12'];
@@ -264,7 +264,9 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 30);
   };
-  const folds = SEC.map(([id]) => id).filter((id) => id !== 'dati');
+  const [showTrain, setShowTrainS] = useState(() => { try { return localStorage.getItem('anam.train') !== '0'; } catch (e) { return true; } });
+  const setShowTrain = (v) => { setShowTrainS(v); try { localStorage.setItem('anam.train', v ? '1' : '0'); } catch (e) { /* resta in pagina */ } };
+  const folds = SEC.map(([id]) => id).filter((id) => id !== 'dati' && (id !== 'alle' || showTrain));
   const allOpen = folds.every((id) => openS[id]);
   const n = (x) => (x ? String(x) : '');
   const sums = {
@@ -311,7 +313,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         )}
 
         <nav className="an-nav" aria-label="Sezioni dell’anamnesi">
-          {SEC.map(([id, l]) => (
+          {SEC.filter(([id]) => id !== 'alle' || showTrain).map(([id, l]) => (
             <button type="button" key={id} className="link small" onClick={() => go(id)}>
               {l}
             </button>
@@ -319,6 +321,9 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           <button type="button" className="link small" onClick={() => saveOpen(Object.fromEntries(folds.map((id) => [id, !allOpen])))} data-sec-all>
             {allOpen ? 'Comprimi tutto' : 'Espandi tutto'}
           </button>
+          <label className="chk small" title="Se non fai anche il personal trainer, nascondi la parte di allenamento (zone con limiti, livello, luogo): resta in fondo e puoi riattivarla quando vuoi">
+            <input type="checkbox" checked={showTrain} onChange={(e) => setShowTrain(e.target.checked)} data-train-toggle /> Parte di allenamento
+          </label>
         </nav>
 
         <Sec id="dati" icon="user" title="Dati e obiettivi">
@@ -518,104 +523,6 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           </div>
         </Sec>
 
-        <Sec
-          id="alle"
-          icon="dumbbell"
-          title="Allenamento"
-          sub="Indica dove ha dolore o limitazioni: gli esercizi a rischio vengono segnalati nelle schede e, di default, nascosti dalla scelta degli esercizi."
-        >
-          <div className="zones" role="group" aria-label="Zone con dolore o limitazioni">
-            {ZONES.map((z) => {
-              const v = a.limits[z.id] || 0;
-              return (
-                <div className="zone" key={z.id}>
-                  <span className="z-n">{z.label}</span>
-                  <div className="seg" role="radiogroup" aria-label={z.label}>
-                    {[[0, 'Ok'], [LIMIT_NOW, 'Attuale'], [LIMIT_PAST, 'Pregresso']].map(([n, l]) => (
-                      <button
-                        type="button"
-                        key={n}
-                        role="radio"
-                        aria-checked={v === n}
-                        className={cx('seg-b', v === n && 'on', n === LIMIT_NOW && 'now', n === LIMIT_PAST && 'past')}
-                        onClick={() => setZone(z.id, n)}
-                        data-zone={z.id}
-                        data-v={n}
-                      >
-                        {l}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-          <p className="hint">
-            <b>Attuale</b>: dolore o limitazione in corso, gli esercizi più a rischio sono sconsigliati. <b>Pregresso</b>: recuperato, gli esercizi più impegnativi restano da valutare.
-          </p>
-          <Fld label="Dettagli" hint="(diagnosi, cosa scatena il dolore, indicazioni del fisioterapista)">
-            <textarea className="inp" rows={2} value={a.limitsNote} onChange={text('limitsNote')} data-f="limitsNote" />
-          </Fld>
-          <div className="grid2">
-            <Fld label="Livello">
-              <div className="pills">
-                {LEVELS.map(([v, l]) => (
-                  <Pill key={v} on={a.level === v} onClick={() => one('level', v)} dk={'level:' + v}>
-                    {l}
-                  </Pill>
-                ))}
-              </div>
-            </Fld>
-            <Fld label="Dove si allena">
-              <div className="pills">
-                {PLACES.map(([v, l]) => (
-                  <Pill key={v} on={a.place === v} onClick={() => one('place', v)} dk={'place:' + v}>
-                    {l}
-                  </Pill>
-                ))}
-              </div>
-            </Fld>
-          </div>
-          <Fld label="Giorni a settimana in cui può allenarsi">
-            <div className="pills">
-              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <Pill key={n} on={a.days === n} onClick={() => set({ days: aRef.current.days === n ? 0 : n })} dk={'days:' + n}>
-                  {n}
-                </Pill>
-              ))}
-            </div>
-          </Fld>
-          <div className="parq">
-            <b>PAR-Q+</b> <small>(questionario di idoneità all’attività fisica)</small>
-            <p className="hint">
-              Il questionario ufficiale è gratuito e non si può modificare né riprodurre: compilalo dal sito ufficiale <b>www.parqplus.org</b> e qui registra solo data ed esito.
-            </p>
-            <div className="grid2">
-              <Fld label="Data">
-                <input className="inp" type="date" value={a.parq.date} onChange={(e) => set({ parq: { ...aRef.current.parq, date: e.target.value } })} data-f="parq-date" />
-              </Fld>
-              <Fld label="Esito">
-                <select className="sel" value={a.parq.result} onChange={(e) => set({ parq: { ...aRef.current.parq, result: e.target.value } })} data-f="parq-result">
-                  {PARQ.map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </Fld>
-            </div>
-            {a.parq.result === 'pos' && (
-              <p className="callout warn">
-                <Ic n="alert" s={14} />
-                <span>Con almeno un SÌ il PAR-Q+ prevede domande di approfondimento e, secondo l’esito, il parere di un medico o di un professionista qualificato prima di iniziare.</span>
-              </p>
-            )}
-          </div>
-          <Fld label="Certificato medico" hint="(tipo e scadenza)">
-            <input className="inp" value={a.cert} onChange={text('cert')} placeholder="es. non agonistico, scade 03/2027" data-f="cert" />
-          </Fld>
-        </Sec>
-
         <Sec id="vita" icon="sun" title="Stile di vita">
           <div className="grid2">
             <Fld label="Fumo">
@@ -767,6 +674,106 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             <textarea className="inp" rows={2} value={a.note} onChange={text('note')} data-f="note" />
           </Fld>
         </Sec>
+
+        {showTrain && (
+        <Sec
+          id="alle"
+          icon="dumbbell"
+          title="Allenamento (facoltativo)"
+          sub="Indica dove ha dolore o limitazioni: gli esercizi a rischio vengono segnalati nelle schede e, di default, nascosti dalla scelta degli esercizi."
+        >
+          <div className="zones" role="group" aria-label="Zone con dolore o limitazioni">
+            {ZONES.map((z) => {
+              const v = a.limits[z.id] || 0;
+              return (
+                <div className="zone" key={z.id}>
+                  <span className="z-n">{z.label}</span>
+                  <div className="seg" role="radiogroup" aria-label={z.label}>
+                    {[[0, 'Ok'], [LIMIT_NOW, 'Attuale'], [LIMIT_PAST, 'Pregresso']].map(([n, l]) => (
+                      <button
+                        type="button"
+                        key={n}
+                        role="radio"
+                        aria-checked={v === n}
+                        className={cx('seg-b', v === n && 'on', n === LIMIT_NOW && 'now', n === LIMIT_PAST && 'past')}
+                        onClick={() => setZone(z.id, n)}
+                        data-zone={z.id}
+                        data-v={n}
+                      >
+                        {l}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <p className="hint">
+            <b>Attuale</b>: dolore o limitazione in corso, gli esercizi più a rischio sono sconsigliati. <b>Pregresso</b>: recuperato, gli esercizi più impegnativi restano da valutare.
+          </p>
+          <Fld label="Dettagli" hint="(diagnosi, cosa scatena il dolore, indicazioni del fisioterapista)">
+            <textarea className="inp" rows={2} value={a.limitsNote} onChange={text('limitsNote')} data-f="limitsNote" />
+          </Fld>
+          <div className="grid2">
+            <Fld label="Livello">
+              <div className="pills">
+                {LEVELS.map(([v, l]) => (
+                  <Pill key={v} on={a.level === v} onClick={() => one('level', v)} dk={'level:' + v}>
+                    {l}
+                  </Pill>
+                ))}
+              </div>
+            </Fld>
+            <Fld label="Dove si allena">
+              <div className="pills">
+                {PLACES.map(([v, l]) => (
+                  <Pill key={v} on={a.place === v} onClick={() => one('place', v)} dk={'place:' + v}>
+                    {l}
+                  </Pill>
+                ))}
+              </div>
+            </Fld>
+          </div>
+          <Fld label="Giorni a settimana in cui può allenarsi">
+            <div className="pills">
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                <Pill key={n} on={a.days === n} onClick={() => set({ days: aRef.current.days === n ? 0 : n })} dk={'days:' + n}>
+                  {n}
+                </Pill>
+              ))}
+            </div>
+          </Fld>
+          <div className="parq">
+            <b>PAR-Q+</b> <small>(questionario di idoneità all’attività fisica)</small>
+            <p className="hint">
+              Il questionario ufficiale è gratuito e non si può modificare né riprodurre: compilalo dal sito ufficiale <b>www.parqplus.org</b> e qui registra solo data ed esito.
+            </p>
+            <div className="grid2">
+              <Fld label="Data">
+                <input className="inp" type="date" value={a.parq.date} onChange={(e) => set({ parq: { ...aRef.current.parq, date: e.target.value } })} data-f="parq-date" />
+              </Fld>
+              <Fld label="Esito">
+                <select className="sel" value={a.parq.result} onChange={(e) => set({ parq: { ...aRef.current.parq, result: e.target.value } })} data-f="parq-result">
+                  {PARQ.map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </Fld>
+            </div>
+            {a.parq.result === 'pos' && (
+              <p className="callout warn">
+                <Ic n="alert" s={14} />
+                <span>Con almeno un SÌ il PAR-Q+ prevede domande di approfondimento e, secondo l’esito, il parere di un medico o di un professionista qualificato prima di iniziare.</span>
+              </p>
+            )}
+          </div>
+          <Fld label="Certificato medico" hint="(tipo e scadenza)">
+            <input className="inp" value={a.cert} onChange={text('cert')} placeholder="es. non agonistico, scade 03/2027" data-f="cert" />
+          </Fld>
+        </Sec>
+        )}
         {saved > 0 && <p className="hint an-saved" aria-live="polite" data-anam-saved>Salvata alle {new Date(saved).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}.</p>}
       </div>
 
