@@ -535,3 +535,9 @@ i.badge{font-style:normal}
 .ms-addrow{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:0;border-top:1px solid var(--line2);background:#fff;color:#5b21b6;font-weight:600;font-size:13px;padding:9px 10px;border-radius:7px;cursor:pointer}
 .ms-addrow.hi,.ms-addrow:hover{background:#f4effc}
 .ms-none{margin:0;padding:10px;color:var(--mut);font-size:13px}
+
+.gl-tab table{width:100%;border-collapse:collapse;font-size:13px}
+.gl-tab td{padding:3px 6px;border-bottom:1px solid var(--line2)}
+.gl-tab td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.gl-tab th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:5px 6px;background:#f3f8f8;color:var(--mut);border-bottom:1px solid var(--line)}
+.gl-tab tr.gt-t td{background:#ecf7f4;font-size:14.5px;font-weight:600}

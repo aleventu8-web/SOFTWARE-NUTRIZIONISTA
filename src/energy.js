@@ -22,6 +22,21 @@ export const SPORTS = [
 ];
 export const SPORT_BY = Object.fromEntries(SPORTS.map((s) => [s.id, s]));
 
+// altre attività a elenco (MET dal Compendium of Physical Activities, valori medi), per la riga «Altra attività»
+export const EXTRA_SPORTS = [
+  ['corsa8', 'Corsa lenta 8 km/h', 8.3], ['corsa12', 'Corsa veloce 12 km/h', 11.8], ['corsa14', 'Corsa 14 km/h', 14.5],
+  ['camml', 'Camminata lenta', 2.8], ['cammm', 'Camminata moderata', 3.5], ['nordic', 'Nordic walking', 4.8],
+  ['ciclol', 'Ciclismo leggero 15 km/h', 5.8], ['spinning', 'Spinning', 8.5], ['mtb', 'Mountain bike', 8.5],
+  ['crossfit', 'CrossFit / circuito', 8], ['hiit', 'HIIT', 8], ['pesil', 'Pesi leggeri / moderati', 3.5], ['pesip', 'Pesi intensi / powerlifting', 6],
+  ['corpo', 'Calisthenics / corpo libero', 5], ['aerobica', 'Aerobica / step', 7.3], ['zumba', 'Zumba / fitness musicale', 6.5], ['ellittica', 'Ellittica', 5],
+  ['vogatore', 'Vogatore moderato', 7], ['tapis', 'Tapis roulant in pendenza', 9], ['corda', 'Corda per saltare', 11.8], ['boxe', 'Boxe / sacco', 7.8], ['arti', 'Arti marziali', 10.3],
+  ['pugil', 'Kickboxing / MMA', 10.3], ['nuotol', 'Nuoto leggero', 6], ['acquag', 'Acquagym', 5.3], ['pallav', 'Pallavolo', 4], ['basket', 'Basket (partita)', 8],
+  ['calciop', 'Calcio (partita)', 8.5], ['padel', 'Padel', 6], ['squash', 'Squash', 7.3], ['badm', 'Badminton', 5.5], ['rugby', 'Rugby', 8.3], ['golf', 'Golf (a piedi)', 4.8],
+  ['sciD', 'Sci alpino', 5.3], ['snow', 'Snowboard', 5.3], ['pattin', 'Pattinaggio / skateboard', 7], ['remo', 'Canottaggio / canoa', 5], ['sup', 'Stand-up paddle / kayak', 4],
+  ['arram', 'Arrampicata', 7.5], ['hike', 'Escursione in salita con zaino', 7.8], ['pilates', 'Pilates', 3], ['stretch', 'Stretching / mobilità', 2.3], ['tai', 'Tai chi', 3],
+  ['danzaI', 'Danza intensa', 7.8], ['giard', 'Giardinaggio / lavori pesanti', 4.5], ['pulizie', 'Pulizie di casa', 3.3], ['lavoro', 'Lavoro fisico pesante', 6.5], ['bimbi', 'Giocare con i bambini (attivo)', 4],
+].map(([id, label, met]) => ({ id, label, met }));
+
 // costanti del foglio
 export const K = {
   stepKcal: 0.045, // kcal per passo

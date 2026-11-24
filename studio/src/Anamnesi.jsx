@@ -8,7 +8,7 @@ import {
 } from '../../src/constraints.js';
 import { fmtDay, daysAgo, tsOf } from './util.js';
 import { SMOKE, MENO, SLEEPS, MEALS } from '../../src/constraints.js';
-import { SPORTS } from '../../src/energy.js';
+import { SPORTS, EXTRA_SPORTS, harrisBenedict, mifflin, K } from '../../src/energy.js';
 import { METRICS, upsertRow, normMeas, LAB_REFS } from '../../src/track.js';
 import { snapshot, buildAnamSheet, sheetFileName } from '../../src/anamSheet.js';
 import { RangeBar, Donut, DevBars, Stack } from './Charts.jsx';
@@ -139,6 +139,8 @@ function Grow({ multi, rows = 1, onChange, className = 'inp', ...r }) {
 }
 // elenco a tendina con ricerca: si scrive subito, l'elenco si restringe (senza badare ad accenti e maiuscole), Invio sceglie la prima voce
 // oppure, dove è consentito, aggiunge quello che hai scritto. Una sola scelta (si toglie con la ×) o più scelte.
+const fmt0 = (n) => Math.round(n).toLocaleString('it-IT');
+const fmt1 = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const nrm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function Drop({ items, value, onPick, dk, label, empty = 'Scrivi per cercare…', multi, others = [], onAddOther, onDropOther }) {
   const [open, setOpen] = useState(false);
@@ -325,7 +327,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
 
   const cons = useMemo(() => constraintsOf(a), [a]);
   const snap = useMemo(() => snapshot({ anam: a, meas: p.meas }), [a, p.meas]);
-  const { an, en, kg: kgNow, last: lastRow } = snap;
+  const { an, en, kg: kgNow, last: lastRow, height: hNow, age: ageNow, sex: sexNow } = snap;
   const setEn = (patch) => set({ en: { ...aRef.current.en, ...patch } });
   const setSport = (id, patch) => {
     const cur = aRef.current.en.sport;
@@ -723,7 +725,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           })}
           {a.en.extra.map((x, i) => (
             <div className="sport-r" key={i}>
-              <Grow className="inp" value={x.n} onChange={(e) => setExtra(i, { n: e.target.value })} placeholder="Altra attività" />
+              <Drop items={EXTRA_SPORTS} value={(EXTRA_SPORTS.find((d) => d.label === x.n) || {}).id || ''} onPick={(id) => { const d = EXTRA_SPORTS.find((z) => z.id === id); if (d) setExtra(i, d.label === x.n ? { n: '' } : { n: d.label, met: String(d.met).replace('.', ',') }); }} dk={'xsport' + i} label="Altra attività" empty="Altra attività: scrivi per cercare…" others={x.n && !EXTRA_SPORTS.some((d) => d.label === x.n) ? [x.n] : []} onAddOther={(t) => setExtra(i, { n: t })} onDropOther={() => setExtra(i, { n: '' })} />
               <label>
                 <span>MET</span>
                 <input className="inp" inputMode="decimal" maxLength={4} value={x.met} onChange={(e) => setExtra(i, { met: e.target.value })} />
@@ -887,6 +889,54 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <b data-gl="kcal">{en.ok ? Math.round(en.target).toLocaleString('it-IT') : '—'}</b>
               <em>kcal</em>
             </div>
+          </div>
+          <div className="gl-tab" data-gl-table>
+            <table>
+              <tbody>
+                <tr className="gt-h"><th colSpan="2">Dati</th></tr>
+                <tr><td>Altezza (cm)</td><td>{hNow ? fmt0(hNow) : '—'}</td></tr>
+                <tr><td>Peso (kg)</td><td>{kgNow ? fmt1(kgNow) : '—'}</td></tr>
+                <tr><td>Età (anni)</td><td>{ageNow != null ? Math.floor(ageNow) : '—'}</td></tr>
+                <tr><td>Sesso (M o F)</td><td>{sexNow || '—'}</td></tr>
+                {hNow > 0 && kgNow > 0 && ageNow > 0 && (
+                  <>
+                    <tr className="gt-h"><th colSpan="2">Metabolismo basale</th></tr>
+                    {[['Harris-Benedict', harrisBenedict], ['Mifflin-St Jeor', mifflin]].map(([nm, fn]) => (
+                      <tr key={nm} data-gl-bmr={nm}><td>{nm}</td><td>F <b>{fmt0(fn('F', kgNow, hNow, ageNow))}</b> · M <b>{fmt0(fn('M', kgNow, hNow, ageNow))}</b></td></tr>
+                    ))}
+                  </>
+                )}
+                {(en.loss || en.gain || en.prot.gkg > 0 || en.walk.total > 0) && (
+                  <>
+                    <tr className="gt-h"><th colSpan="2">Obiettivo e movimento</th></tr>
+                    {en.loss > 0 && <tr><td>Perdita kg/mese</td><td>{fmt1(en.loss)} · <b>{fmt0(-(en.loss * K.kcalKg) / K.days)}</b> kcal</td></tr>}
+                    {en.gain > 0 && <tr><td>Incremento kg/mese</td><td>{fmt1(en.gain)} · <b>+{fmt0((en.gain * K.kcalKg) / K.days)}</b> kcal</td></tr>}
+                    {en.prot.gkg > 0 && <tr><td>Proteine g/kg</td><td>{fmt1(en.prot.gkg)}{en.prot.g != null ? <> · <b>{fmt0(en.prot.g)}</b> g</> : null}</td></tr>}
+                    {en.walk.steps > 0 && <tr><td>Passi al giorno</td><td><b>{fmt0(en.walk.steps)}</b> kcal</td></tr>}
+                    {en.walk.km > 0 && <tr><td>Km al giorno</td><td><b>{fmt0(en.walk.km)}</b> kcal</td></tr>}
+                    {en.walk.min > 0 && <tr><td>Minuti a camminare</td><td><b>{fmt0(en.walk.min)}</b> kcal</td></tr>}
+                  </>
+                )}
+                {en.ok && (
+                  <>
+                    <tr className="gt-h"><th colSpan="2">Risultati</th></tr>
+                    <tr><td>BMR</td><td><b>{fmt0(en.bmr.avg)}</b></td></tr>
+                    <tr><td>Quota TEF/NEAT</td><td><b>{fmt0(en.tef)}</b></td></tr>
+                    <tr><td>Consumo passi</td><td><b>{fmt0(en.walk.total)}</b></td></tr>
+                    <tr><td>Sport</td><td><b>{fmt0(en.sportDay)}</b></td></tr>
+                    <tr><td>Obiettivo</td><td><b>{en.goal > 0 ? '+' : ''}{fmt0(en.goal)}</b></td></tr>
+                    <tr className="gt-t"><td>TDEE (fabbisogno)</td><td><b>{fmt0(en.target)}</b> kcal</td></tr>
+                    {en.prot && en.prot.g != null && (
+                      <>
+                        <tr><td>Proteine</td><td><b>{fmt0(en.prot.g)}</b> g · {fmt0(en.prot.kcal)} kcal</td></tr>
+                        <tr><td>Carboidrati</td><td><b>{fmt0(Math.max(0, en.carb.g))}</b> g · {fmt0(Math.max(0, en.carb.kcal))} kcal</td></tr>
+                        <tr><td>Grassi</td><td><b>{fmt0(en.fat.g)}</b> g · {fmt0(en.fat.kcal)} kcal</td></tr>
+                      </>
+                    )}
+                  </>
+                )}
+              </tbody>
+            </table>
           </div>
           {an.band && kgNow && (
             <RangeBar
