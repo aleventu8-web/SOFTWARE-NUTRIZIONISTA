@@ -364,7 +364,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const old = cons.checked && daysAgo(a.updated) >= REVIEW_DAYS;
   const zonesNow = ZONES.filter((z) => a.limits[z.id] === LIMIT_NOW);
   const zonesPast = ZONES.filter((z) => a.limits[z.id] === LIMIT_PAST);
-  const condLabels = a.conds.map((c) => labelOf('cond', c));
+  const condLabels = [...a.conds.map((c) => labelOf('cond', c)), ...(a.condsX || [])];
   const go = (id) => {
     if (!({ dati: true, ...openS })[id]) saveOpen({ ...openS, [id]: true });
     setTimeout(() => {

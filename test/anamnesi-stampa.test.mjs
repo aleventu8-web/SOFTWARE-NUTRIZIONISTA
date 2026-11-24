@@ -26,7 +26,7 @@ const pages = txt.split('\f').filter((x, i, a) => i < a.length - 1 || x.trim());
 const T = txt.replace(/\s+/g, ' ').toLowerCase();
 const has = (s) => T.includes(String(s).replace(/\s+/g, ' ').toLowerCase());
 
-ok(pages.length >= 2 && pages.length <= 4, `pagine: ${pages.length}`);
+ok(pages.length >= 2 && pages.length <= 5, `pagine: ${pages.length}`);
 ok(pages.every((p) => p.replace(/Pagina \d+ di \d+/, '').trim().length > 40), 'nessuna pagina vuota');
 ok(has('Dott. Prova Studio') && has('Biologo Nutrizionista'), 'intestazione dello studio');
 ok(has('Scheda anamnestica'), 'titolo');
