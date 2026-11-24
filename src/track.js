@@ -4,7 +4,7 @@
 // Mai nella libreria sincronizzata, nei protocolli, nei PDF o nell'elenco pazienti.
 import { REG_KEY } from './constraints.js';
 import { parseNum } from './num.js';
-import { ageAt, jp7, jp3, rfm, fatFromWaist, fatFromSkin, fatMean, sum7, SKIN } from './body.js';
+import { ageAt, jp7, jp3, durnin, rfm, fatFromWaist, fatFromSkin, fatMean, sum7, SKIN } from './body.js';
 import { cleanQ } from './checkup.js';
 
 import { normFuel, emptyFuel } from './fuel.js';
@@ -39,6 +39,7 @@ export const METRICS = [
   { id: 'fc', g: 'body', label: 'Frequenza a riposo', unit: 'bpm', dec: 0, min: 30, max: 200 },
   // pliche cutanee (mm): le 7 sedi del foglio, con le stesse sigle usate dalle formule di Jackson-Pollock
   ...SKIN.map(([id, label], i) => ({ id, g: 'skin', label, unit: 'mm', dec: 1, min: 1, max: 80, quick: true, ...(i === 0 ? { hint: 'Plica a pinza, sempre sullo stesso lato del corpo. Si legge dopo circa 2 secondi.' } : {}) })),
+  { id: 'pl_bic', g: 'skin', label: 'Bicipite', unit: 'mm', dec: 1, min: 1, max: 80, hint: 'Serve solo per la formula di Durnin-Womersley (bicipite, tricipite, sottoscapolare, soprailiaca).' },
   // esami del sangue (unità più usate nei referti italiani: l'intervallo del laboratorio lo scrivi tu accanto al grafico)
   { id: 'glicemia', g: 'lab', label: 'Glicemia', unit: 'mg/dL', dec: 0, min: 20, max: 700, quick: true },
   { id: 'hba1c', g: 'lab', label: 'Emoglobina glicata (HbA1c)', unit: 'mmol/mol', dec: 0, min: 10, max: 200 },
@@ -124,6 +125,12 @@ const jp7Of = (v, c) => {
   const r = S(c) && a != null ? jp7(S(c), a, v) : null;
   return r ? r.pct : null;
 };
+// densità corporea e % di grasso (Siri o Brozek) dalle pliche: la plica misura il grasso sottocutaneo, l'equazione lo trasforma in una stima del grasso TOTALE
+const skinFn = (fn, key) => (v, c) => {
+  const a = ageOf(c);
+  const r = S(c) && a != null ? fn(S(c), a, v) : null;
+  return r ? r[key] : null;
+};
 const skinMixOf = (v, c) => fatFromSkin(rfmOf(v, c), jp3Of(v, c));
 const circOf = (v, c) => (S(c) && c.height && v.vita ? fatFromWaist(c.height, v.vita) : null);
 export const DERIVED = [
@@ -134,8 +141,13 @@ export const DERIVED = [
   { id: 'rfm', g: 'body', label: 'Grasso stimato dalla vita (RFM)', unit: '%', dec: 1, needs: 'altezza e sesso', calc: rfmOf },
   { id: 'bfCirc', g: 'body', label: 'Grasso stimato dalle circonferenze', unit: '%', dec: 1, needs: 'altezza e sesso', calc: circOf },
   { id: 'sum7', g: 'skin', label: 'Somma delle 7 pliche', unit: 'mm', dec: 1, calc: (v) => sum7(v) },
-  { id: 'jp3', g: 'skin', label: 'Grasso a 3 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp3Of },
+  { id: 'dens7', g: 'skin', label: 'Densità corporea (7 pliche)', unit: 'g/cm³', dec: 4, needs: 'sesso e data di nascita', calc: skinFn(jp7, 'dc') },
   { id: 'jp7', g: 'skin', label: 'Grasso a 7 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp7Of },
+  { id: 'jp7b', g: 'skin', label: 'Grasso a 7 pliche (Brozek)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: skinFn(jp7, 'pctB') },
+  { id: 'dens3', g: 'skin', label: 'Densità corporea (3 pliche)', unit: 'g/cm³', dec: 4, needs: 'sesso e data di nascita', calc: skinFn(jp3, 'dc') },
+  { id: 'jp3', g: 'skin', label: 'Grasso a 3 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp3Of },
+  { id: 'jp3b', g: 'skin', label: 'Grasso a 3 pliche (Brozek)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: skinFn(jp3, 'pctB') },
+  { id: 'dw4', g: 'skin', label: 'Grasso a 4 pliche (Durnin-Womersley)', unit: '%', dec: 1, needs: 'sesso, data di nascita e plica del bicipite', calc: skinFn(durnin, 'pct') },
   { id: 'bfSkin', g: 'skin', label: 'Grasso medio da pliche (con RFM)', unit: '%', dec: 1, needs: 'sesso, data di nascita e altezza', calc: skinMixOf },
   { id: 'bfEst', g: 'body', label: 'Grasso stimato (media dei metodi)', unit: '%', dec: 1, needs: 'sesso, altezza e, per le pliche, data di nascita', calc: (v, c) => fatMean(skinMixOf(v, c), circOf(v, c)) },
 ];

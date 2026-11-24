@@ -130,6 +130,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   for (const g of ['body', 'skin']) {
     section(wsMi, mr++, g === 'body' ? 'Misure' : 'Pliche cutanee (mm)', 1 + nCol);
     for (const mt of metricsOfGroup(m, g)) {
+      if (mt.id === 'torace' && sex === 'F' && !rows.some((r) => val(r, 'torace') != null)) continue; // il torace non si misura nelle donne (se c'è già un dato resta)
       mrow[mt.id] = measRow(mt.label, mt.unit, mt.id, mt.dec, g === 'body' ? refAth(mt.id) : null);
     }
     for (const d of DERIVED.filter((x) => x.g === g)) mrow[d.id] = measRow(d.label, d.unit, d.id, d.dec, null);

@@ -178,6 +178,17 @@ export default function App() {
       toast('Anamnesi in bianco salvata (PDF)');
     } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
   }, [callApp]); // eslint-disable-line react-hooks/exhaustive-deps
+  // relazione per il paziente (PDF con i grafici scelti): la crea la parte «dieta» (ha pdfmake e l'intestazione dello studio), la salva questa pagina
+  const measReportPdf = useCallback(async (args) => {
+    try {
+      if (!mountedRef.current.diet) { setMounted((m) => ({ ...m, diet: true })); await new Promise((r) => setTimeout(r, 120)); }
+      const { file, ...rest } = args;
+      const blob = await callApp('diet', 'measReport', rest);
+      if (!blob) { toast('Non riesco a creare il PDF adesso: riprova tra un momento', { tone: 'bad' }); return; }
+      await saveFile(file || 'Percorso.pdf', blob);
+      toast('Relazione salvata (PDF)');
+    } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
+  }, [callApp]); // eslint-disable-line react-hooks/exhaustive-deps
   // foglio Excel dell'anamnesi (dati, percentuali e grafici): lo costruisce la pagina, qui si salva
   const exportAnamSheet = useCallback(async (filename, bytes) => {
     try {
@@ -525,11 +536,12 @@ export default function App() {
 
       {page.name === 'home' && <Home list={lst} q={q} setQ={setQ} inputRef={homeInput} onOpen={openFolder} onNew={newPlan} onCreate={onCreate} onOpenFile={() => fileInput.current && fileInput.current.click()} />}
       {page.name === 'folder' && (cur
-        ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
+        ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} prac={prac} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
             onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
             onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}
             onBlankPdf={blankAnamPdf}
+            onMeasReport={measReportPdf}
             onExportSheet={exportAnamSheet}
             onMeas={(meas) => { updatePatientFields(cur.id, { meas }); afterOwnWrite(); }} />
         : <main className="page"><p className="empty">Paziente non trovato. <button type="button" className="link" onClick={() => go({ name: 'home' })}>Torna all’elenco</button></p></main>)}

@@ -4,6 +4,7 @@ import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
 import { Anamnesi, ConsChips } from './Anamnesi.jsx';
 import { Andamento } from './Andamento.jsx';
+import { Misure } from './Misure.jsx';
 import { hasMeas } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
 import { fmtDay, agoText, daysAgo, initials, clean } from './util.js';
@@ -180,8 +181,8 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onBlankPdf, onExportSheet }) {
-  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'track' ? tab0 : 'plans');
+export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onBlankPdf, onExportSheet }) {
+  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'track' || tab0 === 'meas' ? tab0 : 'plans');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
   const pending = useRef(null); // note scritte ma non ancora salvate: uscendo dalla cartella si salvano subito
@@ -231,6 +232,9 @@ export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePla
         <button type="button" role="tab" aria-selected={tab === 'anam'} className={cx('ftab', tab === 'anam' && 'on')} onClick={() => setTab('anam')} data-tab="anam">
           <Ic n="clipboard" s={15} /> Anamnesi{!cons.checked && <i className="ftab-dot" title="Da compilare" />}
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'meas'} className={cx('ftab', tab === 'meas' && 'on')} onClick={() => setTab('meas')} data-tab="meas">
+          <Ic n="ruler" s={15} /> Misurazioni
+        </button>
         <button type="button" role="tab" aria-selected={tab === 'plans'} className={cx('ftab', tab === 'plans' && 'on')} onClick={() => setTab('plans')} data-tab="plans"><Ic n="folder" s={15} /> Piani</button>
         <button type="button" role="tab" aria-selected={tab === 'track'} className={cx('ftab', tab === 'track' && 'on')} onClick={() => setTab('track')} data-tab="track">
           <Ic n="trend" s={15} /> Andamento{hasMeas(p.meas) ? <small className="ftab-n">{p.meas.rows.length}</small> : null}
@@ -238,7 +242,9 @@ export function Folder({ p, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePla
       </nav>
 
       {tab === 'anam' ? (
-        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} onMeas={onMeas} onExport={onExportSheet} />
+        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} />
+      ) : tab === 'meas' ? (
+        <Misure key={p.id} p={p} prac={prac} onSave={onMeas} onBack={() => setTab('anam')} onReport={onMeasReport} />
       ) : tab === 'track' ? (
         <Andamento key={p.id} p={p} onSave={onMeas} />
       ) : (

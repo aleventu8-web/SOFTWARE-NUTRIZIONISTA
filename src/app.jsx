@@ -133,6 +133,8 @@ function App() {
     flush: () => pats.flushNow(),
     // modulo di anamnesi in bianco (PDF) con l'intestazione dello studio; lo salva poi il programma principale
     anamBlank: async () => (await import('./anamPdf.js')).makeAnamBlankBlob({ prac }),
+    // relazione sull'andamento per il paziente (solo misure e grafici scelti); le immagini dei grafici arrivano già pronte dal programma principale
+    measReport: async (args) => (await import('./measPdf.js')).makeMeasReportBlob({ ...args, prac }),
     // schermata di scelta del protocollo per un paziente; senza paziente, la libreria dei protocolli
     chooser: (patient) => {
       pats.flushNow();
