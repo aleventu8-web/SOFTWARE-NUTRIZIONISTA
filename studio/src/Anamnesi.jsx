@@ -835,7 +835,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
                   <input className="inp" inputMode="decimal" maxLength={4} value={cur.h} onChange={(e) => setSport(sp.id, { h: e.target.value })} data-f={'sp-h-' + sp.id} />
                 </label>
                 <label>
-                  <span>sedute a settimana</span>
+                  <span>sedute/sett.</span>
                   <input className="inp" inputMode="numeric" maxLength={2} value={cur.f} onChange={(e) => setSport(sp.id, { f: e.target.value })} data-f={'sp-f-' + sp.id} />
                 </label>
                 {row && row.week > 0 && (
@@ -854,11 +854,11 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
                 <input className="inp" inputMode="decimal" maxLength={4} value={x.met} onChange={(e) => setExtra(i, { met: e.target.value })} />
               </label>
               <label>
-                <span>ore</span>
+                <span>ore a seduta</span>
                 <input className="inp" inputMode="decimal" maxLength={4} value={x.h} onChange={(e) => setExtra(i, { h: e.target.value })} />
               </label>
               <label>
-                <span>sedute</span>
+                <span>sedute/sett.</span>
                 <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} />
               </label>
               {en.rows.find((r) => r.id === 'x' + i) && en.rows.find((r) => r.id === 'x' + i).week > 0 && (
