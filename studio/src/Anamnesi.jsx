@@ -914,7 +914,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
                   <>
                     <tr className="gt-h"><th colSpan="2">Metabolismo basale</th></tr>
                     {[['Harris-Benedict', harrisBenedict], ['Mifflin-St Jeor', mifflin]].map(([nm, fn]) => (
-                      <tr key={nm} data-gl-bmr={nm}><td>{nm}</td><td>F <b>{fmt0(fn('F', kgNow, hNow, ageNow))}</b> · M <b>{fmt0(fn('M', kgNow, hNow, ageNow))}</b></td></tr>
+                      <tr key={nm} data-gl-bmr={nm}><td>{nm}</td><td>{(sexNow ? [sexNow] : ['F', 'M']).map((sx, k) => (<span key={sx}>{k > 0 ? ' · ' : ''}{!sexNow && sx + ' '}<b>{fmt0(fn(sx, kgNow, hNow, ageNow))}</b></span>))}</td></tr>
                     ))}
                   </>
                 )}
