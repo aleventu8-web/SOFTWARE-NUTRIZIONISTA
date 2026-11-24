@@ -9,7 +9,7 @@ import {
 import { fmtDay, daysAgo, tsOf } from './util.js';
 import { SMOKE, MENO, SLEEPS, MEALS } from '../../src/constraints.js';
 import { SPORTS, EXTRA_SPORTS, harrisBenedict, mifflin, K } from '../../src/energy.js';
-import { METRICS, upsertRow, normMeas, LAB_REFS } from '../../src/track.js';
+import { upsertRow, normMeas, LAB_REFS, metricsOfGroup } from '../../src/track.js';
 import { snapshot, buildAnamSheet, sheetFileName } from '../../src/anamSheet.js';
 import { RangeBar, Donut, DevBars, Stack } from './Charts.jsx';
 
@@ -39,7 +39,6 @@ const SEC = [
   ['alle', 'Allenamento'],
 ];
 // esami più usati nell'anamnesi (gli altri si inseriscono dalla scheda Andamento)
-const LAB_QUICK = ['glicemia', 'hba1c', 'colTot', 'ldl', 'hdl', 'tg', 'alt', 'ast', 'creat', 'uric', 'tsh', 'emo', 'ferr', 'vitd', 'b12'];
 const todayIso = () => new Date().toISOString().slice(0, 10);
 const COL = { fat: '#b45309', lean: '#0f766e', p: '#0f766e', c: '#b45309', f: '#6d28d9' };
 const REVIEW_DAYS = 365; // oltre un anno: da riverificare con il paziente
@@ -271,6 +270,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const [busy, setBusy] = useState(false);
   const [xbusy, setXbusy] = useState(false);
   const [labDate, setLabDate] = useState(todayIso);
+  const [labPick, setLabPick] = useState([]);
   const [openS, setOpenS] = useState(() => { try { return JSON.parse(localStorage.getItem('anam.open') || '{}') || {}; } catch (e) { return {}; } });
   const saveOpen = (o) => { setOpenS(o); try { localStorage.setItem('anam.open', JSON.stringify(o)); } catch (e) { /* nessuna memoria: resta in pagina */ } };
   const aRef = useRef(a);
@@ -598,27 +598,39 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </Fld>
             {!onMeas && <p className="hint">Si inseriscono dalla scheda Andamento.</p>}
           </div>
-          <div className="lab-grid">
-            {LAB_QUICK.map((id) => {
-              const mt = METRICS.find((x) => x.id === id);
-              const v = labRow && labRow.v[id] != null ? String(labRow.v[id]).replace('.', ',') : '';
-              const ref = (p.meas && p.meas.refs && p.meas.refs[id]) || LAB_REFS[id];
-              const out = ref && labRow && labRow.v[id] != null && ((ref[0] != null && labRow.v[id] < ref[0]) || (ref[1] != null && labRow.v[id] > ref[1]));
-              return (
-                <label key={id} className={cx('lab-i', out && 'out')}>
-                  <span>
-                    {mt.label} <small>{mt.unit}</small>
-                  </span>
-                  <input key={labDate + id + v} className="inp" inputMode="decimal" maxLength={8} defaultValue={v} onBlur={(e) => setLab(id, e.target.value)} disabled={!onMeas} data-lab={id} />
-                  {ref && (
-                    <small className="lab-ref">
-                      {ref[0] != null && ref[1] != null ? `${ref[0]}–${ref[1]}` : ref[0] != null ? `≥ ${ref[0]}` : `≤ ${ref[1]}`}
-                    </small>
-                  )}
-                </label>
-              );
-            })}
-          </div>
+          {(() => {
+            const labs = metricsOfGroup(p.meas, 'lab');
+            const has = (id) => labRow && labRow.v[id] != null;
+            const shownIds = labs.filter((m) => has(m.id) || labPick.includes(m.id)).map((m) => m.id);
+            return (
+              <>
+                <Fld label="Valori da inserire" hint="scrivi per cercare: compaiono solo quelli che scegli (o che hanno già un valore)">
+                  <Drop multi items={labs.map((m) => ({ id: m.id, label: m.label, hint: m.unit }))} value={shownIds} onPick={(id) => { if (!has(id)) setLabPick((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id])); }} dk="lab" label="Valori degli esami" empty="Aggiungi un valore…" />
+                </Fld>
+                <div className="lab-grid">
+                  {shownIds.map((id) => {
+                    const mt = labs.find((x) => x.id === id);
+                    const v = has(id) ? String(labRow.v[id]).replace('.', ',') : '';
+                    const ref = (p.meas && p.meas.refs && p.meas.refs[id]) || LAB_REFS[id];
+                    const out = ref && has(id) && ((ref[0] != null && labRow.v[id] < ref[0]) || (ref[1] != null && labRow.v[id] > ref[1]));
+                    return (
+                      <label key={id} className={cx('lab-i', out && 'out')}>
+                        <span>
+                          {mt.label} <small>{mt.unit}</small>
+                        </span>
+                        <input key={labDate + id + v} className="inp" inputMode="decimal" maxLength={8} defaultValue={v} onBlur={(e) => setLab(id, e.target.value)} disabled={!onMeas} data-lab={id} />
+                        {ref && (
+                          <small className="lab-ref">
+                            {ref[0] != null && ref[1] != null ? `${ref[0]}–${ref[1]}` : ref[0] != null ? `≥ ${ref[0]}` : `≤ ${ref[1]}`}
+                          </small>
+                        )}
+                      </label>
+                    );
+                  })}
+                </div>
+              </>
+            );
+          })()}
         </Sec>
 
         <Sec id="vita" icon="sun" title="Stile di vita">

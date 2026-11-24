@@ -60,6 +60,42 @@ export const METRICS = [
   { id: 'b12', g: 'lab', label: 'Vitamina B12', unit: 'pg/mL', dec: 0, min: 20, max: 5000 },
   { id: 'ca', g: 'lab', label: 'Calcio', unit: 'mg/dL', dec: 1, min: 4, max: 20 },
   { id: 'pcr', g: 'lab', label: 'PCR', unit: 'mg/L', dec: 1, min: 0.01, max: 500 },
+  { id: 'gb', g: 'lab', label: 'Globuli bianchi', unit: '10³/µL', dec: 1, min: 1, max: 100 },
+  { id: 'gr', g: 'lab', label: 'Globuli rossi', unit: '10⁶/µL', dec: 2, min: 1, max: 10 },
+  { id: 'hct', g: 'lab', label: 'Ematocrito', unit: '%', dec: 1, min: 10, max: 70 },
+  { id: 'mcv', g: 'lab', label: 'Volume corpuscolare medio (MCV)', unit: 'fL', dec: 0, min: 50, max: 150 },
+  { id: 'plt', g: 'lab', label: 'Piastrine', unit: '10³/µL', dec: 0, min: 5, max: 1500 },
+  { id: 'ves', g: 'lab', label: 'VES', unit: 'mm/h', dec: 0, min: 0, max: 200 },
+  { id: 'fib', g: 'lab', label: 'Fibrinogeno', unit: 'mg/dL', dec: 0, min: 50, max: 1500 },
+  { id: 'omoc', g: 'lab', label: 'Omocisteina', unit: 'µmol/L', dec: 1, min: 1, max: 200 },
+  { id: 'fol', g: 'lab', label: 'Folati (vitamina B9)', unit: 'ng/mL', dec: 1, min: 0.5, max: 100 },
+  { id: 'tsat', g: 'lab', label: 'Saturazione della transferrina', unit: '%', dec: 0, min: 1, max: 100 },
+  { id: 'transf', g: 'lab', label: 'Transferrina', unit: 'mg/dL', dec: 0, min: 50, max: 800 },
+  { id: 'na', g: 'lab', label: 'Sodio', unit: 'mmol/L', dec: 0, min: 100, max: 180 },
+  { id: 'k', g: 'lab', label: 'Potassio', unit: 'mmol/L', dec: 1, min: 1.5, max: 9 },
+  { id: 'mg', g: 'lab', label: 'Magnesio', unit: 'mg/dL', dec: 1, min: 0.5, max: 6 },
+  { id: 'fosf', g: 'lab', label: 'Fosforo', unit: 'mg/dL', dec: 1, min: 0.5, max: 15 },
+  { id: 'pth', g: 'lab', label: 'PTH', unit: 'pg/mL', dec: 0, min: 1, max: 2000 },
+  { id: 'azot', g: 'lab', label: 'Azotemia (urea)', unit: 'mg/dL', dec: 0, min: 5, max: 500 },
+  { id: 'egfr', g: 'lab', label: 'Filtrato glomerulare (eGFR)', unit: 'mL/min', dec: 0, min: 1, max: 200 },
+  { id: 'alp', g: 'lab', label: 'Fosfatasi alcalina', unit: 'U/L', dec: 0, min: 5, max: 3000 },
+  { id: 'bili', g: 'lab', label: 'Bilirubina totale', unit: 'mg/dL', dec: 2, min: 0.05, max: 40 },
+  { id: 'alb', g: 'lab', label: 'Albumina', unit: 'g/dL', dec: 1, min: 0.5, max: 8 },
+  { id: 'prot', g: 'lab', label: 'Proteine totali', unit: 'g/dL', dec: 1, min: 2, max: 15 },
+  { id: 'amil', g: 'lab', label: 'Amilasi', unit: 'U/L', dec: 0, min: 1, max: 3000 },
+  { id: 'ft3', g: 'lab', label: 'FT3', unit: 'pg/mL', dec: 2, min: 0.1, max: 30 },
+  { id: 'ft4', g: 'lab', label: 'FT4', unit: 'ng/dL', dec: 2, min: 0.05, max: 10 },
+  { id: 'atpo', g: 'lab', label: 'Anti-TPO', unit: 'UI/mL', dec: 0, min: 0, max: 5000 },
+  { id: 'cort', g: 'lab', label: 'Cortisolo', unit: 'µg/dL', dec: 1, min: 0.1, max: 100 },
+  { id: 'testo', g: 'lab', label: 'Testosterone totale', unit: 'ng/dL', dec: 0, min: 1, max: 3000 },
+  { id: 'estr', g: 'lab', label: 'Estradiolo', unit: 'pg/mL', dec: 0, min: 1, max: 3000 },
+  { id: 'shbg', g: 'lab', label: 'SHBG', unit: 'nmol/L', dec: 1, min: 1, max: 500 },
+  { id: 'prl', g: 'lab', label: 'Prolattina', unit: 'ng/mL', dec: 1, min: 0.1, max: 500 },
+  { id: 'igf', g: 'lab', label: 'IGF-1', unit: 'ng/mL', dec: 0, min: 10, max: 1000 },
+  { id: 'apob', g: 'lab', label: 'Apolipoproteina B', unit: 'mg/dL', dec: 0, min: 10, max: 400 },
+  { id: 'lpa', g: 'lab', label: 'Lipoproteina(a)', unit: 'mg/dL', dec: 0, min: 0.1, max: 500 },
+  { id: 'ck', g: 'lab', label: 'CK (creatinchinasi)', unit: 'U/L', dec: 0, min: 1, max: 50000 },
+  { id: 'ldh', g: 'lab', label: 'LDH', unit: 'U/L', dec: 0, min: 10, max: 5000 },
   // test fisici (si confronta la stessa persona nel tempo: nessun valore normativo)
   { id: 'sit30', g: 'test', label: 'Alzarsi dalla sedia in 30 s', unit: 'rip', dec: 0, min: 0, max: 80, better: 'up', quick: true, hint: 'Da seduti su una sedia di circa 43 cm, braccia incrociate sul petto: alzate complete in 30 secondi.' },
   { id: 'grip', g: 'test', label: 'Forza di presa', unit: 'kg', dec: 1, min: 1, max: 120, better: 'up', quick: true, hint: 'Dinamometro a mano: il miglior valore su 2–3 prove, sempre con la stessa mano.' },
@@ -105,7 +141,12 @@ export const DERIVED = [
 ];
 
 // intervalli di riferimento scritti nel foglio del professionista: si usano finché per quel paziente non ne indichi uno tuo (setRef)
-export const LAB_REFS = { glicemia: [70, 100], colTot: [null, 200], ldl: [null, 100], hdl: [40, null], tg: [null, 150], b12: [200, 900] };
+export const LAB_REFS = {
+  glicemia: [70, 100], colTot: [null, 200], ldl: [null, 100], hdl: [40, null], tg: [null, 150], b12: [200, 900],
+  // valori indicativi per adulti, aggiunti dopo: variano con laboratorio, sesso ed età (si possono sostituire per paziente)
+  hba1c: [null, 42], alt: [null, 41], ast: [null, 40], ggt: [null, 55], creat: [0.6, 1.3], uric: [3.5, 7.2], tsh: [0.4, 4], vitd: [30, null], ca: [8.6, 10.2], pcr: [null, 5],
+  na: [135, 145], k: [3.5, 5.1], mg: [1.6, 2.6], fosf: [2.5, 4.5], azot: [15, 50], alp: [40, 130], bili: [null, 1.2], alb: [3.5, 5.2], ft3: [2, 4.4], ft4: [0.8, 1.8], fol: [4, null], ves: [null, 20], omoc: [null, 15],
+};
 
 const BY = Object.fromEntries(METRICS.map((m) => [m.id, m]));
 const DBY = Object.fromEntries(DERIVED.map((m) => [m.id, m]));
