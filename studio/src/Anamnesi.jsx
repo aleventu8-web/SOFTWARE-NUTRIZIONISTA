@@ -1,7 +1,7 @@
 // Anamnesi del paziente. Si compila nella cartella, si salva da sola e comanda dieta e schede di allenamento:
 // intolleranze, allergie e scelte alimentari diventano vincoli dei piani; le zone con dolore segnalano gli esercizi.
 // DATI SANITARI: restano nella cartella del paziente (solo sul dispositivo e nei file di copia che salva l'utente).
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, createContext, useContext } from 'react';
 import { Ic, cx } from './ui.jsx';
 import {
   DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES, LIMIT_NOW, LIMIT_PAST, normAnam, constraintsOf, describeDiet, docDrift, labelOf,
@@ -76,15 +76,60 @@ const Pill = ({ on, onClick, children, dk }) => (
     {children}
   </button>
 );
-const Sec = ({ id, icon, title, sub, children }) => (
-  <section className="card an-sec" id={'an-' + id} data-an={id}>
-    <h2>
-      <Ic n={icon} s={17} /> {title}
-    </h2>
-    {sub && <p className="hint an-sub">{sub}</p>}
-    {children}
-  </section>
-);
+// sezioni comprimibili: tutte tranne «Dati e obiettivi»; lo stato (aperta/chiusa) si ricorda
+const FoldCtx = createContext(null);
+const Sec = ({ id, icon, title, sub, children }) => {
+  const f = useContext(FoldCtx);
+  const fold = id !== 'dati' && !!f;
+  const open = !fold || !!f.open[id];
+  return (
+    <section className={cx('card an-sec', fold && 'foldable', fold && !open && 'closed')} id={'an-' + id} data-an={id}>
+      <h2>
+        {fold ? (
+          <button type="button" className="sec-t" aria-expanded={open} onClick={() => f.toggle(id)} data-sec-toggle={id}>
+            <Ic n={icon} s={17} /> <span>{title}</span>
+            {!open && f.sums[id] ? <small className="sec-sum">{f.sums[id]}</small> : null}
+            <span className="sec-chev" aria-hidden="true"><Ic n="chevron" s={16} /></span>
+          </button>
+        ) : (
+          <>
+            <Ic n={icon} s={17} /> {title}
+          </>
+        )}
+      </h2>
+      <div className="sec-b" hidden={!open}>
+        {sub && <p className="hint an-sub">{sub}</p>}
+        {children}
+      </div>
+    </section>
+  );
+};
+// menu a tendina a scelta multipla: le opzioni restano nella pagina (nascoste) e si aprono dal pulsante
+function MultiSel({ items, value, onToggle, dk, empty = 'Nessuna', label }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return undefined;
+    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
+    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
+  }, [open]);
+  const sel = items.filter((d) => value.includes(d.id));
+  return (
+    <div className="ms" ref={ref} data-ms={dk}>
+      <button type="button" className="ms-b" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label={label} data-ms-open={dk}>
+        <span className="ms-v">{sel.length ? sel.map((d) => <i key={d.id} className="ms-c">{d.label}</i>) : <em>{empty}</em>}</span>
+        <Ic n="chevron" s={15} />
+      </button>
+      <div className="ms-pop" hidden={!open} role="group" aria-label={label}>
+        {items.map((d) => (
+          <Pick key={d.id} on={value.includes(d.id)} onClick={() => onToggle(d.id)} label={d.label} hint={d.hint} dk={dk + ':' + d.id} />
+        ))}
+      </div>
+    </div>
+  );
+}
 const Fld = ({ label, hint, children }) => (
   <label className="fld">
     <span>
@@ -122,6 +167,8 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const [busy, setBusy] = useState(false);
   const [xbusy, setXbusy] = useState(false);
   const [labDate, setLabDate] = useState(todayIso);
+  const [openS, setOpenS] = useState(() => { try { return JSON.parse(localStorage.getItem('anam.open') || '{}') || {}; } catch (e) { return {}; } });
+  const saveOpen = (o) => { setOpenS(o); try { localStorage.setItem('anam.open', JSON.stringify(o)); } catch (e) { /* nessuna memoria: resta in pagina */ } };
   const aRef = useRef(a);
   const dirty = useRef(false);
   const timer = useRef(null);
@@ -211,11 +258,24 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const zonesPast = ZONES.filter((z) => a.limits[z.id] === LIMIT_PAST);
   const condLabels = a.conds.map((c) => labelOf('cond', c));
   const go = (id) => {
-    const el = document.getElementById('an-' + id);
-    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (id !== 'dati' && !openS[id]) saveOpen({ ...openS, [id]: true });
+    setTimeout(() => {
+      const el = document.getElementById('an-' + id);
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 30);
   };
+  const folds = SEC.map(([id]) => id).filter((id) => id !== 'dati');
+  const allOpen = folds.every((id) => openS[id]);
+  const n = (x) => (x ? String(x) : '');
+  const sums = {
+    alim: [a.diets.length + a.allergies.length + a.choices.length ? `${a.diets.length + a.allergies.length + a.choices.length} scelte` : '', a.avoid ? 'alimenti da evitare' : ''].filter(Boolean).join(' · '),
+    salute: a.conds.length ? `${a.conds.length} ${a.conds.length === 1 ? 'condizione' : 'condizioni'}` : '',
+    alle: Object.keys(a.limits).length ? `${Object.keys(a.limits).length} ${Object.keys(a.limits).length === 1 ? 'zona' : 'zone'} con limiti` : n(a.level),
+  };
+  const fold = { open: openS, sums, toggle: (id) => saveOpen({ ...openS, [id]: !openS[id] }) };
 
   return (
+    <FoldCtx.Provider value={fold}>
     <div className="anam" data-anam>
       <div className="an-main">
         <div className={cx('an-status', cons.checked ? 'ok' : 'todo')} role="status" data-anam-status={cons.checked ? 'ok' : 'todo'}>
@@ -256,6 +316,9 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               {l}
             </button>
           ))}
+          <button type="button" className="link small" onClick={() => saveOpen(Object.fromEntries(folds.map((id) => [id, !allOpen])))} data-sec-all>
+            {allOpen ? 'Comprimi tutto' : 'Espandi tutto'}
+          </button>
         </nav>
 
         <Sec id="dati" icon="user" title="Dati e obiettivi">
@@ -300,7 +363,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </div>
           </Fld>
           <Fld label="L’obiettivo con le sue parole" hint="(facoltativo)">
-            <textarea className="inp" rows={2} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" />
+            <textarea className="inp" rows={2} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" autoComplete="off" />
           </Fld>
         </Sec>
 
@@ -310,26 +373,16 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           title="Alimentazione"
           sub="Queste scelte cambiano i piani alimentari di questo paziente: il programma imposta la variante giusta, segna gli alimenti in conflitto e li esclude dalla settimana generata."
         >
-          <Fld label="Diete speciali">
-            <div className="picks">
-              {DIETS.map((d) => (
-                <Pick key={d.id} on={a.diets.includes(d.id)} onClick={() => tog('diets', d.id)} label={d.label} hint={d.hint} dk={'diet:' + d.id} />
-              ))}
-            </div>
-          </Fld>
-          <Fld label="Allergie" hint="(i 14 allergeni del Regolamento UE 1169/2011)">
-            <div className="picks">
-              {ALLERGENS.map((d) => (
-                <Pick key={d.id} on={a.allergies.includes(d.id)} onClick={() => tog('allergies', d.id)} label={d.label} hint={d.hint} dk={'allergy:' + d.id} />
-              ))}
-            </div>
-          </Fld>
-          <Fld label="Scelte alimentari">
-            <div className="picks">
-              {CHOICES.map((d) => (
-                <Pick key={d.id} on={a.choices.includes(d.id)} onClick={() => tog('choices', d.id)} label={d.label} hint={d.hint} dk={'choice:' + d.id} />
-              ))}
-            </div>
+          <div className="grid2">
+            <Fld label="Diete speciali">
+              <MultiSel items={DIETS} value={a.diets} onToggle={(id) => tog('diets', id)} dk="diet" label="Diete speciali" />
+            </Fld>
+            <Fld label="Scelte alimentari">
+              <MultiSel items={CHOICES} value={a.choices} onToggle={(id) => tog('choices', id)} dk="choice" label="Scelte alimentari" />
+            </Fld>
+          </div>
+          <Fld label="Allergie e intolleranze" hint="(i 14 allergeni del Regolamento UE 1169/2011)">
+            <MultiSel items={ALLERGENS} value={a.allergies} onToggle={(id) => tog('allergies', id)} dk="allergy" label="Allergie e intolleranze" />
           </Fld>
           <Fld label="Alimenti da evitare o non graditi" hint="(separati da virgola: il programma segna ogni alimento che li contiene)">
             <input className="inp" value={a.avoid} onChange={text('avoid')} placeholder="es. funghi, cipolla, coriandolo" data-f="avoid" />
@@ -384,11 +437,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
 
         <Sec id="salute" icon="heart" title="Salute" sub="Il programma non dà indicazioni cliniche: ricorda queste condizioni nei piani, la valutazione resta tua.">
           <Fld label="Condizioni">
-            <div className="picks">
-              {CONDITIONS.map((d) => (
-                <Pick key={d.id} on={a.conds.includes(d.id)} onClick={() => tog('conds', d.id)} label={d.label} dk={'cond:' + d.id} />
-              ))}
-            </div>
+            <MultiSel items={CONDITIONS} value={a.conds} onToggle={(id) => tog('conds', id)} dk="cond" label="Condizioni" />
           </Fld>
           {a.conds.includes('dca') && (
             <p className="callout warn">
@@ -590,22 +639,20 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <input className="inp" inputMode="decimal" maxLength={4} value={a.sleepH} onChange={text('sleepH')} placeholder="ore a notte" data-f="sleepH" />
             </Fld>
             <Fld label="Stress" hint="da 1 a 10">
-              <div className="pills sc">
+              <select className="sel" value={a.stress} onChange={(e) => set({ stress: e.target.value })} data-f="stress">
+                <option value="">Non indicato</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                  <Pill key={n} on={a.stress === String(n)} onClick={() => one('stress', String(n))} dk={'stress:' + n}>
-                    {n}
-                  </Pill>
+                  <option key={n} value={String(n)}>{n}</option>
                 ))}
-              </div>
+              </select>
             </Fld>
             <Fld label="Motivazione" hint="da 1 a 10">
-              <div className="pills sc">
+              <select className="sel" value={a.motiv} onChange={(e) => set({ motiv: e.target.value })} data-f="motiv">
+                <option value="">Non indicato</option>
                 {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                  <Pill key={n} on={a.motiv === String(n)} onClick={() => one('motiv', String(n))} dk={'motiv:' + n}>
-                    {n}
-                  </Pill>
+                  <option key={n} value={String(n)}>{n}</option>
                 ))}
-              </div>
+              </select>
             </Fld>
             <Fld label="Attività fisica e movimento">
               <input className="inp" value={a.move} onChange={text('move')} data-f="move" />
@@ -655,13 +702,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </Fld>
           </div>
           <Fld label="Sport" hint="(scegli quelli che pratica)">
-            <div className="pills">
-              {SPORTS.map((sp) => (
-                <Pill key={sp.id} on={!!a.en.sport[sp.id]} onClick={() => togSport(sp.id)} dk={'sport:' + sp.id}>
-                  {sp.label}
-                </Pill>
-              ))}
-            </div>
+            <MultiSel items={SPORTS} value={SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id)} onToggle={(id) => togSport(id)} dk="sport" label="Sport" />
           </Fld>
           {SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => (
             <div className="sport-r" key={sp.id}>
@@ -908,5 +949,6 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         </div>
       </aside>
     </div>
+    </FoldCtx.Provider>
   );
 }
