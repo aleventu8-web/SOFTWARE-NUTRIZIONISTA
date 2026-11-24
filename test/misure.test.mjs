@@ -156,18 +156,31 @@ eq(parseDatesOnly('Misura\t10/11/2026\t24/11/2026\t01/12/2026'), ['2026-11-10', 
 eq(parseDatesOnly('10/11/2026\n24/11/2026\n10/11/2026'), ['2026-11-10', '2026-11-24'], 'colonna di date, senza doppioni');
 ok(parseDatesOnly('Peso\t90') === null && parseDatesOnly('89,5') === null && parseDatesOnly('Misura\t10/11/2026\n Peso\t90\t88') === null && parseDatesOnly('') === null, 'numeri e tabelle con valori non sono «solo date»');
 
-// ---------- grafico a linee per chi si allena
+// ---------- grafici di grasso e massa magra: stessa unità (% o kg) su una scala sola; rapporti nel tempo
 {
-  const mm = (() => { let q = normMeas(null); for (const [d, v] of [['2026-01-10', { peso: 90, grasso: 24 }], ['2026-02-07', { peso: 88, grasso: 22 }], ['2026-03-07', { peso: 86.5, grasso: 20 }]]) q = upsertRow(q, { d, v }); return q; })();
+  const mm = (() => { let q = normMeas(null); for (const [d, v] of [['2026-01-10', { peso: 90, grasso: 24, vita: 100, fianchi: 104 }], ['2026-02-07', { peso: 88, grasso: 22, vita: 97, fianchi: 103 }], ['2026-03-07', { peso: 86.5, grasso: 20, vita: 94, fianchi: 102 }]]) q = upsertRow(q, { d, v }); return q; })();
   const r = reportModel(mm, ctxM, {});
-  const ch = patientCharts(r, { studio: 'Studio', name: 'Mario' });
-  const sp = ch.find((c) => c.id === 'sport');
-  ok(!!sp && sp.svg.startsWith('<svg') && sp.svg.trim().endsWith('</svg>'), 'grafico a linee di grasso e massa magra presente con almeno due controlli');
-  ok(sp && /Grasso corporeo/.test(sp.svg) && /Massa magra/.test(sp.svg) && (sp.svg.match(/<polyline/g) || []).length === 2, 'due linee: % di grasso e massa magra');
-  ok(sp && /−4,0 punti/.test(sp.svg), 'il titolo dice di quanto sono cambiati grasso (−4 punti) e massa magra');
-  ok(!ch.some((c) => c.id === 'pliche'), 'il grafico della somma delle pliche non c’è più');
+  const pc = patientCharts(r, { studio: 'Studio', name: 'Mario', unit: '%' });
+  const kg = patientCharts(r, { studio: 'Studio', name: 'Mario', unit: 'kg' });
+  const gm = (arr) => arr.find((c) => c.id === 'grasso-magra');
+  ok(!!gm(pc) && gm(pc).svg.startsWith('<svg') && gm(pc).svg.trim().endsWith('</svg>'), 'grasso e massa magra: un solo grafico a linee con almeno due controlli');
+  ok((gm(pc).svg.match(/<polyline/g) || []).length === 2 && (gm(kg).svg.match(/<polyline/g) || []).length === 2, 'due linee nello stesso grafico (una scala sola)');
+  ok(/Massa magra \(%\)/.test(gm(pc).svg) && /Grasso corporeo \(%\)/.test(gm(pc).svg) && !/Massa magra \(kg\)/.test(gm(pc).svg), 'unità %: tutte e due le linee sono percentuali');
+  ok(/Massa magra \(kg\)/.test(gm(kg).svg) && /Massa grassa \(kg\)/.test(gm(kg).svg) && !/Grasso corporeo \(%\)/.test(gm(kg).svg), 'unità kg: tutte e due le linee sono in chilogrammi');
+  ok(/−4,0 punti/.test(gm(pc).svg) && /−4,0 punti/.test(gm(pc).svg), 'in % il titolo dice di quanti punti cambia la composizione');
+  ok(/kg/.test(gm(kg).svg.match(/<title>[^<]*/)[0]) && /Massa grassa −/.test(gm(kg).svg.match(/<title>[^<]*/)[0]), 'in kg il titolo dice di quanti kg cambiano grasso e massa magra');
+  const comp = (arr) => arr.find((c) => c.id === 'composizione');
+  ok(/100/.test(comp(pc).svg) && / %<\/text>/.test(comp(pc).svg) && !/% sopra le barre/.test(comp(pc).svg), 'barre in %: ogni barra è il 100 % del peso');
+  ok(/% sopra le barre/.test(comp(kg).svg), 'barre in kg: la % di grasso è scritta sopra');
+  ok(!pc.some((c) => c.id === 'pliche' || c.id === 'sport'), 'niente grafico della somma delle pliche né il vecchio grafico a due pannelli');
+  ok(pc.every((c) => ['peso', 'comp', 'misure'].includes(c.g)), 'ogni grafico appartiene a un gruppo');
+  const wh = pc.find((c) => c.id === 'whtr');
+  ok(!!wh && /0,50/.test(wh.svg) && /Fascia di riferimento/.test(wh.svg) && /0,60/.test(wh.svg), 'rapporto vita/altezza nel tempo, con fascia sotto 0,50 e soglia 0,60');
+  ok(!!pc.find((c) => c.id === 'whr') && !!pc.find((c) => c.id === 'bmi'), 'anche vita/fianchi e BMI nel tempo');
+  ok(/oltre 94 cm/.test(pc.find((c) => c.id === 'vita').svg) && /oltre 102 cm/.test(pc.find((c) => c.id === 'vita').svg), 'la vita mostra le soglie dell’uomo (94 e 102 cm)');
   const uno = patientCharts(reportModel(upsertRow(normMeas(null), { d: '2026-01-10', v: { peso: 90, grasso: 24 } }), ctxM, {}), { studio: 'S', name: '' });
-  ok(!uno.some((c) => c.id === 'sport'), 'con un solo controllo non si disegna una linea');
+  ok(!uno.some((c) => c.id === 'grasso-magra'), 'con un solo controllo non si disegna una linea');
+  ok(!uno.some((c) => ['whtr', 'whr', 'bmi', 'vita'].includes(c.id)), 'con un solo controllo nessun andamento dei rapporti');
 }
 
 // ---------- appunti: separatori, virgole, unità

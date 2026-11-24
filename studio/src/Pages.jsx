@@ -246,9 +246,9 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
       {tab === 'anam' ? (
         <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} />
       ) : tab === 'meas' ? (
-        <Misure key={p.id} p={p} prac={prac} onSave={onMeas} onBack={() => setTab('anam')} onReport={onMeasReport} />
+        <Misure key={p.id} p={p} onSave={onMeas} onBack={() => setTab('anam')} onCharts={() => { setTab('track'); setTimeout(() => { const el = document.getElementById('trk-ch'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 150); }} />
       ) : tab === 'track' ? (
-        <Andamento key={p.id} p={p} onSave={onMeas} />
+        <Andamento key={p.id} p={p} prac={prac} onSave={onMeas} onReport={onMeasReport} />
       ) : (
       <>
       {!cons.checked && (

@@ -257,6 +257,10 @@ export function reportModel(meas, ctx = {}, { from = '' } = {}) {
     steps: weightSteps({ rows }),
     goalWeight: meas.goals && fin(meas.goals.peso) ? meas.goals.peso : null,
     waist: seriesAt(meas, 'vita', ctx, from),
+    whtr: seriesAt(meas, 'whtr', ctx, from),
+    whr: seriesAt(meas, 'whr', ctx, from),
+    bmi: seriesAt(meas, 'bmi', ctx, from),
+    sex: ctx.sex === 'F' || ctx.sex === 'M' ? ctx.sex : '',
     fatPct: seriesAt(meas, 'fatBest', ctx, from),
     usesSkin: rows.some((r) => ['jp7', 'jp3'].some((k) => valueAt(r, k, ctx) != null)),
   };

@@ -9,6 +9,7 @@ import {
 } from '../../src/track.js';
 import { fmtDay, todayStamp } from './util.js';
 import { FuelCard } from './Fuel.jsx';
+import { Grafici } from './Grafici.jsx';
 
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const shortDay = (iso, year) => {
@@ -256,7 +257,7 @@ function Tile({ m, series, sel, onClick }) {
   );
 }
 
-export function Andamento({ p, onSave }) {
+export function Andamento({ p, prac, onSave, onReport }) {
   const [m, setM] = useState(() => normMeas(p.meas));
   const [dlg, setDlg] = useState(null); // {row?}
   const [ask, setAsk] = useState(null);
@@ -315,6 +316,7 @@ export function Andamento({ p, onSave }) {
 
       <div className="trk-bar">
         <button type="button" className="btn primary" onClick={() => setDlg({})} data-trk-new><Ic n="plus" s={14} /> Nuovo controllo</button>
+        {m.rows.length > 0 && <a href="#trk-ch" className="link small" onClick={(e) => { e.preventDefault(); const el = document.getElementById('trk-ch'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }} data-trk-to-charts>Grafici per il paziente</a>}
         <span className="hint trk-sub">{m.rows.length ? `${m.rows.length} ${m.rows.length === 1 ? 'controllo' : 'controlli'} · ultimo il ${fmtDay(m.rows[m.rows.length - 1].d)}` : 'Nessun controllo ancora'}</span>
       </div>
 
@@ -406,6 +408,8 @@ export function Andamento({ p, onSave }) {
           </table>
         </section>
       )}
+
+      {m.rows.length > 0 && <Grafici m={m} ctx={ctx} p={p} prac={prac} onReport={onReport} />}
 
       {rowsDesc.length > 0 && (
         <section className="card trk-hist" data-trk-hist>

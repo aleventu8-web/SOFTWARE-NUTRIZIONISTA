@@ -682,3 +682,8 @@ i.badge{font-style:normal}
 .an-meas h2{margin:0}
 .am-s{margin:0;font-size:13px}
 .an-meas .hint{margin:0}
+.trk-ch{margin-top:16px}
+.ch-group{margin-top:14px}
+.ch-group h3{font-size:13.5px;margin:0 0 8px;color:var(--ink);display:flex;align-items:center;gap:8px}
+.ch-group h3::after{content:"";flex:1;height:1px;background:var(--line)}
+.ch-act .link{align-self:center}
