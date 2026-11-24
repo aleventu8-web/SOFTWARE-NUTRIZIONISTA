@@ -64,7 +64,7 @@ export function buildAnamBlankDef({ prac } = {}) {
   content.push(lines(2, 'Alimenti che eviti o non ti piacciono'));
   content.push(lines(2, 'Abitudini alimentari (orari dei pasti, dove mangi, spuntini, bevande)'));
   content.push({ columns: [line('Preferenze alimentari'), line('Diete fatte in passato')], columnGap: 14 });
-  content.push({ columns: [line('Rapporto con il cibo'), line('Integratori')], columnGap: 14 });
+  content.push(line('Rapporto con il cibo'));
   content.push({ columns: [line('Pasti fuori casa a settimana'), line('Chi cucina in casa'), line('Acqua (litri al giorno)')], columnGap: 14 });
   content.push(line('Alcol'));
   content.push(sub('Giornata tipo'));
@@ -73,7 +73,8 @@ export function buildAnamBlankDef({ prac } = {}) {
   content.push(h2('Salute'));
   content.push(sub('Condizioni'));
   content.push(checks2(CONDITIONS.map((d) => [d.label])));
-  content.push(lines(2, 'Farmaci e integratori in corso'));
+  content.push(lines(2, 'Farmaci in corso'));
+  content.push(lines(2, 'Integratori in corso'));
   content.push(lines(2, 'Esami recenti (data e valori utili: glicemia, colesterolo, trigliceridi, ferritina, vitamina D, TSH…)'));
   content.push({ columns: [line('Patologie pregresse'), line('Disturbi intestinali')], columnGap: 14 });
   content.push({ columns: [line('Sovrappeso o obesità in famiglia'), line('Complicanze in famiglia (diabete, cuore…)')], columnGap: 14 });

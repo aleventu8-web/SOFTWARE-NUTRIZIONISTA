@@ -5,7 +5,7 @@ import { Workbook } from './xlsx.js';
 import { analyse, CIRC, SKIN, gripRef, ageAt, FAT_RANGE } from './body.js';
 import { energyOf, SPORTS, K, normEnergy } from './energy.js';
 import { SMOKE, MENO, SLEEPS, MEALS, normAnam, labelOf } from './constraints.js';
-import { DERIVED, LAB_REFS, normMeas, valueOf, metricsOfGroup } from './track.js';
+import { DERIVED, labRef, labRefText, normMeas, valueOf, metricsOfGroup } from './track.js';
 import { CHECKUP, QUESTIONS, answerText, answerNum, cleanQ } from './checkup.js';
 import { parseNum } from './num.js';
 
@@ -362,13 +362,13 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   f('Chi cucina', a.cook);
   f('Acqua (litri al giorno)', a.water);
   f('Alcol', a.alcohol);
-  f('Integratori', a.supp);
   for (const [id, l] of MEALS) f(`Giornata tipo — ${l}`, a.day[id]);
   sec('Salute');
   f('Condizioni', [...a.conds.map((x) => labelOf('cond', x)), ...a.condsX]);
   f('Patologie pregresse', a.past);
   f('Disturbi intestinali', a.gut);
-  f('Farmaci', a.meds);
+  f('Farmaci in corso', a.meds);
+  f('Integratori in corso', a.supp);
   f('Esami e referti', a.labs);
   f('Altro sulla salute', a.health);
   f('Gravidanze', a.preg);
@@ -481,10 +481,10 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   E.row(1, 0, ['Esame', 'Unità', 'Riferimento', ...Array.from({ length: nCol }, (_, i) => (rows[i] ? dmy(rows[i].d) : ''))], [S.thL, S.th, S.th, ...Array(nCol).fill(S.th)]);
   let er = 2;
   for (const mt of metricsOfGroup(m, 'lab')) {
-    const ref = m.refs[mt.id] || LAB_REFS[mt.id] || null;
+    const ref = labRef(m, mt.id, sex);
     E.set(er, 0, mt.label, S.lab);
     E.set(er, 1, mt.unit, S.txt);
-    E.set(er, 2, ref ? (ref[0] != null && ref[1] != null ? `${ref[0]} – ${ref[1]}` : ref[0] != null ? `≥ ${ref[0]}` : `≤ ${ref[1]}`) : '', S.txt);
+    E.set(er, 2, labRefText(m, mt.id, sex).replace('–', ' – '), S.txt);
     for (let i = 0; i < nCol; i++) {
       const v = rows[i] ? val(rows[i], mt.id) : null;
       const out = ref && v != null && ((ref[0] != null && v < ref[0]) || (ref[1] != null && v > ref[1]));

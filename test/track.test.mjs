@@ -2,6 +2,7 @@
 import {
   METRICS, DERIVED, parseNum, numText, fmtVal, fmtDelta, emptyMeas, normMeas, hasMeas, metricOf, metricsOfGroup, valueOf, seriesOf, keysWithData, changeOf, toneOf, outOfRef,
   upsertRow, removeRow, setGoal, setRef, addCustom, mergeMeas, measOfName, latestOf,
+  LAB_REFS, LAB_REFS_SEX, labRef, labRefText, labAlerts, labAlertsOfName,
 } from '../src/track.js';
 import { REG_KEY } from '../src/constraints.js';
 
@@ -126,6 +127,22 @@ ok(!('glicemia' in m.refs), 'senza estremi l’intervallo si toglie');
   ok(x.goals.peso === 80 && x.u === 410, 'obiettivi: vince la copia modificata per ultima');
   eq(mergeMeas(b, a).rows.map((r) => r.v.peso), [90, 87.5, 86], 'il risultato non dipende dall’ordine');
   ok(mergeMeas(null, a).rows.length === 2 && mergeMeas(a, undefined).rows.length === 2 && mergeMeas(null, null) === null, 'se una copia manca resta l’altra');
+}
+
+// ---------- esami del sangue: un intervallo per ogni esame, e quelli fuori intervallo vengono segnalati
+{
+  const labs = METRICS.filter((m) => m.g === 'lab');
+  const senza = labs.filter((m) => !LAB_REFS[m.id] && !(LAB_REFS_SEX.M[m.id] && LAB_REFS_SEX.F[m.id])).map((m) => m.id);
+  eq(senza, [], 'ogni esame ha un intervallo di riferimento (generico o per sesso)');
+  ok(labs.every((m) => { const r = labRef(null, m.id, 'M') || labRef(null, m.id, 'F'); return r && (r[0] == null || r[1] == null || r[0] < r[1]); }), 'gli intervalli sono coerenti (minimo < massimo)');
+  eq([labRef(null, 'emo', 'M'), labRef(null, 'emo', 'F'), labRef(null, 'emo', '')], [[13.5, 17.5], [12, 15.5], [12, 17.5]], 'emoglobina: intervallo per uomo, donna e, senza sesso, generico');
+  eq([labRef(null, 'testo', ''), labRefText(null, 'testo', ''), labRefText(null, 'testo', 'F')], [null, 'M 250–900 · F 15–70', '15–70'], 'testosterone senza sesso: si mostrano i due intervalli, nessun allarme');
+  eq(labRef({ refs: { emo: [11, 16] } }, 'emo', 'M'), [11, 16], 'l’intervallo indicato per il paziente vince su quello per sesso');
+  let mm = upsertRow(emptyMeas(), { d: '2026-01-10', v: { glicemia: 112, hdl: 45, emo: 14, testo: 20 } }, T);
+  mm = upsertRow(mm, { d: '2026-03-10', v: { glicemia: 92, hdl: 45, ferr: 20 } }, T + 1);
+  eq(labAlerts(mm, 'F').map((a) => [a.id, a.dir]), [['hdl', 'basso']], 'donna: HDL 45 è basso (< 50); ferritina 20 e testosterone 20 sono nella norma per lei; la glicemia conta l’ultimo referto (92)');
+  eq(labAlerts(mm, 'M').map((a) => [a.id, a.dir]), [['ferr', 'basso'], ['testo', 'basso']], 'uomo: HDL 45 va bene (≥ 40), ferritina 20 e testosterone 20 sono bassi');
+  eq(labAlerts(mm, '').map((a) => a.id), [], 'senza sesso gli esami che ne dipendono non danno allarmi (ferritina generica 15–300 è ok), HDL generico ≥ 40 è ok');
 }
 
 // ---------- lettura dal registro (dieta e schede leggono solo ciò che serve)

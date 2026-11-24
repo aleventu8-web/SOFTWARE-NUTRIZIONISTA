@@ -9,7 +9,7 @@ import {
 import { fmtDay, daysAgo, tsOf } from './util.js';
 import { SMOKE, MENO, SLEEPS, MEALS } from '../../src/constraints.js';
 import { SPORTS, EXTRA_SPORTS, harrisBenedict, mifflin, K } from '../../src/energy.js';
-import { upsertRow, normMeas, LAB_REFS, metricsOfGroup } from '../../src/track.js';
+import { upsertRow, normMeas, labRef, labRefText, refText, labAlerts, outOfRef, fmtVal, metricsOfGroup } from '../../src/track.js';
 import { snapshot, buildAnamSheet, sheetFileName } from '../../src/anamSheet.js';
 import { RangeBar, Donut, DevBars, Stack } from './Charts.jsx';
 
@@ -142,6 +142,9 @@ function Grow({ multi, rows = 1, onChange, className = 'inp', ...r }) {
 const fmt0 = (n) => Math.round(n).toLocaleString('it-IT');
 const fmt1 = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
 const nrm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+// elenco unico degli sport: quelli con MET pronto e le altre attività
+const ALL_SPORTS = [...SPORTS, ...EXTRA_SPORTS];
+
 function Drop({ items, value, onPick, dk, label, empty = 'Scrivi per cercare…', multi, others = [], onAddOther, onDropOther }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -244,15 +247,16 @@ const Fld = ({ label, hint, children }) => (
 );
 
 // «chip» con i vincoli del paziente (intestazione della cartella)
-export function ConsChips({ cons, onClick }) {
-  if (!cons || !cons.checked || !cons.items.length) return null;
-  const order = { allergy: 0, diet: 1, choice: 2, word: 3, zone: 4, cond: 5 };
-  const items = [...cons.items].sort((x, y) => order[x.kind] - order[y.kind]);
+export function ConsChips({ cons, labs = [], onClick }) {
+  const fromCons = cons && cons.checked ? cons.items : [];
+  if (!fromCons.length && !labs.length) return null;
+  const order = { allergy: 0, diet: 1, choice: 2, word: 3, zone: 4, cond: 5, lab: 6 };
+  const items = [...fromCons, ...labs.map((l) => ({ kind: 'lab', id: l.id, label: `${l.label} ${l.dir === 'alto' ? '↑' : '↓'} ${fmtVal(l.v, l.dec)} ${l.unit}`, dir: l.dir }))].sort((x, y) => order[x.kind] - order[y.kind]);
   const max = 7;
   return (
     <div className="cchips" data-cons-chips>
       {items.slice(0, max).map((i) => (
-        <button type="button" key={i.kind + i.id} className={cx('cchip', i.kind)} onClick={onClick} title="Apri l’anamnesi">
+        <button type="button" key={i.kind + i.id} className={cx('cchip', i.kind, i.dir)} onClick={onClick} title={i.kind === 'lab' ? 'Esame del sangue fuori intervallo: apri l’anamnesi' : 'Apri l’anamnesi'}>
           {i.label}
         </button>
       ))}
@@ -311,6 +315,13 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
     const cur = aRef.current[k];
     set({ [k]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
+  // «Senza lattosio» (diete speciali) e «Intolleranza al lattosio» (allergie e intolleranze) vanno insieme: si accendono e si spengono in coppia
+  const togLink = (k, id) => {
+    if (id !== 'lattosio') return tog(k, id);
+    const on = !aRef.current[k].includes(id);
+    const put = (list) => (on ? (list.includes(id) ? list : [...list, id]) : list.filter((x) => x !== id));
+    set({ diets: put(aRef.current.diets), allergies: put(aRef.current.allergies) });
+  };
   const addX = (k, t) => {
     const cur = aRef.current[k] || [];
     if (cur.some((x) => x.toLowerCase() === t.toLowerCase())) return;
@@ -327,6 +338,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   };
 
   const cons = useMemo(() => constraintsOf(a), [a]);
+  const labFlags = useMemo(() => labAlerts(normMeas(p.meas), a.sex), [p.meas, a.sex]);
   const snap = useMemo(() => snapshot({ anam: a, meas: p.meas }), [a, p.meas]);
   const { an, en, kg: kgNow, last: lastRow, height: hNow, age: ageNow, sex: sexNow } = snap;
   const setEn = (patch) => set({ en: { ...aRef.current.en, ...patch } });
@@ -341,6 +353,22 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
     setEn({ sport: cur });
   };
   const setExtra = (i, patch) => setEn({ extra: aRef.current.en.extra.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+  // un solo elenco «Sport»: gli sport con il MET già pronto, tutte le altre attività del Compendium e quelle scritte a mano (voci in `extra`)
+  const MAX_EXTRA = 12;
+  const pickSport = (id) => {
+    if (SPORTS.some((sp) => sp.id === id)) return togSport(id);
+    const d = EXTRA_SPORTS.find((z) => z.id === id);
+    if (!d) return undefined;
+    const cur = aRef.current.en.extra;
+    const i = cur.findIndex((x) => x.n === d.label);
+    return setEn({ extra: i >= 0 ? cur.filter((_, k) => k !== i) : [...cur, { n: d.label, met: String(d.met).replace('.', ','), h: '', f: '' }].slice(0, MAX_EXTRA) });
+  };
+  const addCustomSport = (t) => {
+    const cur = aRef.current.en.extra;
+    if (cur.some((x) => x.n.toLowerCase() === t.toLowerCase())) return;
+    setEn({ extra: [...cur, { n: t.slice(0, 40), met: '', h: '', f: '' }].slice(0, MAX_EXTRA) });
+  };
+  const dropCustomSport = (t) => setEn({ extra: aRef.current.en.extra.filter((x) => x.n !== t) });
   const doExport = async () => {
     if (!onExport || xbusy) return;
     flush();
@@ -380,12 +408,13 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const folds = SEC.map(([id]) => id).filter((id) => id !== 'alle' || showTrain);
   const allOpen = folds.every((id) => ({ dati: true, ...openS })[id]);
   const n = (x) => (x ? String(x) : '');
+  const nAlim = a.diets.length + a.allergies.length - (a.diets.includes('lattosio') ? 1 : 0) + a.choices.length; // il lattosio compare in due elenchi ma è una scelta sola
   const measRows = normMeas(p.meas).rows;
   const measSum = measRows.length
     ? `${measRows.length} ${measRows.length === 1 ? 'controllo' : 'controlli'} · ultimo ${fmtDay(measRows[measRows.length - 1].d)}${kgNow ? ` · ${fmt1(kgNow)} kg` : ''}`
     : 'Nessuna misura inserita ancora.';
   const sums = {
-    alim: [a.diets.length + a.allergies.length + a.choices.length ? `${a.diets.length + a.allergies.length + a.choices.length} scelte` : '', a.avoid ? 'alimenti da evitare' : ''].filter(Boolean).join(' · '),
+    alim: [nAlim ? `${nAlim} scelte` : '', a.avoid ? 'alimenti da evitare' : ''].filter(Boolean).join(' · '),
     salute: a.conds.length ? `${a.conds.length} ${a.conds.length === 1 ? 'condizione' : 'condizioni'}` : '',
     alle: Object.keys(a.limits).length ? `${Object.keys(a.limits).length} ${Object.keys(a.limits).length === 1 ? 'zona' : 'zone'} con limiti` : n(a.level),
   };
@@ -413,6 +442,22 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </>
           )}
         </div>
+        {labFlags.length > 0 && (
+          <div className="an-labs" role="status" data-anam-labs>
+            <Ic n="alert" s={16} />
+            <div>
+              <b>Esami del sangue fuori intervallo</b>
+              <div className="al-chips">
+                {labFlags.map((l) => (
+                  <button type="button" key={l.id} className={cx('cchip', 'lab', l.dir)} onClick={() => go('esami')} data-lab-alert={l.id} title={`Intervallo ${refText(l.ref)} ${l.unit} · referto del ${fmtDay(l.d)}`}>
+                    {l.label} {l.dir === 'alto' ? '↑' : '↓'} {fmtVal(l.v, l.dec)} {l.unit}
+                  </button>
+                ))}
+              </div>
+              <small>Intervalli indicativi per adulti (per sesso dove cambia): il programma non interpreta gli esami, la valutazione resta tua.</small>
+            </div>
+          </div>
+        )}
         <p className="hint an-priv">
           <Ic n="shield" s={13} /> Sono dati sanitari: restano solo su questo dispositivo, nella cartella del paziente e nei file che salvi tu. Non entrano nella libreria,
           non vanno nello spazio del programma e non compaiono mai nei PDF.
@@ -490,14 +535,14 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         >
           <div className="grid2">
             <Fld label="Diete speciali">
-              <Drop multi items={DIETS} value={a.diets} onPick={(id) => tog('diets', id)} dk="diet" label="Diete speciali" empty="Nessuna" others={a.dietsX} onAddOther={(t) => addX('dietsX', t)} onDropOther={(t) => dropX('dietsX', t)} />
+              <Drop multi items={DIETS} value={a.diets} onPick={(id) => togLink('diets', id)} dk="diet" label="Diete speciali" empty="Nessuna" others={a.dietsX} onAddOther={(t) => addX('dietsX', t)} onDropOther={(t) => dropX('dietsX', t)} />
             </Fld>
             <Fld label="Scelte alimentari">
               <Drop multi items={CHOICES} value={a.choices} onPick={(id) => tog('choices', id)} dk="choice" label="Scelte alimentari" empty="Nessuna" others={a.choicesX} onAddOther={(t) => addX('choicesX', t)} onDropOther={(t) => dropX('choicesX', t)} />
             </Fld>
           </div>
-          <Fld label="Allergie e intolleranze" hint="(i 14 allergeni del Regolamento UE 1169/2011)">
-            <Drop multi items={ALLERGENS} value={a.allergies} onPick={(id) => tog('allergies', id)} dk="allergy" label="Allergie e intolleranze" empty="Nessuna" others={a.allergiesX} onAddOther={(t) => addX('allergiesX', t)} onDropOther={(t) => dropX('allergiesX', t)} />
+          <Fld label="Allergie e intolleranze" hint="(i 14 allergeni del Regolamento UE 1169/2011 e il lattosio)">
+            <Drop multi items={ALLERGENS} value={a.allergies} onPick={(id) => togLink('allergies', id)} dk="allergy" label="Allergie e intolleranze" empty="Nessuna" others={a.allergiesX} onAddOther={(t) => addX('allergiesX', t)} onDropOther={(t) => dropX('allergiesX', t)} />
           </Fld>
           <Fld label="Alimenti da evitare o non graditi" hint="(separati da virgola: il programma segna ogni alimento che li contiene)">
             <Grow className="inp" value={a.avoid} onChange={text('avoid')} placeholder="es. funghi, cipolla, coriandolo" data-f="avoid" />
@@ -508,7 +553,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               rows={3}
               value={a.habits}
               onChange={text('habits')}
-              placeholder="Pasti al giorno e orari, dove mangia, chi cucina, appetito e fame nervosa, spuntini, bevande, integratori…"
+              placeholder="Pasti al giorno e orari, dove mangia, chi cucina, appetito e fame nervosa, spuntini, bevande…"
               data-f="habits"
             />
           </Fld>
@@ -521,9 +566,6 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </Fld>
             <Fld label="Rapporto con il cibo" hint="(fame nervosa, abbuffate, senso di colpa…)">
               <Grow className="inp" value={a.rel} onChange={text('rel')} data-f="rel" />
-            </Fld>
-            <Fld label="Integratori">
-              <Grow className="inp" value={a.supp} onChange={text('supp')} data-f="supp" />
             </Fld>
             <Fld label="Pasti fuori casa" hint="(quanti a settimana)">
               <Grow className="inp" value={a.eatOut} onChange={text('eatOut')} data-f="eatOut" />
@@ -561,8 +603,11 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </p>
           )}
           <div className="grid2">
-            <Fld label="Farmaci e integratori in corso">
+            <Fld label="Farmaci in corso" hint="(nome, dose, da quando)">
               <Grow multi className="inp" rows={2} value={a.meds} onChange={text('meds')} data-f="meds" />
+            </Fld>
+            <Fld label="Integratori in corso" hint="(nome, dose, da quando)">
+              <Grow multi className="inp" rows={2} value={a.supp} onChange={text('supp')} data-f="supp" />
             </Fld>
             <Fld label="Esami recenti" hint="(data e valori utili)">
               <Grow multi className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
@@ -597,7 +642,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           </Fld>
         </Sec>
 
-        <Sec id="esami" icon="heart" title="Esami del sangue" sub="Si salvano nel controllo della data scelta e finiscono nei grafici dell’Andamento e nel foglio Excel. Gli intervalli sono quelli del foglio; il programma non interpreta gli esami.">
+        <Sec id="esami" icon="heart" title="Esami del sangue" sub="Si salvano nel controllo della data scelta e finiscono nei grafici dell’Andamento e nel foglio Excel. Gli intervalli sono indicativi per adulti (per sesso dove cambia): sostituiscili con quelli del laboratorio dalla scheda Andamento. Il programma non interpreta gli esami.">
           <div className="lab-top">
             <Fld label="Data del referto">
               <input className="inp" type="date" value={labDate} max={todayIso()} onChange={(e) => e.target.value && setLabDate(e.target.value)} data-f="lab-date" />
@@ -617,17 +662,20 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
                   {shownIds.map((id) => {
                     const mt = labs.find((x) => x.id === id);
                     const v = has(id) ? String(labRow.v[id]).replace('.', ',') : '';
-                    const ref = (p.meas && p.meas.refs && p.meas.refs[id]) || LAB_REFS[id];
-                    const out = ref && has(id) && ((ref[0] != null && labRow.v[id] < ref[0]) || (ref[1] != null && labRow.v[id] > ref[1]));
+                    const ref = labRef(p.meas, id, a.sex);
+                    const refTxt = labRefText(p.meas, id, a.sex);
+                    const out = has(id) && outOfRef(ref, labRow.v[id]);
+                    const low = out && ref[0] != null && labRow.v[id] < ref[0];
                     return (
-                      <label key={id} className={cx('lab-i', out && 'out')}>
+                      <label key={id} className={cx('lab-i', out && 'out', out && (low ? 'basso' : 'alto'))}>
                         <span>
                           {mt.label} <small>{mt.unit}</small>
                         </span>
                         <input key={labDate + id + v} className="inp" inputMode="decimal" maxLength={8} defaultValue={v} onBlur={(e) => setLab(id, e.target.value)} disabled={!onMeas} data-lab={id} />
-                        {ref && (
+                        {refTxt && (
                           <small className="lab-ref">
-                            {ref[0] != null && ref[1] != null ? `${ref[0]}–${ref[1]}` : ref[0] != null ? `≥ ${ref[0]}` : `≤ ${ref[1]}`}
+                            {out ? (low ? '↓ sotto · ' : '↑ sopra · ') : ''}
+                            {refTxt}
                           </small>
                         )}
                       </label>
@@ -712,8 +760,19 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <input className="inp" inputMode="decimal" maxLength={4} value={a.en.fat} onChange={(e) => setEn({ fat: e.target.value })} data-f="en-fat" />
             </Fld>
           </div>
-          <Fld label="Sport" hint="(scegli quelli che pratica)">
-            <Drop multi items={SPORTS} value={SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id)} onPick={(id) => togSport(id)} dk="sport" label="Sport" empty="Nessuno" />
+          <Fld label="Sport" hint="(scegli dall’elenco o scrivi quello che pratica)">
+            <Drop
+              multi
+              items={ALL_SPORTS}
+              value={[...SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id), ...EXTRA_SPORTS.filter((d) => a.en.extra.some((x) => x.n === d.label)).map((d) => d.id)]}
+              onPick={pickSport}
+              dk="sport"
+              label="Sport"
+              empty="Cerca uno sport o scrivilo…"
+              others={a.en.extra.map((x) => x.n).filter((n) => n && !EXTRA_SPORTS.some((d) => d.label === n))}
+              onAddOther={addCustomSport}
+              onDropOther={dropCustomSport}
+            />
           </Fld>
           {SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => {
             const row = en.rows.find((r) => r.id === sp.id);
@@ -741,36 +800,31 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               </div>
             );
           })}
-          {a.en.extra.map((x, i) => (
-            <div className="sport-r" key={i}>
-              <Drop items={EXTRA_SPORTS} value={(EXTRA_SPORTS.find((d) => d.label === x.n) || {}).id || ''} onPick={(id) => { const d = EXTRA_SPORTS.find((z) => z.id === id); if (d) setExtra(i, d.label === x.n ? { n: '' } : { n: d.label, met: String(d.met).replace('.', ',') }); }} dk={'xsport' + i} label="Altra attività" empty="Altra attività: scrivi per cercare…" others={x.n && !EXTRA_SPORTS.some((d) => d.label === x.n) ? [x.n] : []} onAddOther={(t) => setExtra(i, { n: t })} onDropOther={() => setExtra(i, { n: '' })} />
-              <label>
-                <span>MET</span>
-                <input className="inp" inputMode="decimal" maxLength={4} value={x.met} onChange={(e) => setExtra(i, { met: e.target.value })} />
-              </label>
-              <label>
-                <span>ore a seduta</span>
-                <input className="inp" inputMode="decimal" maxLength={4} value={x.h} onChange={(e) => setExtra(i, { h: e.target.value })} />
-              </label>
-              <label>
-                <span>sedute/sett.</span>
-                <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} />
-              </label>
-              {en.rows.find((r) => r.id === 'x' + i) && en.rows.find((r) => r.id === 'x' + i).week > 0 && (
-                <span className="sport-k">
-                  <b>{Math.round(en.rows.find((r) => r.id === 'x' + i).week).toLocaleString('it-IT')}</b> kcal/sett. · <b>{Math.round(en.rows.find((r) => r.id === 'x' + i).day).toLocaleString('it-IT')}</b> kcal/giorno
-                </span>
-              )}
-              <button type="button" className="btn sm" onClick={() => setEn({ extra: aRef.current.en.extra.filter((_, k) => k !== i) })} aria-label="Togli attività">
-                <Ic n="x" s={13} />
-              </button>
-            </div>
-          ))}
-          <div>
-            <button type="button" className="btn sm" onClick={() => setEn({ extra: [...aRef.current.en.extra, { n: '', met: '', h: '', f: '' }] })}>
-              <Ic n="plus" s={13} /> Altra attività
-            </button>
-          </div>
+          {a.en.extra.map((x, i) => {
+            const row = en.rows.find((r) => r.id === 'x' + i);
+            return (
+              <div className="sport-r" key={i} data-sport-row={'x' + i}>
+                <b>{x.n || 'Altra attività'}</b>
+                <label>
+                  <span>MET</span>
+                  <input className="inp" inputMode="decimal" maxLength={5} value={x.met} placeholder="es. 6" onChange={(e) => setExtra(i, { met: e.target.value })} data-f={'xs-met-' + i} title="Equivalente metabolico: per le attività scritte a mano va indicato" />
+                </label>
+                <label>
+                  <span>ore a seduta</span>
+                  <input className="inp" inputMode="decimal" maxLength={4} value={x.h} onChange={(e) => setExtra(i, { h: e.target.value })} data-f={'xs-h-' + i} />
+                </label>
+                <label>
+                  <span>sedute/sett.</span>
+                  <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} data-f={'xs-f-' + i} />
+                </label>
+                {row && row.week > 0 && (
+                  <span className="sport-k" data-sport-kcal={'x' + i}>
+                    <b>{Math.round(row.week).toLocaleString('it-IT')}</b> kcal/sett. · <b>{Math.round(row.day).toLocaleString('it-IT')}</b> kcal/giorno
+                  </span>
+                )}
+              </div>
+            );
+          })}
           {en.warn.map((w) => (
             <p className="callout warn" key={w.id} data-en-warn={w.id}>
               <Ic n="alert" s={14} />

@@ -1,9 +1,10 @@
-// Misurazioni: formule delle pliche (densità → Siri/Brozek, Durnin-Womersley), variazioni fra visite, tendenza del peso, incolla e copia da Excel.
-import { jp7, jp3, durnin, brozek } from '../src/body.js';
+// Misurazioni: formule delle pliche (densità → Siri/Brozek), intervalli di riferimento, variazioni fra visite, tendenza del peso, incolla e copia da Excel.
+import * as BODY from '../src/body.js';
+import { jp7, jp3, brozek } from '../src/body.js';
 import { normMeas, upsertRow, valueOf, METRICS } from '../src/track.js';
 import {
   layoutOf, editIds, CALC_LAYOUT, resolveSeq, valueAt, fatOf, compareRows, weightSteps, trendOf, etaToGoal, goalRateMonth, reportModel, rateOf, seriesAt,
-  parseClipboard, parseDateCell, parseNumCell, resolveLabel, planPaste, tableTSV, pasteSummary, daysBetween, addDays, spanText, fmt, fmtSigned, itDate,
+  parseClipboard, parseDateCell, parseNumCell, parseDatesOnly, resolveLabel, planPaste, refOf, levelOf, COMPARE_IDS, tableTSV, pasteSummary, daysBetween, addDays, spanText, fmt, fmtSigned, itDate,
 } from '../src/misure.js';
 import { patientCharts } from '../src/measCharts.js';
 
@@ -32,25 +33,18 @@ const S3 = 10 + 20 + 15;
 near(j3.dc, 1.10938 - 0.0008267 * S3 + 0.0000016 * S3 * S3 - 0.0002574 * 30, 1e-12, 'JP3 uomo: pettorale + addominale + coscia');
 const j3f = jp3('F', 30, { pl_cos: 18, pl_tri: 14, pl_sop: 12 });
 near(j3f.dc, 1.0994921 - 0.0009929 * 44 + 0.0000023 * 44 * 44 - 0.0001392 * 30, 1e-12, 'JP3 donna: coscia + tricipite + soprailiaca');
-// Durnin-Womersley: D = c − m·log10(somma di bicipite, tricipite, sottoscapolare, soprailiaca)
-const dwSk = { pl_bic: 6, pl_tri: 12, pl_sub: 14, pl_sop: 8 };
-const dwM = durnin('M', 35, dwSk);
-near(dwM.dc, 1.1422 - 0.0544 * Math.log10(40), 1e-12, 'Durnin-Womersley uomo 30–39: 1,1422 − 0,0544·log10(40)');
-near(dwM.pct, 495 / (1.1422 - 0.0544 * Math.log10(40)) - 450, 1e-9, 'Durnin-Womersley: % di grasso con Siri');
-near(durnin('F', 25, dwSk).dc, 1.1599 - 0.0717 * Math.log10(40), 1e-12, 'Durnin-Womersley donna 20–29');
-near(durnin('F', 45, dwSk).dc, 1.1333 - 0.0612 * Math.log10(40), 1e-12, 'Durnin-Womersley donna 40–49');
-near(durnin('M', 60, dwSk).dc, 1.1715 - 0.0779 * Math.log10(40), 1e-12, 'Durnin-Womersley uomo oltre 50');
-near(durnin('M', 17, dwSk).dc, 1.162 - 0.063 * Math.log10(40), 1e-12, 'Durnin-Womersley: 17 anni nella fascia 17–19');
-near(durnin('F', 16, dwSk).dc, 1.1369 - 0.0598 * Math.log10(40), 1e-12, 'Durnin-Womersley: sotto i 17 anni coefficienti degli adolescenti');
-ok(durnin('M', 30, { pl_tri: 12, pl_sub: 14, pl_sop: 8 }) === null, 'senza la plica del bicipite il Durnin-Womersley non si calcola');
-ok(durnin('', 30, dwSk) === null && durnin('M', null, dwSk) === null, 'senza sesso o età nessun calcolo');
+// Durnin-Womersley non c'è più: né la formula, né la plica del bicipite, né la riga «4 pliche»
+ok(!('durnin' in BODY) && !('DW_SITES' in BODY), 'la formula di Durnin-Womersley è stata tolta');
+ok(!METRICS.some((x) => x.id === 'pl_bic'), 'la plica del bicipite (serviva solo a Durnin-Womersley) non c’è più');
 
 // ---------- righe della tabella
 const lay = (sex) => layoutOf(sex).flatMap((g) => g.ids);
 ok(lay('M').includes('torace') && !lay('F').includes('torace'), 'il torace c’è per gli uomini e non per le donne');
 ok(lay('').includes('torace'), 'senza sesso indicato il torace resta (si decide quando si sa)');
 eq(lay('M').slice(0, 6), ['peso', 'vita', 'addome', 'fianchi', 'coscia', 'torace'], 'stesso ordine del foglio: peso, vita, addome, fianchi, coscia, petto');
-ok(editIds('M').filter((id) => id.startsWith('pl_')).length === 8, 'le 7 pliche del foglio più il bicipite');
+ok(editIds('M').filter((id) => id.startsWith('pl_')).length === 7, 'le 7 pliche del foglio, senza il bicipite');
+eq(CALC_LAYOUT.flatMap((g) => g.ids).filter((id) => /^(jp|dw|dens|sum)/.test(id)), ['jp7', 'jp7b', 'jp3', 'jp3b'], 'sotto la tabella restano solo le % di grasso a 7 e 3 siti: niente somma, densità o Durnin-Womersley');
+ok(!COMPARE_IDS.includes('sum7'), 'la somma delle pliche non compare nemmeno nel confronto');
 
 // ---------- calcoli per riga
 const ctxM = { height: 180, sex: 'M', born: '1990-05-10' };
@@ -61,7 +55,7 @@ T('2026-02-07', { peso: 88, vita: 95, fianchi: 103 });
 T('2026-03-07', { peso: 86.5, vita: 92, fianchi: 102, grasso: 20 });
 const r1 = m.rows[0];
 near(valueAt(r1, 'jp7', ctxM), jp7('M', 35, skinM).pct, 1e-9, 'la % di grasso a 7 pliche usa l’età alla data del controllo');
-near(valueAt(r1, 'dens7', ctxM), jp7('M', 35, skinM).dc, 1e-12, 'densità corporea disponibile come riga calcolata');
+ok(valueAt(r1, 'dens7', ctxM) === null && valueAt(r1, 'dw4', ctxM) === null, 'densità corporea e Durnin-Womersley non sono più righe calcolate');
 near(valueAt(r1, 'jp7b', ctxM), jp7('M', 35, skinM).pctB, 1e-9, 'Brozek disponibile come riga calcolata');
 ok(fatOf(r1, ctxM).source === 'stimata', 'senza massa grassa misurata si usa la stima');
 ok(fatOf(m.rows[2], ctxM).source === 'misurata' && fatOf(m.rows[2], ctxM).pct === 20, 'la massa grassa misurata ha la precedenza sulla stima');
@@ -131,6 +125,49 @@ ok(reportModel(normMeas(null), ctxM, {}) === null, 'riepilogo senza controlli: n
   ok(ch.every((c) => !/<img|onerror=alert/i.test(c.svg.replace(/&lt;img[^]*?&gt;/g, ''))) && ch.some((c) => c.svg.includes('&lt;img')), 'nomi con < > & " sono scritti come testo (escape), non come codice');
   const senza = patientCharts(rep, { studio: 'Studio', name: '', goalWeight: false });
   ok(senza.some((c) => c.id === 'peso') && !senza.find((c) => c.id === 'peso').svg.includes('Obiettivo'), 'peso obiettivo nascosto su richiesta');
+}
+
+// ---------- intervalli di riferimento: colori (1 arancione, 2 rosso) e fumetto
+{
+  const F = { sex: 'F' };
+  const M = { sex: 'M' };
+  eq([80, 80.1, 88, 88.1].map((v) => levelOf('vita', v, F)), [0, 1, 1, 2], 'vita donna: oltre 80 cm arancione, oltre 88 cm rosso');
+  eq([94, 94.1, 102, 102.1].map((v) => levelOf('vita', v, M)), [0, 1, 1, 2], 'vita uomo: oltre 94 cm arancione, oltre 102 cm rosso');
+  eq([20.9, 21, 21.9, 22].map((v) => levelOf('braccio', v, F)), [2, 1, 1, 0], 'braccio donna: sotto 21 cm indice di malnutrizione (rosso), 21–22 attenzione');
+  eq(levelOf('braccio', 20, M), 2, 'braccio uomo: stessa soglia dell’MNA');
+  eq([levelOf('bmi', 15, M), levelOf('bmi', 17, M), levelOf('bmi', 22, M), levelOf('bmi', 27, M), levelOf('bmi', 31, M)], [2, 1, 0, 1, 2], 'BMI: classi dell’OMS');
+  eq([levelOf('jp7', 10, M), levelOf('jp7', 18, M), levelOf('jp7', 27, M), levelOf('jp7', 32, M)], [1, 0, 1, 2], '% di grasso uomo: fascia 12–24 del foglio');
+  eq([levelOf('jp3', 12, F), levelOf('jp3', 25, F), levelOf('jp3', 34, F), levelOf('jp3', 42, F)], [1, 0, 1, 2], '% di grasso donna: fascia 14–32');
+  eq([levelOf('whr', 0.79, F), levelOf('whr', 0.82, F), levelOf('whr', 0.9, F)], [0, 1, 2], 'vita/fianchi donna');
+  eq([levelOf('pas', 118, M), levelOf('pas', 135, M), levelOf('pas', 150, M), levelOf('pad', 92, M)], [0, 1, 2, 2], 'pressione');
+  eq([levelOf('grip', 14, F), levelOf('grip', 22, { sex: 'F', age: 30 }), levelOf('grip', 28, { sex: 'F', age: 30 })], [2, 1, 0], 'dinamometro: sotto 16 kg rosso, sotto l’atteso per età arancione');
+  eq(levelOf('vita', 120, {}), 0, 'senza sesso non si colora (si mostrano entrambi gli intervalli nel fumetto)');
+  const noSex = refOf('vita', {});
+  ok(noSex.lines.filter((x) => x.h).map((x) => x.h).join() === 'Uomo,Donna', 'senza sesso il fumetto della vita riporta uomo e donna');
+  ok(refOf('vita', F).lines.some((x) => x.l === 1 && /80 cm/.test(x.t) && /rischio cardiovascolare moderato/.test(x.t)) && refOf('vita', F).lines.some((x) => x.l === 2 && /88 cm/.test(x.t)), 'fumetto della vita (donna): 80 e 88 cm con le diciture richieste');
+  ok(refOf('braccio', F).lines.some((x) => /< 21 cm.*malnutrizione/.test(x.t || '')), 'fumetto del braccio: indice di malnutrizione sotto 21 cm');
+  ok(refOf('peso', { sex: 'M', height: 180 }).lines[0].n.includes('59,9') && refOf('peso', {}) === null, 'fumetto del peso: intervallo per l’altezza (BMI 18,5–25), solo se c’è l’altezza');
+  ok(['fianchi', 'pl_tri', 'sum7', 'dw4'].every((id) => refOf(id, F) === null), 'le voci senza riferimenti non hanno fumetto');
+}
+
+// ---------- date incollate (anche nella riga «Misura»)
+eq(parseDatesOnly('24/11/2026'), ['2026-11-24'], 'una sola data');
+eq(parseDatesOnly('Misura\t10/11/2026\t24/11/2026\t01/12/2026'), ['2026-11-10', '2026-11-24', '2026-12-01'], 'riga d’intestazione con «Misura» davanti');
+eq(parseDatesOnly('10/11/2026\n24/11/2026\n10/11/2026'), ['2026-11-10', '2026-11-24'], 'colonna di date, senza doppioni');
+ok(parseDatesOnly('Peso\t90') === null && parseDatesOnly('89,5') === null && parseDatesOnly('Misura\t10/11/2026\n Peso\t90\t88') === null && parseDatesOnly('') === null, 'numeri e tabelle con valori non sono «solo date»');
+
+// ---------- grafico a linee per chi si allena
+{
+  const mm = (() => { let q = normMeas(null); for (const [d, v] of [['2026-01-10', { peso: 90, grasso: 24 }], ['2026-02-07', { peso: 88, grasso: 22 }], ['2026-03-07', { peso: 86.5, grasso: 20 }]]) q = upsertRow(q, { d, v }); return q; })();
+  const r = reportModel(mm, ctxM, {});
+  const ch = patientCharts(r, { studio: 'Studio', name: 'Mario' });
+  const sp = ch.find((c) => c.id === 'sport');
+  ok(!!sp && sp.svg.startsWith('<svg') && sp.svg.trim().endsWith('</svg>'), 'grafico a linee di grasso e massa magra presente con almeno due controlli');
+  ok(sp && /Grasso corporeo/.test(sp.svg) && /Massa magra/.test(sp.svg) && (sp.svg.match(/<polyline/g) || []).length === 2, 'due linee: % di grasso e massa magra');
+  ok(sp && /−4,0 punti/.test(sp.svg), 'il titolo dice di quanto sono cambiati grasso (−4 punti) e massa magra');
+  ok(!ch.some((c) => c.id === 'pliche'), 'il grafico della somma delle pliche non c’è più');
+  const uno = patientCharts(reportModel(upsertRow(normMeas(null), { d: '2026-01-10', v: { peso: 90, grasso: 24 } }), ctxM, {}), { studio: 'S', name: '' });
+  ok(!uno.some((c) => c.id === 'sport'), 'con un solo controllo non si disegna una linea');
 }
 
 // ---------- appunti: separatori, virgole, unità

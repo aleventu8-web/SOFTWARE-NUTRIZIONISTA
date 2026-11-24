@@ -4,12 +4,13 @@ import { React, useContext } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { describeDiet, labelOf, DIETS, ALLERGENS, CHOICES, CONDITIONS, normCond } from '../constraints.js';
 import { host } from '../embed.js';
+import { fmtVal } from '../track.js';
 
 const EMBED_HOST = () => !!host();
 const labelsOf = (c) => c.items.map((i) => i.label.toLowerCase()).join(', ');
 
 export function ConsBanner() {
-  const { doc, calc, cons, drift, applyCons, textFind } = useContext(Ctx);
+  const { doc, calc, cons, drift, applyCons, textFind, labs } = useContext(Ctx);
   if (!cons) return null;
   const name = doc.patient.name;
   const first = name.split(' ').slice(1).join(' ') || name;
@@ -76,6 +77,18 @@ export function ConsBanner() {
           <small data-cons-conds>
             Condizioni segnalate: {cons.items.filter((i) => i.kind === 'cond' && i.id !== 'dca').map((i) => labelOf('cond', i.id).toLowerCase()).join(', ')}. Il programma non dà indicazioni cliniche: la
             valutazione resta tua.
+          </small>
+        )}
+        {labs && labs.length > 0 && (
+          <small data-cons-labs>
+            Esami del sangue fuori intervallo:{' '}
+            {labs.map((l, i) => (
+              <span key={l.id} className={'cb-lab ' + l.dir}>
+                {i ? ', ' : ''}
+                {l.label.toLowerCase()} {fmtVal(l.v, l.dec)} {l.unit} ({l.dir})
+              </span>
+            ))}
+            . Intervalli indicativi: la valutazione resta tua.
           </small>
         )}
         {cons.dca && (

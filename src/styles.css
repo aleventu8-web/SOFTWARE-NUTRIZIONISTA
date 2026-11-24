@@ -3895,6 +3895,8 @@ input[readonly] {
   color: var(--muted);
   font-size: 12px;
 }
+.cons-banner .cb-lab { font-weight: 600; color: var(--warn); }
+.cons-banner .cb-lab.alto { color: var(--bad); }
 .cons-banner .cb-act {
   display: flex;
   gap: 8px;

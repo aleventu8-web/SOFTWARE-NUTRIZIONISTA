@@ -5,10 +5,10 @@ import React, { useState, useEffect, useMemo, useRef, useCallback, Fragment, mem
 import { Ic, Modal, cx, toast } from './ui.jsx';
 import { normMeas, upsertRow, setGoal, parseNum, numText } from '../../src/track.js';
 import { normAnam } from '../../src/constraints.js';
-import { SKIN, DW_SITES } from '../../src/body.js';
+import { SKIN, ageAt } from '../../src/body.js';
 import {
   layoutOf, CALC_LAYOUT, JP3_SITES, metaOf, rowLabel, valueAt, seriesAt, compareRows, weightSteps, trendOf, etaToGoal, goalRateMonth, reportModel,
-  planPaste, tableTSV, pasteSummary, checkCell, fmt, fmtSigned, itDate, itLong, spanText, daysBetween, addDays,
+  planPaste, parseDatesOnly, refOf, levelOf, tableTSV, pasteSummary, checkCell, fmt, fmtSigned, itDate, itLong, spanText, daysBetween, addDays,
 } from '../../src/misure.js';
 import { patientCharts, plabel } from '../../src/measCharts.js';
 import { svgToPng, blobBytes, blobDataUrl } from './measImg.js';
@@ -42,7 +42,7 @@ async function copyText(text) {
 }
 
 // ---------------------------------------------------------------- cella della tabella
-const Cell = memo(function Cell({ r, c, id, d, value, label, sel, active, api }) {
+const Cell = memo(function Cell({ r, c, id, d, value, label, sel, active, lv, api }) {
   const [txt, setTxt] = useState(value);
   const [bad, setBad] = useState(null);
   const last = useRef(value);
@@ -63,7 +63,7 @@ const Cell = memo(function Cell({ r, c, id, d, value, label, sel, active, api })
   };
   const hintBad = bad ? (bad.bad === 'scala' ? `Fuori scala (${fmt(bad.min, 0)}–${fmt(bad.max, 0)} ${bad.unit})` : 'Non è un numero') : '';
   return (
-    <td className={cx(sel && 'in-sel', active && 'active')}>
+    <td className={cx(sel && 'in-sel', active && 'active', lv === 1 && 'lv1', lv === 2 && 'lv2')} data-lv={lv || undefined}>
       <input
         className={cx('inp', bad && 'bad')}
         inputMode="decimal"
@@ -110,16 +110,16 @@ const Cell = memo(function Cell({ r, c, id, d, value, label, sel, active, api })
 });
 
 // risultato calcolato (sola lettura, ma selezionabile e copiabile)
-const CalcCell = memo(function CalcCell({ r, c, text, sel, api, title }) {
+const CalcCell = memo(function CalcCell({ r, c, text, sel, api, title, lv }) {
   return (
-    <td className={cx('mt-cv', sel && 'in-sel')} title={title} data-mr={r} data-mc={c} onMouseDown={(e) => api.current.down(e, r, c)} onMouseEnter={() => api.current.enter(r, c)}>
+    <td className={cx('mt-cv', sel && 'in-sel', lv === 1 && 'lv1', lv === 2 && 'lv2')} data-lv={lv || undefined} title={title} data-mr={r} data-mc={c} onMouseDown={(e) => api.current.down(e, r, c)} onMouseEnter={() => api.current.enter(r, c)}>
       {text || '—'}
     </td>
   );
 });
 
 // ---------------------------------------------------------------- finestra «Incolla da Excel»
-function PasteDialog({ onClose, onApply, dates, editIds, sex, groups, start }) {
+function PasteDialog({ onClose, onApply, onDates, dates, editIds, sex, groups, start }) {
   const [text, setText] = useState('');
   const [row, setRow] = useState(start.row);
   const [date, setDate] = useState(start.date);
@@ -135,6 +135,8 @@ function PasteDialog({ onClose, onApply, dates, editIds, sex, groups, start }) {
     labelled: 'Nomi delle misure nella prima colonna: i valori vanno nella data scelta qui sotto.',
     positional: 'Solo numeri: partono dalla misura e dalla data scelte qui sotto e proseguono verso il basso e verso destra.',
   };
+  const onlyDates = useMemo(() => (text.trim() ? parseDatesOnly(text) : null), [text]);
+  const freshDates = onlyDates ? onlyDates.filter((d) => !dates.includes(d)) : [];
   const ids = plan ? editIds.filter((id) => plan.ids.includes(id)) : [];
   const pd = plan ? plan.dates.slice(0, 8) : [];
   const at = {};
@@ -147,15 +149,23 @@ function PasteDialog({ onClose, onApply, dates, editIds, sex, groups, start }) {
       foot={
         <>
           <button type="button" className="btn" onClick={onClose}>Annulla</button>
-          <button type="button" className="btn primary" disabled={!plan || !plan.count} onClick={() => onApply(plan)} data-ms-paste-ok>
-            {plan && plan.count ? `Inserisci ${plan.count} ${plan.count === 1 ? 'valore' : 'valori'}` : 'Inserisci'}
+          <button type="button" className="btn primary" disabled={onlyDates ? !freshDates.length : !plan || !plan.count} onClick={() => (onlyDates ? onDates(freshDates) : onApply(plan))} data-ms-paste-ok>
+            {onlyDates ? `Aggiungi ${freshDates.length} ${freshDates.length === 1 ? 'colonna' : 'colonne'}` : plan && plan.count ? `Inserisci ${plan.count} ${plan.count === 1 ? 'valore' : 'valori'}` : 'Inserisci'}
           </button>
         </>
       }
     >
       <p className="para">Copia le celle in Excel (anche un’intera colonna o tabella) e incollale qui con <kbd>Ctrl</kbd>+<kbd>V</kbd>. Le virgole, i punti e le unità («89,5 kg») vengono capiti; le celle vuote non cancellano nulla.</p>
       <textarea className="inp ms-pt" rows={7} value={text} onChange={(e) => setText(e.target.value)} placeholder="Incolla qui" data-ms-paste-text spellCheck={false} />
-      {plan && (
+      {onlyDates && (
+        <div className="ms-plan" data-ms-plan="dates">
+          <p className="hint">Hai incollato solo date: diventano colonne vuote della tabella, dove poi scrivere o incollare i valori.</p>
+          <p className={cx('ms-res', !freshDates.length && 'bad')} data-ms-summary>
+            {freshDates.length ? `Nuove date: ${freshDates.map(itDate).join(', ')}` : 'Queste date ci sono già nella tabella'}
+          </p>
+        </div>
+      )}
+      {plan && !onlyDates && (
         <div className="ms-plan" data-ms-plan={plan.mode}>
           <p className="hint">{MODE[plan.mode]}</p>
           {(plan.mode === 'positional' || plan.mode === 'labelled') && (
@@ -257,7 +267,6 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
   const nEdit = editIds.length;
   const lastC = dates.length - 1;
   const jp3 = new Set(JP3_SITES[sex] || []);
-  const dw = new Set(DW_SITES);
 
   const valText = (d, id) => (byD[d] && byD[d].v[id] != null ? numText(byD[d].v[id]) : '');
   const calcText = (d, id) => {
@@ -265,6 +274,22 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
     return v == null ? '' : fmt(v, metaOf(id).dec);
   };
   const cellAt = (r, c) => (r < nEdit ? valText(dates[c], rowIds[r]) : calcText(dates[c], rowIds[r]));
+  // intervalli di riferimento: colore della cella (1 = arancione, 2 = rosso) e fumetto «i»
+  const ageOn = (d) => (a.born ? ageAt(a.born, d) : null);
+  const lvAt = (d, id) => {
+    const row = byD[d];
+    if (!row) return 0;
+    const v = rowIds.indexOf(id) < nEdit ? row.v[id] : valueAt(row, id, ctx);
+    return v == null ? 0 : levelOf(id, v, { sex, age: ageOn(d), height: ctx.height });
+  };
+  const [tip, setTip] = useState(null);
+  const showTip = (e, id) => {
+    const ref = refOf(id, { sex, age: ageOn(dates[lastC]), height: ctx.height });
+    if (!ref) return;
+    const b = e.currentTarget.getBoundingClientRect();
+    setTip({ id, title: metaOf(id).label, lines: ref.lines, x: Math.max(8, Math.min(b.right + 10, window.innerWidth - 360)), y: Math.max(8, Math.min(b.top - 8, window.innerHeight - 300)) });
+  };
+  const headSel = useRef(null); // colonna scelta dall'intestazione (serve per cambiare la data incollandone una)
 
   // ---- selezione
   const [sel, setSel] = useState(null); // { a: {r,c}, f: {r,c} }
@@ -341,8 +366,8 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
   const api = useRef({});
   api.current = {
     commitCell,
-    focusCell: (r, c) => setSel((s) => (s && multi && rect && r >= rect.r1 && r <= rect.r2 && c >= rect.c1 && c <= rect.c2 ? s : { a: { r, c }, f: { r, c } })),
-    typing: (r, c) => setSel({ a: { r, c }, f: { r, c } }),
+    focusCell: (r, c) => { headSel.current = null; setSel((s) => (s && multi && rect && r >= rect.r1 && r <= rect.r2 && c >= rect.c1 && c <= rect.c2 ? s : { a: { r, c }, f: { r, c } })); },
+    typing: (r, c) => { headSel.current = null; setSel({ a: { r, c }, f: { r, c } }); },
     collapse: () => setSel((s) => (s ? { a: s.a, f: s.a } : s)),
     move: (r, c) => {
       let rr = r;
@@ -366,6 +391,7 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
         focusWrap();
         return;
       }
+      headSel.current = null;
       setSel({ a: { r, c }, f: { r, c } });
       dragging.current = true;
       setDrag(true);
@@ -379,9 +405,9 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
     },
   };
 
-  const selectRow = (r) => { setSel({ a: { r, c: 0 }, f: { r, c: Math.max(0, lastC) } }); focusWrap(); };
-  const selectCol = (c) => { setSel({ a: { r: 0, c }, f: { r: rowIds.length - 1, c } }); focusWrap(); };
-  const selectAll = () => { setSel({ a: { r: 0, c: 0 }, f: { r: rowIds.length - 1, c: Math.max(0, lastC) } }); focusWrap(); };
+  const selectRow = (r) => { headSel.current = null; setSel({ a: { r, c: 0 }, f: { r, c: Math.max(0, lastC) } }); focusWrap(); };
+  const selectCol = (c) => { headSel.current = c; setSel({ a: { r: 0, c }, f: { r: rowIds.length - 1, c } }); focusWrap(); };
+  const selectAll = () => { headSel.current = null; setSel({ a: { r: 0, c: 0 }, f: { r: rowIds.length - 1, c: Math.max(0, lastC) } }); focusWrap(); };
 
   const selText = (rc) => {
     const lines = [];
@@ -420,9 +446,39 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
     e.preventDefault();
     clearSel();
   };
+  // date incollate (anche con «Misura» davanti, come nella riga d'intestazione della tabella): una sola data su una colonna scelta dall'intestazione
+  // ne cambia la data, altrimenti le date diventano nuove colonne
+  const pasteDates = (ds) => {
+    const col = headSel.current;
+    if (ds.length === 1 && col != null && dates[col] != null) {
+      const oldD = dates[col];
+      const to = ds[0];
+      if (to === oldD) { toast('È già la data di questa colonna'); return; }
+      if (dates.includes(to)) { toast('Quella data c’è già nella tabella', { tone: 'bad' }); return; }
+      const row = byD[oldD];
+      setSel(null);
+      headSel.current = null;
+      if (row) {
+        commit(upsertRow(latest.current, { id: row.id, d: to, v: row.v, n: row.n }));
+        undoToast(`Visita spostata dal ${itDate(oldD)} al ${itDate(to)}`);
+      } else {
+        setExtra((x) => x.map((e) => (e === oldD ? to : e)));
+        toast(`Colonna spostata al ${itDate(to)}`);
+      }
+      return;
+    }
+    const fresh = ds.filter((d) => !dates.includes(d));
+    if (!fresh.length) { toast(ds.length === 1 ? 'Quella data c’è già nella tabella' : 'Le date ci sono già nella tabella'); return; }
+    setExtra((x) => [...new Set([...x, ...fresh])]);
+    scrollEnd();
+    toast(`${fresh.length === 1 ? 'Aggiunta 1 colonna' : `Aggiunte ${fresh.length} colonne`}: ora incolla o scrivi i valori`);
+  };
   const onPaste = (e) => {
     const text = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
-    if (!text || !rect) return;
+    if (!text) return;
+    const onlyDates = parseDatesOnly(text);
+    if (onlyDates) { e.preventDefault(); pasteDates(onlyDates); return; }
+    if (!rect) return;
     const single = !/[\t\r\n]/.test(text.trim());
     if (single && !multi) return; // un solo valore in una sola cella: incolla normale
     e.preventDefault();
@@ -506,12 +562,18 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
   const colHead = (d, i) => {
     const prev = dates[i - 1];
     const gap = prev ? daysBetween(prev, d) : null;
+    // kg di differenza dall'ultima visita con il peso (non per forza quella accanto)
+    const kgNow = byD[d] ? byD[d].v.peso : null;
+    let kgPrev = null;
+    for (let j = i - 1; j >= 0 && kgPrev == null; j--) if (byD[dates[j]] && byD[dates[j]].v.peso != null) kgPrev = { d: dates[j], v: byD[dates[j]].v.peso };
+    const dKg = kgNow != null && kgPrev ? kgNow - kgPrev.v : null;
     const age = a.born && /^\d{4}-\d{2}-\d{2}$/.test(a.born) ? Math.floor(daysBetween(a.born, d) / 365.25) : null;
     return (
       <th key={d} className={cx('mt-d', byD[d] ? '' : 'mt-new', rect && multi === false && rect.c1 === i && 'cur')} data-mt-head={d}>
         <button type="button" className="mt-hd" onClick={() => selectCol(i)} title="Seleziona tutta la colonna (poi Canc la svuota, Ctrl+C la copia)">
           <b>{itDate(d)}</b>
-          {gap != null && <small title={`${gap} giorni dopo la visita precedente`}>+{gap} g</small>}
+          {gap != null && <small title={`${gap} giorni dopo la visita precedente`} data-mt-gap>+{gap} g</small>}
+          {dKg != null && <small className={cx('mt-dkg', dKg < 0 && 'mt-dkg-lo', dKg > 0 && 'mt-dkg-hi')} title={`Peso rispetto al ${itDate(kgPrev.d)} (${fmt(kgPrev.v, 1)} kg)`} data-mt-dkg>{fmtSigned(dKg, 1)} kg</small>}
           {age != null && age >= 0 && age < 120 && <small>{age} anni</small>}
         </button>
       </th>
@@ -520,17 +582,20 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
 
   const rowHead = (r, id) => {
     const mt = metaOf(id);
+    const info = !!refOf(id, { sex });
     const tags = [];
     if (SKIN_IDS.includes(id)) tags.push('7 pt');
     if (jp3.has(id)) tags.push('3 pt');
-    if (dw.has(id)) tags.push('D&W');
     return (
       <th className="mt-l" scope="row">
+        <div className="mt-rw">
         <button type="button" className="mt-rh" onClick={() => selectRow(r)} title={mt.hint || 'Seleziona tutta la riga'}>
           <span>{mt.label}</span>
           {mt.unit && <small>{mt.unit}</small>}
-          {tags.map((t) => (<i key={t} className={cx('mt-tag', t === '3 pt' && 'k3', t === 'D&W' && 'kd')}>{t}</i>))}
+          {tags.map((t) => (<i key={t} className={cx('mt-tag', t === '3 pt' && 'k3')}>{t}</i>))}
         </button>
+        {info && <span className="mt-i" tabIndex={0} role="img" aria-label={`Valori di riferimento: ${mt.label}`} data-mt-info={id} onMouseEnter={(e) => showTip(e, id)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, id)} onBlur={() => setTip(null)}>i</span>}
+        </div>
       </th>
     );
   };
@@ -602,7 +667,7 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
                         <tr key={id} data-mt-row={id}>
                           {rowHead(r, id)}
                           {dates.map((d, c) => (
-                            <Cell key={d + id} r={r} c={c} id={id} d={d} label={metaOf(id).label} value={valText(d, id)}
+                            <Cell key={d + id} r={r} c={c} id={id} d={d} label={metaOf(id).label} value={valText(d, id)} lv={lvAt(d, id)}
                               sel={!!rect && r >= rect.r1 && r <= rect.r2 && c >= rect.c1 && c <= rect.c2 && (multi || false)}
                               active={!!sel && sel.a.r === r && sel.a.c === c}
                               api={api} />
@@ -622,12 +687,15 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
                       return (
                         <tr key={id} className="mt-c" data-mt-calc={id}>
                           <th className="mt-l" scope="row">
+                            <div className="mt-rw">
                             <button type="button" className="mt-rh" onClick={() => selectRow(r)} title={mt.needs ? `Serve: ${mt.needs}` : ''}>
                               <span>{mt.label}</span>{mt.unit && <small>{mt.unit}</small>}
                             </button>
+                            {refOf(id, { sex }) && <span className="mt-i" tabIndex={0} role="img" aria-label={`Valori di riferimento: ${mt.label}`} data-mt-info={id} onMouseEnter={(e) => showTip(e, id)} onMouseLeave={() => setTip(null)} onFocus={(e) => showTip(e, id)} onBlur={() => setTip(null)}>i</span>}
+                            </div>
                           </th>
                           {dates.map((d, c) => (
-                            <CalcCell key={d + id} r={r} c={c} text={calcText(d, id)} title={mt.needs ? `Serve: ${mt.needs}` : ''}
+                            <CalcCell key={d + id} r={r} c={c} text={calcText(d, id)} lv={lvAt(d, id)} title={mt.needs ? `Serve: ${mt.needs}` : ''}
                               sel={!!rect && r >= rect.r1 && r <= rect.r2 && c >= rect.c1 && c <= rect.c2 && multi} api={api} />
                           ))}
                         </tr>
@@ -639,27 +707,33 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
             </table>
           </div>
         </div>
-        <p className="hint ms-keys" data-ms-keys>
-          Clic e trascina per selezionare · <kbd>Ctrl</kbd>+<kbd>C</kbd> copia · <kbd>Ctrl</kbd>+<kbd>V</kbd> incolla da Excel (anche colonne intere) · <kbd>Canc</kbd> svuota · <kbd>Ctrl</kbd>+<kbd>Z</kbd> annulla · clic su una data o su un nome seleziona tutta la colonna o la riga.
+        <p className="hint mt-leg" data-mt-legend>
+          <i className="lg lv1" /> da tenere d’occhio <i className="lg lv2" /> dove intervenire · passa il cursore su <b className="mt-i st">i</b> per i valori di riferimento
         </p>
         <details className="ms-how" data-ms-how>
           <summary>Come si calcolano le percentuali di grasso <em>(stima del grasso totale, non solo di quello sottocutaneo)</em></summary>
           <p>
-            Le pliche misurano il <b>grasso sottocutaneo</b>. Le equazioni (Jackson &amp; Pollock a 7 o 3 pliche, Durnin &amp; Womersley a 4 pliche) trasformano la somma delle pliche in <b>densità corporea</b>; da questa, con la formula di Siri (495/D − 450) o di Brozek (457/D − 414,2), si ottiene la <b>% di grasso corporeo totale</b>.
+            Le pliche misurano il <b>grasso sottocutaneo</b>. Le equazioni di Jackson &amp; Pollock (a 7 o 3 siti) trasformano la somma delle pliche in <b>densità corporea</b>; da questa, con la formula di Siri (495/D − 450) o di Brozek (457/D − 414,2), si ottiene la <b>% di grasso corporeo totale</b>.
             Il risultato non è quindi «grasso sottocutaneo» ma una stima dell’<b>intero comparto adiposo</b>, con un margine d’errore di alcuni punti percentuali: conta soprattutto il confronto nel tempo, con lo stesso operatore e lo stesso strumento.
           </p>
           <ul>
             <li><b>3 pliche (JP)</b>: uomo pettorale, addominale, coscia · donna coscia, tricipite, soprailiaca.</li>
             <li><b>7 pliche (JP)</b>: pettorale, ascellare, tricipite, sottoscapolare, addominale, soprailiaca, coscia.</li>
-            <li><b>4 pliche (D&amp;W)</b>: bicipite, tricipite, sottoscapolare, soprailiaca, con coefficienti per sesso ed età.</li>
             <li>L’età è quella alla data di ogni controllo (dalla data di nascita nell’anamnesi). Una <b>massa grassa misurata</b> (bioimpedenza, adipometro) ha la precedenza sulle stime nelle righe «% di grasso usata nei calcoli», massa grassa e massa magra.</li>
           </ul>
-          {!hasPl && <p className="hint">Inserisci le pliche per vedere densità corporea e percentuali.</p>}
+          {!hasPl && <p className="hint">Inserisci le pliche per vedere le percentuali di grasso.</p>}
         </details>
       </section>
 
       <Confronto m={m} ctx={ctx} a={a} byD={byD} onGoal={(t) => commit(setGoal(latest.current, 'peso', t))} />
       <Grafici m={m} ctx={ctx} p={p} prac={prac} onReport={onReport} />
+
+      {tip && (
+        <div className="mt-tip" role="tooltip" style={{ left: tip.x, top: tip.y }} data-mt-tip={tip.id}>
+          <b>{tip.title}</b>
+          {tip.lines.map((x, i) => (x.h ? <em key={i}>{x.h}</em> : x.n ? <small key={i}>{x.n}</small> : <span key={i} className={'tl' + x.l}><i />{x.t}</span>))}
+        </div>
+      )}
 
       {pasteOpen && (
         <PasteDialog
@@ -669,6 +743,7 @@ export function Misure({ p, prac, onSave, onBack, onReport }) {
           sex={sex}
           groups={groups}
           start={startCell}
+          onDates={(ds) => { setPasteOpen(false); pasteDates(ds); }}
           onApply={(plan) => {
             setPasteOpen(false);
             applyWrites(plan.writes);

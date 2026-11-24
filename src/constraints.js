@@ -31,6 +31,8 @@ export const DIETS = [
 ];
 // I 14 allergeni del Regolamento UE 1169/2011 (allegato II). Il glutine usa la variante «senza glutine».
 export const ALLERGENS = [
+  // non è tra i 14 allergeni, ma è l'intolleranza più comune: segue la dieta «Senza lattosio» (si accendono e si spengono insieme)
+  { id: 'lattosio', label: 'Intolleranza al lattosio', hint: 'zucchero del latte: non è l’allergia alle proteine', variant: 'sl', intolerance: true },
   { id: 'glutine', label: 'Cereali con glutine', hint: 'grano, segale, orzo, avena…', variant: 'sg' },
   { id: 'latte', label: 'Latte (proteine)', hint: 'allergia al latte: non è lo stesso del lattosio' },
   { id: 'uova', label: 'Uova' },
@@ -244,6 +246,12 @@ export function normAnam(a) {
   const lim = {};
   if (a.limits && typeof a.limits === 'object')
     for (const z of Object.keys(a.limits)) if (ZONE_BY[z] && (a.limits[z] === 1 || a.limits[z] === 2)) lim[z] = a.limits[z];
+  // «Senza lattosio» (dieta) e «Intolleranza al lattosio» (allergie e intolleranze) sono la stessa cosa: se ce n'è una, ci sono entrambe
+  const diets0 = strArr(a.diets, DIET_BY);
+  const all0 = strArr(a.allergies, ALLERGEN_BY);
+  const lat = diets0.includes('lattosio') || all0.includes('lattosio');
+  if (lat && !diets0.includes('lattosio')) diets0.push('lattosio');
+  if (lat && !all0.includes('lattosio')) all0.push('lattosio');
   return {
     ...e,
     ...Object.fromEntries(TEXTS.map((k) => [k, str(a[k])])),
@@ -255,8 +263,8 @@ export function normAnam(a) {
     day: Object.fromEntries(MEALS.map(([k]) => [k, str(a.day && a.day[k])])),
     en: normEnergy(a.en),
     updated: Number(a.updated) || 0,
-    diets: strArr(a.diets, DIET_BY),
-    allergies: strArr(a.allergies, ALLERGEN_BY),
+    diets: diets0,
+    allergies: all0,
     choices: strArr(a.choices, CHOICE_BY),
     conds: strArr(a.conds, COND_BY),
     dietsX: freeArr(a.dietsX), allergiesX: freeArr(a.allergiesX), choicesX: freeArr(a.choicesX), condsX: freeArr(a.condsX),
@@ -300,7 +308,8 @@ export function constraintsOf(anam) {
     const al = ALLERGEN_BY[id];
     if (al.variant) variants.push(al.variant);
     else tags.push(id);
-    items.push({ kind: 'allergy', id, label: 'Allergia: ' + al.label.toLowerCase() });
+    if (al.intolerance && a.diets.includes(id)) continue; // già indicata dalla dieta «Senza lattosio»
+    items.push({ kind: 'allergy', id, label: al.intolerance ? al.label : 'Allergia: ' + al.label.toLowerCase() });
   }
   for (const id of a.choices) items.push({ kind: 'choice', id, label: CHOICE_BY[id].label });
   const words = parseAvoid(a.avoid);

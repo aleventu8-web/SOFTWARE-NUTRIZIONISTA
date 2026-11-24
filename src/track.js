@@ -4,7 +4,7 @@
 // Mai nella libreria sincronizzata, nei protocolli, nei PDF o nell'elenco pazienti.
 import { REG_KEY } from './constraints.js';
 import { parseNum } from './num.js';
-import { ageAt, jp7, jp3, durnin, rfm, fatFromWaist, fatFromSkin, fatMean, sum7, SKIN } from './body.js';
+import { ageAt, jp7, jp3, rfm, fatFromWaist, fatFromSkin, fatMean, sum7, SKIN } from './body.js';
 import { cleanQ } from './checkup.js';
 
 import { normFuel, emptyFuel } from './fuel.js';
@@ -39,7 +39,6 @@ export const METRICS = [
   { id: 'fc', g: 'body', label: 'Frequenza a riposo', unit: 'bpm', dec: 0, min: 30, max: 200 },
   // pliche cutanee (mm): le 7 sedi del foglio, con le stesse sigle usate dalle formule di Jackson-Pollock
   ...SKIN.map(([id, label], i) => ({ id, g: 'skin', label, unit: 'mm', dec: 1, min: 1, max: 80, quick: true, ...(i === 0 ? { hint: 'Plica a pinza, sempre sullo stesso lato del corpo. Si legge dopo circa 2 secondi.' } : {}) })),
-  { id: 'pl_bic', g: 'skin', label: 'Bicipite', unit: 'mm', dec: 1, min: 1, max: 80, hint: 'Serve solo per la formula di Durnin-Womersley (bicipite, tricipite, sottoscapolare, soprailiaca).' },
   // esami del sangue (unità più usate nei referti italiani: l'intervallo del laboratorio lo scrivi tu accanto al grafico)
   { id: 'glicemia', g: 'lab', label: 'Glicemia', unit: 'mg/dL', dec: 0, min: 20, max: 700, quick: true },
   { id: 'hba1c', g: 'lab', label: 'Emoglobina glicata (HbA1c)', unit: 'mmol/mol', dec: 0, min: 10, max: 200 },
@@ -125,7 +124,7 @@ const jp7Of = (v, c) => {
   const r = S(c) && a != null ? jp7(S(c), a, v) : null;
   return r ? r.pct : null;
 };
-// densità corporea e % di grasso (Siri o Brozek) dalle pliche: la plica misura il grasso sottocutaneo, l'equazione lo trasforma in una stima del grasso TOTALE
+// % di grasso (Siri o Brozek) dalle pliche, passando dalla densità corporea: la plica misura il grasso sottocutaneo, l'equazione lo trasforma in una stima del grasso TOTALE
 const skinFn = (fn, key) => (v, c) => {
   const a = ageOf(c);
   const r = S(c) && a != null ? fn(S(c), a, v) : null;
@@ -141,13 +140,10 @@ export const DERIVED = [
   { id: 'rfm', g: 'body', label: 'Grasso stimato dalla vita (RFM)', unit: '%', dec: 1, needs: 'altezza e sesso', calc: rfmOf },
   { id: 'bfCirc', g: 'body', label: 'Grasso stimato dalle circonferenze', unit: '%', dec: 1, needs: 'altezza e sesso', calc: circOf },
   { id: 'sum7', g: 'skin', label: 'Somma delle 7 pliche', unit: 'mm', dec: 1, calc: (v) => sum7(v) },
-  { id: 'dens7', g: 'skin', label: 'Densità corporea (7 pliche)', unit: 'g/cm³', dec: 4, needs: 'sesso e data di nascita', calc: skinFn(jp7, 'dc') },
   { id: 'jp7', g: 'skin', label: 'Grasso a 7 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp7Of },
   { id: 'jp7b', g: 'skin', label: 'Grasso a 7 pliche (Brozek)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: skinFn(jp7, 'pctB') },
-  { id: 'dens3', g: 'skin', label: 'Densità corporea (3 pliche)', unit: 'g/cm³', dec: 4, needs: 'sesso e data di nascita', calc: skinFn(jp3, 'dc') },
   { id: 'jp3', g: 'skin', label: 'Grasso a 3 pliche (Jackson-Pollock)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: jp3Of },
   { id: 'jp3b', g: 'skin', label: 'Grasso a 3 pliche (Brozek)', unit: '%', dec: 1, needs: 'sesso e data di nascita', calc: skinFn(jp3, 'pctB') },
-  { id: 'dw4', g: 'skin', label: 'Grasso a 4 pliche (Durnin-Womersley)', unit: '%', dec: 1, needs: 'sesso, data di nascita e plica del bicipite', calc: skinFn(durnin, 'pct') },
   { id: 'bfSkin', g: 'skin', label: 'Grasso medio da pliche (con RFM)', unit: '%', dec: 1, needs: 'sesso, data di nascita e altezza', calc: skinMixOf },
   { id: 'bfEst', g: 'body', label: 'Grasso stimato (media dei metodi)', unit: '%', dec: 1, needs: 'sesso, altezza e, per le pliche, data di nascita', calc: (v, c) => fatMean(skinMixOf(v, c), circOf(v, c)) },
 ];
@@ -158,7 +154,26 @@ export const LAB_REFS = {
   // valori indicativi per adulti, aggiunti dopo: variano con laboratorio, sesso ed età (si possono sostituire per paziente)
   hba1c: [null, 42], alt: [null, 41], ast: [null, 40], ggt: [null, 55], creat: [0.6, 1.3], uric: [3.5, 7.2], tsh: [0.4, 4], vitd: [30, null], ca: [8.6, 10.2], pcr: [null, 5],
   na: [135, 145], k: [3.5, 5.1], mg: [1.6, 2.6], fosf: [2.5, 4.5], azot: [15, 50], alp: [40, 130], bili: [null, 1.2], alb: [3.5, 5.2], ft3: [2, 4.4], ft4: [0.8, 1.8], fol: [4, null], ves: [null, 20], omoc: [null, 15],
+  // gli altri esami: intervalli di riferimento comuni nei laboratori italiani (adulti); quando cambiano con il sesso vale la tabella qui sotto
+  insulina: [2, 25], emo: [12, 17.5], fe: [50, 175], ferr: [15, 300], gb: [4, 10], gr: [4, 5.9], hct: [36, 53], mcv: [80, 100], plt: [150, 450], fib: [200, 400],
+  tsat: [20, 50], transf: [200, 360], pth: [15, 65], egfr: [60, null], prot: [6.4, 8.3], amil: [28, 100], atpo: [null, 35], cort: [6, 23], prl: [4, 23], igf: [75, 300],
+  apob: [null, 100], lpa: [null, 30], ck: [26, 308], ldh: [135, 225],
 };
+// dove l'intervallo dipende dal sesso (si usa quello del paziente; senza sesso resta quello generico, o nessuno per testosterone, estradiolo e SHBG)
+export const LAB_REFS_SEX = {
+  M: { hdl: [40, null], alt: [null, 41], ast: [null, 40], ggt: [null, 61], creat: [0.7, 1.3], uric: [3.5, 7.2], emo: [13.5, 17.5], fe: [65, 175], ferr: [30, 400], gr: [4.5, 5.9], hct: [41, 53], ck: [39, 308], testo: [250, 900], estr: [10, 40], shbg: [18, 54] },
+  F: { hdl: [50, null], alt: [null, 33], ast: [null, 32], ggt: [null, 36], creat: [0.5, 1.1], uric: [2.6, 6], emo: [12, 15.5], fe: [50, 170], ferr: [15, 150], gr: [4, 5.2], hct: [36, 46], ck: [26, 192], testo: [15, 70], estr: [30, 400], shbg: [18, 144] },
+};
+// intervallo di un esame: quello indicato per questo paziente, poi quello per il suo sesso, poi quello generico
+export const labRef = (meas, id, sex) => (meas && meas.refs && meas.refs[id]) || (sex && LAB_REFS_SEX[sex] && LAB_REFS_SEX[sex][id]) || LAB_REFS[id] || null;
+export const refText = (r) => (!r ? '' : r[0] != null && r[1] != null ? `${r[0]}–${r[1]}` : r[0] != null ? `≥ ${r[0]}` : `≤ ${r[1]}`);
+// testo dell'intervallo da mostrare: senza il sesso, per gli esami che ne dipendono, i due intervalli
+export function labRefText(meas, id, sex) {
+  const r = labRef(meas, id, sex);
+  if (r) return refText(r);
+  if (!sex && LAB_REFS_SEX.M[id] && LAB_REFS_SEX.F[id]) return `M ${refText(LAB_REFS_SEX.M[id])} · F ${refText(LAB_REFS_SEX.F[id])}`;
+  return '';
+}
 
 const BY = Object.fromEntries(METRICS.map((m) => [m.id, m]));
 const DBY = Object.fromEntries(DERIVED.map((m) => [m.id, m]));
@@ -403,19 +418,44 @@ const keyOfName = (s) =>
     .replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
-// controlli del paziente con questo nome («Cognome Nome»), o null
-export function measOfName(name) {
+// paziente del registro con questo nome («Cognome Nome»), o null
+function patientOfName(name) {
   const k = keyOfName(name);
   if (!k) return null;
   try {
     const raw = localStorage.getItem(REG_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return null;
-    const p = list.find((x) => x && keyOfName(`${x.surname || ''} ${x.first || ''}`) === k);
-    return p && p.meas ? normMeas(p.meas) : null;
+    return list.find((x) => x && keyOfName(`${x.surname || ''} ${x.first || ''}`) === k) || null;
   } catch (e) {
     return null;
   }
+}
+// controlli del paziente con questo nome («Cognome Nome»), o null
+export function measOfName(name) {
+  const p = patientOfName(name);
+  return p && p.meas ? normMeas(p.meas) : null;
+}
+// esami del sangue fuori intervallo del paziente con questo nome (per il piano alimentare)
+export function labAlertsOfName(name) {
+  const p = patientOfName(name);
+  if (!p || !p.meas) return [];
+  const sex = p.anam && (p.anam.sex === 'M' || p.anam.sex === 'F') ? p.anam.sex : '';
+  return labAlerts(normMeas(p.meas), sex);
+}
+// esami del sangue fuori intervallo, nell'ultimo referto di ciascuno: [{ id, label, unit, dec, v, d, ref, dir: 'alto' | 'basso' }]
+export function labAlerts(meas, sex) {
+  if (!meas || !Array.isArray(meas.rows)) return [];
+  const out = [];
+  for (const mt of metricsOfGroup(meas, 'lab')) {
+    const s = seriesOf(meas, mt.id);
+    if (!s.length) continue;
+    const last = s[s.length - 1];
+    const ref = labRef(meas, mt.id, sex);
+    if (!outOfRef(ref, last.v)) continue;
+    out.push({ id: mt.id, label: mt.label, unit: mt.unit, dec: mt.dec, v: last.v, d: last.d, ref, dir: ref[0] != null && last.v < ref[0] ? 'basso' : 'alto' });
+  }
+  return out;
 }
 // ultimo valore registrato di una voce, con la sua data: { v, d } o null
 export function latestOf(meas, key, ctx = {}) {

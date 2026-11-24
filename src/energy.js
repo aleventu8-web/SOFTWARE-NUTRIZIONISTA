@@ -22,7 +22,7 @@ export const SPORTS = [
 ];
 export const SPORT_BY = Object.fromEntries(SPORTS.map((s) => [s.id, s]));
 
-// altre attività a elenco (MET dal Compendium of Physical Activities, valori medi), per la riga «Altra attività»
+// altre attività a elenco (MET dal Compendium of Physical Activities, valori medi), per l'elenco «Sport» dell'anamnesi
 export const EXTRA_SPORTS = [
   ['corsa8', 'Corsa lenta 8 km/h', 8.3], ['corsa12', 'Corsa veloce 12 km/h', 11.8], ['corsa14', 'Corsa 14 km/h', 14.5],
   ['camml', 'Camminata lenta', 2.8], ['cammm', 'Camminata moderata', 3.5], ['nordic', 'Nordic walking', 4.8],
@@ -85,7 +85,7 @@ export function normEnergy(e) {
       if (r && typeof r === 'object') o.sport[id] = { h: str(r.h), f: str(r.f), met: str(r.met) };
     }
   if (Array.isArray(e.extra))
-    o.extra = e.extra.slice(0, 4).filter((r) => r && typeof r === 'object').map((r) => ({ n: str(r.n, 40), met: str(r.met), h: str(r.h), f: str(r.f) }));
+    o.extra = e.extra.slice(0, 12).filter((r) => r && typeof r === 'object').map((r) => ({ n: str(r.n, 40), met: str(r.met), h: str(r.h), f: str(r.f) }));
   return o;
 }
 // c'è almeno un dato inserito dal professionista?

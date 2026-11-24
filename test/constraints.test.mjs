@@ -35,6 +35,16 @@ ok(junk.days === 7 && Array.isArray(junk.goals) && junk.parq.date === '', 'numer
 ok(normAnam('boh').updated === 0 && normAnam(undefined).diets.length === 0, 'un file vecchio o rovinato non rompe nulla');
 eq(parseAvoid('Funghi, cipolla; pesce spada\nFunghi'), ['funghi', 'cipolla', 'pesce spada'], 'alimenti da evitare: separatori, maiuscole e doppioni');
 
+// ---------- lattosio: «Senza lattosio» (diete) e «Intolleranza al lattosio» (allergie e intolleranze) vanno in coppia
+{
+  eq(normAnam({ diets: ['lattosio'] }).allergies, ['lattosio'], '«Senza lattosio» nelle diete speciali aggiunge l’intolleranza al lattosio');
+  eq(normAnam({ allergies: ['lattosio'] }).diets, ['lattosio'], 'l’intolleranza al lattosio accende anche la dieta «senza lattosio»');
+  eq(normAnam({ diets: ['lattosio'], allergies: ['lattosio', 'uova'] }).allergies, ['lattosio', 'uova'], 'nessun doppione se ci sono già entrambe');
+  const c = constraintsOf(A({ allergies: ['lattosio'] }));
+  ok(c.variants === 'sl' && c.items.filter((i) => /lattosio/i.test(i.label)).length === 1, 'una sola segnalazione e variante «senza lattosio»');
+  ok(!c.items.some((i) => /^Allergia: .*lattosio/i.test(i.label)), 'il lattosio è un’intolleranza, non un’allergia');
+}
+
 // ---------- dalle scelte ai vincoli del piano
 {
   const { c } = avoidOfAnam({ diets: ['lattosio'] });

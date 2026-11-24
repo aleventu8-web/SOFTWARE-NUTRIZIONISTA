@@ -5,7 +5,7 @@ import { searchPatients, splitName } from './data.js';
 import { Anamnesi, ConsChips } from './Anamnesi.jsx';
 import { Andamento } from './Andamento.jsx';
 import { Misure } from './Misure.jsx';
-import { hasMeas } from '../../src/track.js';
+import { hasMeas, labAlerts, normMeas } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
 import { fmtDay, agoText, daysAgo, initials, clean } from './util.js';
 
@@ -200,6 +200,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
     if (pending.current != null) notesRef.current(pending.current);
   }, []);
   const cons = useMemo(() => constraintsOf(p.anam), [p.anam]);
+  const labs = useMemo(() => labAlerts(normMeas(p.meas), p.anam && p.anam.sex), [p.meas, p.anam]); // esami del sangue fuori intervallo
   const dRows = p.dPlans.map((pl) => ({
     id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', extra: pl.kcal ? `${pl.kcal} kcal` : '',
     flag: cons.checked && pl.doc && docDrift(pl.doc, cons) ? 'Aprilo e premi «Applica al piano» per adeguarlo all’anamnesi' : '',
@@ -216,7 +217,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
             {p.contact ? <span><Ic n="phone" s={13} /> {p.contact}</span> : <button type="button" className="link small" onClick={onEdit}>Aggiungi un contatto</button>}
             <span>{p.dPlans.length || p.tPlans.length ? `Ultimo piano ${agoText(p.last)}` : 'Cartella nuova'}</span>
           </p>
-          <ConsChips cons={cons} onClick={() => setTab('anam')} />
+          <ConsChips cons={cons} labs={labs} onClick={() => setTab('anam')} />
         </div>
         <div className="fh-act">
           <button type="button" className="btn" onClick={onEdit} data-edit><Ic n="edit" s={14} /> Modifica dati</button>

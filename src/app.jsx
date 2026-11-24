@@ -17,7 +17,7 @@ import { todayIso } from './dates.js';
 import { LS, sigOf, useStored, setSaveFailHandler } from './storage.js';
 import { startOffline } from './offline.js';
 import { Tour, tourSeen } from './ui/tour.jsx';
-import { EMBED, host, useStudioPrac, usePatientCons } from './embed.js';
+import { EMBED, host, useStudioPrac, usePatientCons, usePatientLabs } from './embed.js';
 import { applyToDoc, docDrift, effectiveCons, setDocCond, textFindings, findingsByBlock, hasCond } from './constraints.js';
 import { norm } from './text.js';
 import { lastPlanOf } from './app/plans.js';
@@ -32,6 +32,7 @@ function App() {
   // documento aperto (con annulla/ripeti) e calcoli derivati
   const [state, dispatch] = useDocState();
   const { doc, foods } = state;
+  const labs = usePatientLabs(doc.patient.name); // esami del sangue fuori intervallo (segnalati sopra il piano, come le patologie)
   const consBase = usePatientCons(doc.patient.name); // vincoli dell'anamnesi del paziente (solo dentro il programma unico)
   const cons = useMemo(() => effectiveCons(consBase, doc.cond), [consBase, doc.cond]); // + condizioni scelte nel piano
   const db = useMemo(() => makeDB(foods), [foods]);
@@ -277,6 +278,7 @@ function App() {
     avoid: doc.avoid,
     cons,
     consBase,
+    labs,
     drift,
     applyCons,
     setCond,

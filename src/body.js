@@ -82,22 +82,6 @@ export function jp3(sex, age, s) {
   const pct = siri(dc);
   return pct == null ? null : { sum: S, dc, pct, pctB: brozek(dc) };
 }
-// Durnin-Womersley (1974), 4 pliche: bicipite, tricipite, sottoscapolare, soprailiaca. Densità = c − m·log10(somma), poi Siri.
-// Coefficienti per sesso e fascia d'età (sotto i 17 anni quelli degli adolescenti).
-export const DW_SITES = ['pl_bic', 'pl_tri', 'pl_sub', 'pl_sop'];
-const DW = {
-  M: [[17, 1.1533, 0.0643], [20, 1.162, 0.063], [30, 1.1631, 0.0632], [40, 1.1422, 0.0544], [50, 1.162, 0.07], [Infinity, 1.1715, 0.0779]],
-  F: [[17, 1.1369, 0.0598], [20, 1.1549, 0.0678], [30, 1.1599, 0.0717], [40, 1.1423, 0.0632], [50, 1.1333, 0.0612], [Infinity, 1.1339, 0.0645]],
-};
-export function durnin(sex, age, s) {
-  const v = sites(s, DW_SITES);
-  if (!v || pos(age) == null || (sex !== 'M' && sex !== 'F')) return null;
-  const S = v.reduce((a, b) => a + b, 0);
-  const row = DW[sex].find(([max]) => age < max);
-  const dc = row[1] - row[2] * Math.log10(S);
-  const pct = siri(dc);
-  return pct == null ? null : { sum: S, dc, pct, pctB: brozek(dc) };
-}
 // Faulkner (4 pliche: tricipite, sottoscapolare, soprailiaca, addominale): stima rapida, più «morbida»
 export function faulkner(s) {
   const v = sites(s, ['pl_tri', 'pl_sub', 'pl_sop', 'pl_add']);

@@ -130,6 +130,57 @@ export function compositionChart({ title, sub, comp, studio = '', foot = '', w =
   return frame({ w, h, title, sub, studio, foot, body: g, desc: `${title}. ${sub || ''}` });
 }
 
+// ---------------------------------------------------------------- grasso e massa magra nel tempo (due grafici a linee, uno sopra l'altro)
+// Per chi si allena: in alto la % di grasso, in basso la massa magra (kg). comp: [{ d, pct, fat, lean }] con almeno due controlli.
+export function athleteChart({ title, sub, comp, studio = '', foot = '', w = SIZE.w, h = SIZE.h }) {
+  const L = 100;
+  const R = 56;
+  const xs = comp.map((p) => dayNum(p.d));
+  const x0 = Math.min(...xs);
+  const x1 = Math.max(...xs);
+  const X = (iso) => (x1 === x0 ? (L + w - R) / 2 : L + ((dayNum(iso) - x0) / (x1 - x0)) * (w - L - R));
+  const yr = years(comp);
+  const panel = ({ label, unit, dec, color, pts, top, bot, dates }) => {
+    const own = pts.map((p) => p.v);
+    let lo = Math.min(...own);
+    let hi = Math.max(...own);
+    if (hi - lo < 1e-9) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.28;
+    lo -= pad;
+    hi += pad;
+    const Y = (v) => top + (1 - (v - lo) / (hi - lo)) * (bot - top);
+    const tk = ticksOf(lo, hi, 3);
+    let g = T(L, top - 14, label, { size: 19, bold: true, fill: color });
+    const d = own[own.length - 1] - own[0];
+    g += T(w - R, top - 14, `${fmtSigned(d, dec)} ${unit}`, { size: 19, bold: true, fill: color, anchor: 'end' });
+    for (const v of tk.list) g += `<line x1="${L}" x2="${w - R}" y1="${f1(Y(v))}" y2="${f1(Y(v))}" stroke="${C.grid}" stroke-width="1.5"/>` + T(L - 12, Y(v) + 6, fmt(v, tk.dec), { size: 16, fill: C.mut, anchor: 'end' });
+    g += `<polyline points="${pts.map((p) => `${f1(X(p.d))},${f1(Y(p.v))}`).join(' ')}" fill="none" stroke="${color}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    const label8 = new Set(pts.length <= 8 ? pts.map((_, i) => i) : [0, pts.length - 1, own.indexOf(Math.min(...own)), own.indexOf(Math.max(...own))]);
+    pts.forEach((p, i) => {
+      const last = i === pts.length - 1;
+      g += `<circle cx="${f1(X(p.d))}" cy="${f1(Y(p.v))}" r="${last ? 9 : 6.5}" fill="${i === 0 ? C.bg : color}" stroke="${last ? C.bg : color}" stroke-width="${last ? 3 : 3.5}"/>`;
+      if (label8.has(i)) {
+        const anchor = i === 0 ? 'start' : last ? 'end' : 'middle';
+        g += T(X(p.d) + (anchor === 'start' ? -4 : anchor === 'end' ? 4 : 0), Y(p.v) - 16, fmt(p.v, dec), { size: last ? 21 : 17, bold: last || i === 0, anchor });
+      }
+    });
+    if (dates) {
+      const want = Math.min(6, pts.length);
+      const idx = new Set();
+      for (let k = 0; k < want; k++) idx.add(want === 1 ? 0 : Math.round((k * (pts.length - 1)) / (want - 1)));
+      [...idx].forEach((i, k, arr) => {
+        const anchor = arr.length > 1 && k === 0 ? 'start' : arr.length > 1 && k === arr.length - 1 ? 'end' : 'middle';
+        g += T(X(pts[i].d), bot + 32, itShort(pts[i].d, yr), { size: 17, fill: C.mut, anchor });
+      });
+    }
+    return g;
+  };
+  const body =
+    panel({ label: 'Grasso corporeo (%)', unit: 'punti', dec: 1, color: C.amberD, pts: comp.map((p) => ({ d: p.d, v: p.pct })), top: 160, bot: 318, dates: false }) +
+    panel({ label: 'Massa magra (kg)', unit: 'kg', dec: 1, color: C.acc, pts: comp.map((p) => ({ d: p.d, v: p.lean })), top: 380, bot: 508, dates: true });
+  return frame({ w, h, title, sub, studio, foot, body, desc: `${title}. ${sub || ''}` });
+}
+
 // ---------------------------------------------------------------- variazioni delle misure (barre divergenti)
 // items [{label, delta, unit, dec}] · nomi a sinistra, barre al centro, valori in una colonna a destra: nulla si sovrappone
 export function deltaChart({ title, sub, items, studio = '', foot = '', w = SIZE.w, h = SIZE.h }) {
@@ -230,7 +281,7 @@ const TITLES = {
   misure: (n) => (n ? `Le misure di ${n}` : 'Le tue misure'),
   vita: (n) => (n ? `La vita di ${n}` : 'La tua vita'),
   visite: (n) => (n ? `Il peso di ${n}, visita per visita` : 'Il tuo peso, visita per visita'),
-  pliche: (n) => (n ? `Le pliche di ${n} (somma)` : 'Le tue pliche (somma)'),
+  sport: (n) => (n ? `Grasso e massa magra di ${n}` : 'Il tuo grasso e la tua massa magra'),
 };
 
 // model: risultato di reportModel · opts: { studio, name, goalWeight } (goalWeight: false = senza la linea dell'obiettivo; assente = quello salvato nel controllo)
@@ -256,6 +307,11 @@ export function patientCharts(model, opts = {}) {
   }
   const stepN = (model.steps || []).filter((s) => s.delta != null).length;
   if (stepN >= 2) out.push({ id: 'visite', title: 'Peso da una visita all’altra', desc: 'Quanto cambia il peso fra un controllo e il successivo', svg: stepsChart({ title: TITLES.visite(name), sub: `${stepN} intervalli fra i controlli`, steps: model.steps, studio, foot: baseFoot }) });
+  if (model.comp.length > 1) {
+    const c = model.comp;
+    const sub = `Grasso ${fmtSigned(c[c.length - 1].pct - c[0].pct, 1)} punti · massa magra ${fmtSigned(c[c.length - 1].lean - c[0].lean, 1)} kg in ${spanText(daysBetween(c[0].d, c[c.length - 1].d))}`;
+    out.push({ id: 'sport', title: 'Grasso e massa magra (linee)', desc: 'Come cambiano nel tempo la percentuale di grasso e la massa magra (stime)', svg: athleteChart({ title: TITLES.sport(name), sub, comp: c, studio, foot: estFoot }) });
+  }
   if (model.comp.length) {
     const c = model.comp;
     const sub = c.length > 1 ? `Massa grassa ${fmtSigned(c[c.length - 1].fat - c[0].fat, 1)} kg · massa magra ${fmtSigned(c[c.length - 1].lean - c[0].lean, 1)} kg` : 'Stima di massa magra e massa grassa';
@@ -266,11 +322,6 @@ export function patientCharts(model, opts = {}) {
     const a = model.waist[0];
     const b = model.waist[model.waist.length - 1];
     out.push({ id: 'vita', title: 'Andamento della vita', desc: 'Circonferenza vita nel tempo', svg: lineChart({ title: TITLES.vita(name), sub: `${fmtSigned(b.v - a.v, 1)} cm in ${spanText(daysBetween(a.d, b.d))}`, unit: 'cm', pts: model.waist, color: C.violet, studio, foot: baseFoot }) });
-  }
-  if (model.sum7.length > 1) {
-    const a = model.sum7[0];
-    const b = model.sum7[model.sum7.length - 1];
-    out.push({ id: 'pliche', title: 'Somma delle pliche', desc: 'Somma delle sette pliche: il grasso sotto la pelle', svg: lineChart({ title: TITLES.pliche(name), sub: `${fmtSigned(b.v - a.v, 1)} mm · le pliche misurano il grasso sotto la pelle`, unit: 'mm', pts: model.sum7, color: C.amber, studio, foot: baseFoot }) });
   }
   return out;
 }

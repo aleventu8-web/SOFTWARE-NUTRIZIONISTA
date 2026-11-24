@@ -3,6 +3,7 @@
 // Aperta da sola (come nei test) l'app si comporta come sempre: niente di ciò che segue è attivo.
 import { useState, useEffect } from './react-shim.js';
 import { REG_KEY, consOfName } from './constraints.js';
+import { labAlertsOfName } from './track.js';
 
 export const EMBED = (() => {
   try {
@@ -71,6 +72,23 @@ if (EMBED)
 
 // vincoli dell'anamnesi del paziente con questo nome («Cognome Nome»); null senza paziente o fuori dal programma unico.
 // Si aggiorna da solo quando l'anamnesi cambia nella cartella del paziente.
+// esami del sangue fuori intervallo del paziente (da mostrare accanto alle patologie); vuoto fuori dal programma unico
+export function usePatientLabs(name) {
+  const [l, setL] = useState(() => (EMBED && name ? labAlertsOfName(name) : []));
+  useEffect(() => {
+    if (!EMBED || !name) {
+      setL([]);
+      return undefined;
+    }
+    setL(labAlertsOfName(name));
+    const on = (e) => {
+      if (e.key === REG_KEY || e.key === null) setL(labAlertsOfName(name));
+    };
+    window.addEventListener('storage', on);
+    return () => window.removeEventListener('storage', on);
+  }, [name]);
+  return l;
+}
 export function usePatientCons(name) {
   const [c, setC] = useState(() => (EMBED && name ? consOfName(name) : null));
   useEffect(() => {
