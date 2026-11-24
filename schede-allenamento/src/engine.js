@@ -332,6 +332,7 @@ export function reduce(plan, a) {
     case 'text': { p.text = { ...p.text, ...a.patch }; return p; }
     case 'cv': { p.clientView = { ...p.clientView, ...a.patch }; return p; }
     case 'session.add': { const s = { id: uid('s'), name: a.name || `SEDUTA ${p.sessions.length + 1}`, blocks: [], note: '', noteCoach: '' }; p.sessions.splice(a.index === undefined ? p.sessions.length : a.index, 0, s); return p; }
+    case 'session.addFull': { p.sessions.push(a.session); return p; }
     case 'session.dup': { const i = p.sessions.findIndex((s) => s.id === a.id); if (i < 0) return p; const s = p.sessions[i]; p.sessions.splice(i + 1, 0, { ...clone(s), id: uid('s'), name: s.name + ' (copia)', blocks: reId(s.blocks) }); return p; }
     case 'session.del': { p.sessions = p.sessions.filter((s) => s.id !== a.id); return p; }
     case 'session.move': { const i = p.sessions.findIndex((s) => s.id === a.id); const j = i + a.dir; if (i < 0 || j < 0 || j >= p.sessions.length) return p; const [s] = p.sessions.splice(i, 1); p.sessions.splice(j, 0, s); return p; }

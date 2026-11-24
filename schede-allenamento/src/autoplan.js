@@ -142,12 +142,12 @@ function roleFor(ex, goal, position) {
 export function buildSessions(lib, autoIn, opts = {}) {
   const a = normAuto(autoIn);
   const flagsOf = opts.flagsOf || (() => []);
-  const struct = structureOf(a);
+  const struct = opts.structure || structureOf(a);
   const maxLv = LV_NUM[a.level] || 2;
   const notes = [];
   const pool = lib.filter((e) => e.p && e.p.length && e.cat !== 'cardio' && e.cat !== 'mobilità' && e.cat !== 'condizionamento' && e.role !== undefined);
   const ok = pool.filter((e) => (e.lv || 1) <= maxLv && allowedEquip(e, a.equip) && !flagsOf(e).some((f) => f.level === 'hard'));
-  const used = new Map(); // id esercizio → quante volte nel piano (per variare tra le sedute)
+  const used = new Map(opts.usedInit || []); // id esercizio → quante volte nel piano (per variare tra le sedute)
   const usedPat = new Map(); // famiglia di movimento (blk) → volte
   // quante sedute colpiscono ogni muscolo (frequenza settimanale)
   const freq = {};
@@ -158,7 +158,7 @@ export function buildSessions(lib, autoIn, opts = {}) {
     const blocks = [];
     const lines = []; // [{ m, sets }] in ordine
     for (const m of s.muscles) {
-      const perSession = Math.max(2, Math.round(weeklySets(a, m) / freq[m]));
+      const perSession = opts.setsFor ? opts.setsFor(m) : Math.max(2, Math.round(weeklySets(a, m) / freq[m]));
       lines.push({ m, sets: perSession });
     }
     // tetto di durata: si tolgono le serie dai muscoli meno importanti finché la seduta sta nei minuti scelti
@@ -316,4 +316,29 @@ export function describeAuto(auto, structure) {
   const g = (GOALS.find((x) => x.id === a.goal) || {}).label || '';
   const sp = (SPLITS.find((x) => x.id === (structure || (a.split === 'auto' ? autoSplit(a.days) : a.split))) || {}).label || '';
   return `${g.replace(/ \(.*/, '')} · ${a.days} ${a.days === 1 ? 'seduta' : 'sedute'} a settimana · ${sp.replace(/ \(.*/, '')} · volume ${a.volume}`;
+}
+
+// una seduta in più, compilata in automatico: sceglie i muscoli che nel piano hanno meno serie rispetto al livello e li lavora
+export function extraSession({ plan, libList, flagsOf, profiles }) {
+  const a = normAuto({ ...(plan.auto || {}), level: (plan.params && plan.params.level) || (plan.auto && plan.auto.level) || 'intermedio', days: (plan.sessions || []).length + 1 });
+  const libMap = new Map(libList.map((e) => [e.id, e]));
+  const cur = {};
+  const add = (id, n) => { const e = libMap.get(id); if (e && e.p && e.p.length) cur[e.p[0]] = (cur[e.p[0]] || 0) + (Number(n) || 0); };
+  for (const s of plan.sessions || []) for (const b of s.blocks || []) {
+    if (b.type === 'ex') add(b.exId, b.sets);
+    else if (b.type === 'group') for (const it of b.items || []) add(it.exId, b.sets);
+  }
+  const main = ['petto', 'dorso', 'spalle', 'quadricipiti', 'ischiocrurali', 'glutei', 'bicipiti', 'tricipiti', 'polpacci', 'addome'].filter((m) => m !== 'addome' || a.core);
+  const deficit = main.map((m) => ({ m, d: weeklySets(a, m) - (cur[m] || 0) })).sort((x, y) => y.d - x.d);
+  let pick = deficit.filter((x) => x.d >= 2).slice(0, 4);
+  if (pick.length < 2) pick = deficit.slice(0, 3); // il piano è già completo: si aggiunge comunque una seduta di richiamo sui muscoli meno lavorati
+  const muscles = pick.map((x) => x.m);
+  const want = Object.fromEntries(pick.map((x) => [x.m, Math.min(10, Math.max(3, x.d))]));
+  const used = new Map();
+  for (const s of plan.sessions || []) for (const b of s.blocks || []) { if (b.type === 'ex') used.set(b.exId, (used.get(b.exId) || 0) + 1); }
+  const n = (plan.sessions || []).length + 1;
+  const names = { petto: 'PETTO', dorso: 'DORSO', spalle: 'SPALLE', quadricipiti: 'GAMBE', ischiocrurali: 'GAMBE', glutei: 'GAMBE', bicipiti: 'BRACCIA', tricipiti: 'BRACCIA', polpacci: 'GAMBE', addome: 'ADDOME' };
+  const label = [...new Set(muscles.map((m) => names[m]))].slice(0, 2).join(' E ');
+  const r = buildSessions(libList, { ...a, minutes: a.minutes || 60 }, { flagsOf, profiles, structure: { id: 'extra', sessions: [{ name: `SEDUTA ${n} - ${label}`, muscles }] }, setsFor: (m) => want[m] || 3, usedInit: used });
+  return { session: r.sessions[0], muscles, notes: r.notes };
 }

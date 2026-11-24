@@ -1,6 +1,6 @@
 // Scheda automatica: sedute dai parametri (giorni, struttura, volume, durata, attrezzatura, priorità) e dai limiti del paziente.
 import fs from 'node:fs';
-import { normAuto, buildSessions, planFromAuto, structureOf, weeklySets, equipOf, summaryOf, GOALS, SPLITS, EQUIP_PRESETS, DEFAULT_AUTO } from '../schede-allenamento/src/autoplan.js';
+import { normAuto, buildSessions, planFromAuto, structureOf, weeklySets, equipOf, summaryOf, extraSession, GOALS, SPLITS, EQUIP_PRESETS, DEFAULT_AUTO } from '../schede-allenamento/src/autoplan.js';
 import { libMap, resolveWeek, weekList, weekVolume, MUSCLES, LEVELS, sessionMinutes } from '../schede-allenamento/src/engine.js';
 import { exerciseFlags, LIMIT_NOW } from '../src/constraints.js';
 
@@ -112,5 +112,22 @@ ok(durs[30] < durs[60] && durs[60] <= 90 && durs[30] <= 50, 'la durata scelta li
 {
   const p = mk({ days: 3, equip: ['elastici'], minutes: 45 });
   ok(p.sessions.length === 3, 'con la sola attrezzatura minima la scheda si crea comunque' + (p.autoNotes.length ? ` (avvisi: ${p.autoNotes.length})` : ''));
+}
+// ---- seduta in più compilata in automatico
+{
+  const p = mk({ days: 3, split: 'fullbody', level: 'intermedio' });
+  const before = p.sessions.length;
+  const r = extraSession({ plan: p, libList: LIB, profiles: p.profiles });
+  ok(r.session.blocks.length >= 3 && r.muscles.length >= 2, 'seduta extra con esercizi: ' + r.session.name);
+  ok(r.session.blocks.every((b) => p.profiles.some((x) => x.id === b.role)), 'seduta extra: ruoli validi');
+  const p2 = { ...p, sessions: [...p.sessions, r.session] };
+  ok(p2.sessions.length === before + 1 && weekList(p2.params).every((wk) => resolveWeek(p2, wk, lib).sessions.length === before + 1), 'seduta extra: settimane calcolabili');
+  // con limite alla spalla non entrano esercizi vietati
+  const flagsOf = (e) => exerciseFlags(e, { spalla: LIMIT_NOW }, [], 'intermedio');
+  const r2 = extraSession({ plan: p, libList: LIB, flagsOf, profiles: p.profiles });
+  ok(r2.session.blocks.every((b) => !flagsOf(lib.get(b.exId)).some((f) => f.level === 'hard')), 'seduta extra: nessun esercizio vietato');
+  // una seconda seduta extra prende muscoli diversi/meno lavorati e non ripete la stessa
+  const r3 = extraSession({ plan: p2, libList: LIB, profiles: p.profiles });
+  ok(r3.session.blocks.length > 0 && r3.session.id !== r.session.id, 'seconda seduta extra generabile');
 }
 process.exit(bad ? 1 : 0);

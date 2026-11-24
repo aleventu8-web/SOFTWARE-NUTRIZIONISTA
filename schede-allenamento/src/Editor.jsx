@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';
+import { extraSession } from './autoplan.js';
 import { useCons, FlagChip, ConsBar } from './cons.jsx';
 import { useLifts, LogPanel, logSummary } from './Lifts.jsx';
 import { getEntry } from '../../src/lifts.js';
@@ -337,6 +338,14 @@ export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, o
   const cur = allWeeks[wIdx];
   const [dragId, setDragId] = useState(null);
   const [collapsed, setCollapsed] = useState({});
+  const consAuto = useCons();
+  const addAuto = () => {
+    const libList = [...lib.values()].filter((x) => !x.hidden);
+    const flagsOf = consAuto ? (x) => consAuto.flagsOf(x) : undefined;
+    const r = extraSession({ plan, libList, flagsOf, profiles: plan.profiles });
+    if (!r.session.blocks.length) { window.alert('Non trovo esercizi adatti per una nuova seduta con l’attrezzatura e i limiti indicati: aggiungila a mano.'); return; }
+    dispatch({ type: 'session.addFull', session: r.session });
+  };
   const vol = useMemo(() => weekVolume(cur, lib, plan.params), [cur, lib, plan.params]);
   const info = weekInfo(plan.params, isMap ? '1' : week);
   const jump = (id) => { const el = document.getElementById('sess-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -360,6 +369,7 @@ export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, o
           <div className="sessnav" data-tour="e-sess" aria-label="Vai alla seduta">
             {plan.sessions.map((s) => <button type="button" key={s.id} className="pill" onClick={() => jump(s.id)}>{s.name}</button>)}
             <button type="button" className="pill add" onClick={() => dispatch({ type: 'session.add' })}><Icon n="plus" s={12} /> Seduta</button>
+            <button type="button" className="pill add" onClick={addAuto} data-sess-auto title="Aggiunge una seduta compilata in automatico sui muscoli meno lavorati del piano, tenendo conto dei limiti del cliente"><Icon n="sliders" s={12} /> Seduta in automatico</button>
             <span className="sp" />
             <button type="button" className="link" onClick={() => setCollapsed(Object.fromEntries(plan.sessions.map((s) => [s.id, !Object.values(collapsed).some(Boolean)])))}>{Object.values(collapsed).some(Boolean) ? 'Espandi tutte' : 'Comprimi tutte'}</button>
           </div>
