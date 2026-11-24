@@ -1,7 +1,7 @@
 // Anamnesi del paziente. Si compila nella cartella, si salva da sola e comanda dieta e schede di allenamento:
 // intolleranze, allergie e scelte alimentari diventano vincoli dei piani; le zone con dolore segnalano gli esercizi.
 // DATI SANITARI: restano nella cartella del paziente (solo sul dispositivo e nei file di copia che salva l'utente).
-import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from 'react';
+import React, { Fragment, useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from 'react';
 import { Ic, cx } from './ui.jsx';
 import {
   DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES, LIMIT_NOW, LIMIT_PAST, normAnam, constraintsOf, describeDiet, docDrift, labelOf,
@@ -9,7 +9,7 @@ import {
 import { fmtDay, daysAgo, tsOf } from './util.js';
 import { SMOKE, MENO, SLEEPS, MEALS } from '../../src/constraints.js';
 import { SPORTS, EXTRA_SPORTS, harrisBenedict, mifflin, K } from '../../src/energy.js';
-import { upsertRow, normMeas, LAB_REFS, metricsOfGroup } from '../../src/track.js';
+import { upsertRow, normMeas, LAB_REFS, metricsOfGroup, valueOf, METRICS, DERIVED } from '../../src/track.js';
 import { snapshot, buildAnamSheet, sheetFileName } from '../../src/anamSheet.js';
 import { RangeBar, Donut, DevBars, Stack } from './Charts.jsx';
 
@@ -30,6 +30,7 @@ const SEXES = [['F', 'Donna'], ['M', 'Uomo']];
 const PARQ = [['', 'Non compilato'], ['neg', 'Tutte le risposte NO'], ['pos', 'Almeno un SÌ']];
 const SEC = [
   ['dati', 'Dati e obiettivi'],
+  ['misure', 'Misure e pliche'],
   ['alim', 'Alimentazione'],
   ['salute', 'Salute'],
   ['esami', 'Esami'],
@@ -103,6 +104,111 @@ const Sec = ({ id, icon, title, sub, children }) => {
     </section>
   );
 };
+
+// tabella delle misure come nel foglio: una riga per misura, una colonna per data. Invio / ↑↓ scorrono nella colonna, ←→ passano alla data accanto.
+const MT_ROWS = [
+  ['Misure', ['peso', 'vita', 'addome', 'fianchi', 'coscia', 'torace', 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio']],
+  ['Dinamometro e altro', ['grip', 'grasso', 'pas', 'pad', 'fc']],
+  ['Pliche', ['pl_pet', 'pl_add', 'pl_cos', 'pl_tri', 'pl_sop', 'pl_sub', 'pl_asc']],
+];
+const MT_CALC = ['sum7', 'jp7', 'jp3', 'bfEst'];
+function MeasTable({ meas, onMeas, ctx }) {
+  const m = normMeas(meas);
+  const [extra, setExtra] = useState([]);
+  const [nd, setNd] = useState(todayIso);
+  const dates = [...new Set([...m.rows.map((r) => r.d), ...extra, todayIso()])].sort();
+  const shown = dates.slice(-8);
+  const byD = Object.fromEntries(m.rows.map((r) => [r.d, r]));
+  const mt = Object.fromEntries(METRICS.map((x) => [x.id, x]));
+  const dt = Object.fromEntries(DERIVED.map((x) => [x.id, x]));
+  const put = (d, id, text) => {
+    if (!onMeas) return;
+    const cur = byD[d] && byD[d].v[id] != null ? String(byD[d].v[id]).replace('.', ',') : '';
+    if (String(text).trim() === cur) return;
+    onMeas(upsertRow(meas, { d, v: { [id]: text } }));
+  };
+  const fmtD = (d) => d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(2, 4);
+  const move = (e, dr, dc) => {
+    const el = e.currentTarget;
+    const r = Number(el.dataset.mr);
+    const c = shown.indexOf(el.dataset.mc);
+    const all = [...document.querySelectorAll('[data-mt-cell]')];
+    const want = all.filter((x) => Number(x.dataset.mr) === r + dr && shown.indexOf(x.dataset.mc) === c + dc);
+    let tgt = want[0];
+    if (!tgt && dr) { // oltre l'ultima riga: ricomincia dalla prima riga della colonna accanto
+      const nxt = all.filter((x) => shown.indexOf(x.dataset.mc) === c + (dr > 0 ? 1 : 0) && Number(x.dataset.mr) === (dr > 0 ? 0 : -1));
+      tgt = nxt[0];
+    }
+    if (tgt) { e.preventDefault(); e.stopPropagation(); tgt.focus(); tgt.select && tgt.select(); } else { e.stopPropagation(); }
+  };
+  let ri = -1;
+  return (
+    <div className="mt" data-meas-table>
+      <div className="mt-top">
+        <Fld label="Nuova data">
+          <input className="inp" type="date" value={nd} max={todayIso()} onChange={(e) => setNd(e.target.value)} data-f="mt-date" />
+        </Fld>
+        <button type="button" className="btn sm" onClick={() => nd && setExtra((x) => (x.includes(nd) ? x : [...x, nd]))} data-mt-add>
+          <Ic n="plus" s={13} /> Aggiungi colonna
+        </button>
+        {dates.length > 8 && <p className="hint">Si vedono le ultime 8 date; le altre sono nella scheda Andamento.</p>}
+        {!onMeas && <p className="hint">Si inseriscono dalla scheda Andamento.</p>}
+      </div>
+      <div className="mt-sc">
+        <table>
+          <thead>
+            <tr>
+              <th className="mt-l">Misura</th>
+              {shown.map((d) => (<th key={d} className={cx(d === dates[dates.length - 1] && 'mt-new')} data-mt-head={d}>{fmtD(d)}</th>))}
+            </tr>
+          </thead>
+          <tbody>
+            {MT_ROWS.map(([title, ids]) => (
+              <Fragment key={title}>
+                <tr className="mt-g"><th colSpan={shown.length + 1}>{title}</th></tr>
+                {ids.map((id) => {
+                  ri += 1;
+                  const x = mt[id];
+                  const r = ri;
+                  return (
+                    <tr key={id}>
+                      <th className="mt-l" title={x.hint || ''}>{x.label} <small>{x.unit}</small></th>
+                      {shown.map((d) => {
+                        const v = byD[d] && byD[d].v[id] != null ? String(byD[d].v[id]).replace('.', ',') : '';
+                        return (
+                          <td key={d}>
+                            <input key={d + id + v} className="inp" inputMode="decimal" maxLength={7} defaultValue={v} disabled={!onMeas} data-mt-cell data-mr={r} data-mc={d} data-mid={id}
+                              onBlur={(e) => put(d, id, e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' || e.key === 'ArrowDown') move(e, 1, 0);
+                                else if (e.key === 'ArrowUp') move(e, -1, 0);
+                                else if (e.key === 'ArrowRight' && (e.currentTarget.selectionStart === e.currentTarget.value.length)) move(e, 0, 1);
+                                else if (e.key === 'ArrowLeft' && (e.currentTarget.selectionStart === 0)) move(e, 0, -1);
+                              }} />
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </Fragment>
+            ))}
+            <tr className="mt-g"><th colSpan={shown.length + 1}>Risultati (calcolati)</th></tr>
+            {MT_CALC.map((id) => (
+              <tr key={id} className="mt-c" data-mt-calc={id}>
+                <th className="mt-l" title={dt[id].needs ? 'Serve: ' + dt[id].needs : ''}>{dt[id].label} <small>{dt[id].unit}</small></th>
+                {shown.map((d) => {
+                  const v = byD[d] ? valueOf(byD[d], id, ctx) : null;
+                  return <td key={d}>{v != null ? String(Math.round(v * 10 ** dt[id].dec) / 10 ** dt[id].dec).replace('.', ',') : '—'}</td>;
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
 const focusNext = (el) => {
   const all = [...document.querySelectorAll('.anam input:not([type=checkbox]):not([type=hidden]):not(.ms-add), .anam textarea, .anam select')].filter((x) => x.offsetParent !== null && !x.disabled);
   const k = all.indexOf(el);
@@ -327,7 +433,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
 
   const cons = useMemo(() => constraintsOf(a), [a]);
   const snap = useMemo(() => snapshot({ anam: a, meas: p.meas }), [a, p.meas]);
-  const { an, en, kg: kgNow, last: lastRow, height: hNow, age: ageNow, sex: sexNow } = snap;
+  const { an, en, kg: kgNow, last: lastRow, height: hNow, age: ageNow, sex: sexNow, ctx: mctx } = snap;
   const setEn = (patch) => set({ en: { ...aRef.current.en, ...patch } });
   const setSport = (id, patch) => {
     const cur = aRef.current.en.sport;
@@ -380,6 +486,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const allOpen = folds.every((id) => ({ dati: true, ...openS })[id]);
   const n = (x) => (x ? String(x) : '');
   const sums = {
+    misure: (() => { const r = normMeas(p.meas).rows; return r.length ? `${r.length} ${r.length === 1 ? 'data' : 'date'}` : ''; })(),
     alim: [a.diets.length + a.allergies.length + a.choices.length ? `${a.diets.length + a.allergies.length + a.choices.length} scelte` : '', a.avoid ? 'alimenti da evitare' : ''].filter(Boolean).join(' · '),
     salute: a.conds.length ? `${a.conds.length} ${a.conds.length === 1 ? 'condizione' : 'condizioni'}` : '',
     alle: Object.keys(a.limits).length ? `${Object.keys(a.limits).length} ${Object.keys(a.limits).length === 1 ? 'zona' : 'zone'} con limiti` : n(a.level),
@@ -474,6 +581,10 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           <Fld label="L’obiettivo con le sue parole" hint="(facoltativo)">
             <Grow multi className="inp" rows={2} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" autoComplete="off" />
           </Fld>
+        </Sec>
+
+        <Sec id="misure" icon="clipboard" title="Misure e pliche" sub="Una colonna per ogni data, una riga per ogni misura. Invio o ↑↓ scendono nella colonna, ← → passano alla data accanto; i valori si salvano da soli e vanno nei grafici dell’Andamento e nel foglio Excel.">
+          <MeasTable meas={p.meas} onMeas={onMeas} ctx={mctx} />
         </Sec>
 
         <Sec

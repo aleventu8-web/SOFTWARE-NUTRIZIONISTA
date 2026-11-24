@@ -541,3 +541,20 @@ i.badge{font-style:normal}
 .gl-tab td:last-child{text-align:right;font-variant-numeric:tabular-nums}
 .gl-tab th{text-align:left;font-size:11px;letter-spacing:.05em;text-transform:uppercase;padding:5px 6px;background:#f3f8f8;color:var(--mut);border-bottom:1px solid var(--line)}
 .gl-tab tr.gt-t td{background:#ecf7f4;font-size:14.5px;font-weight:600}
+
+.mt-top{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:8px}
+.mt-top .fld{width:170px}
+.mt-sc{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.mt table{border-collapse:collapse;width:100%;font-size:13px}
+.mt th,.mt td{border-bottom:1px solid var(--line2);padding:0}
+.mt thead th{background:#e6f1f3;padding:6px 8px;text-align:center;font-size:12px;white-space:nowrap}
+.mt thead th.mt-new{background:#cfe7ea}
+.mt .mt-l{position:sticky;left:0;z-index:1;background:#f6fafa;text-align:left;padding:4px 10px;min-width:150px;white-space:nowrap;font-weight:600;color:#2c5f86}
+.mt thead .mt-l{background:#e6f1f3;z-index:2}
+.mt .mt-l small{font-weight:400;color:var(--mut)}
+.mt tr.mt-g th{background:#bfe0e6;text-align:left;padding:4px 10px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:#1d4b57}
+.mt td{min-width:78px}
+.mt td .inp{width:100%;border:0;border-radius:0;text-align:right;background:transparent;padding:6px 8px;font-variant-numeric:tabular-nums}
+.mt td .inp:focus{background:#fff;outline:2px solid var(--teal,#0f766e);outline-offset:-2px}
+.mt tr.mt-c td{background:#e9f0f7;text-align:right;padding:6px 8px;font-weight:600;color:#0f7a43;font-variant-numeric:tabular-nums}
+.mt tr.mt-c .mt-l{background:#e9f0f7}
