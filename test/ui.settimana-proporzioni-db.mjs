@@ -401,7 +401,7 @@ const newId = await page.locator('[data-wdb-item]').last().getAttribute('data-wd
 await page.locator(`[data-wdb-item="${newId}"] [data-wdb-fq]`).selectOption('3');
 await page.waitForTimeout(100);
 // collego le calorie a un alimento del database
-const lk = page.locator(`[data-wdb-item="${newId}"] .wk-name input`);
+const lk = page.locator(`[data-wdb-item="${newId}"] .wk-name textarea, [data-wdb-item="${newId}"] .wk-name input`);
 await lk.fill('pane int');
 await page.waitForSelector('.ac li');
 await page.locator('.ac li').first().click();

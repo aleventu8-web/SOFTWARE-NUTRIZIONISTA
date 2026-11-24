@@ -1,7 +1,7 @@
 // Anamnesi del paziente. Si compila nella cartella, si salva da sola e comanda dieta e schede di allenamento:
 // intolleranze, allergie e scelte alimentari diventano vincoli dei piani; le zone con dolore segnalano gli esercizi.
 // DATI SANITARI: restano nella cartella del paziente (solo sul dispositivo e nei file di copia che salva l'utente).
-import React, { useState, useEffect, useRef, useMemo, createContext, useContext } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from 'react';
 import { Ic, cx } from './ui.jsx';
 import {
   DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES, LIMIT_NOW, LIMIT_PAST, normAnam, constraintsOf, describeDiet, docDrift, labelOf,
@@ -80,7 +80,7 @@ const Pill = ({ on, onClick, children, dk }) => (
 const FoldCtx = createContext(null);
 const Sec = ({ id, icon, title, sub, children }) => {
   const f = useContext(FoldCtx);
-  const fold = id !== 'dati' && !!f;
+  const fold = !!f;
   const open = !fold || !!f.open[id];
   return (
     <section className={cx('card an-sec', fold && 'foldable', fold && !open && 'closed')} id={'an-' + id} data-an={id}>
@@ -104,9 +104,43 @@ const Sec = ({ id, icon, title, sub, children }) => {
     </section>
   );
 };
-// menu a tendina a scelta multipla: le opzioni restano nella pagina (nascoste) e si aprono dal pulsante
-function MultiSel({ items, value, onToggle, dk, empty = 'Nessuna', label }) {
+const focusNext = (el) => {
+  const all = [...document.querySelectorAll('.anam input:not([type=checkbox]):not([type=hidden]):not(.ms-add), .anam textarea, .anam select')].filter((x) => x.offsetParent !== null && !x.disabled);
+  const k = all.indexOf(el);
+  if (k >= 0 && all[k + 1]) all[k + 1].focus();
+};
+// campo di testo che si allunga con quello che scrivi; Invio passa al campo successivo (nei campi lunghi, Maiusc+Invio va a capo)
+function Grow({ multi, rows = 1, onChange, className = 'inp', ...r }) {
+  const ref = useRef(null);
+  const fit = () => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 2 + 'px';
+  };
+  useLayoutEffect(fit, [r.value]);
+  useEffect(() => {
+    const on = () => fit();
+    window.addEventListener('resize', on);
+    return () => window.removeEventListener('resize', on);
+  }, []);
+  return (
+    <textarea
+      ref={ref}
+      rows={rows}
+      className={cx(className, 'grow')}
+      onChange={onChange}
+      onKeyDown={(e) => {
+        if (!multi && e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); focusNext(e.currentTarget); }
+      }}
+      {...r}
+    />
+  );
+}
+// elenco a tendina: una sola scelta (si toglie riscegliendo la stessa) o più scelte; le opzioni restano nella pagina, nascoste, e si aprono dal pulsante
+function Drop({ items, value, onPick, dk, label, empty = 'Non indicato', multi, others = [], onAddOther, onDropOther, otherHint }) {
   const [open, setOpen] = useState(false);
+  const [txt, setTxt] = useState('');
   const ref = useRef(null);
   useEffect(() => {
     if (!open) return undefined;
@@ -115,16 +149,35 @@ function MultiSel({ items, value, onToggle, dk, empty = 'Nessuna', label }) {
     document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
     return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
   }, [open]);
-  const sel = items.filter((d) => value.includes(d.id));
+  const vals = multi ? value : value === '' || value == null ? [] : [value];
+  const sel = items.filter((d) => vals.includes(d.id));
+  const add = () => { const t = txt.trim(); if (t && onAddOther) { onAddOther(t); setTxt(''); } };
   return (
     <div className="ms" ref={ref} data-ms={dk}>
       <button type="button" className="ms-b" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((o) => !o)} aria-label={label} data-ms-open={dk}>
-        <span className="ms-v">{sel.length ? sel.map((d) => <i key={d.id} className="ms-c">{d.label}</i>) : <em>{empty}</em>}</span>
+        <span className="ms-v">
+          {sel.length || others.length ? (
+            <>
+              {sel.map((d) => <i key={d.id} className="ms-c">{d.label}</i>)}
+              {others.map((t) => <i key={'x' + t} className="ms-c other">{t}</i>)}
+            </>
+          ) : <em>{empty}</em>}
+        </span>
         <Ic n="chevron" s={15} />
       </button>
       <div className="ms-pop" hidden={!open} role="group" aria-label={label}>
+        {onAddOther && (
+          <input
+            className="inp ms-add" value={txt} placeholder={otherHint || 'Scrivi un’altra voce e premi Invio'} data-ms-add={dk}
+            onChange={(e) => setTxt(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); add(); } }}
+          />
+        )}
+        {others.map((t) => (
+          <Pick key={'x' + t} on onClick={() => onDropOther && onDropOther(t)} label={t} hint="voce scritta da te: clic per toglierla" dk={dk + ':x'} />
+        ))}
         {items.map((d) => (
-          <Pick key={d.id} on={value.includes(d.id)} onClick={() => onToggle(d.id)} label={d.label} hint={d.hint} dk={dk + ':' + d.id} />
+          <Pick key={d.id} on={vals.includes(d.id)} onClick={() => { onPick(d.id); if (!multi) setOpen(false); }} label={d.label} hint={d.hint} dk={dk + ':' + d.id} />
         ))}
       </div>
     </div>
@@ -206,6 +259,12 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
     const cur = aRef.current[k];
     set({ [k]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   };
+  const addX = (k, t) => {
+    const cur = aRef.current[k] || [];
+    if (cur.some((x) => x.toLowerCase() === t.toLowerCase())) return;
+    set({ [k]: [...cur, t.slice(0, 60)].slice(0, 12) });
+  };
+  const dropX = (k, t) => set({ [k]: (aRef.current[k] || []).filter((x) => x !== t) });
   const one = (k, v) => set({ [k]: aRef.current[k] === v ? '' : v });
   const text = (k) => (e) => set({ [k]: e.target.value });
   const setZone = (z, v) => {
@@ -221,7 +280,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const setEn = (patch) => set({ en: { ...aRef.current.en, ...patch } });
   const setSport = (id, patch) => {
     const cur = aRef.current.en.sport;
-    setEn({ sport: { ...cur, [id]: { ...(cur[id] || { h: '', f: '' }), ...patch } } });
+    setEn({ sport: { ...cur, [id]: { ...(cur[id] || { h: '', f: '', met: '' }), ...patch } } });
   };
   const togSport = (id) => {
     const cur = { ...aRef.current.en.sport };
@@ -258,7 +317,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const zonesPast = ZONES.filter((z) => a.limits[z.id] === LIMIT_PAST);
   const condLabels = a.conds.map((c) => labelOf('cond', c));
   const go = (id) => {
-    if (id !== 'dati' && !openS[id]) saveOpen({ ...openS, [id]: true });
+    if (!({ dati: true, ...openS })[id]) saveOpen({ ...openS, [id]: true });
     setTimeout(() => {
       const el = document.getElementById('an-' + id);
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -266,19 +325,19 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   };
   const [showTrain, setShowTrainS] = useState(() => { try { return localStorage.getItem('anam.train') !== '0'; } catch (e) { return true; } });
   const setShowTrain = (v) => { setShowTrainS(v); try { localStorage.setItem('anam.train', v ? '1' : '0'); } catch (e) { /* resta in pagina */ } };
-  const folds = SEC.map(([id]) => id).filter((id) => id !== 'dati' && (id !== 'alle' || showTrain));
-  const allOpen = folds.every((id) => openS[id]);
+  const folds = SEC.map(([id]) => id).filter((id) => id !== 'alle' || showTrain);
+  const allOpen = folds.every((id) => ({ dati: true, ...openS })[id]);
   const n = (x) => (x ? String(x) : '');
   const sums = {
     alim: [a.diets.length + a.allergies.length + a.choices.length ? `${a.diets.length + a.allergies.length + a.choices.length} scelte` : '', a.avoid ? 'alimenti da evitare' : ''].filter(Boolean).join(' · '),
     salute: a.conds.length ? `${a.conds.length} ${a.conds.length === 1 ? 'condizione' : 'condizioni'}` : '',
     alle: Object.keys(a.limits).length ? `${Object.keys(a.limits).length} ${Object.keys(a.limits).length === 1 ? 'zona' : 'zone'} con limiti` : n(a.level),
   };
-  const fold = { open: openS, sums, toggle: (id) => saveOpen({ ...openS, [id]: !openS[id] }) };
+  const fold = { open: { dati: true, ...openS }, sums, toggle: (id) => saveOpen({ ...openS, [id]: !({ dati: true, ...openS })[id] }) };
 
   return (
     <FoldCtx.Provider value={fold}>
-    <div className="anam" data-anam>
+    <div className="anam" data-anam onKeyDown={(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && !['checkbox', 'button'].includes(e.target.type) && !e.target.classList.contains('ms-add')) { e.preventDefault(); focusNext(e.target); } }}>
       <div className="an-main">
         <div className={cx('an-status', cons.checked ? 'ok' : 'todo')} role="status" data-anam-status={cons.checked ? 'ok' : 'todo'}>
           <Ic n={cons.checked ? 'check' : 'alert'} s={16} />
@@ -349,7 +408,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <input className="inp" inputMode="decimal" maxLength={6} value={a.weight} onChange={text('weight')} placeholder="es. 68,5" data-f="weight" />
             </Fld>
             <Fld label="Lavoro / attività quotidiana">
-              <input className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
+              <Grow className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
             </Fld>
           </div>
           {lastRow && lastRow.v.peso != null && (
@@ -359,16 +418,10 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           )}
           {bmi != null && <p className="hint">BMI {String(bmi).replace('.', ',')} (solo indicativo).</p>}
           <Fld label="Obiettivi">
-            <div className="pills">
-              {GOALS.map(([id, l]) => (
-                <Pill key={id} on={a.goals.includes(id)} onClick={() => tog('goals', id)} dk={'goal:' + id}>
-                  {l}
-                </Pill>
-              ))}
-            </div>
+            <Drop multi items={GOALS.map(([id, l]) => ({ id, label: l }))} value={a.goals} onPick={(id) => tog('goals', id)} dk="goal" label="Obiettivi" empty="Nessuno" />
           </Fld>
           <Fld label="L’obiettivo con le sue parole" hint="(facoltativo)">
-            <textarea className="inp" rows={2} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" autoComplete="off" />
+            <Grow multi className="inp" rows={2} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" autoComplete="off" />
           </Fld>
         </Sec>
 
@@ -380,20 +433,20 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         >
           <div className="grid2">
             <Fld label="Diete speciali">
-              <MultiSel items={DIETS} value={a.diets} onToggle={(id) => tog('diets', id)} dk="diet" label="Diete speciali" />
+              <Drop multi items={DIETS} value={a.diets} onPick={(id) => tog('diets', id)} dk="diet" label="Diete speciali" empty="Nessuna" others={a.dietsX} onAddOther={(t) => addX('dietsX', t)} onDropOther={(t) => dropX('dietsX', t)} />
             </Fld>
             <Fld label="Scelte alimentari">
-              <MultiSel items={CHOICES} value={a.choices} onToggle={(id) => tog('choices', id)} dk="choice" label="Scelte alimentari" />
+              <Drop multi items={CHOICES} value={a.choices} onPick={(id) => tog('choices', id)} dk="choice" label="Scelte alimentari" empty="Nessuna" others={a.choicesX} onAddOther={(t) => addX('choicesX', t)} onDropOther={(t) => dropX('choicesX', t)} />
             </Fld>
           </div>
           <Fld label="Allergie e intolleranze" hint="(i 14 allergeni del Regolamento UE 1169/2011)">
-            <MultiSel items={ALLERGENS} value={a.allergies} onToggle={(id) => tog('allergies', id)} dk="allergy" label="Allergie e intolleranze" />
+            <Drop multi items={ALLERGENS} value={a.allergies} onPick={(id) => tog('allergies', id)} dk="allergy" label="Allergie e intolleranze" empty="Nessuna" others={a.allergiesX} onAddOther={(t) => addX('allergiesX', t)} onDropOther={(t) => dropX('allergiesX', t)} />
           </Fld>
           <Fld label="Alimenti da evitare o non graditi" hint="(separati da virgola: il programma segna ogni alimento che li contiene)">
-            <input className="inp" value={a.avoid} onChange={text('avoid')} placeholder="es. funghi, cipolla, coriandolo" data-f="avoid" />
+            <Grow className="inp" value={a.avoid} onChange={text('avoid')} placeholder="es. funghi, cipolla, coriandolo" data-f="avoid" />
           </Fld>
           <Fld label="Abitudini alimentari">
-            <textarea
+            <Grow multi
               className="inp"
               rows={3}
               value={a.habits}
@@ -404,28 +457,28 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           </Fld>
           <div className="grid2">
             <Fld label="Preferenze alimentari">
-              <input className="inp" value={a.prefs} onChange={text('prefs')} placeholder="cibi che ama, cucina preferita" data-f="prefs" />
+              <Grow className="inp" value={a.prefs} onChange={text('prefs')} placeholder="cibi che ama, cucina preferita" data-f="prefs" />
             </Fld>
             <Fld label="Diete fatte in passato ed esperienze">
-              <input className="inp" value={a.pastDiets} onChange={text('pastDiets')} data-f="pastDiets" />
+              <Grow className="inp" value={a.pastDiets} onChange={text('pastDiets')} data-f="pastDiets" />
             </Fld>
             <Fld label="Rapporto con il cibo" hint="(fame nervosa, abbuffate, senso di colpa…)">
-              <input className="inp" value={a.rel} onChange={text('rel')} data-f="rel" />
+              <Grow className="inp" value={a.rel} onChange={text('rel')} data-f="rel" />
             </Fld>
             <Fld label="Integratori">
-              <input className="inp" value={a.supp} onChange={text('supp')} data-f="supp" />
+              <Grow className="inp" value={a.supp} onChange={text('supp')} data-f="supp" />
             </Fld>
             <Fld label="Pasti fuori casa" hint="(quanti a settimana)">
-              <input className="inp" value={a.eatOut} onChange={text('eatOut')} data-f="eatOut" />
+              <Grow className="inp" value={a.eatOut} onChange={text('eatOut')} data-f="eatOut" />
             </Fld>
             <Fld label="Chi cucina in casa">
-              <input className="inp" value={a.cook} onChange={text('cook')} data-f="cook" />
+              <Grow className="inp" value={a.cook} onChange={text('cook')} data-f="cook" />
             </Fld>
             <Fld label="Acqua" hint="litri al giorno">
               <input className="inp" inputMode="decimal" maxLength={5} value={a.water} onChange={text('water')} data-f="water" />
             </Fld>
             <Fld label="Alcol">
-              <input className="inp" value={a.alcohol} onChange={text('alcohol')} placeholder="es. 2 bicchieri nel weekend" data-f="alcohol" />
+              <Grow className="inp" value={a.alcohol} onChange={text('alcohol')} placeholder="es. 2 bicchieri nel weekend" data-f="alcohol" />
             </Fld>
           </div>
           <Fld label="Giornata tipo">
@@ -433,7 +486,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               {MEALS.map(([id, l]) => (
                 <label key={id} className="day-i">
                   <span>{l}</span>
-                  <input className="inp" value={a.day[id]} onChange={(e) => set({ day: { ...aRef.current.day, [id]: e.target.value } })} data-f={'day-' + id} />
+                  <Grow className="inp" value={a.day[id]} onChange={(e) => set({ day: { ...aRef.current.day, [id]: e.target.value } })} data-f={'day-' + id} />
                 </label>
               ))}
             </div>
@@ -442,7 +495,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
 
         <Sec id="salute" icon="heart" title="Salute" sub="Il programma non dà indicazioni cliniche: ricorda queste condizioni nei piani, la valutazione resta tua.">
           <Fld label="Condizioni">
-            <MultiSel items={CONDITIONS} value={a.conds} onToggle={(id) => tog('conds', id)} dk="cond" label="Condizioni" />
+            <Drop multi items={CONDITIONS} value={a.conds} onPick={(id) => tog('conds', id)} dk="cond" label="Condizioni" empty="Nessuna" others={a.condsX} onAddOther={(t) => addX('condsX', t)} onDropOther={(t) => dropX('condsX', t)} otherHint="Scrivi un’altra condizione e premi Invio" />
           </Fld>
           {a.conds.includes('dca') && (
             <p className="callout warn">
@@ -452,44 +505,38 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           )}
           <div className="grid2">
             <Fld label="Farmaci e integratori in corso">
-              <textarea className="inp" rows={2} value={a.meds} onChange={text('meds')} data-f="meds" />
+              <Grow multi className="inp" rows={2} value={a.meds} onChange={text('meds')} data-f="meds" />
             </Fld>
             <Fld label="Esami recenti" hint="(data e valori utili)">
-              <textarea className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
+              <Grow multi className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
             </Fld>
           </div>
           <div className="grid2">
             <Fld label="Patologie pregresse">
-              <input className="inp" value={a.past} onChange={text('past')} data-f="past" />
+              <Grow className="inp" value={a.past} onChange={text('past')} data-f="past" />
             </Fld>
             <Fld label="Disturbi intestinali">
-              <input className="inp" value={a.gut} onChange={text('gut')} placeholder="gonfiore, stitichezza, diarrea…" data-f="gut" />
+              <Grow className="inp" value={a.gut} onChange={text('gut')} placeholder="gonfiore, stitichezza, diarrea…" data-f="gut" />
             </Fld>
             <Fld label="Sovrappeso o obesità in famiglia">
-              <input className="inp" value={a.famObese} onChange={text('famObese')} data-f="famObese" />
+              <Grow className="inp" value={a.famObese} onChange={text('famObese')} data-f="famObese" />
             </Fld>
             <Fld label="Complicanze in famiglia" hint="(diabete, cuore…)">
-              <input className="inp" value={a.famComp} onChange={text('famComp')} data-f="famComp" />
+              <Grow className="inp" value={a.famComp} onChange={text('famComp')} data-f="famComp" />
             </Fld>
             {a.sex !== 'M' && (
               <>
                 <Fld label="Gravidanze">
-                  <input className="inp" value={a.preg} onChange={text('preg')} data-f="preg" />
+                  <Grow className="inp" value={a.preg} onChange={text('preg')} data-f="preg" />
                 </Fld>
                 <Fld label="Menopausa">
-                  <div className="pills">
-                    {MENO.map(([v, l]) => (
-                      <Pill key={v} on={a.meno === v} onClick={() => one('meno', v)} dk={'meno:' + v}>
-                        {l}
-                      </Pill>
-                    ))}
-                  </div>
+                  <Drop items={MENO.map(([id, l]) => ({ id, label: l }))} value={a.meno} onPick={(id) => one('meno', id)} dk="meno" label="Menopausa" />
                 </Fld>
               </>
             )}
           </div>
           <Fld label="Altre note sanitarie" hint="(interventi, familiarità, apparato digerente, ciclo…)">
-            <textarea className="inp" rows={2} value={a.health} onChange={text('health')} data-f="health" />
+            <Grow multi className="inp" rows={2} value={a.health} onChange={text('health')} data-f="health" />
           </Fld>
         </Sec>
 
@@ -526,23 +573,11 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         <Sec id="vita" icon="sun" title="Stile di vita">
           <div className="grid2">
             <Fld label="Fumo">
-              <div className="pills">
-                {SMOKE.map(([v, l]) => (
-                  <Pill key={v} on={a.smoke === v} onClick={() => one('smoke', v)} dk={'smoke:' + v}>
-                    {l}
-                  </Pill>
-                ))}
-              </div>
-              {a.smoke && a.smoke !== 'no' && <input className="inp" value={a.smokeNote} onChange={text('smokeNote')} placeholder="quante al giorno, da quanto" data-f="smokeNote" />}
+              <Drop items={SMOKE.map(([id, l]) => ({ id, label: l }))} value={a.smoke} onPick={(id) => one('smoke', id)} dk="smoke" label="Fumo" />
+              {a.smoke && a.smoke !== 'no' && <Grow className="inp" value={a.smokeNote} onChange={text('smokeNote')} placeholder="quante al giorno, da quanto" data-f="smokeNote" />}
             </Fld>
             <Fld label="Sonno">
-              <div className="pills">
-                {SLEEPS.map(([v, l]) => (
-                  <Pill key={v} on={a.sleep === v} onClick={() => one('sleep', v)} dk={'sleep:' + v}>
-                    {l}
-                  </Pill>
-                ))}
-              </div>
+              <Drop items={SLEEPS.map(([id, l]) => ({ id, label: l }))} value={a.sleep} onPick={(id) => one('sleep', id)} dk="sleep" label="Sonno" />
               <input className="inp" inputMode="decimal" maxLength={4} value={a.sleepH} onChange={text('sleepH')} placeholder="ore a notte" data-f="sleepH" />
             </Fld>
             <Fld label="Stress" hint="da 1 a 10">
@@ -562,16 +597,16 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               </select>
             </Fld>
             <Fld label="Attività fisica e movimento">
-              <input className="inp" value={a.move} onChange={text('move')} data-f="move" />
+              <Grow className="inp" value={a.move} onChange={text('move')} data-f="move" />
             </Fld>
             <Fld label="Passi o km al giorno">
-              <input className="inp" value={a.steps} onChange={text('steps')} data-f="steps" />
+              <Grow className="inp" value={a.steps} onChange={text('steps')} data-f="steps" />
             </Fld>
             <Fld label="Con chi vive">
-              <input className="inp" value={a.cohab} onChange={text('cohab')} data-f="cohab" />
+              <Grow className="inp" value={a.cohab} onChange={text('cohab')} data-f="cohab" />
             </Fld>
           </div>
-          <textarea
+          <Grow multi
             className="inp"
             rows={3}
             value={a.life}
@@ -609,24 +644,37 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             </Fld>
           </div>
           <Fld label="Sport" hint="(scegli quelli che pratica)">
-            <MultiSel items={SPORTS} value={SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id)} onToggle={(id) => togSport(id)} dk="sport" label="Sport" />
+            <Drop multi items={SPORTS} value={SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id)} onPick={(id) => togSport(id)} dk="sport" label="Sport" empty="Nessuno" />
           </Fld>
-          {SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => (
-            <div className="sport-r" key={sp.id}>
-              <b>{sp.label}</b>
-              <label>
-                <span>ore a seduta</span>
-                <input className="inp" inputMode="decimal" maxLength={4} value={a.en.sport[sp.id].h} onChange={(e) => setSport(sp.id, { h: e.target.value })} data-f={'sp-h-' + sp.id} />
-              </label>
-              <label>
-                <span>sedute a settimana</span>
-                <input className="inp" inputMode="numeric" maxLength={2} value={a.en.sport[sp.id].f} onChange={(e) => setSport(sp.id, { f: e.target.value })} data-f={'sp-f-' + sp.id} />
-              </label>
-            </div>
-          ))}
+          {SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => {
+            const row = en.rows.find((r) => r.id === sp.id);
+            const cur = a.en.sport[sp.id];
+            return (
+              <div className="sport-r" key={sp.id} data-sport-row={sp.id}>
+                <b>{sp.label}</b>
+                <label>
+                  <span>MET</span>
+                  <input className="inp" inputMode="decimal" maxLength={5} value={cur.met !== undefined && cur.met !== '' ? cur.met : ''} placeholder={String(sp.met).replace('.', ',')} onChange={(e) => setSport(sp.id, { met: e.target.value })} data-f={'sp-met-' + sp.id} title="Equivalente metabolico: lo imposti tu; vuoto = valore standard" />
+                </label>
+                <label>
+                  <span>ore a seduta</span>
+                  <input className="inp" inputMode="decimal" maxLength={4} value={cur.h} onChange={(e) => setSport(sp.id, { h: e.target.value })} data-f={'sp-h-' + sp.id} />
+                </label>
+                <label>
+                  <span>sedute a settimana</span>
+                  <input className="inp" inputMode="numeric" maxLength={2} value={cur.f} onChange={(e) => setSport(sp.id, { f: e.target.value })} data-f={'sp-f-' + sp.id} />
+                </label>
+                {row && row.week > 0 && (
+                  <span className="sport-k" data-sport-kcal={sp.id}>
+                    <b>{Math.round(row.week).toLocaleString('it-IT')}</b> kcal/sett. · <b>{Math.round(row.day).toLocaleString('it-IT')}</b> kcal/giorno
+                  </span>
+                )}
+              </div>
+            );
+          })}
           {a.en.extra.map((x, i) => (
             <div className="sport-r" key={i}>
-              <input className="inp" value={x.n} onChange={(e) => setExtra(i, { n: e.target.value })} placeholder="Altra attività" />
+              <Grow className="inp" value={x.n} onChange={(e) => setExtra(i, { n: e.target.value })} placeholder="Altra attività" />
               <label>
                 <span>MET</span>
                 <input className="inp" inputMode="decimal" maxLength={4} value={x.met} onChange={(e) => setExtra(i, { met: e.target.value })} />
@@ -639,6 +687,11 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
                 <span>sedute</span>
                 <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} />
               </label>
+              {en.rows.find((r) => r.id === 'x' + i) && en.rows.find((r) => r.id === 'x' + i).week > 0 && (
+                <span className="sport-k">
+                  <b>{Math.round(en.rows.find((r) => r.id === 'x' + i).week).toLocaleString('it-IT')}</b> kcal/sett. · <b>{Math.round(en.rows.find((r) => r.id === 'x' + i).day).toLocaleString('it-IT')}</b> kcal/giorno
+                </span>
+              )}
               <button type="button" className="btn sm" onClick={() => setEn({ extra: aRef.current.en.extra.filter((_, k) => k !== i) })} aria-label="Togli attività">
                 <Ic n="x" s={13} />
               </button>
@@ -671,7 +724,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             anche il consenso esplicito. In caso di dubbi chiedi al tuo consulente privacy.
           </p>
           <Fld label="Note riservate sull’anamnesi" hint="(non compaiono mai nei PDF)">
-            <textarea className="inp" rows={2} value={a.note} onChange={text('note')} data-f="note" />
+            <Grow multi className="inp" rows={2} value={a.note} onChange={text('note')} data-f="note" />
           </Fld>
         </Sec>
 
@@ -712,36 +765,18 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             <b>Attuale</b>: dolore o limitazione in corso, gli esercizi più a rischio sono sconsigliati. <b>Pregresso</b>: recuperato, gli esercizi più impegnativi restano da valutare.
           </p>
           <Fld label="Dettagli" hint="(diagnosi, cosa scatena il dolore, indicazioni del fisioterapista)">
-            <textarea className="inp" rows={2} value={a.limitsNote} onChange={text('limitsNote')} data-f="limitsNote" />
+            <Grow multi className="inp" rows={2} value={a.limitsNote} onChange={text('limitsNote')} data-f="limitsNote" />
           </Fld>
           <div className="grid2">
             <Fld label="Livello">
-              <div className="pills">
-                {LEVELS.map(([v, l]) => (
-                  <Pill key={v} on={a.level === v} onClick={() => one('level', v)} dk={'level:' + v}>
-                    {l}
-                  </Pill>
-                ))}
-              </div>
+              <Drop items={LEVELS.map(([id, l]) => ({ id, label: l }))} value={a.level} onPick={(id) => one('level', id)} dk="level" label="Livello" />
             </Fld>
             <Fld label="Dove si allena">
-              <div className="pills">
-                {PLACES.map(([v, l]) => (
-                  <Pill key={v} on={a.place === v} onClick={() => one('place', v)} dk={'place:' + v}>
-                    {l}
-                  </Pill>
-                ))}
-              </div>
+              <Drop items={PLACES.map(([id, l]) => ({ id, label: l }))} value={a.place} onPick={(id) => one('place', id)} dk="place" label="Dove si allena" />
             </Fld>
           </div>
           <Fld label="Giorni a settimana in cui può allenarsi">
-            <div className="pills">
-              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <Pill key={n} on={a.days === n} onClick={() => set({ days: aRef.current.days === n ? 0 : n })} dk={'days:' + n}>
-                  {n}
-                </Pill>
-              ))}
-            </div>
+            <Drop items={[1, 2, 3, 4, 5, 6, 7].map((n) => ({ id: n, label: String(n) }))} value={a.days || ''} onPick={(n) => set({ days: aRef.current.days === n ? 0 : n })} dk="days" label="Giorni a settimana" />
           </Fld>
           <div className="parq">
             <b>PAR-Q+</b> <small>(questionario di idoneità all’attività fisica)</small>
@@ -770,7 +805,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             )}
           </div>
           <Fld label="Certificato medico" hint="(tipo e scadenza)">
-            <input className="inp" value={a.cert} onChange={text('cert')} placeholder="es. non agonistico, scade 03/2027" data-f="cert" />
+            <Grow className="inp" value={a.cert} onChange={text('cert')} placeholder="es. non agonistico, scade 03/2027" data-f="cert" />
           </Fld>
         </Sec>
         )}

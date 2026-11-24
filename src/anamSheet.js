@@ -159,9 +159,9 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   kv('Altezza', height ? `${height} cm` : '');
   kv('Peso', kg ? `${String(r1(kg)).replace('.', ',')} kg${last && last.v.peso != null ? ` (controllo del ${dmy(last.d)})` : ''}` : '');
   kv('Obiettivi', [...a.goals, a.goalNote].filter(Boolean).join(' · '));
-  kv('Diete speciali', a.diets.map((x) => labelOf('diet', x)).join(', '));
-  kv('Allergie', a.allergies.map((x) => labelOf('allergy', x)).join(', '));
-  kv('Condizioni', a.conds.map((x) => labelOf('cond', x)).join(', '));
+  kv('Diete speciali', [...a.diets.map((x) => labelOf('diet', x)), ...a.dietsX].join(', '));
+  kv('Allergie', [...a.allergies.map((x) => labelOf('allergy', x)), ...a.allergiesX].join(', '));
+  kv('Condizioni', [...a.conds.map((x) => labelOf('cond', x)), ...a.condsX].join(', '));
   r++;
   section(R, r++, 'Indici', 3);
   R.row(r++, 0, ['Indice', 'Valore', 'Riferimento', 'Esito'], [S.thL, S.th, S.th, S.th]);
@@ -349,9 +349,9 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   f('Vita e contesto', a.life);
   f('Conviventi', a.cohab);
   sec('Alimentazione');
-  f('Diete speciali', a.diets.map((x) => labelOf('diet', x)));
-  f('Allergie e intolleranze', a.allergies.map((x) => labelOf('allergy', x)));
-  f('Scelte alimentari', a.choices.map((x) => labelOf('choice', x)));
+  f('Diete speciali', [...a.diets.map((x) => labelOf('diet', x)), ...a.dietsX]);
+  f('Allergie e intolleranze', [...a.allergies.map((x) => labelOf('allergy', x)), ...a.allergiesX]);
+  f('Scelte alimentari', [...a.choices.map((x) => labelOf('choice', x)), ...a.choicesX]);
   f('Da evitare o non graditi', a.avoid);
   f('Preferenze', a.prefs);
   f('Abitudini', a.habits);
@@ -364,7 +364,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   f('Integratori', a.supp);
   for (const [id, l] of MEALS) f(`Giornata tipo — ${l}`, a.day[id]);
   sec('Salute');
-  f('Condizioni', a.conds.map((x) => labelOf('cond', x)));
+  f('Condizioni', [...a.conds.map((x) => labelOf('cond', x)), ...a.condsX]);
   f('Patologie pregresse', a.past);
   f('Disturbi intestinali', a.gut);
   f('Farmaci', a.meds);

@@ -45,13 +45,13 @@ await page
   .click();
 await page.waitForTimeout(200);
 const namesBefore = await page.evaluate(() =>
-  [...document.querySelectorAll('input[data-cell$=":f"]')].map((i) => i.value),
+  [...document.querySelectorAll('[data-cell$=":f"]')].map((i) => i.value),
 );
 await page.getByRole('button', { name: /Nessuna variante/ }).click();
 await page.locator('.menu-pop .menu-item', { hasText: 'Senza lattosio' }).click();
 await page.waitForTimeout(200);
 const namesAfter = await page.evaluate(() =>
-  [...document.querySelectorAll('input[data-cell$=":f"]')].map((i) => i.value),
+  [...document.querySelectorAll('[data-cell$=":f"]')].map((i) => i.value),
 );
 const changed = namesBefore.map((n, i) => [n, namesAfter[i]]).filter(([a, b]) => a !== b);
 ok(

@@ -52,6 +52,7 @@ export function FoodSearchInput({
   onFree,
   onClear,
   onDone,
+  onEmpty,
 }) {
   // text === null: nessuna modifica in corso
   const [text, setText] = useState(null);
@@ -87,6 +88,13 @@ export function FoodSearchInput({
     }
     setText(null);
   };
+  useEffect(() => {
+    const el = ref.current;
+    if (el) {
+      el.style.height = 'auto';
+      el.style.height = el.scrollHeight + 2 + 'px';
+    }
+  });
   const pick = (f) => {
     onPick(db.byId.get(f.id) || f);
     setText(null);
@@ -94,8 +102,11 @@ export function FoodSearchInput({
   };
   return (
     <div className={className}>
-      <input
+      <textarea
         ref={ref}
+        rows={1}
+        className="fit"
+        spellCheck={false}
         {...inputProps}
         value={editing ? text : shown}
         placeholder={placeholder}
@@ -128,6 +139,11 @@ export function FoodSearchInput({
               pick(matches[hi]);
             } else if (e.key === 'Enter') {
               e.preventDefault();
+              if (onEmpty && !shown && (text === null || text.trim() === '')) {
+                setText(null);
+                setTimeout(onEmpty, 0); // riga vuota: Invio passa al pasto successivo
+                return;
+              }
               commit(text);
               done();
             }

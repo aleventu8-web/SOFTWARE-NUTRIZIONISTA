@@ -67,7 +67,7 @@ export function normEnergy(e) {
   if (e.sport && typeof e.sport === 'object')
     for (const id of Object.keys(SPORT_BY)) {
       const r = e.sport[id];
-      if (r && typeof r === 'object') o.sport[id] = { h: str(r.h), f: str(r.f) };
+      if (r && typeof r === 'object') o.sport[id] = { h: str(r.h), f: str(r.f), met: str(r.met) };
     }
   if (Array.isArray(e.extra))
     o.extra = e.extra.slice(0, 4).filter((r) => r && typeof r === 'object').map((r) => ({ n: str(r.n, 40), met: str(r.met), h: str(r.h), f: str(r.f) }));
@@ -107,7 +107,8 @@ export function energyOf({ sex, age, kg, cm, en, conds = [] } = {}) {
       const r = e.sport[s.id];
       const h = r ? nn(r.h) : 0;
       const f = r ? nn(r.f) : 0;
-      if (r) rows.push({ id: s.id, label: s.label, met: s.met, h, f, week: s.met * kg * h * f });
+      const met = r && nn(r.met) > 0 ? nn(r.met) : s.met; // il MET lo può cambiare il professionista
+      if (r) rows.push({ id: s.id, label: s.label, met, h, f, week: met * kg * h * f });
     }
     for (const [i, r] of e.extra.entries()) {
       const met = nn(r.met);

@@ -510,3 +510,9 @@ i.badge{font-style:normal}
 .sec-t[aria-expanded=true] .sec-chev{transform:rotate(180deg)}
 .ms-b[aria-expanded=true] svg{transform:rotate(180deg)}
 .an-sec.foldable .sec-b[hidden]{display:none}
+
+.inp.grow{resize:none;overflow:hidden;min-height:36px;line-height:1.4;display:block;width:100%}
+.ms-c.other{background:#efe9fb;color:#5b21b6}
+.ms-add{margin-bottom:2px}
+.sport-k{font-size:12.5px;color:var(--mut);align-self:center;margin-left:auto}
+.sport-k b{color:var(--pri-d)}

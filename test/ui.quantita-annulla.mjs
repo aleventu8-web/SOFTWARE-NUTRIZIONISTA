@@ -11,7 +11,7 @@ const rowId = (name, nth = 0) =>
   page.evaluate(
     ([n, k]) => {
       const rows = [...document.querySelectorAll('.row')].filter((r) => {
-        const i = r.querySelector('input[data-cell$=":f"]');
+        const i = r.querySelector('[data-cell$=":f"]');
         return i && i.value === n;
       });
       return rows[k] ? rows[k].getAttribute('data-row-id') : null;

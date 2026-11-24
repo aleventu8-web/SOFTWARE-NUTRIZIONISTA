@@ -10,7 +10,7 @@ const STEPS_G = [1, 5, 10, 25, 50];
 const STEPS_U = [0.25, 0.5, 1];
 
 // ---- alimento: campo di ricerca della riga ---------------------------------
-function FoodInput({ row, food, cellId, conflicts, onPick, onFree, onNext }) {
+function FoodInput({ row, food, cellId, conflicts, onPick, onFree, onNext, onEmpty }) {
   const { db, variant, avoid, view } = useContext(Ctx);
   const shown = food ? displayName(food, variant).name : row.label || '';
   return (
@@ -25,6 +25,7 @@ function FoodInput({ row, food, cellId, conflicts, onPick, onFree, onNext }) {
       onFree={onFree}
       onClear={() => onFree('')}
       onDone={onNext}
+      onEmpty={onEmpty}
       badge={
         <>
           {!food && shown && !row.free && view === 'pro' && (
@@ -197,6 +198,15 @@ export function RowsTable({ block, exchange }) {
     }
     return false;
   };
+  // Invio su una riga vuota in fondo: si passa al primo alimento del pasto successivo
+  const focusNextMeal = () => {
+    const all = [...document.querySelectorAll('[data-cell$=":f"]')];
+    const mine = all.filter((e) => (e.getAttribute('data-cell') || '').startsWith(block.id + ':'));
+    const last = mine[mine.length - 1];
+    const nx = last ? all[all.indexOf(last) + 1] : null;
+    if (nx) nx.focus();
+    return !!nx;
+  };
   const ruleOn = exchange && block.rule && block.rule !== 'free';
   const refId = exchange ? block.refId || (rows[0] && rows[0].id) : null;
   const addAfter = (i) => {
@@ -323,6 +333,10 @@ export function RowsTable({ block, exchange }) {
                 }}
                 onFree={(t) => patch(t ? { foodId: null, label: t } : { foodId: null, label: undefined }, null)}
                 onNext={() => focusCell(i, 'q')}
+                onEmpty={() => {
+                  if (i === rows.length - 1 && i > 0 && focusNextMeal()) return;
+                  focusCell(i, 'q');
+                }}
               />
             </span>
             <span className="c-qty">
@@ -337,6 +351,7 @@ export function RowsTable({ block, exchange }) {
                 onNext={() => {
                   if (!focusCell(i + 1, 'q')) {
                     if (rows[i].foodId || rows[i].label) addAfter(i);
+                    else focusNextMeal();
                   }
                 }}
                 onPrev={() => focusCell(i - 1, 'q')}

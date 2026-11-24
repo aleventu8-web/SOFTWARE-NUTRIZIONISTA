@@ -111,6 +111,7 @@ export const emptyAnam = () => ({
   habits: '',
   // salute
   conds: [],
+  dietsX: [], allergiesX: [], choicesX: [], condsX: [], // voci scritte a mano, fuori dall'elenco
   meds: '',
   labs: '',
   health: '',
@@ -173,6 +174,7 @@ const scale10 = (x) => {
 };
 const strArr = (a, allowed) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && (!allowed || allowed[x])) : []);
 const str = (x) => (typeof x === 'string' ? x : '');
+const freeArr = (a) => [...new Set((Array.isArray(a) ? a : []).filter((x) => typeof x === 'string').map((x) => x.trim().slice(0, 60)).filter(Boolean))].slice(0, 12);
 // accetta qualunque cosa (file vecchi o incompleti) e restituisce un'anamnesi valida
 export function normAnam(a) {
   const e = emptyAnam();
@@ -195,6 +197,7 @@ export function normAnam(a) {
     allergies: strArr(a.allergies, ALLERGEN_BY),
     choices: strArr(a.choices, CHOICE_BY),
     conds: strArr(a.conds, COND_BY),
+    dietsX: freeArr(a.dietsX), allergiesX: freeArr(a.allergiesX), choicesX: freeArr(a.choicesX), condsX: freeArr(a.condsX),
     goals: strArr(a.goals),
     limits: lim,
     days: Math.max(0, Math.min(7, parseInt(a.days, 10) || 0)),
@@ -245,6 +248,7 @@ export function constraintsOf(anam) {
   // le condizioni che toccano dieta o allenamento: restano segnalazioni, non regole
   const conds = a.conds.filter((c) => ['ipertensione', 'cardiopatia', 'osteoporosi', 'gravidanza', 'dca', 'diabete', 'renale', 'epatica'].includes(c));
   for (const c of a.conds) items.push({ kind: 'cond', id: c, label: COND_BY[c].label });
+  for (const [k, list] of [['diet', a.dietsX], ['allergy', a.allergiesX], ['choice', a.choicesX], ['cond', a.condsX]]) for (const t of list) items.push({ kind: k, id: 'x:' + t, label: t, other: true });
   const out = {
     variants: joinVariants(variants), // es. 'sl+sg' o null
     tags: [...new Set(tags)],
