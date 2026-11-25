@@ -4,6 +4,7 @@ import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
 import { Anamnesi, ConsChips } from './Anamnesi.jsx';
 import { Andamento } from './Andamento.jsx';
+import { Controllo } from './Controllo.jsx';
 import { Misure } from './Misure.jsx';
 import { hasMeas, labAlerts, normMeas } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
@@ -182,7 +183,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
 }
 
 export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onBlankPdf, onExportSheet }) {
-  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'diet');
+  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'diet');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
   const pending = useRef(null); // note scritte ma non ancora salvate: uscendo dalla cartella si salvano subito
@@ -233,6 +234,9 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         <button type="button" role="tab" aria-selected={tab === 'anam'} className={cx('ftab', tab === 'anam' && 'on')} onClick={() => setTab('anam')} data-tab="anam">
           <Ic n="clipboard" s={15} /> Anamnesi{!cons.checked && <i className="ftab-dot" title="Da compilare" />}
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'check'} className={cx('ftab', tab === 'check' && 'on')} onClick={() => setTab('check')} data-tab="check">
+          <Ic n="edit" s={15} /> Controllo
+        </button>
         <button type="button" role="tab" aria-selected={tab === 'meas'} className={cx('ftab', tab === 'meas' && 'on')} onClick={() => setTab('meas')} data-tab="meas">
           <Ic n="ruler" s={15} /> Misurazioni
         </button>
@@ -245,10 +249,12 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
 
       {tab === 'anam' ? (
         <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} />
+      ) : tab === 'check' ? (
+        <Controllo key={p.id} p={p} onSave={onMeas} />
       ) : tab === 'meas' ? (
         <Misure key={p.id} p={p} onSave={onMeas} onBack={() => setTab('anam')} onCharts={() => { setTab('track'); setTimeout(() => { const el = document.getElementById('trk-ch'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 150); }} />
       ) : tab === 'track' ? (
-        <Andamento key={p.id} p={p} prac={prac} onSave={onMeas} onReport={onMeasReport} />
+        <Andamento key={p.id} p={p} prac={prac} onSave={onMeas} onReport={onMeasReport} onTalk={() => setTab('check')} />
       ) : (
       <>
       {!cons.checked && (

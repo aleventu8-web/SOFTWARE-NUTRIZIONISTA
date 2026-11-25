@@ -157,5 +157,18 @@ ok(!('glicemia' in m.refs), 'senza estremi l’intervallo si toglie');
   ok(measOfName('Rossi Mario') === null, 'un registro rovinato non fa errori');
 }
 
+
+// ---------- controllo aperto dalla scheda «Controllo»: la riga resta anche se ancora vuota (la sua colonna è già nelle Misurazioni)
+{
+  let mk = upsertRow(emptyMeas(), { d: '2026-11-24', v: {}, n: '', q: {}, k: 1 });
+  ok(mk.rows.length === 1 && mk.rows[0].k === 1, 'controllo vuoto aperto: la riga c’è');
+  ok(normMeas(JSON.parse(JSON.stringify(mk))).rows.length === 1, 'e sopravvive al salvataggio e alla rilettura');
+  ok(upsertRow(emptyMeas(), { d: '2026-11-24', v: {}, n: '', q: {} }).rows.length === 0, 'senza il segno, una riga vuota continua a sparire');
+  mk = upsertRow(mk, { d: '2026-11-24', v: { peso: 80 } });
+  ok(mk.rows.length === 1 && mk.rows[0].k === 1 && mk.rows[0].v.peso === 80, 'le misure della stessa data entrano nella stessa riga');
+  mk = upsertRow(mk, { id: mk.rows[0].id, d: '2026-11-24', v: mk.rows[0].v, n: '', q: { g2: 'si' }, k: 1 });
+  ok(mk.rows[0].q.g2 === 'si' && mk.rows[0].v.peso === 80, 'le risposte del colloquio si aggiungono senza toccare le misure');
+}
+
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto ok');
 process.exit(bad ? 1 : 0);

@@ -225,9 +225,10 @@ export function normMeas(x) {
     const v = cleanVals(r.v);
     const q = cleanQ(r.q);
     const n = typeof r.n === 'string' ? r.n.trim() : '';
-    if (!Object.keys(v).length && !n && !Object.keys(q).length) continue;
+    // k: controllo aperto dalla scheda «Controllo» anche se ancora vuoto: la sua colonna c'è già nelle Misurazioni
+    if (!Object.keys(v).length && !n && !Object.keys(q).length && !r.k) continue;
     seen.add(r.id);
-    m.rows.push({ id: r.id, d: r.d, v, n, q, u: Number(r.u) || 0 });
+    m.rows.push({ id: r.id, d: r.d, v, n, q, u: Number(r.u) || 0, ...(r.k ? { k: 1 } : {}) });
   }
   m.rows.sort(byDate);
   for (const [k, g] of Object.entries(x.goals && typeof x.goals === 'object' ? x.goals : {})) {
@@ -327,18 +328,20 @@ export const outOfRef = (ref, v) => !!ref && v != null && ((ref[0] != null && v 
 const newId = (now) => 'm' + Math.random().toString(36).slice(2, 8) + now.toString(36).slice(-4);
 // Aggiunge o modifica un controllo. Con `id` sostituisce quella riga; senza, i valori si uniscono alla riga dello stesso giorno
 // (così un referto e una misura dello stesso giorno stanno insieme). Un valore vuoto (null) toglie quella voce.
-export function upsertRow(meas, { id, d, v, n, q }, now = Date.now()) {
+export function upsertRow(meas, { id, d, v, n, q, k }, now = Date.now()) {
   const m = normMeas(meas);
   if (!isDate(d)) return m;
   const vals = cleanVals(v);
   const note = typeof n === 'string' ? n.trim() : '';
   let row = id ? m.rows.find((r) => r.id === id) : m.rows.find((r) => r.d === d);
   if (row && id) {
+    if (k) row.k = 1;
     row.d = d;
     row.v = vals;
     row.n = note;
     if (q !== undefined) row.q = cleanQ(q); // senza `q` le risposte del colloquio restano com'erano
   } else if (row) {
+    if (k) row.k = 1;
     const merged = { ...row.v };
     for (const [k, x] of Object.entries(v || {})) {
       const num = parseNum(x);
@@ -357,11 +360,11 @@ export function upsertRow(meas, { id, d, v, n, q }, now = Date.now()) {
       row.q = mq;
     }
   } else {
-    row = { id: id || newId(now), d, v: vals, n: note, q: cleanQ(q), u: now };
+    row = { id: id || newId(now), d, v: vals, n: note, q: cleanQ(q), u: now, ...(k ? { k: 1 } : {}) };
     m.rows.push(row);
   }
   row.u = now;
-  m.rows = m.rows.filter((r) => Object.keys(r.v).length || r.n || Object.keys(r.q || {}).length);
+  m.rows = m.rows.filter((r) => r.k || Object.keys(r.v).length || r.n || Object.keys(r.q || {}).length);
   m.rows.sort(byDate);
   m.u = now;
   return m;

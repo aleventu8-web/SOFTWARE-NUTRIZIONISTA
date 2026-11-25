@@ -1,6 +1,6 @@
 // Andamento del paziente: misure, esami del sangue e test fisici nel tempo, con grafici.
 // DATI SANITARI: stanno nel record del paziente (solo sul dispositivo e nei file di copia che salva l'utente); mai nei PDF né nel programma.
-import { CHECKUP, YN, cleanQ, answered } from '../../src/checkup.js';
+import { cleanQ } from '../../src/checkup.js';
 import React, { useState, useMemo, useEffect } from 'react';
 import { Ic, Modal, Confirm, cx, toast } from './ui.jsx';
 import {
@@ -118,8 +118,7 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   const [more, setMore] = useState({});
   const [adding, setAdding] = useState(false);
   const [cust, setCust] = useState({ label: '', unit: '', better: '' });
-  const [q, setQ] = useState(() => cleanQ(row ? row.q : {}));
-  const setAns = (id, v) => setQ((cur) => { const n = { ...cur }; if (v === '' || v == null) delete n[id]; else n[id] = v; return n; });
+  const q = cleanQ(row ? row.q : {}); // le risposte del colloquio si scrivono nella scheda «Controllo»: qui restano com'erano
 
   const list = (g) => metricsOfGroup(meas, g);
   const err = {};
@@ -132,8 +131,7 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   }
   const filled = (g) => list(g).filter((m) => String(vals[m.id] || '').trim()).length;
   const total = GROUPS.reduce((s, g) => s + filled(g.id), 0);
-  const nAns = answered(q);
-  const ok = (total > 0 || note.trim() || nAns > 0) && !Object.keys(err).length && /^\d{4}-\d{2}-\d{2}$/.test(d);
+  const ok = (total > 0 || note.trim() || Object.keys(q).length > 0) && !Object.keys(err).length && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const submit = (e) => {
     e && e.preventDefault();
     if (!ok) return;
@@ -157,10 +155,10 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   const shown = more[tab] ? items : quick;
   return (
     <Modal
-      title={row ? 'Modifica controllo' : 'Nuovo controllo'}
+      title={row ? 'Modifica il controllo' : 'Aggiungi misure, esami o test'}
       onClose={onClose}
       wide
-      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!ok} onClick={submit} data-trk-save>Salva controllo</button></>}
+      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!ok} onClick={submit} data-trk-save>Salva</button></>}
     >
       <form onSubmit={submit} className="mform" data-trk-form>
         <div className="mf-top">
@@ -171,42 +169,8 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
                 {g.label}{filled(g.id) ? <b className="seg-n">{filled(g.id)}</b> : null}
               </button>
             ))}
-            <button type="button" role="tab" aria-selected={tab === 'talk'} className={cx('seg-b', tab === 'talk' && 'on')} onClick={() => setTab('talk')} data-trk-tab="talk">
-              Colloquio{nAns ? <b className="seg-n">{nAns}</b> : null}
-            </button>
           </div>
         </div>
-        {tab === 'talk' ? (
-          <div className="talk" data-trk-talk>
-            <p className="hint">Le domande del colloquio di controllo: rispondi solo a quelle che hai fatto. Le risposte restano nella cartella del paziente.</p>
-            {CHECKUP.map((sec) => (
-              <fieldset key={sec.id} className="talk-s">
-                <legend>{sec.title}</legend>
-                {sec.q.map((x) => (
-                  <div className="talk-q" key={x.id}>
-                    <span>{x.l}</span>
-                    {x.t === 'text' && <textarea className="inp" rows={1} value={q[x.id] || ''} onChange={(e) => setAns(x.id, e.target.value)} data-q={x.id} />}
-                    {x.t === 'num' && <input className="inp" inputMode="decimal" maxLength={6} value={q[x.id] || ''} onChange={(e) => setAns(x.id, e.target.value)} data-q={x.id} />}
-                    {x.t === 'scale' && (
-                      <div className="pills sc">
-                        {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-                          <button type="button" key={n} role="checkbox" aria-checked={q[x.id] === String(n)} className={cx('pill', q[x.id] === String(n) && 'on')} onClick={() => setAns(x.id, q[x.id] === String(n) ? '' : String(n))} data-q={x.id} data-qv={n}>{n}</button>
-                        ))}
-                      </div>
-                    )}
-                    {x.t === 'yn' && (
-                      <div className="pills">
-                        {YN.map(([k, l]) => (
-                          <button type="button" key={k} role="checkbox" aria-checked={q[x.id] === k} className={cx('pill', q[x.id] === k && 'on')} onClick={() => setAns(x.id, q[x.id] === k ? '' : k)} data-q={x.id} data-qv={k}>{l}</button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </fieldset>
-            ))}
-          </div>
-        ) : (<>
         <p className="hint">Compila solo ciò che hai misurato oggi. Se registri più cose nello stesso giorno finiscono nello stesso controllo.</p>
         <div className="mf-grid">
           {shown.map((m) => (
@@ -236,7 +200,6 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
             <button type="button" className="btn sm" onClick={() => setAdding(false)}>Annulla</button>
           </div>
         )}
-        </>)}
         <label className="fld"><span>Nota <small>(facoltativa, solo per te)</small></span><textarea className="inp" rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="es. a digiuno, dopo le vacanze, referto del laboratorio X" data-trk-note /></label>
         <button type="submit" hidden />
       </form>
@@ -257,7 +220,7 @@ function Tile({ m, series, sel, onClick }) {
   );
 }
 
-export function Andamento({ p, prac, onSave, onReport }) {
+export function Andamento({ p, prac, onSave, onReport, onTalk }) {
   const [m, setM] = useState(() => normMeas(p.meas));
   const [dlg, setDlg] = useState(null); // {row?}
   const [ask, setAsk] = useState(null);
@@ -302,7 +265,8 @@ export function Andamento({ p, prac, onSave, onReport }) {
   const goal = cur && m.goals[cur] != null ? m.goals[cur] : null;
   const band = cur && m.refs[cur] ? m.refs[cur] : null;
   const isLab = metric && metric.g === 'lab';
-  const rowsDesc = [...m.rows].reverse();
+  // i controlli aperti dalla scheda «Controllo» e ancora senza dati non fanno storia
+  const rowsDesc = [...m.rows].filter((r) => Object.keys(r.v).length || r.n || Object.keys(r.q || {}).length).reverse();
   const rev = [...series].reverse();
   const nameOf = (k) => metricOf(m, k);
 
@@ -314,7 +278,7 @@ export function Andamento({ p, prac, onSave, onReport }) {
       </p>
 
       <div className="trk-bar">
-        <button type="button" className="btn primary" onClick={() => setDlg({})} data-trk-new><Ic n="plus" s={14} /> Nuovo controllo</button>
+        <button type="button" className="btn primary" onClick={() => setDlg({})} data-trk-new><Ic n="plus" s={14} /> Aggiungi esami o test</button>
         {m.rows.length > 0 && <a href="#trk-ch" className="link small" onClick={(e) => { e.preventDefault(); const el = document.getElementById('trk-ch'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }} data-trk-to-charts>Grafici per il paziente</a>}
         <span className="hint trk-sub">{m.rows.length ? `${m.rows.length} ${m.rows.length === 1 ? 'controllo' : 'controlli'} · ultimo il ${fmtDay(m.rows[m.rows.length - 1].d)}` : 'Nessun controllo ancora'}</span>
       </div>
@@ -323,7 +287,7 @@ export function Andamento({ p, prac, onSave, onReport }) {
         <div className="card trk-empty" data-trk-empty>
           <h2><Ic n="trend" s={17} /> Come cambia il paziente nel tempo</h2>
           <p className="para">Registra peso e circonferenze, gli esami del sangue e i test fisici a ogni controllo: il programma disegna l’andamento e la variazione dal primo valore. Il primo controllo è il punto di partenza.</p>
-          <button type="button" className="btn primary" onClick={() => setDlg({})}><Ic n="plus" s={14} /> Aggiungi il primo controllo</button>
+          <button type="button" className="btn primary" onClick={() => setDlg({})}><Ic n="plus" s={14} /> Aggiungi esami o test</button>
         </div>
       )}
 
@@ -425,8 +389,10 @@ export function Andamento({ p, prac, onSave, onReport }) {
                     })}
                   </div>
                   {r.n && <p className="th-note">{r.n}</p>}
+                  {Object.keys(r.q || {}).length > 0 && <span className="th-v" data-trk-talk-n>Colloquio <b>{Object.keys(r.q).length}</b> {Object.keys(r.q).length === 1 ? 'risposta' : 'risposte'}</span>}
                 </div>
                 <div className="th-act">
+                  {onTalk && <button type="button" className="btn sm" onClick={() => onTalk(r.d)} data-trk-open-talk><Ic n="edit" s={13} /> Colloquio</button>}
                   <button type="button" className="btn sm" onClick={() => setDlg({ row: r })} data-trk-edit><Ic n="edit" s={13} /> Modifica</button>
                   <button type="button" className="iconbtn" onClick={() => del(r)} aria-label={`Elimina il controllo del ${fmtDay(r.d)}`} data-trk-del><Ic n="trash" s={15} /></button>
                 </div>
