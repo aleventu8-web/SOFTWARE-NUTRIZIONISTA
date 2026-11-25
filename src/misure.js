@@ -68,7 +68,7 @@ export const JP3_SITES = { M: ['pl_pet', 'pl_add', 'pl_cos'], F: ['pl_cos', 'pl_
 // Righe da compilare. La circonferenza del torace non si misura nelle donne.
 export function layoutOf(sex) {
   return [
-    { id: 'body', title: 'Misure', ids: ['peso', 'vita', 'addome', 'fianchi', 'coscia', ...(sex === 'F' ? [] : ['torace']), 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio'] },
+    { id: 'body', title: 'Misure', ids: ['altezza', 'peso', 'vita', 'addome', 'fianchi', 'coscia', ...(sex === 'F' ? [] : ['torace']), 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio'] },
     { id: 'other', title: 'Dinamometro e altro', ids: ['grip', 'grasso', 'pas', 'pad', 'fc'] },
     { id: 'skin', title: 'Pliche', ids: SKIN.map(([id]) => id) },
   ];
@@ -413,6 +413,7 @@ export const normLabel = (t) =>
     .replace(/\s+/g, ' ')
     .trim();
 const ALIASES = {
+  altezza: ['altezza', 'statura'],
   peso: ['peso', 'peso corporeo'],
   vita: ['vita', 'girovita', 'cintura', 'circonferenza vita'],
   addome: ['addome', 'ombelico', 'circonferenza addome'],
@@ -440,7 +441,7 @@ const ALIASES = {
 const ALIAS_MAP = new Map();
 for (const [id, list] of Object.entries(ALIASES)) for (const a of list) ALIAS_MAP.set(a, id);
 // righe del foglio che non sono misure da incollare (dati anagrafici e risultati calcolati)
-const SILENT = new Set(['data', 'eta', 'altezza', 'misura', 'misure', 'misurazioni', 'misurazione', 'pliche', 'plica', 'risultati', 'm', 'dc', 's', 'd', '% grasso', 'grasso', 'densita', 'densita corporea', 'bmi', 'somma pliche', '3 punti', '7 punti', 'unita', 'misurazioni antropometriche', 'antropometria', 'circonferenze', 'pliche cutanee', 'plicometria', 'obiettivo', 'dati', 'movimento', 'metabolismo basale', 'composizione corporea']);
+const SILENT = new Set(['data', 'eta', 'misura', 'misure', 'misurazioni', 'misurazione', 'pliche', 'plica', 'risultati', 'm', 'dc', 's', 'd', '% grasso', 'grasso', 'densita', 'densita corporea', 'bmi', 'somma pliche', '3 punti', '7 punti', 'unita', 'misurazioni antropometriche', 'antropometria', 'circonferenze', 'pliche cutanee', 'plicometria', 'obiettivo', 'dati', 'movimento', 'metabolismo basale', 'composizione corporea']);
 // righe di RISULTATO: si calcolano da sole, quindi se si incollano non vengono scritte (e lo si dice)
 const RESULT_ROWS = new Set([
   ...CALC_LAYOUT.flatMap((g) => g.ids).map((id) => normLabel(rowLabel(id))),

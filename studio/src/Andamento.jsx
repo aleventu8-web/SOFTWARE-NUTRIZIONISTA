@@ -5,7 +5,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { Ic, Modal, Confirm, cx, toast } from './ui.jsx';
 import {
   GROUPS, METRICS, parseNum, numText, fmtVal, fmtDelta, normMeas, metricOf, metricsOfGroup, seriesOf, keysWithData, changeOf, toneOf, outOfRef,
-  upsertRow, removeRow, setGoal, setRef, addCustom,
+  upsertRow, removeRow, setGoal, setRef, addCustom, heightFrom,
 } from '../../src/track.js';
 import { fmtDay, todayStamp } from './util.js';
 import { FuelCard } from './Fuel.jsx';
@@ -263,9 +263,8 @@ export function Andamento({ p, prac, onSave, onReport }) {
   const [ask, setAsk] = useState(null);
   const [sel, setSel] = useState('');
   const height = useMemo(() => {
-    const h = parseNum(p.anam && p.anam.height);
-    return h && h > 80 && h < 250 ? h : null;
-  }, [p.anam]);
+    return heightFrom(m, p.anam && p.anam.height);
+  }, [m, p.anam]);
   const sex = p.anam && (p.anam.sex === 'M' || p.anam.sex === 'F') ? p.anam.sex : '';
   const born = (p.anam && p.anam.born) || '';
   const ctx = useMemo(() => ({ height, sex, born }), [height, sex, born]);

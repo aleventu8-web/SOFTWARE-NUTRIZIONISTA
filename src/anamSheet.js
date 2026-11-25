@@ -5,7 +5,7 @@ import { Workbook } from './xlsx.js';
 import { analyse, CIRC, SKIN, gripRef, ageAt, FAT_RANGE } from './body.js';
 import { energyOf, SPORTS, K, normEnergy } from './energy.js';
 import { SMOKE, MENO, SLEEPS, MEALS, normAnam, labelOf } from './constraints.js';
-import { DERIVED, labRef, labRefText, normMeas, valueOf, metricsOfGroup } from './track.js';
+import { DERIVED, heightFrom, labRef, labRefText, normMeas, valueOf, metricsOfGroup } from './track.js';
 import { CHECKUP, QUESTIONS, answerText, answerNum, cleanQ } from './checkup.js';
 import { parseNum } from './num.js';
 
@@ -40,7 +40,7 @@ export function snapshot({ anam, meas, on } = {}) {
   const today = on || new Date().toISOString().slice(0, 10);
   const rows = [...m.rows].sort((x, y) => (x.d < y.d ? -1 : x.d > y.d ? 1 : 0));
   const last = rows.length ? rows[rows.length - 1] : null;
-  const height = parseNum(a.height);
+  const height = heightFrom(m, a.height);
   const sex = a.sex === 'F' || a.sex === 'M' ? a.sex : '';
   const ctx = { height, sex, born: a.born };
   const val = (row, k) => (row ? valueOf(row, k, ctx) : null);
@@ -343,7 +343,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   sec('Dati e obiettivi');
   f('Sesso', sex === 'F' ? 'Donna' : sex === 'M' ? 'Uomo' : '');
   f('Data di nascita', dmy(a.born) + (age != null ? ` (${age} anni)` : ''));
-  f('Altezza (cm)', a.height);
+  f('Altezza (cm)', height != null ? String(height).replace('.', ',') : '');
   f('Peso (kg)', a.weight);
   f('Lavoro', a.job);
   f('Obiettivi', [...a.goals, a.goalNote]);

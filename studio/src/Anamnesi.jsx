@@ -391,7 +391,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const stale = useMemo(() => p.dPlans.filter((pl) => pl.doc && docDrift(pl.doc, cons)), [p.dPlans, cons]);
   const first = p.first || p.surname;
   const age = ageOf(a.born);
-  const bmi = bmiOf(a.height, a.weight);
+  const bmi = bmiOf(hNow, a.weight);
   const old = cons.checked && daysAgo(a.updated) >= REVIEW_DAYS;
   const zonesNow = ZONES.filter((z) => a.limits[z.id] === LIMIT_NOW);
   const zonesPast = ZONES.filter((z) => a.limits[z.id] === LIMIT_PAST);
@@ -501,10 +501,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <input className="inp" type="date" value={a.born} onChange={text('born')} data-f="born" />
             </Fld>
           </div>
-          <div className="grid3">
-            <Fld label="Altezza" hint="cm">
-              <input className="inp" inputMode="decimal" maxLength={5} value={a.height} onChange={text('height')} placeholder="es. 172" data-f="height" />
-            </Fld>
+          <div className="grid2">
             <Fld label="Peso" hint="kg">
               <input className="inp" inputMode="decimal" maxLength={6} value={a.weight} onChange={text('weight')} placeholder="es. 68,5" data-f="weight" />
             </Fld>
@@ -1079,7 +1076,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               {en.fatDefault && <p className="hint">Grassi al 30 % delle kcal (valore di partenza).</p>}
             </div>
           )}
-          {!an.fm && !en.ok && !an.bmi && <p className="hint">Inserisci sesso, data di nascita, altezza e peso: compaiono indici e grafici.</p>}
+          {!an.fm && !en.ok && !an.bmi && <p className="hint">Inserisci sesso, data di nascita e peso, e l’altezza nelle Misurazioni: compaiono indici e grafici.</p>}
           {onExport && (
             <button type="button" className="btn primary" onClick={doExport} disabled={xbusy} data-anam-xlsx>
               <Ic n="download" s={14} /> {xbusy ? 'Preparo il foglio…' : 'Scarica il foglio Excel'}

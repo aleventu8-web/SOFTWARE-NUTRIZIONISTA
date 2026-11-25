@@ -1,7 +1,7 @@
 // Misurazioni: formule delle pliche (densità → Siri/Brozek), intervalli di riferimento, variazioni fra visite, tendenza del peso, incolla e copia da Excel.
 import * as BODY from '../src/body.js';
 import { jp7, jp3, brozek } from '../src/body.js';
-import { normMeas, upsertRow, valueOf, METRICS } from '../src/track.js';
+import { normMeas, upsertRow, valueOf, METRICS, metricOf, heightFrom } from '../src/track.js';
 import {
   layoutOf, editIds, CALC_LAYOUT, resolveSeq, valueAt, fatOf, compareRows, weightSteps, trendOf, etaToGoal, goalRateMonth, reportModel, rateOf, seriesAt,
   parseClipboard, parseDateCell, parseNumCell, parseDatesOnly, resolveLabel, planPaste, refOf, levelOf, COMPARE_IDS, tableTSV, pasteSummary, daysBetween, addDays, spanText, fmt, fmtSigned, itDate,
@@ -41,7 +41,7 @@ ok(!METRICS.some((x) => x.id === 'pl_bic'), 'la plica del bicipite (serviva solo
 const lay = (sex) => layoutOf(sex).flatMap((g) => g.ids);
 ok(lay('M').includes('torace') && !lay('F').includes('torace'), 'il torace c’è per gli uomini e non per le donne');
 ok(lay('').includes('torace'), 'senza sesso indicato il torace resta (si decide quando si sa)');
-eq(lay('M').slice(0, 6), ['peso', 'vita', 'addome', 'fianchi', 'coscia', 'torace'], 'stesso ordine del foglio: peso, vita, addome, fianchi, coscia, petto');
+eq(lay('M').slice(0, 7), ['altezza', 'peso', 'vita', 'addome', 'fianchi', 'coscia', 'torace'], 'altezza in testa, poi lo stesso ordine del foglio: peso, vita, addome, fianchi, coscia, petto');
 ok(editIds('M').filter((id) => id.startsWith('pl_')).length === 7, 'le 7 pliche del foglio, senza il bicipite');
 eq(CALC_LAYOUT.flatMap((g) => g.ids).filter((id) => /^(jp|dw|dens|sum)/.test(id)), ['jp7', 'jp7b', 'jp3', 'jp3b'], 'sotto la tabella restano solo le % di grasso a 7 e 3 siti: niente somma, densità o Durnin-Womersley');
 ok(!COMPARE_IDS.includes('sum7'), 'la somma delle pliche non compare nemmeno nel confronto');
@@ -197,11 +197,11 @@ const rowsF = editIds('F');
 const cols = ['2026-01-10', '2026-02-07', '2026-03-07'];
 
 // incolla posizionale: una colonna di numeri dalla riga «Peso» della prima data
-let pl = planPaste({ text: '89,5\n95\n96\n104\n61', anchor: { row: 0, col: 1 }, rows: rowsM, cols });
+let pl = planPaste({ text: '89,5\n95\n96\n104\n61', anchor: { row: 1, col: 1 }, rows: rowsM, cols });
 eq(pl.mode, 'positional', 'solo numeri: incolla posizionale');
 eq(pl.writes.map((w) => [w.d, w.id, w.text]), [['2026-02-07', 'peso', '89,5'], ['2026-02-07', 'vita', '95'], ['2026-02-07', 'addome', '96'], ['2026-02-07', 'fianchi', '104'], ['2026-02-07', 'coscia', '61']], 'posizionale: parte dalla cella di partenza e scende');
 // blocco 3 righe × 2 colonne, celle vuote non cancellano
-pl = planPaste({ text: '88\t87\n\t94\n99\t', anchor: { row: 0, col: 0 }, rows: rowsM, cols });
+pl = planPaste({ text: '88\t87\n\t94\n99\t', anchor: { row: 1, col: 0 }, rows: rowsM, cols });
 eq(pl.writes.map((w) => [w.d, w.id, w.text]), [['2026-01-10', 'peso', '88'], ['2026-02-07', 'peso', '87'], ['2026-02-07', 'vita', '94'], ['2026-01-10', 'addome', '99']], 'posizionale: blocco a più colonne; le celle vuote non scrivono nulla');
 // oltre le colonne visibili e oltre l'ultima riga
 pl = planPaste({ text: '80\t81\t82\t83', anchor: { row: 0, col: 2 }, rows: rowsM, cols });
@@ -283,3 +283,18 @@ void valueOf;
 
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto ok');
 process.exit(bad ? 1 : 0);
+
+// ---------- altezza: riga delle misurazioni (vale l'ultima), con ripiego sull'anamnesi dei pazienti già salvati
+{
+  let q = normMeas(null);
+  eq(heightFrom(q, '172'), 172, 'senza misure vale l’altezza scritta nell’anamnesi (pazienti salvati prima)');
+  eq(heightFrom(q, ''), null, 'senza nulla: nessuna altezza');
+  q = upsertRow(q, { d: '2026-01-10', v: { altezza: 170, peso: 70 } });
+  q = upsertRow(q, { d: '2026-03-10', v: { altezza: 172, peso: 71 } });
+  q = upsertRow(q, { d: '2026-04-10', v: { peso: 72 } });
+  eq(heightFrom(q, '165'), 172, 'vale l’ultima altezza inserita, anche se l’ultima visita non la ripete');
+  ok(valueOf(q.rows[0], 'bmi', { height: heightFrom(q, '') }) > 23.8, 'il BMI usa l’altezza delle misurazioni');
+  ok(!!metricOf(q, 'altezza') && METRICS.find((x) => x.id === 'altezza').unit === 'cm', 'altezza è una misura in cm');
+  const pl2 = planPaste({ text: 'Misura\t10/04/2026\nAltezza\t173\nPeso\t72', anchor: { row: 1, col: 1 }, rows: editIds('M'), cols: ['2026-04-10'] });
+  ok(pl2.writes.some((w) => w.id === 'altezza' && w.text === '173'), 'il foglio con la riga «Altezza» la incolla');
+}

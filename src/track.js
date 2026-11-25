@@ -22,6 +22,7 @@ export const GROUPS = [
 // min/max servono solo a scartare errori di battitura (non sono intervalli clinici). quick = compare per primo nel modulo.
 export const METRICS = [
   // misure
+  { id: 'altezza', g: 'body', label: 'Altezza', unit: 'cm', dec: 1, min: 80, max: 250, hint: 'Serve a BMI, rapporto vita/altezza e fabbisogno: vale l’ultima inserita' },
   { id: 'peso', g: 'body', label: 'Peso', unit: 'kg', dec: 1, min: 20, max: 400, quick: true },
   { id: 'vita', g: 'body', label: 'Vita', unit: 'cm', dec: 1, min: 30, max: 250, quick: true, hint: 'Punto medio fra l’ultima costola e la cresta iliaca' },
   { id: 'fianchi', g: 'body', label: 'Fianchi', unit: 'cm', dec: 1, min: 30, max: 250, quick: true, hint: 'Nel punto di massima circonferenza dei glutei' },
@@ -264,6 +265,14 @@ export function metricOf(meas, key) {
   return c ? { ...c, custom: true, min: -1e9, max: 1e9 } : null;
 }
 export const metricsOfGroup = (meas, g) => [...METRICS.filter((m) => m.g === g), ...((meas && meas.custom) || []).filter((c) => c.g === g).map((c) => metricOf(meas, c.id))];
+
+// altezza che vale oggi: l'ultima scritta nelle misurazioni; se non ce n'è, quella dell'anamnesi (pazienti salvati prima)
+export function heightFrom(meas, legacy) {
+  let best = null;
+  for (const r of (meas && meas.rows) || []) if (r.v && r.v.altezza != null && (!best || r.d >= best.d)) best = r;
+  const h = best ? best.v.altezza : typeof legacy === 'number' ? legacy : parseFloat(String(legacy == null ? '' : legacy).replace(',', '.'));
+  return Number.isFinite(h) && h > 80 && h < 250 ? h : null;
+}
 
 // ============================================================== valori e serie
 // ctx = { height } (cm, dall'anamnesi)

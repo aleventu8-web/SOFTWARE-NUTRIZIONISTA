@@ -3,7 +3,7 @@
 // DATI SANITARI: restano nel record del paziente (solo sul dispositivo). Grafici e PDF contengono solo misure e peso.
 import React, { useState, useEffect, useMemo, useRef, useCallback, Fragment, memo } from 'react';
 import { Ic, Modal, cx, toast } from './ui.jsx';
-import { normMeas, upsertRow, setGoal, parseNum, numText } from '../../src/track.js';
+import { normMeas, upsertRow, setGoal, numText, heightFrom } from '../../src/track.js';
 import { normAnam } from '../../src/constraints.js';
 import { SKIN, ageAt } from '../../src/body.js';
 import {
@@ -223,8 +223,8 @@ function CopyDialog({ text, onClose }) {
 export function Misure({ p, onSave, onBack, onCharts }) {
   const a = useMemo(() => normAnam(p.anam), [p.anam]);
   const sex = a.sex === 'F' || a.sex === 'M' ? a.sex : '';
-  const ctx = useMemo(() => ({ height: parseNum(a.height), sex, born: a.born }), [a.height, sex, a.born]);
   const m = useMemo(() => normMeas(p.meas), [p.meas]);
+  const ctx = useMemo(() => ({ height: heightFrom(m, a.height), sex, born: a.born }), [m, a.height, sex, a.born]);
   // ultimo stato scritto da questa pagina: serve se due modifiche arrivano prima che il paziente sia stato riletto
   const latest = useRef(m);
   const seen = useRef(p.meas);

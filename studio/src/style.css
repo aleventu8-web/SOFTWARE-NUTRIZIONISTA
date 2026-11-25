@@ -563,7 +563,7 @@ i.badge{font-style:normal}
 .mt th,.mt td,.mt-sc th,.mt-sc td{border-bottom:1px solid var(--line2);padding:0}
 .mt thead th,.mt-sc thead th{background:#e6f1f3;padding:6px 8px;text-align:center;font-size:12px;white-space:nowrap}
 .mt thead th.mt-new{background:#cfe7ea}
-.mt-sc .mt-l,.mt .mt-l{position:sticky;left:0;z-index:1;background:#f6fafa;text-align:left;padding:4px 10px;min-width:150px;white-space:nowrap;font-weight:600;color:#2c5f86}
+.mt-sc .mt-l,.mt .mt-l{position:sticky;left:0;z-index:1;background:#f6fafa;text-align:left;padding:4px 8px;width:1%;min-width:112px;max-width:170px;white-space:normal;line-height:1.25;font-weight:600;color:#2c5f86}
 .mt thead .mt-l,.mt-sc thead .mt-l{background:#e6f1f3;z-index:2}
 .mt .mt-l small,.mt-sc .mt-l small{font-weight:400;color:var(--mut)}
 .mt tr.mt-g th{background:#bfe0e6;text-align:left;padding:4px 10px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:#1d4b57}
