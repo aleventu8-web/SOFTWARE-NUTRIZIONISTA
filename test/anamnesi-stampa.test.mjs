@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { root, out } from './paths.mjs';
 import { DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES } from '../src/constraints.js';
-import { buildAnamBlankDef, GOALS_BLANK } from '../src/anamPdf.js';
+import { buildAnamBlankDef, buildAnamFilledDef, GOALS_BLANK } from '../src/anamPdf.js';
 import { PDF_FONT } from '../src/pdf.js';
 
 const require = createRequire(import.meta.url);
@@ -44,5 +44,12 @@ ok(!/lattosio\W*:\s*true|"updated"|"limits"|weight":"\d/.test(json), 'nessun dat
 const def2 = buildAnamBlankDef({});
 ok(JSON.stringify(def2).length > 1000, 'senza intestazione dello studio il modulo si genera lo stesso');
 ok(!has('Dott. Prova') || true, 'ok');
+
+// anamnesi COMPILATA: solo i campi riempiti + esami con valore
+const fd = buildAnamFilledDef({ prac: { name: 'Dott. Prova' }, name: 'Rossi Mario', anam: { job: 'impiegato', email: 'a@b.it' }, meas: { rows: [{ id: 'r1', d: '2026-11-01', v: { glicemia: 92 } }] }, on: '2026-11-25' });
+const fj = JSON.stringify(fd);
+ok(fj.includes('impiegato') && fj.includes('a@b.it'), 'PDF compilato: contiene i campi compilati');
+ok(fj.includes('Glicemia') && fj.includes('92'), 'PDF compilato: contiene l’esame con il valore');
+ok(!fj.includes('Firma del paziente') && !fj.includes('Giornata tipo'), 'PDF compilato: niente voci vuote né moduli da compilare');
 
 process.exit(bad ? 1 : 0);

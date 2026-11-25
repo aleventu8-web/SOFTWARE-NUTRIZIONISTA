@@ -171,6 +171,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
             <button type="button" className="pl-open" onClick={() => onOpen(r.id)} title="Apri e continua a lavorarci">
               <b>{r.when}</b>
               <span>{r.label}</span>
+              {r.draft && <i className="badge draft" title="In lavorazione: aprilo, finiscilo e premi «Salva»" data-draft><Ic n="clock" s={11} /> In sospeso</i>}
               {r.flag && <i className="badge warn" title={r.flag} data-stale><Ic n="alert" s={11} /> Non segue l’anamnesi</i>}
               {r.extra && <em>{r.extra}</em>}
             </button>
@@ -206,10 +207,10 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
   const cons = useMemo(() => constraintsOf(p.anam), [p.anam]);
   const labs = useMemo(() => labAlerts(normMeas(p.meas), p.anam && p.anam.sex), [p.meas, p.anam]); // esami del sangue fuori intervallo
   const dRows = p.dPlans.map((pl) => ({
-    id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', extra: pl.kcal ? `${pl.kcal} kcal` : '',
+    id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', draft: !!pl.draft, extra: pl.kcal ? `${pl.kcal} kcal` : '',
     flag: cons.checked && pl.doc && docDrift(pl.doc, cons) ? 'Aprilo e premi «Applica al piano» per adeguarlo all’anamnesi' : '',
   }));
-  const tRows = p.tPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
+  const tRows = p.tPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', draft: !!pl.draft, extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
   return (
     <main className="page folder" data-page="folder">
       <button type="button" className="back" onClick={onBack}><Ic n="left" s={15} /> Pazienti</button>

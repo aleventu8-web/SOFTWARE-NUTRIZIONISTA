@@ -188,6 +188,7 @@ button.chip.toggle.on{background:var(--pri-l);color:var(--pri-d);border-color:#a
 .tb-date{width:150px}
 .tb-proto{font-size:12px;color:var(--mut);background:var(--line2);border-radius:999px;padding:3px 10px}
 .saved{font-size:12px;color:var(--mut)}
+.saved.draft{background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 9px;font-weight:600}
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:18px;padding:14px 18px 40px;max-width:1720px;margin:0 auto;align-items:start}
 .side{position:sticky;top:64px;max-height:calc(100vh - 78px);overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
 .tabs{display:flex;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}

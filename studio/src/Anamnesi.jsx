@@ -473,15 +473,15 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         )}
         <p className="hint an-priv">
           <Ic n="shield" s={13} /> Sono dati sanitari: restano solo su questo dispositivo, nella cartella del paziente e nei file che salvi tu. Non entrano nella libreria,
-          non vanno nello spazio del programma e non compaiono mai nei PDF.
+          non vanno nello spazio del programma e non compaiono nei PDF di dieta e schede. Il PDF dell’anamnesi lo scarichi tu, solo per il paziente.
         </p>
 
         {onBlankPdf && (
           <div className="an-print" data-anam-blank>
-            <button type="button" className="btn sm" onClick={() => { setBusy(true); Promise.resolve(onBlankPdf()).finally(() => alive.current && setBusy(false)); }} disabled={busy} data-anam-blank-btn>
-              <Ic n="download" s={14} /> {busy ? 'Preparo il PDF…' : 'Anamnesi in bianco da stampare (PDF)'}
+            <button type="button" className="btn sm" onClick={() => { setBusy(true); Promise.resolve(onBlankPdf({ name: `${p.surname || ''} ${p.first || ''}`.trim(), anam: aRef.current, meas: p.meas })).finally(() => alive.current && setBusy(false)); }} disabled={busy} data-anam-blank-btn>
+              <Ic n="download" s={14} /> {busy ? 'Preparo il PDF…' : 'Scarica l’anamnesi in PDF'}
             </button>
-            <small>Stessi campi di questa pagina, da far compilare a mano al paziente. Contiene solo l’intestazione del tuo studio, nessun dato.</small>
+            <small>Contiene i campi compilati, con l’intestazione del tuo studio. Contiene dati sanitari: consegnalo solo al paziente.</small>
           </div>
         )}
 
@@ -652,9 +652,6 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             <Fld label="Integratori in corso" hint="(nome, dose, da quando)">
               <Grow multi className="inp" rows={2} value={a.supp} onChange={text('supp')} data-f="supp" />
             </Fld>
-            <Fld label="Esami recenti" hint="(data e valori utili)">
-              <Grow multi className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
-            </Fld>
           </div>
           <div className="grid2">
             <Fld label="Patologie pregresse">
@@ -685,7 +682,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           </Fld>
         </Sec>
 
-        <Sec id="esami" icon="heart" title="Esami del sangue" sub="Si salvano nel controllo della data scelta e finiscono nei grafici dell’Andamento e nel foglio Excel. Gli intervalli sono indicativi per adulti (per sesso dove cambia): sostituiscili con quelli del laboratorio dalla scheda Andamento. Il programma non interpreta gli esami.">
+        <Sec id="esami" icon="heart" title="Esami recenti" sub="Scegli gli esami e scrivi il valore: si salvano nel controllo della data scelta e finiscono nei grafici dell’Andamento e nel foglio Excel. Gli intervalli sono indicativi per adulti (per sesso dove cambia): sostituiscili con quelli del laboratorio dalla scheda Andamento. Il programma non interpreta gli esami.">
           <div className="lab-top">
             <Fld label="Data del referto">
               <input className="inp" type="date" value={labDate} max={todayIso()} onChange={(e) => e.target.value && setLabDate(e.target.value)} data-f="lab-date" />
@@ -728,6 +725,9 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               </>
             );
           })()}
+        <Fld label="Altri esami e note sui referti" hint="(per ciò che non è nell’elenco)">
+            <Grow multi className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
+          </Fld>
         </Sec>
 
         <Sec id="vita" icon="sun" title="Stile di vita">

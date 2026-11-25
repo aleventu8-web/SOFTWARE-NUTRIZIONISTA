@@ -12,8 +12,13 @@ await q.click();
 await q.fill('250');
 await q.press('Enter');
 const t1 = await total();
-await page.waitForSelector('[data-saved]');
+// un piano nuovo resta «in sospeso» finché non lo si salva
+await page.waitForSelector('[data-draft]');
 await page.waitForTimeout(1000);
+ok((await page.locator('[data-saved]').count()) === 0, 'BE0. piano nuovo: «In sospeso», non ancora «Salvato»');
+await page.click('[data-settle]');
+await page.waitForSelector('[data-saved]');
+ok((await page.locator('[data-draft]').count()) === 0, 'BE1. dopo «Salva piano» non è più in sospeso');
 ok(
   /Rossi Mario/.test(await page.locator('[data-saved]').getAttribute('title')) &&
     /Salvato/.test(await page.locator('[data-saved]').innerText()),

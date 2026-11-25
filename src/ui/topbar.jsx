@@ -13,6 +13,8 @@ export function TopBar({
   setView,
   editProto,
   savedAt,
+  draft,
+  onSettle,
   canUndo,
   canRedo,
   busy,
@@ -89,7 +91,17 @@ export function TopBar({
       <button className="tb-btn" data-guide onClick={onGuide} title="Rivedi la guida di questa schermata">
         <Ic n="info" s={15} /> Guida
       </button>
-      {screen === 'work' && !editProto && savedAt > 0 && doc.patient.name.trim() && (
+      {screen === 'work' && !editProto && doc.patient.name.trim() && draft && (
+        <>
+          <span className="saved-note draft" data-draft title="Il piano resta in lavorazione nella cartella del paziente finché non lo salvi">
+            In sospeso
+          </span>
+          <button className="tb-btn" onClick={onSettle} data-settle>
+            <Ic n="check" s={15} /> Salva piano
+          </button>
+        </>
+      )}
+      {screen === 'work' && !editProto && savedAt > 0 && !draft && doc.patient.name.trim() && (
         <span className="saved-note" data-saved title={`Salvato nella cartella di ${doc.patient.name.trim()}`}>
           Salvato<span className="sn-more"> nella cartella di {doc.patient.name.trim()}</span>
         </span>

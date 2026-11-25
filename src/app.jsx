@@ -101,6 +101,7 @@ function App() {
     protoLabel: protocols.protoLabel,
   });
   const { patients } = pats;
+  const isDraft = !!patients.some((x) => x.plans.some((y) => y.id === doc.id && y.draft));
   // anamnesi cambiata (o piano fatto prima): il piano non segue ancora i vincoli attuali del paziente
   const drift = !!(cons && (EMBED || hasCond(doc.cond)) && screen === 'work' && !editProto && docDrift(doc, cons));
   // testi del piano (parte generale, note, tabelle) che contrastano con le condizioni attive
@@ -133,6 +134,7 @@ function App() {
   apiRef.current = {
     flush: () => pats.flushNow(),
     // modulo di anamnesi in bianco (PDF) con l'intestazione dello studio; lo salva poi il programma principale
+    anamFilled: async (args) => (await import('./anamPdf.js')).makeAnamFilledBlob({ ...args, prac }),
     anamBlank: async () => (await import('./anamPdf.js')).makeAnamBlankBlob({ prac }),
     // relazione sull'andamento per il paziente (solo misure e grafici scelti); le immagini dei grafici arrivano già pronte dal programma principale
     measReport: async (args) => (await import('./measPdf.js')).makeMeasReportBlob({ ...args, prac }),
@@ -297,6 +299,8 @@ function App() {
           setView={setView}
           editProto={editProto}
           savedAt={pats.savedAt}
+          draft={isDraft}
+          onSettle={() => pats.settle(doc.id)}
           canUndo={state.past.length > 0}
           canRedo={state.future.length > 0}
           busy={files.busy}

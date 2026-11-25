@@ -48,7 +48,7 @@ export const isPatient = (x) => x && x.id && x.name && Array.isArray(x.plans);
 export const lastPlanOf = (pz) => [...pz.plans].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
 // cartella paziente: si trova per id (se il piano è già collegato) o per nome; se manca si crea.
 // `label` è il nome del protocollo di partenza, mostrato nell'elenco dei piani.
-export const putPlan = (list, d, kcal, label) => {
+export const putPlan = (list, d, kcal, label, draftNew = false) => {
   const nm = d.patient.name.trim();
   const key = norm(nm);
   const pz = (d.patientId && list.find((x) => x.id === d.patientId)) || list.find((x) => norm(x.name) === key);
@@ -72,8 +72,13 @@ export const putPlan = (list, d, kcal, label) => {
     kcal: kc,
     doc: d,
   };
+  // «in sospeso»: un piano nuovo resta in lavorazione finché non lo salvi tu; quelli già salvati (senza segno) restano salvati
+  if (old ? old.draft : draftNew) entry.draft = true;
   if (!pz) return [{ id: d.patientId || uid('pz'), name: nm, plans: [entry] }, ...list];
   return list.map((x) =>
     x.id === pz.id ? { ...x, name: nm, plans: [entry, ...x.plans.filter((y) => y.id !== d.id)] } : x,
   );
 };
+// segna il piano come salvato (toglie «in sospeso»)
+export const settlePlan = (list, planId) =>
+  list.map((x) => (x.plans.some((y) => y.id === planId && y.draft) ? { ...x, plans: x.plans.map((y) => { if (y.id !== planId) return y; const { draft, ...r } = y; return r; }) } : x)); // eslint-disable-line no-unused-vars

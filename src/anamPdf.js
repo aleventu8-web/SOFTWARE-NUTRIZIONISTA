@@ -4,6 +4,8 @@
 import { DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES } from './constraints.js';
 import { clean, PDF_FONT, ensurePdfMake } from './pdf.js';
 import { INK, MUTED, ACC, TINT } from './pdftheme.js';
+import { anamSections, snapshot } from './anamSheet.js';
+import { metricsOfGroup } from './track.js';
 
 export const GOALS_BLANK = ['Dimagrimento', 'Aumento di massa muscolare', 'Ricomposizione corporea', 'Salute e benessere', 'Performance sportiva', 'Post-infortunio / riabilitazione', 'Gestione di una patologia', 'Gravidanza / post-partum', 'Altro'];
 const LEVELS = ['Principiante', 'Intermedio', 'Avanzato'];
@@ -162,6 +164,46 @@ export function buildAnamBlankDef({ prac } = {}) {
 export async function makeAnamBlankBlob(args) {
   const pm = await ensurePdfMake();
   const def = buildAnamBlankDef(args);
+  return new Promise((resolve, reject) => {
+    try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
+  });
+}
+
+// Anamnesi COMPILATA (PDF per il paziente): stessi dati del foglio Excel, solo i campi riempiti. DATI SANITARI: si consegna solo al paziente.
+const dmy = (iso) => (/^(\d{4})-(\d{2})-(\d{2})/.test(iso || '') ? iso.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '');
+export function buildAnamFilledDef({ prac, name, anam, meas, on } = {}) {
+  const p = prac || {};
+  const sn = snapshot({ anam, meas, on });
+  const secs = anamSections({ a: sn.a, sex: sn.sex, age: sn.age, height: sn.height, kg: sn.kg });
+  // esami del sangue: l'ultimo valore di ciascuno
+  const labs = [];
+  const rowsDesc = [...sn.rows].sort((x, y) => (x.d < y.d ? 1 : -1));
+  for (const m of metricsOfGroup(sn.m, 'lab')) {
+    const r = rowsDesc.find((x) => x.v[m.id] != null);
+    if (r) labs.push([m.label, `${String(r.v[m.id]).replace('.', ',')} ${m.unit || ''}`.trim() + `  (${dmy(r.d)})`]);
+  }
+  if (labs.length) secs.push({ t: 'Esami del sangue', rows: labs });
+  const content = [];
+  if (p.name) content.push({ text: clean(p.name).toUpperCase(), style: 'prac' });
+  const sb = clean([p.title, p.contact].filter(Boolean).join('  ·  '));
+  if (sb) content.push({ text: sb, style: 'pracSub' });
+  content.push({ text: 'Scheda anamnestica', style: 'title' });
+  content.push({ text: clean([name, 'compilata il ' + dmy(sn.today)].filter(Boolean).join('  ·  ')), style: 'intro' });
+  for (const sc of secs) {
+    content.push(h2(sc.t));
+    content.push({
+      table: { widths: [150, '*'], body: sc.rows.map(([k, v]) => [{ text: clean(k), style: 'lbl' }, { text: clean(v), style: 'td' }]) },
+      layout: { hLineWidth: () => 0.4, hLineColor: () => '#e3e8e5', vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 6, paddingTop: () => 3, paddingBottom: () => 3 },
+    });
+  }
+  if (!secs.length) content.push({ text: 'Nessun dato compilato.', style: 'note' });
+  const base = buildAnamBlankDef({ prac });
+  return { ...base, info: { title: 'Scheda anamnestica', author: clean(p.name || '') }, content };
+}
+
+export async function makeAnamFilledBlob(args) {
+  const pm = await ensurePdfMake();
+  const def = buildAnamFilledDef(args);
   return new Promise((resolve, reject) => {
     try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
   });

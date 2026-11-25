@@ -5,7 +5,7 @@ import { saveFile } from '../pdf.js';
 import { norm } from '../text.js';
 import { todayIso, fmtDate } from '../dates.js';
 import { LS, lsRaw, lsRawSet, lsSet, sigOf, useStored } from '../storage.js';
-import { planFromProtocol, isPatient, lastPlanOf, putPlan } from './plans.js';
+import { planFromProtocol, isPatient, lastPlanOf, putPlan, settlePlan } from './plans.js';
 import { saveError } from './exports.js';
 import { EMBED } from '../embed.js';
 import { applyToDoc, consOfName } from '../constraints.js';
@@ -14,7 +14,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
   const [patients, setPatients] = useStored(LS.pat, (a) => (Array.isArray(a) ? a.filter(isPatient) : []));
   const [patExp, setPatExp] = useState(() => lsRaw(LS.patExp) || sigOf([]));
   const [savedAt, setSavedAt] = useState(0);
-  const upsertPlan = (list, d, kcal) => putPlan(list, d, kcal, protoLabel(d));
+  const upsertPlan = (list, d, kcal, draftNew) => putPlan(list, d, kcal, protoLabel(d), draftNew);
   const pidFor = (name) => {
     const f = patients.find((x) => norm(x.name) === norm(name));
     return f ? f.id : uid('pz');
@@ -24,7 +24,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     let nd = { ...d, patientId: pid, patient: { name: name.trim(), date: date || todayIso() } };
     if (EMBED) nd = applyToDoc(nd, consOfName(name)); // allergie, intolleranze e scelte dell'anamnesi entrano da sole nel piano
     setEditProto(null);
-    setPatients((l) => upsertPlan(l, nd, 0));
+    setPatients((l) => upsertPlan(l, nd, 0, true));
     return nd;
   };
   const startFromProtocol = (p, name, date) => {
@@ -47,7 +47,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     delete nd.week; // gli id dei pasti sono nuovi: la settimana va ricreata dal nuovo piano
     if (EMBED) nd = applyToDoc(nd, consOfName(pz.name)); // l'anamnesi può essere cambiata dall'ultimo piano
     setEditProto(null);
-    setPatients((l) => upsertPlan(l, nd, 0));
+    setPatients((l) => upsertPlan(l, nd, 0, true));
     openPlan(nd, quiet ? null : `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`);
   };
   const openSaved = (pz, pl, quiet) => {
@@ -110,6 +110,16 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     setPatients(next);
     setSavedAt(Date.now());
   };
+  // «Salva»: il piano non è più in sospeso
+  const settle = (planId) => {
+    const c = now.current;
+    const base = c.screen === 'work' && !c.editProto && c.doc.patient.name.trim() ? c.upsertPlan(c.patients, c.doc, c.calc.day.kcal) : c.patients;
+    const next = settlePlan(base, planId);
+    lsSet(LS.pat, next);
+    setPatients(next);
+    setSavedAt(Date.now());
+    toast('Piano salvato');
+  };
   const exportPat = async () => {
     try {
       await saveFile(
@@ -156,6 +166,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     patients,
     patExp,
     savedAt,
+    settle,
     startFromProtocol,
     continueFrom,
     openSaved,

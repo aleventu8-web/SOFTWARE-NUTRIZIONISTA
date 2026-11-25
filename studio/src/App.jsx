@@ -6,6 +6,7 @@ import { Brand, Setup, PracDialog } from './Setup.jsx';
 import { Home, Folder, Library, PatientDialog } from './Pages.jsx';
 import { DataDialog, RestoreDialog, ConflictDialog } from './Data.jsx';
 import Tour, { tourSeen } from './Tour.jsx';
+import { sheetFileName } from '../../src/anamSheet.js';
 import {
   K, DATA_KEYS, SYNC_KEYS, LIB_KEYS, reconcile, deriveList, searchPatients, splitName, createPatient, updatePatientFields,
   renamePatient, deletePatient, deleteDietPlan, deleteTrainPlan, exportPatientFile, buildBackup, markBackup, readBackupInfo,
@@ -169,13 +170,13 @@ export default function App() {
   }, []);
   const openSettings = useCallback(() => setDlg({ t: 'prac' }), []);
   // anamnesi in bianco da stampare: la crea la parte «dieta» (ha già il PDF e l'intestazione dello studio), la salva questa pagina
-  const blankAnamPdf = useCallback(async () => {
+  const blankAnamPdf = useCallback(async (args) => {
     try {
       if (!mountedRef.current.diet) { setMounted((m) => ({ ...m, diet: true })); await new Promise((r) => setTimeout(r, 120)); }
-      const blob = await callApp('diet', 'anamBlank');
+      const blob = await callApp('diet', 'anamFilled', args);
       if (!blob) { toast('Non riesco a creare il PDF adesso: riprova tra un momento', { tone: 'bad' }); return; }
-      await saveFile('Anamnesi-in-bianco.pdf', blob);
-      toast('Anamnesi in bianco salvata (PDF)');
+      await saveFile(sheetFileName(args && args.name).replace(/\.xlsx$/, '.pdf'), blob);
+      toast('Anamnesi salvata (PDF)');
     } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
   }, [callApp]); // eslint-disable-line react-hooks/exhaustive-deps
   // relazione per il paziente (PDF con i grafici scelti): la crea la parte «dieta» (ha pdfmake e l'intestazione dello studio), la salva questa pagina

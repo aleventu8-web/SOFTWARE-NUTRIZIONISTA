@@ -2519,6 +2519,13 @@ textarea {
   color: var(--muted);
   white-space: nowrap;
 }
+.saved-note.draft {
+  background: #fef3c7;
+  color: #92400e;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-weight: 600;
+}
 @media (max-width: 1560px) {
   .saved-note .sn-more {
     display: none;

@@ -114,10 +114,20 @@ function App() {
   const dispatch = (action) => hdispatch({ type: 'do', action });
 
   // ----- salvataggio automatico (non per i protocolli: quelli si salvano con «Salva protocollo») -----
-  const persistPlan = (p) => {
-    const prev = plansRef.current; const i = prev.findIndex((x) => x.id === p.id);
+  // «in sospeso»: una scheda nuova resta in lavorazione finché non la salvi con «Salva scheda»; fa fede quanto è già in archivio
+  const persistPlan = (p0, forceDraft) => {
+    const prev = plansRef.current; const i = prev.findIndex((x) => x.id === p0.id);
+    const p = { ...p0 }; delete p.draft;
+    if (forceDraft || (i >= 0 && prev[i].draft)) p.draft = true;
     const next = i >= 0 ? prev.map((x, j) => (j === i ? p : x)) : [p, ...prev];
     plansRef.current = next; setPlans(next); store.set('plans', next);
+  };
+  const isDraft = !!(plan && !protoEdit && plans.some((x) => x.id === plan.id && x.draft));
+  const settlePlan = () => {
+    if (!plan) return;
+    const p = { ...plan }; delete p.draft;
+    const next = plansRef.current.some((x) => x.id === p.id) ? plansRef.current.map((x) => (x.id === p.id ? p : x)) : [p, ...plansRef.current];
+    plansRef.current = next; setPlans(next); store.set('plans', next); setSavedAt(new Date()); flash('Scheda salvata');
   };
   const persistNow = () => { if (planRef.current && !protoRef.current) persistPlan(planRef.current); };
   useEffect(() => {
@@ -159,7 +169,7 @@ function App() {
     if (auto) { // scheda automatica dai parametri
       const base = DEFAULT_PROTOCOLS.find((x) => x.id === 'ul-4') || DEFAULT_PROTOCOLS[0];
       const p = planFromAuto({ base, auto, who, text: { ...COVER, pro: studioPro() || COVER.pro }, libList: exercises, flagsOf: flagsOf || undefined });
-      openPlan(p);
+      openPlan(p); persistPlan(p, true);
       if (p.autoNotes && p.autoNotes.length) flash(p.autoNotes[0]);
       return;
     }
@@ -168,16 +178,16 @@ function App() {
     if (setup.weeks) p.params.weeks = Number(setup.weeks);
     if (setup.deload) p.params.deload = setup.deload === 'si';
     if (setup.scale) p.params.scale = setup.scale;
-    openPlan(p);
+    openPlan(p); persistPlan(p, true);
   };
   const openSaved = (id) => { const p = plansRef.current.find((x) => x.id === id); if (p) { leaveProto(); openPlan(clone(p)); } };
   const nextCycle = (id) => {
     const src = plansRef.current.find((x) => x.id === id); if (!src) return;
     leaveProto();
     const p = clone(src); p.id = uid('plan'); p.date = todayIso(); delete p.log; // il registro dei carichi resta nel piano di origine
-    openPlan(p); flash('Nuova scheda creata dall\'ultima salvata');
+    openPlan(p); persistPlan(p, true); flash('Nuova scheda creata dall\'ultima salvata');
   };
-  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); flash('Scheda duplicata'); };
+  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Scheda duplicata'); };
   const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
   const goHome = () => { persistNow(); leaveProto(); hdispatch({ type: 'close' }); };
 
@@ -357,7 +367,7 @@ function App() {
       setCtxPatient({ surname: list[0].client.surname, name: list[0].client.name });
       setShowEx(false);
       const p = clone(list[0]); p.id = uid('plan'); p.date = todayIso(); delete p.log;
-      openPlan(p);
+      openPlan(p); persistPlan(p, true);
       return true;
     },
     exercises: () => setShowEx(true),
@@ -412,10 +422,12 @@ function App() {
             <button type="button" className="btn ghost" onClick={() => setShowEx(true)} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
             <span className="sp" />
             {!EMBED && <button type="button" className="btn ghost" onClick={() => setTour(tourKeyNow())}><Icon n="info" s={14} /> Guida</button>}
+            {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso</span>}
+            {isDraft && <button type="button" className="btn" onClick={settlePlan} data-settle title="Segna la scheda come salvata"><Icon n="save" s={14} /> Salva scheda</button>}
             <span className="saved" aria-live="polite" data-saved title={protoEdit ? 'Le modifiche a un protocollo valgono solo se le salvi' : 'Il salvataggio è automatico'}>
               {protoEdit
                 ? (protoDirty ? 'Modifiche non salvate' : savedAt ? `Protocollo salvato · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : 'Nessuna modifica')
-                : (savedAt ? `Salvato${patientName ? ` nella cartella di ${patientName.toUpperCase()}` : ''} · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '')}
+                : (isDraft ? 'Salvataggio automatico attivo' : savedAt ? `Salvato${patientName ? ` nella cartella di ${patientName.toUpperCase()}` : ''} · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '')}
             </span>
             <span data-tour="e-undo" style={{ display: 'inline-flex', gap: 4 }}><button type="button" className="iconbtn" disabled={!hs.past.length} onClick={() => hdispatch({ type: 'undo' })} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
             <button type="button" className="iconbtn" disabled={!hs.future.length} onClick={() => hdispatch({ type: 'redo' })} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button></span>
