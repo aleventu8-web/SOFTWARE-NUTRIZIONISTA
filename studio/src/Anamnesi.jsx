@@ -4,9 +4,9 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, createContext, useContext } from 'react';
 import { Ic, cx } from './ui.jsx';
 import {
-  DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES, LIMIT_NOW, LIMIT_PAST, normAnam, constraintsOf, describeDiet, docDrift, labelOf,
+  DIETS, ALLERGENS, CHOICES, CONDITIONS, STUDIOS, SOURCES, ZONES, LIMIT_NOW, LIMIT_PAST, normAnam, constraintsOf, describeDiet, docDrift, labelOf,
 } from '../../src/constraints.js';
-import { fmtDay, daysAgo, tsOf } from './util.js';
+import { fmtDay, daysAgo, tsOf, smartCase } from './util.js';
 import { SMOKE, MENO, SLEEPS, MEALS } from '../../src/constraints.js';
 import { SPORTS, EXTRA_SPORTS, harrisBenedict, mifflin, K } from '../../src/energy.js';
 import { upsertRow, normMeas, labRef, labRefText, refText, labAlerts, outOfRef, fmtVal, metricsOfGroup } from '../../src/track.js';
@@ -29,6 +29,7 @@ const PLACES = [['palestra', 'Palestra'], ['casa', 'Casa'], ['outdoor', 'All’a
 const SEXES = [['F', 'Donna'], ['M', 'Uomo']];
 const PARQ = [['', 'Non compilato'], ['neg', 'Tutte le risposte NO'], ['pos', 'Almeno un SÌ']];
 const SEC = [
+  ['ana', 'Anagrafica'],
   ['dati', 'Dati e obiettivi'],
   ['alim', 'Alimentazione'],
   ['salute', 'Salute'],
@@ -397,7 +398,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const zonesPast = ZONES.filter((z) => a.limits[z.id] === LIMIT_PAST);
   const condLabels = [...a.conds.map((c) => labelOf('cond', c)), ...(a.condsX || [])];
   const go = (id) => {
-    if (!({ dati: true, ...openS })[id]) saveOpen({ ...openS, [id]: true });
+    if (!({ dati: true, ana: true, ...openS })[id]) saveOpen({ ...openS, [id]: true });
     setTimeout(() => {
       const el = document.getElementById('an-' + id);
       if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -406,7 +407,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const [showTrain, setShowTrainS] = useState(() => { try { return localStorage.getItem('anam.train') !== '0'; } catch (e) { return true; } });
   const setShowTrain = (v) => { setShowTrainS(v); try { localStorage.setItem('anam.train', v ? '1' : '0'); } catch (e) { /* resta in pagina */ } };
   const folds = SEC.map(([id]) => id).filter((id) => id !== 'alle' || showTrain);
-  const allOpen = folds.every((id) => ({ dati: true, ...openS })[id]);
+  const allOpen = folds.every((id) => ({ dati: true, ana: true, ...openS })[id]);
   const n = (x) => (x ? String(x) : '');
   const nAlim = a.diets.length + a.allergies.length - (a.diets.includes('lattosio') ? 1 : 0) + a.choices.length; // il lattosio compare in due elenchi ma è una scelta sola
   const measRows = normMeas(p.meas).rows;
@@ -418,7 +419,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
     salute: a.conds.length ? `${a.conds.length} ${a.conds.length === 1 ? 'condizione' : 'condizioni'}` : '',
     alle: Object.keys(a.limits).length ? `${Object.keys(a.limits).length} ${Object.keys(a.limits).length === 1 ? 'zona' : 'zone'} con limiti` : n(a.level),
   };
-  const fold = { open: { dati: true, ...openS }, sums, toggle: (id) => saveOpen({ ...openS, [id]: !({ dati: true, ...openS })[id] }) };
+  const fold = { open: { dati: true, ana: true, ...openS }, sums, toggle: (id) => saveOpen({ ...openS, [id]: !({ dati: true, ana: true, ...openS })[id] }) };
 
   return (
     <FoldCtx.Provider value={fold}>
@@ -485,6 +486,42 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
             <input type="checkbox" checked={showTrain} onChange={(e) => setShowTrain(e.target.checked)} data-train-toggle /> Parte di allenamento
           </label>
         </nav>
+
+        <Sec id="ana" icon="user" title="Anagrafica">
+          <div className="grid2">
+            <Fld label="Codice fiscale">
+              <input className="inp" maxLength={16} value={a.cf} onChange={(e) => set({ cf: e.target.value.toUpperCase().replace(/\s+/g, '') })} placeholder="RSSMRA80A01F205X" autoComplete="off" data-f="cf" />
+            </Fld>
+            <Fld label="Telefono">
+              <input className="inp" inputMode="tel" maxLength={30} value={a.phone} onChange={text('phone')} placeholder="es. 333 1234567" autoComplete="off" data-f="phone" />
+              {!a.phone && p.contact && (
+                <button type="button" className="link small" onClick={() => set({ phone: p.contact })} data-phone-use>Usa «{p.contact}» salvato in precedenza</button>
+              )}
+            </Fld>
+          </div>
+          <Fld label="Residenza" hint="(via e numero civico)">
+            <input className="inp" value={a.addr} onChange={text('addr')} placeholder="es. Via Roma 12" autoComplete="off" data-f="addr" />
+          </Fld>
+          <div className="grid3" style={{ gridTemplateColumns: '110px 1fr 90px' }}>
+            <Fld label="CAP">
+              <input className="inp" inputMode="numeric" maxLength={5} value={a.cap} onChange={(e) => set({ cap: e.target.value.replace(/\D/g, '') })} placeholder="20015" autoComplete="off" data-f="cap" />
+            </Fld>
+            <Fld label="Città">
+              <input className="inp" value={a.city} onChange={text('city')} onBlur={() => a.city && a.city !== smartCase(a.city) && set({ city: smartCase(a.city) })} placeholder="es. Parabiago" autoComplete="off" data-f="city" />
+            </Fld>
+            <Fld label="Provincia">
+              <input className="inp" maxLength={2} value={a.prov} onChange={(e) => set({ prov: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="MI" autoComplete="off" data-f="prov" />
+            </Fld>
+          </div>
+          <div className="grid2" style={{ alignItems: 'start' }}>
+            <Fld label="Studio" hint="(dove viene seguito)">
+              <Drop items={STUDIOS.map((x) => ({ id: x, label: x }))} value={a.studio} onPick={(id) => one('studio', id)} dk="studio" label="Studio" empty="Scegli o scrivi" others={a.studio && !STUDIOS.includes(a.studio) ? [a.studio] : []} onAddOther={(t) => set({ studio: t })} onDropOther={() => set({ studio: '' })} />
+            </Fld>
+            <Fld label="Come ci ha trovato">
+              <Drop multi items={SOURCES.map(([id, l]) => ({ id, label: l }))} value={a.source} onPick={(id) => tog('source', id)} dk="source" label="Come ci ha trovato" empty="Scegli o scrivi" others={a.sourceX} onAddOther={(t) => addX('sourceX', t)} onDropOther={(t) => dropX('sourceX', t)} />
+            </Fld>
+          </div>
+        </Sec>
 
         <Sec id="dati" icon="user" title="Dati e obiettivi">
           <div className="grid2">

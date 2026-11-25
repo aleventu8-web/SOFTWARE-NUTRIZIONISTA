@@ -4,7 +4,7 @@
 import { Workbook } from './xlsx.js';
 import { analyse, CIRC, SKIN, gripRef, ageAt, FAT_RANGE } from './body.js';
 import { energyOf, SPORTS, K, normEnergy } from './energy.js';
-import { SMOKE, MENO, SLEEPS, MEALS, normAnam, labelOf } from './constraints.js';
+import { SMOKE, MENO, SLEEPS, MEALS, SOURCES, normAnam, labelOf } from './constraints.js';
 import { DERIVED, heightFrom, labRef, labRefText, normMeas, valueOf, metricsOfGroup } from './track.js';
 import { CHECKUP, QUESTIONS, answerText, answerNum, cleanQ } from './checkup.js';
 import { parseNum } from './num.js';
@@ -341,6 +341,12 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     A.set(ar, 1, t, S.txt);
     ar++;
   };
+  sec('Anagrafica');
+  f('Codice fiscale', a.cf);
+  f('Telefono', a.phone);
+  f('Residenza', [a.addr, [a.cap, a.city].filter(Boolean).join(' ') + (a.prov ? ` (${a.prov})` : '')].filter((x) => x && x.trim()).join(', '));
+  f('Studio', a.studio);
+  f('Come ci ha trovato', [...a.source.map((x) => (SOURCES.find(([k]) => k === x) || [0, x])[1]), ...a.sourceX]);
   sec('Dati e obiettivi');
   f('Sesso', sex === 'F' ? 'Donna' : sex === 'M' ? 'Uomo' : '');
   f('Data di nascita', dmy(a.born) + (age != null ? ` (${age} anni)` : ''));

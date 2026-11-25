@@ -100,6 +100,16 @@ export function Controllo({ p, onSave }) {
     }
     setSel('');
   };
+  // sposta il controllo a un altro giorno (per aggiungerne uno fatto nei giorni scorsi): la colonna nelle Misurazioni segue
+  const moveTo = (d) => {
+    if (!cur || !/^\d{4}-\d{2}-\d{2}$/.test(d) || d < '2000-01-01' || d === cur.d) return;
+    if (m.rows.some((r) => r.d === d && r.id !== cur.id)) {
+      toast(`C’è già un controllo del ${fmtDay(d)}: aprilo dalle date qui sopra`, { tone: 'bad' });
+      return;
+    }
+    onSave(upsertRow(m, { id: cur.id, d, v: cur.v, n: note, q, k: 1 }));
+    toast(`Controllo spostato al ${fmtDay(d)}`);
+  };
   const nAns = answered(q);
 
   return (
@@ -128,6 +138,9 @@ export function Controllo({ p, onSave }) {
           </div>
           <div className="ck-head">
             <h2>Controllo del {fmtDay(cur.d)}</h2>
+            <label className="ck-date small" title="Cambia il giorno del controllo, ad esempio se lo hai fatto nei giorni scorsi">
+              Data <input type="date" className="inp" value={cur.d} max={todayStamp()} onChange={(e) => moveTo(e.target.value)} data-ck-date />
+            </label>
             <span className="hint">{nAns ? `${nAns} ${nAns === 1 ? 'risposta' : 'risposte'}` : 'Rispondi solo a quello che hai chiesto.'} · Invio passa alla domanda dopo, Maiusc+Invio va a capo.</span>
             <button type="button" className="link small ck-drop" onClick={drop} data-ck-drop>{Object.keys(cur.v).length ? 'Cancella le risposte' : 'Elimina il controllo'}</button>
           </div>

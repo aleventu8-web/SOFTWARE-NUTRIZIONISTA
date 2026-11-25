@@ -187,6 +187,10 @@ export const emptyAnam = () => ({
   place: '',
   parq: { date: '', result: '' },
   cert: '',
+  // anagrafica
+  cf: '', phone: '', addr: '', cap: '', city: '', prov: '',
+  studio: '', // sede in cui viene seguito
+  source: [], sourceX: [], // come ci ha trovato (marketing)
   // dati e obiettivi
   sex: '',
   born: '',
@@ -230,7 +234,11 @@ export const emptyAnam = () => ({
   consent: '', // data del consenso al trattamento dei dati sulla salute
   note: '',
 });
-const TEXTS = ['avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp'];
+const TEXTS = ['cf', 'phone', 'addr', 'cap', 'city', 'prov', 'studio', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp'];
+export const STUDIOS = ['Parabiago', 'Corsico', 'Pogliano Milanese', 'Online'];
+// come ci ha trovato il paziente (le altre risposte si scrivono a mano)
+export const SOURCES = [['google', 'Google'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['medico', 'Consigliato da un medico'], ['passaparola', 'Passaparola'], ['doctolib', 'Doctolib']];
+const SOURCE_BY = Object.fromEntries(SOURCES.map(([k]) => [k, 1]));
 const oneOf = (x, list) => (list.some(([k]) => k === x) ? x : '');
 const scale10 = (x) => {
   const n = parseInt(x, 10);
@@ -268,6 +276,7 @@ export function normAnam(a) {
     choices: strArr(a.choices, CHOICE_BY),
     conds: strArr(a.conds, COND_BY),
     dietsX: freeArr(a.dietsX), allergiesX: freeArr(a.allergiesX), choicesX: freeArr(a.choicesX), condsX: freeArr(a.condsX),
+    source: strArr(a.source, SOURCE_BY), sourceX: freeArr(a.sourceX),
     goals: strArr(a.goals),
     limits: lim,
     days: Math.max(0, Math.min(7, parseInt(a.days, 10) || 0)),

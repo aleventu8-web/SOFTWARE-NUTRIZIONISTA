@@ -8,7 +8,7 @@ import { Controllo } from './Controllo.jsx';
 import { Misure } from './Misure.jsx';
 import { hasMeas, labAlerts, normMeas } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
-import { fmtDay, agoText, daysAgo, initials, clean } from './util.js';
+import { fmtDay, agoText, daysAgo, initials, clean, smartCase } from './util.js';
 
 const DUE_DAYS = 42; // «da ricontrollare»: nessun piano da più di 6 settimane
 
@@ -18,12 +18,19 @@ const isDue = (p) => p.last > 0 && daysAgo(p.last) >= DUE_DAYS;
 
 // ---------------- nuovo paziente / modifica dati ----------------
 export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicate }) {
-  const [v, setV] = useState({ surname: '', first: '', contact: '', ...initial });
-  const S = (k) => (e) => setV({ ...v, [k]: e.target.value });
-  const ok = clean(v.surname) || clean(v.first);
+  const init = initial || {};
+  // «Cognome Nome» in una sola cella; con la virgola («De Luca, Mario») si separano anche i cognomi composti
+  const [name, setName] = useState(() => smartCase([init.surname, init.first].filter(Boolean).join(init.surname && /\s/.test(init.surname) ? ', ' : ' ')));
+  const parts = () => {
+    const t = clean(name);
+    const i = t.indexOf(',');
+    const r = i >= 0 ? { surname: clean(t.slice(0, i)), first: clean(t.slice(i + 1)) } : splitName(t);
+    return { surname: smartCase(r.surname), first: smartCase(r.first) };
+  };
+  const ok = !!clean(name);
   const submit = (e) => {
     e && e.preventDefault();
-    if (ok) onSave({ surname: clean(v.surname), first: clean(v.first), contact: clean(v.contact) });
+    if (ok) onSave({ ...parts(), contact: clean(init.contact) });
   };
   return (
     <Modal
@@ -32,13 +39,9 @@ export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicat
       foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!ok} onClick={submit}>{yes}</button></>}
     >
       <form onSubmit={submit} className="pform">
-        <div className="grid2">
-          <label className="fld"><span>Cognome</span><input className="inp" value={v.surname} onChange={S('surname')} placeholder="es. Rossi" autoComplete="off" data-f="surname" /></label>
-          <label className="fld"><span>Nome</span><input className="inp" value={v.first} onChange={S('first')} placeholder="es. Mario" autoComplete="off" data-f="first" /></label>
-        </div>
-        <label className="fld"><span>Contatto <small>(telefono o email, facoltativo)</small></span><input className="inp" value={v.contact} onChange={S('contact')} placeholder="es. 333 1234567" autoComplete="off" data-f="contact" /></label>
-        <p className="hint">Il nome si scrive una sola volta: vale per la dieta e per l’allenamento, e se lo cambi si aggiorna in tutti i piani e le schede.</p>
-        {onDuplicate && onDuplicate(v) && <p className="callout warn"><Ic n="alert" s={14} /><span>Esiste già un paziente con questo nome: aprirò la sua cartella.</span></p>}
+        <label className="fld"><span>Cognome e nome</span><input className="inp" value={name} onChange={(e) => setName(e.target.value)} onBlur={() => setName((n) => smartCase(n))} placeholder="es. Rossi Mario" autoComplete="off" autoFocus data-f="name" /></label>
+        <p className="hint">Si scrive una sola volta: la prima parola è il cognome, il resto il nome (per un cognome composto usa la virgola: De Luca, Mario). Le maiuscole si sistemano da sole. Vale per la dieta e per l’allenamento, e se lo cambi si aggiorna in tutti i piani e le schede.</p>
+        {onDuplicate && onDuplicate(parts()) && <p className="callout warn"><Ic n="alert" s={14} /><span>Esiste già un paziente con questo nome: aprirò la sua cartella.</span></p>}
         <button type="submit" hidden />
       </form>
     </Modal>
@@ -215,7 +218,6 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         <div className="fh-main">
           <h1>{p.full}</h1>
           <p className="fh-sub">
-            {p.contact ? <span><Ic n="phone" s={13} /> {p.contact}</span> : <button type="button" className="link small" onClick={onEdit}>Aggiungi un contatto</button>}
             <span>{p.dPlans.length || p.tPlans.length ? `Ultimo piano ${agoText(p.last)}` : 'Cartella nuova'}</span>
           </p>
           <ConsChips cons={cons} labs={labs} onClick={() => setTab('anam')} />

@@ -1,11 +1,11 @@
-// Andamento del paziente: misure, esami del sangue e test fisici nel tempo, con grafici.
+// Andamento del paziente: misure e test fisici nel tempo, con un grafico grande dove scegli le voci da vedere.
 // DATI SANITARI: stanno nel record del paziente (solo sul dispositivo e nei file di copia che salva l'utente); mai nei PDF né nel programma.
 import { cleanQ } from '../../src/checkup.js';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Ic, Modal, Confirm, cx, toast } from './ui.jsx';
 import {
-  GROUPS, METRICS, parseNum, numText, fmtVal, fmtDelta, normMeas, metricOf, metricsOfGroup, seriesOf, keysWithData, changeOf, toneOf, outOfRef,
-  upsertRow, removeRow, setGoal, setRef, addCustom, heightFrom,
+  GROUPS, METRICS, parseNum, numText, fmtVal, fmtDelta, normMeas, metricOf, metricsOfGroup, seriesOf, keysWithData, changeOf, toneOf,
+  upsertRow, removeRow, setGoal, addCustom, heightFrom,
 } from '../../src/track.js';
 import { fmtDay, todayStamp } from './util.js';
 import { FuelCard } from './Fuel.jsx';
@@ -26,68 +26,140 @@ function niceStep(raw) {
   return (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * mag;
 }
 
-// ---------------- grafico a linea (SVG, senza librerie) ----------------
-// pts: [{id, d, v}] in ordine di data · goal: numero · band: [min, max] (uno dei due può mancare)
-export function LineChart({ pts, metric, goal, band }) {
-  const W = 640;
-  const H = 250;
-  const L = 48;
-  const R = 22;
-  const T = 24;
-  const B = 34;
-  const xs = pts.map((p) => tsDay(p.d));
-  const t0 = Math.min(...xs);
-  const t1 = Math.max(...xs);
-  const vals = [...pts.map((p) => p.v), ...(goal != null ? [goal] : []), ...(band ? band.filter((x) => x != null) : [])];
-  let lo = Math.min(...vals);
-  let hi = Math.max(...vals);
-  if (lo === hi) { lo -= 1; hi += 1; }
-  const pad = (hi - lo) * 0.14;
-  lo -= pad;
-  hi += pad;
+// ---------------- grafico grande e interattivo (SVG, senza librerie) ----------------
+const PAL = ['#0f766e', '#b45309', '#6d28d9', '#2563eb', '#be123c', '#4d7c0f', '#0e7490', '#a16207'];
+const MAX_SEL = 8;
+const RANGES = [['all', 'Tutto'], ['12', '12 mesi'], ['6', '6 mesi'], ['3', '3 mesi']];
+const addMonths = (iso, n) => {
+  const [y, mo, d] = iso.split('-').map(Number);
+  const t = new Date(Date.UTC(y, mo - 1 + n, d));
+  return t.toISOString().slice(0, 10);
+};
+
+function BigChart({ items, goal }) {
+  // items: [{ m: metrica, color, pts: [{id,d,v}] }]
+  const W = 1000;
+  const H = 440;
+  const L = 60;
+  const R = 60;
+  const T = 22;
+  const B = 44;
+  const [mode, setMode] = useState('real');
+  const [hov, setHov] = useState(null);
+  const svg = useRef(null);
+  const units = [...new Set(items.map((x) => x.m.unit || ''))];
+  const canReal = units.length <= 2;
+  const norm = mode === 'norm' || !canReal;
+  const all = items.flatMap((x) => x.pts.map((p) => tsDay(p.d)));
+  const dates = [...new Set(items.flatMap((x) => x.pts.map((p) => p.d)))].sort();
+  const t0 = Math.min(...all);
+  const t1 = Math.max(...all);
   const X = (t) => (t1 === t0 ? (L + W - R) / 2 : L + ((t - t0) / (t1 - t0)) * (W - L - R));
-  const Y = (v) => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
-  const step = niceStep((hi - lo) / 4);
-  const ticks = [];
-  for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(Math.round(v / step) * step);
-  const td = Number.isInteger(Math.round(step * 1e6) / 1e6) ? 0 : (String(Math.round(step * 1e6) / 1e6).split('.')[1] || '').length;
-  const years = new Set(pts.map((p) => p.d.slice(0, 4))).size > 1;
-  const labelAt = new Set([0, pts.length - 1]);
-  if (pts.length >= 5) labelAt.add(Math.floor((pts.length - 1) / 2));
-  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(tsDay(p.d)).toFixed(1)} ${Y(p.v).toFixed(1)}`).join(' ');
-  const last = pts[pts.length - 1];
-  const first = pts[0];
-  const aria = `Andamento di ${metric.label}: ${pts.length === 1 ? `un solo valore, ${withUnit(metric, last.v)} il ${fmtDay(last.d)}` : `da ${withUnit(metric, first.v)} il ${fmtDay(first.d)} a ${withUnit(metric, last.v)} il ${fmtDay(last.d)}, ${pts.length} controlli`}`;
-  const bandTop = band && band[1] != null ? Y(band[1]) : T;
-  const bandBot = band && band[0] != null ? Y(band[0]) : H - B;
+  const Yb = (f) => T + (1 - f) * (H - T - B); // f da 0 a 1
+  // un'asse per ogni unità (al massimo due); in confronto ogni voce è riportata fra il suo minimo e il suo massimo
+  const axes = units.slice(0, 2).map((u) => {
+    const its = items.filter((x) => (x.m.unit || '') === u);
+    const vs = its.flatMap((x) => x.pts.map((p) => p.v));
+    if (goal != null && items.length === 1) vs.push(goal);
+    let lo = Math.min(...vs);
+    let hi = Math.max(...vs);
+    if (lo === hi) { lo -= 1; hi += 1; }
+    const pad = (hi - lo) * 0.12;
+    lo -= pad; hi += pad;
+    const step = niceStep((hi - lo) / 5);
+    const ticks = [];
+    for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) ticks.push(Math.round(v / step) * step);
+    const dec = Number.isInteger(Math.round(step * 1e6) / 1e6) ? 0 : (String(Math.round(step * 1e6) / 1e6).split('.')[1] || '').length;
+    return { u, lo, hi, ticks, dec };
+  });
+  const axOf = (x) => axes.findIndex((a) => a.u === (x.m.unit || ''));
+  const frac = (x, v) => {
+    if (norm) {
+      const vs = x.pts.map((p) => p.v);
+      const lo = Math.min(...vs);
+      const hi = Math.max(...vs);
+      return hi === lo ? 0.5 : 0.08 + ((v - lo) / (hi - lo)) * 0.84;
+    }
+    const a = axes[axOf(x)];
+    return (v - a.lo) / (a.hi - a.lo);
+  };
+  const years = new Set(dates.map((d) => d.slice(0, 4))).size > 1;
+  const nx = Math.min(6, dates.length);
+  const xt = [];
+  if (t1 === t0) xt.push(t0);
+  else for (let i = 0; i < nx; i++) xt.push(t0 + ((t1 - t0) * i) / (nx - 1));
+  const labelOf = (t) => shortDay(new Date(t).toISOString().slice(0, 10), years);
+  const at = (e) => {
+    const r = svg.current.getBoundingClientRect();
+    const x = ((e.clientX - r.left) / r.width) * W;
+    let best = 0;
+    dates.forEach((d, i) => { if (Math.abs(X(tsDay(d)) - x) < Math.abs(X(tsDay(dates[best])) - x)) best = i; });
+    setHov(best);
+  };
+  const hd = hov != null && dates[hov] ? dates[hov] : null;
+  const hx = hd ? X(tsDay(hd)) : 0;
+  const rows = hd ? items.map((x) => ({ x, p: x.pts.find((q) => q.d === hd) })).filter((r) => r.p) : [];
   return (
-    <svg className="trk-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={aria} data-chart>
-      {ticks.map((v) => (
-        <g key={v}>
-          <line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="trk-grid" />
-          <text x={L - 7} y={Y(v) + 4} textAnchor="end" className="trk-tick">{fmtVal(v, td)}</text>
-        </g>
-      ))}
-      {band && <rect x={L} y={Math.min(bandTop, bandBot)} width={W - L - R} height={Math.abs(bandBot - bandTop)} className="trk-band" data-band />}
-      {goal != null && (
-        <g data-goal>
-          <line x1={L} x2={W - R} y1={Y(goal)} y2={Y(goal)} className="trk-goal" />
-          <text x={W - R} y={Y(goal) - 5} textAnchor="end" className="trk-goal-t">Obiettivo {fmtVal(goal, metric.dec)}</text>
-        </g>
-      )}
-      {pts.length > 1 && <path d={path} className="trk-line" />}
-      {pts.map((p, i) => (
-        <g key={p.id + i}>
-          <circle cx={X(tsDay(p.d))} cy={Y(p.v)} r={i === pts.length - 1 ? 5 : 3.5} className={cx('trk-dot', i === pts.length - 1 && 'last')} data-pt>
-            <title>{`${fmtDay(p.d)} · ${withUnit(metric, p.v)}`}</title>
-          </circle>
-          {labelAt.has(i) && (
-            <text x={X(tsDay(p.d))} y={H - 12} textAnchor={i === 0 && pts.length > 1 ? 'start' : i === pts.length - 1 && pts.length > 1 ? 'end' : 'middle'} className="trk-tick">{shortDay(p.d, years)}</text>
+    <div className="bc" data-bigchart>
+      <div className="bc-tools">
+        {canReal && items.length > 1 && (
+          <div className="seg" role="group" aria-label="Scala del grafico">
+            <button type="button" className={cx('seg-b', !norm && 'on')} aria-pressed={!norm} onClick={() => setMode('real')} data-bc-mode="real">Valori reali</button>
+            <button type="button" className={cx('seg-b', norm && 'on')} aria-pressed={norm} onClick={() => setMode('norm')} data-bc-mode="norm">Confronto</button>
+          </div>
+        )}
+        {norm && items.length > 1 && <span className="hint">Confronto: ogni voce è riportata fra il suo minimo e il suo massimo, per vedere come si muovono insieme. I valori veri sono nel riquadro quando passi il mouse.</span>}
+        {!canReal && <span className="hint">Hai scelto voci con più di due unità diverse: le metto a confronto.</span>}
+      </div>
+      <div className="bc-wrap">
+        <svg ref={svg} className="bc-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Grafico di ${items.map((x) => x.m.label).join(', ')}`} data-chart
+          onPointerMove={at} onPointerDown={at} onPointerLeave={() => setHov(null)}>
+          {norm
+            ? [0, 0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={L} x2={W - R} y1={Yb(f)} y2={Yb(f)} className="trk-grid" />)
+            : axes[0].ticks.map((v) => {
+                const f = (v - axes[0].lo) / (axes[0].hi - axes[0].lo);
+                return (
+                  <g key={v}>
+                    <line x1={L} x2={W - R} y1={Yb(f)} y2={Yb(f)} className="trk-grid" />
+                    <text x={L - 8} y={Yb(f) + 4} textAnchor="end" className="bc-tick">{fmtVal(v, axes[0].dec)}</text>
+                  </g>
+                );
+              })}
+          {!norm && axes[0].u && <text x={L - 8} y={T - 8} textAnchor="end" className="bc-unit">{axes[0].u}</text>}
+          {!norm && axes[1] && axes[1].ticks.map((v) => {
+            const f = (v - axes[1].lo) / (axes[1].hi - axes[1].lo);
+            return <text key={v} x={W - R + 8} y={Yb(f) + 4} textAnchor="start" className="bc-tick">{fmtVal(v, axes[1].dec)}</text>;
+          })}
+          {!norm && axes[1] && axes[1].u && <text x={W - R + 8} y={T - 8} textAnchor="start" className="bc-unit">{axes[1].u}</text>}
+          {xt.map((t, i) => (
+            <text key={i} x={X(t)} y={H - 14} textAnchor={i === 0 && xt.length > 1 ? 'start' : i === xt.length - 1 && xt.length > 1 ? 'end' : 'middle'} className="bc-tick">{labelOf(t)}</text>
+          ))}
+          {!norm && goal != null && items.length === 1 && (
+            <g data-goal>
+              <line x1={L} x2={W - R} y1={Yb((goal - axes[0].lo) / (axes[0].hi - axes[0].lo))} y2={Yb((goal - axes[0].lo) / (axes[0].hi - axes[0].lo))} className="trk-goal" />
+              <text x={W - R} y={Yb((goal - axes[0].lo) / (axes[0].hi - axes[0].lo)) - 6} textAnchor="end" className="trk-goal-t">Obiettivo {fmtVal(goal, items[0].m.dec)}</text>
+            </g>
           )}
-        </g>
-      ))}
-      <text x={Math.min(X(tsDay(last.d)), W - R - 2)} y={Y(last.v) - 10} textAnchor={pts.length > 1 ? 'end' : 'middle'} className="trk-lastv">{fmtVal(last.v, metric.dec)}</text>
-    </svg>
+          {hd && <line x1={hx} x2={hx} y1={T} y2={H - B} className="bc-cross" />}
+          {items.map((x) => (
+            <g key={x.m.id} data-bc-series={x.m.id}>
+              {x.pts.length > 1 && <path d={x.pts.map((p, i) => `${i ? 'L' : 'M'}${X(tsDay(p.d)).toFixed(1)} ${Yb(frac(x, p.v)).toFixed(1)}`).join(' ')} fill="none" stroke={x.color} strokeWidth="2.6" strokeLinejoin="round" strokeLinecap="round" />}
+              {x.pts.map((p, i) => (
+                <circle key={p.id + i} cx={X(tsDay(p.d))} cy={Yb(frac(x, p.v))} r={hd === p.d ? 6.5 : i === x.pts.length - 1 ? 5 : 3.6} fill={hd === p.d || i === x.pts.length - 1 ? x.color : '#fff'} stroke={x.color} strokeWidth="2" data-pt />
+              ))}
+            </g>
+          ))}
+        </svg>
+        {hd && (
+          <div className="bc-tip" style={{ left: `${(hx / W) * 100}%` }} data-bc-tip data-flip={hx > W * 0.6 ? '1' : undefined}>
+            <b>{fmtDay(hd)}</b>
+            {rows.map((r) => (
+              <span key={r.x.m.id}><i style={{ background: r.x.color }} />{r.x.m.label} <b>{withUnit(r.x.m, r.p.v)}</b></span>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -110,6 +182,8 @@ function NumField({ value, onCommit, ...rest }) {
 }
 
 // ---------------- modulo: nuovo controllo / modifica ----------------
+const GROUPS_UI = GROUPS.filter((g) => g.id !== 'lab'); // gli esami del sangue non si inseriscono da qui
+
 function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   const [d, setD] = useState(row ? row.d : todayStamp());
   const [note, setNote] = useState(row ? row.n : '');
@@ -130,7 +204,7 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
     else if (m && (n < m.min || n > m.max)) err[k] = `Valore insolito: controlla (atteso fra ${m.min} e ${m.max})`;
   }
   const filled = (g) => list(g).filter((m) => String(vals[m.id] || '').trim()).length;
-  const total = GROUPS.reduce((s, g) => s + filled(g.id), 0);
+  const total = GROUPS_UI.reduce((s, g) => s + filled(g.id), 0);
   const ok = (total > 0 || note.trim() || Object.keys(q).length > 0) && !Object.keys(err).length && /^\d{4}-\d{2}-\d{2}$/.test(d);
   const submit = (e) => {
     e && e.preventDefault();
@@ -164,7 +238,7 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
         <div className="mf-top">
           <label className="fld"><span>Data</span><input className="inp" type="date" value={d} max={todayStamp()} onChange={(e) => setD(e.target.value)} data-trk-date /></label>
           <div className="seg" role="tablist" aria-label="Che cosa registri">
-            {GROUPS.map((g) => (
+            {GROUPS_UI.map((g) => (
               <button type="button" key={g.id} role="tab" aria-selected={tab === g.id} className={cx('seg-b', tab === g.id && 'on')} onClick={() => setTab(g.id)} data-trk-tab={g.id}>
                 {g.label}{filled(g.id) ? <b className="seg-n">{filled(g.id)}</b> : null}
               </button>
@@ -207,32 +281,24 @@ function CheckupDialog({ meas, row, onSave, onCustom, onClose }) {
   );
 }
 
-// ---------------- tessera di una voce (riepilogo + selezione del grafico) ----------------
-function Tile({ m, series, sel, onClick }) {
-  const c = changeOf(series);
-  const tone = toneOf(m, c && c.dFirst);
-  return (
-    <button type="button" className={cx('trk-tile', sel && 'on')} onClick={onClick} aria-pressed={sel} data-tile={m.id}>
-      <span className="t-l">{m.label}</span>
-      <span className="t-v">{fmtVal(c.last.v, m.dec)}{m.unit ? <small>{m.unit}</small> : null}</span>
-      <span className={cx('t-d', tone)}>{c.dFirst != null ? `${fmtDelta(c.dFirst, m.dec)} dal primo` : fmtDay(c.last.d)}</span>
-    </button>
-  );
-}
-
 export function Andamento({ p, prac, onSave, onReport, onTalk }) {
   const [m, setM] = useState(() => normMeas(p.meas));
   const [dlg, setDlg] = useState(null); // {row?}
   const [ask, setAsk] = useState(null);
-  const [sel, setSel] = useState('');
+  const [sel, setSel] = useState(null); // voci scelte per il grafico (null = quella di partenza)
   const height = useMemo(() => {
     return heightFrom(m, p.anam && p.anam.height);
   }, [m, p.anam]);
   const sex = p.anam && (p.anam.sex === 'M' || p.anam.sex === 'F') ? p.anam.sex : '';
   const born = (p.anam && p.anam.born) || '';
   const ctx = useMemo(() => ({ height, sex, born }), [height, sex, born]);
-  const keys = useMemo(() => keysWithData(m, ctx), [m, ctx]);
-  const cur = sel && keys.includes(sel) ? sel : keys.includes('peso') ? 'peso' : keys[0] || '';
+  const keys = useMemo(() => keysWithData(m, ctx).filter((k) => (metricOf(m, k) || {}).g !== 'lab'), [m, ctx]); // niente esami del sangue in Andamento
+  const [range, setRange] = useState('all');
+  const chosen = (sel === null ? [keys.includes('peso') ? 'peso' : keys[0]].filter(Boolean) : sel.filter((k) => keys.includes(k)));
+  const toggle = (k) => {
+    const cur = chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k].slice(-MAX_SEL);
+    setSel(cur);
+  };
   useEffect(() => { setM(normMeas(p.meas)); }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const commit = (next) => {
@@ -241,9 +307,7 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
   };
   const save = ({ id, d, v, n, q }) => {
     const next = upsertRow(m, { id, d, v, n, q });
-    const first = Object.keys(v).find((k) => v[k] != null);
     commit(next);
-    if (first) setSel(first);
     setDlg(null);
     toast('Controllo salvato');
   };
@@ -259,15 +323,17 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
     onSave(r.meas);
     return r.id;
   };
-  const metric = cur ? metricOf(m, cur) : null;
-  const series = cur ? seriesOf(m, cur, ctx) : [];
-  const ch = changeOf(series);
-  const goal = cur && m.goals[cur] != null ? m.goals[cur] : null;
-  const band = cur && m.refs[cur] ? m.refs[cur] : null;
-  const isLab = metric && metric.g === 'lab';
+  const allLast = m.rows.length ? m.rows[m.rows.length - 1].d : '';
+  const from = range === 'all' || !allLast ? '' : addMonths(allLast, -Number(range));
+  const items = chosen.map((k, i) => {
+    const full = seriesOf(m, k, ctx);
+    const pts = from ? full.filter((x) => x.d >= from) : full;
+    return { m: metricOf(m, k), color: PAL[i % PAL.length], pts, full };
+  }).filter((x) => x.m && x.pts.length);
+  const one = chosen.length === 1 ? metricOf(m, chosen[0]) : null;
+  const goal = one && m.goals[one.id] != null ? m.goals[one.id] : null;
   // i controlli aperti dalla scheda «Controllo» e ancora senza dati non fanno storia
   const rowsDesc = [...m.rows].filter((r) => Object.keys(r.v).length || r.n || Object.keys(r.q || {}).length).reverse();
-  const rev = [...series].reverse();
   const nameOf = (k) => metricOf(m, k);
 
   return (
@@ -286,7 +352,7 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
       {!m.rows.length && (
         <div className="card trk-empty" data-trk-empty>
           <h2><Ic n="trend" s={17} /> Come cambia il paziente nel tempo</h2>
-          <p className="para">Registra peso e circonferenze, gli esami del sangue e i test fisici a ogni controllo: il programma disegna l’andamento e la variazione dal primo valore. Il primo controllo è il punto di partenza.</p>
+          <p className="para">Registra peso e circonferenze e i test fisici a ogni controllo: il programma disegna l’andamento e la variazione dal primo valore. Il primo controllo è il punto di partenza.</p>
           <button type="button" className="btn primary" onClick={() => setDlg({})}><Ic n="plus" s={14} /> Aggiungi esami o test</button>
         </div>
       )}
@@ -296,79 +362,70 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
       )}
 
       {keys.length > 0 && (
-        <div className="trk-groups">
-          {GROUPS.map((g) => {
-            const gk = keys.filter((k) => (metricOf(m, k) || {}).g === g.id);
-            if (!gk.length) return null;
-            return (
-              <section key={g.id} className="trk-g" data-trk-group={g.id}>
-                <h3>{g.label}</h3>
-                <div className="trk-tiles">
-                  {gk.map((k) => <Tile key={k} m={nameOf(k)} series={seriesOf(m, k, ctx)} sel={k === cur} onClick={() => setSel(k)} />)}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      )}
-
-      {metric && series.length > 0 && (
-        <section className="card trk-chart" data-trk-chart={cur}>
+        <section className="card trk-chart" data-trk-chart>
           <div className="tc-h">
-            <h2>{metric.label} <small>{metric.unit}</small></h2>
-            {ch && (
-              <p className="tc-sum">
-                {ch.dFirst != null ? (
-                  <>
-                    <b className={toneOf(metric, ch.dFirst)}>{fmtDelta(ch.dFirst, metric.dec)}{unitOf(metric)}{metric.id === 'peso' && ch.pFirst != null ? ` (${fmtDelta(ch.pFirst, 1)}%)` : ''}</b> dal primo controllo
-                    {ch.dPrev != null && ch.n > 2 && <> · <b className={toneOf(metric, ch.dPrev)}>{fmtDelta(ch.dPrev, metric.dec)}{unitOf(metric)}</b> dall’ultimo</>}
-                  </>
-                ) : <>Un solo valore: dal prossimo controllo compare l’andamento.</>}
-              </p>
-            )}
+            <h2><Ic n="trend" s={17} /> Andamento</h2>
+            <div className="seg" role="group" aria-label="Periodo">
+              {RANGES.map(([id, l]) => (
+                <button type="button" key={id} className={cx('seg-b', range === id && 'on')} aria-pressed={range === id} onClick={() => setRange(id)} data-bc-range={id}>{l}</button>
+              ))}
+            </div>
           </div>
-          <LineChart pts={series} metric={metric} goal={goal} band={band} />
-          {isLab && band && outOfRef(band, ch.last.v) && <p className="tc-flag" data-out-of-ref><Ic n="alert" s={13} /> L’ultimo valore ({withUnit(metric, ch.last.v)}) è fuori dall’intervallo che hai indicato.</p>}
-          {metric.derived && <p className="hint">Valore calcolato dagli altri {metric.id === 'magra' ? 'dati (peso e massa grassa)' : metric.id === 'bmi' || metric.id === 'whtr' ? 'dati e dall’altezza dell’anamnesi' : 'dati'}: non si inserisce a mano.</p>}
-          {metric.hint && !metric.derived && <p className="hint">{metric.hint}</p>}
-          {!metric.derived && (
-            <div className="tc-set">
-              {isLab ? (
-                <div className="tc-range" data-ref-set>
-                  <span>Intervallo del laboratorio</span>
-                  <NumField key={cur + 'a'} value={band ? band[0] : null} aria-label="Minimo" placeholder="min" data-ref-min
-                    onCommit={(t) => commit(setRef(m, cur, t, band && band[1] != null ? band[1] : ''))} />
-                  <span>–</span>
-                  <NumField key={cur + 'b'} value={band ? band[1] : null} aria-label="Massimo" placeholder="max" data-ref-max
-                    onCommit={(t) => commit(setRef(m, cur, band && band[0] != null ? band[0] : '', t))} />
-                  <small>{metric.unit}</small>
+          <div className="trk-groups bc-pick" data-bc-pick>
+            {GROUPS.filter((g) => g.id !== 'lab').map((g) => {
+              const gk = keys.filter((k) => (metricOf(m, k) || {}).g === g.id);
+              if (!gk.length) return null;
+              return (
+                <div key={g.id} className="bc-g" data-trk-group={g.id}>
+                  <span className="bc-gl">{g.label}</span>
+                  <div className="bc-chips">
+                    {gk.map((k) => {
+                      const mm = metricOf(m, k);
+                      const on = chosen.includes(k);
+                      const col = on ? PAL[chosen.indexOf(k) % PAL.length] : null;
+                      return (
+                        <button type="button" key={k} className={cx('bc-chip', on && 'on')} aria-pressed={on} onClick={() => toggle(k)} data-tile={k} style={on ? { borderColor: col, boxShadow: `inset 0 0 0 1px ${col}` } : undefined}>
+                          {on && <i style={{ background: col }} />}{mm.label}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-              ) : (
-                <div className="tc-range" data-goal-set>
-                  <span>Obiettivo</span>
-                  <NumField key={cur + 'g'} value={goal} aria-label="Obiettivo" placeholder="facoltativo" data-goal-in
-                    onCommit={(t) => commit(setGoal(m, cur, t))} />
-                  <small>{metric.unit}</small>
+              );
+            })}
+          </div>
+          {items.length > 0 ? (
+            <>
+              <BigChart key={items.map((x) => x.m.id).join('|')} items={items} goal={goal} />
+              <table className="trk-tab bc-sum" data-trk-tab-vals>
+                <thead><tr><th>Voce</th><th>Ultimo valore</th><th>Variazione dal primo</th></tr></thead>
+                <tbody>
+                  {items.map((x) => {
+                    const c = changeOf(x.full);
+                    return (
+                      <tr key={x.m.id}>
+                        <td><i className="bc-dot" style={{ background: x.color }} />{x.m.label}</td>
+                        <td><b>{withUnit(x.m, c.last.v)}</b> <small>{fmtDay(c.last.d)}</small></td>
+                        <td className={toneOf(x.m, c.dFirst)}>{c.dFirst != null ? `${fmtDelta(c.dFirst, x.m.dec)}${unitOf(x.m)}${x.m.id === 'peso' && c.pFirst != null ? ` (${fmtDelta(c.pFirst, 1)}%)` : ''}` : 'un solo valore'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+              {one && !one.derived && (
+                <div className="tc-set">
+                  <div className="tc-range" data-goal-set>
+                    <span>Obiettivo per {one.label.toLowerCase()}</span>
+                    <NumField key={one.id + 'g'} value={goal} aria-label="Obiettivo" placeholder="facoltativo" data-goal-in onCommit={(t) => commit(setGoal(m, one.id, t))} />
+                    <small>{one.unit}</small>
+                  </div>
                 </div>
               )}
-            </div>
+              {one && one.derived && <p className="hint">Valore calcolato dagli altri dati e dall’altezza: non si inserisce.</p>}
+            </>
+          ) : (
+            <p className="hint" data-bc-none>{chosen.length ? 'Nel periodo scelto non ci sono valori: allarga il periodo.' : 'Scegli una o più voci qui sopra per vederle nel grafico.'}</p>
           )}
-          <table className="trk-tab" data-trk-tab-vals>
-            <thead><tr><th>Data</th><th>Valore</th><th>Variazione</th></tr></thead>
-            <tbody>
-              {rev.slice(0, 12).map((s, i) => {
-                const before = rev[i + 1];
-                const dl = before ? s.v - before.v : null;
-                return (
-                  <tr key={s.id + i}>
-                    <td>{fmtDay(s.d)}</td>
-                    <td><b>{withUnit(metric, s.v)}</b></td>
-                    <td className={toneOf(metric, dl)}>{dl != null ? fmtDelta(dl, metric.dec) : '—'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
         </section>
       )}
 
