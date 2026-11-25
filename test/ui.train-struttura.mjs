@@ -1,0 +1,158 @@
+// Allenamento (versione autonoma): pagina di scelta come la dieta, scheda Professionista con valori «per tutte le settimane», Settimane, vista Paziente, PDF, modifica dei protocolli.
+import { chromium } from 'playwright-core';
+import { spawnSync } from 'node:child_process';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { root } from './paths.mjs';
+
+// compila l'app di allenamento (con pdfmake in locale) e la serve da una porta libera
+const appDir = path.join(root, 'schede-allenamento');
+const b = spawnSync('node', ['build.mjs'], { cwd: appDir, encoding: 'utf8' });
+if (b.status !== 0) { console.log('FAIL compilazione: ' + (b.stderr || b.stdout)); process.exit(1); }
+const dist = path.join(appDir, 'dist');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json' };
+const server = http.createServer((req, res) => {
+  const u = decodeURIComponent(req.url.split('?')[0]);
+  const p = path.join(dist, u === '/' ? 'index.html' : u);
+  if (!p.startsWith(dist) || !fs.existsSync(p)) { res.writeHead(404); res.end('nf'); return; }
+  res.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' });
+  fs.createReadStream(p).pipe(res);
+});
+await new Promise((r) => server.listen(0, r));
+const url = `http://localhost:${server.address().port}/`;
+const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+const ctx = await browser.newContext({ viewport: { width: 1360, height: 1000 }, acceptDownloads: true, locale: 'it-IT' });
+await ctx.addInitScript(() => { try { for (const k of ['home', 'editor', 'exercises', 'client', 'homeE', 'libE', 'weeks']) localStorage.setItem('schede.v1.tour.' + k, 'true'); } catch (e) { /* ignora */ } });
+const page = await ctx.newPage();
+const errors = [];
+page.on('console', (m) => { if (m.type() === 'error' && !/favicon|404/.test(m.text())) errors.push(m.text()); });
+page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+let fails = 0;
+const ok = (c, msg) => { console.log((c ? 'OK   ' : 'FAIL ') + msg); if (!c) fails++; };
+const ls = (k) => page.evaluate((x) => localStorage.getItem(x), k);
+const plans = async () => JSON.parse((await ls('schede.v1.plans')) || '[]');
+const prots = async () => JSON.parse((await ls('schede.v1.protocols')) || 'null');
+const T = (ms) => page.waitForTimeout(ms);
+
+await page.goto(url);
+await page.waitForSelector('.home');
+
+// ---------- 1. pagina di scelta
+ok(/Schede di allenamento|Nuova scheda/.test(await page.locator('.home-h h1').innerText()), 'A. titolo della pagina di scelta');
+ok((await page.locator('ul.pgrid > li.pcard[data-proto]').count()) >= 5, 'B. i protocolli sono carte compatte');
+const c0 = page.locator('ul.pgrid > li.pcard[data-proto]').first();
+ok((await c0.locator('button:has-text("Usa questo protocollo")').count()) === 1 && (await c0.locator('[data-edit-proto]').count()) === 1, 'C. ogni carta ha «Usa questo protocollo» e «Modifica»');
+ok((await page.locator('li.padd [data-add-select]').count()) === 1 && (await page.locator('li.padd [data-add-go]').count()) === 1, 'D. c’è «Aggiungi protocollo» con «Copia e modifica»');
+ok((await page.locator('[data-proto-export]').count()) === 1 && (await page.locator('[data-io=proto]').count()) === 1, 'E. esporta e importa i protocolli');
+await page.fill('input[placeholder="es. Rossi"]', 'Verdi');
+await page.fill('input[placeholder="es. Mario"]', 'Anna');
+await page.fill('.home-search input', 'vuota');
+ok((await page.locator('ul.pgrid > li.pcard[data-proto]').count()) === 1, 'F. la ricerca filtra i protocolli');
+await page.fill('.home-search input', '');
+
+// ---------- 2. nuova scheda
+await page.locator('ul.pgrid > li.pcard[data-proto]').nth(2).locator('button:has-text("Usa questo protocollo")').click();
+await page.waitForSelector('[data-view=pro]');
+const top = await page.locator('.topbar').innerText();
+ok(['Professionista', 'Paziente', 'Settimane', 'PDF paziente'].every((w) => top.includes(w)), 'G. barra in alto: tre viste e PDF paziente');
+ok((await page.locator('.doc-title').innerText()).includes('Scheda di allenamento') && (await page.locator('.pat').count()) === 1, 'H. documento con titolo, paziente e data');
+ok((await page.locator('.gp').count()) === 1 && (await page.locator('.gp-b').count()) === 0, 'I. «Parte generale» chiusa di default');
+await page.locator('.gp-h').click();
+ok((await page.locator('.gp-b').innerText()).includes('Principi'), 'L. «Parte generale» si apre con i testi');
+await page.locator('.gp-h').click();
+ok((await page.locator('.side .tabs').count()) === 0 && (await page.locator('.side-sec[data-sec=volume]').count()) === 1 && (await page.locator('.side-sec[data-sec=prog]').count()) === 1 && (await page.locator('.side-sec[data-sec=adv]').count()) === 1, 'M. colonna laterale senza schede: Volume, Progressione, Avanzate');
+ok((await page.locator('.adv-b').count()) === 0, 'N. «Avanzate» è chiuso');
+await T(900);
+let pl = await plans();
+ok(pl.length === 1 && pl[0].client.surname === 'Verdi', 'O. la scheda si salva da sola');
+
+// ---------- 3. valori scritti per tutte le settimane
+const row0 = () => page.locator('[data-view=pro] .row').first();
+let reps = row0().locator('.c-reps input');
+await reps.click(); await reps.fill('12-15'); await reps.press('Enter'); await T(500);
+ok((await row0().locator('.c-reps .cell.fx').count()) === 1, 'P. puntino verde sulle ripetizioni scritte');
+await T(700);
+const b0 = (await plans())[0].sessions[0].blocks[0];
+ok(JSON.stringify((b0.fixed || {}).reps) === '[12,15]' && !((b0.over || {})['1'] || {}).reps, 'Q. salvate come valore per tutte le settimane (non come eccezione)');
+const sets = row0().locator('.c-sets input');
+const s0 = Number(await sets.inputValue());
+await sets.click(); await sets.fill(String(s0 + 1)); await sets.press('Enter'); await T(500);
+ok(Number(await row0().locator('.c-sets input').inputValue()) === s0 + 1, 'R. serie di partenza cambiate');
+
+// ---------- 4. Settimane
+await page.locator('.seg button:has-text("Settimane")').click(); await T(600);
+ok((await page.locator('.matrix').count()) === 1 && (await page.locator('.weekbar .wk').count()) === 8, 'S. panoramica con 6 settimane e deload');
+ok(((await page.locator('.mx').first().locator('tbody tr').first().innerText()).match(/12–15/g) || []).length >= 7, 'T. le ripetizioni scritte valgono in tutte le settimane');
+await page.locator('.weekbar .wk:has-text("Sett. 3")').click(); await T(500);
+ok(/solo sett\. 3/i.test(await page.locator('.wkhint').innerText()), 'U. la settimana aperta spiega che si cambia solo quella');
+ok((await page.locator('[data-view=weeks] .grip').count()) === 0, 'V. in settimana niente maniglie né aggiunta di esercizi');
+const r3 = page.locator('[data-view=weeks] .row').first().locator('.c-reps input');
+await r3.click(); await r3.fill('6-8'); await r3.press('Enter'); await T(400);
+ok((await page.locator('[data-view=weeks] .row').first().locator('.c-reps .cell.ov').count()) === 1, 'Z. una modifica di settimana ha il puntino arancione');
+await page.locator('.weekbar .wk:has-text("Sett. 4")').click(); await T(400);
+ok(['12–15', '12-15'].includes(await page.locator('[data-view=weeks] .row').first().locator('.c-reps input').inputValue()), 'AA. le altre settimane non cambiano');
+await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
+ok(['12–15', '12-15'].includes(await row0().locator('.c-reps input').inputValue()) && (await row0().innerText()).includes('modificato in S3'), 'AB. Professionista mostra la scheda come progettata e segnala la settimana modificata');
+await row0().locator('.c-reps .fxdot').click(); await T(400);
+ok((await row0().locator('.c-reps .cell.fx').count()) === 0, 'AC. un clic sul puntino verde torna al valore del tipo di esercizio');
+
+// ---------- 5. Paziente e PDF
+await page.locator('.seg button:has-text("Paziente")').click(); await T(600);
+ok((await page.locator('.client-opts').innerText()).includes('Vista paziente') && (await page.locator('.cs').count()) === 1, 'AD. vista paziente');
+await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
+const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-topbar-pdf]')]);
+ok(/^SCHEDA - VERDI ANNA/.test(dl.suggestedFilename()) && /\.pdf$/.test(dl.suggestedFilename()), 'AE. PDF dalla barra in alto: ' + dl.suggestedFilename());
+
+// ---------- 6. modifica di un protocollo (salvataggio esplicito)
+await page.click('[data-home]'); await page.waitForSelector('.home');
+const first = page.locator('ul.pgrid > li.pcard[data-proto]').first();
+const pid = await first.getAttribute('data-proto');
+await first.locator('[data-edit-proto]').click();
+await page.waitForSelector('.proto-banner');
+ok((await page.locator('[data-save-proto]').isDisabled()) && (await page.locator('[data-topbar-pdf]').count()) === 0 && (await page.locator('.seg button:has-text("Paziente")').count()) === 0, 'AF. in modifica protocollo: «Salva» spento, niente PDF, niente vista Paziente');
+const nPlans = (await plans()).length;
+let r = row0().locator('.c-reps input');
+await r.click(); await r.fill('15-20'); await r.press('Enter'); await T(500);
+await page.click('[data-save-proto]'); await T(600);
+const saved = (await prots()).find((x) => x.id === pid).variants[0].sessions[0].blocks[0];
+ok(JSON.stringify((saved.fixed || {}).reps) === '[15,20]', 'AG. il protocollo salvato contiene il valore per tutte le settimane');
+const others = (await prots()).filter((x) => x.id !== pid);
+ok(others.length >= 4 && others.every((x) => x.variants.every((v) => v.sessions.every((se) => se.blocks.every((bl) => !bl.fixed)))), 'AH. gli altri protocolli non cambiano');
+ok((await plans()).length === nPlans, 'AI. mentre si modifica un protocollo non nasce nessuna scheda');
+r = row0().locator('.c-reps input');
+await r.click(); await r.fill('6-8'); await r.press('Enter'); await T(400);
+await page.click('[data-close-proto]'); await T(400);
+ok((await page.locator('.modal:has-text("Chiudere senza salvare")').count()) === 1, 'AL. chiudendo con modifiche non salvate chiede conferma');
+await page.locator('.modal .btn:has-text("Chiudi senza salvare")').click(); await T(700);
+ok((await page.locator('.home').count()) === 1 && JSON.stringify(((await prots()).find((x) => x.id === pid).variants[0].sessions[0].blocks[0].fixed || {}).reps) === '[15,20]', 'AM. si torna alla scelta e il valore non salvato non finisce nel protocollo');
+
+// ---------- 7. dal protocollo modificato e «Riparti dall'ultima scheda»
+await page.fill('input[placeholder="es. Rossi"]', 'Bianchi');
+await page.fill('input[placeholder="es. Mario"]', 'Luca');
+await page.locator(`li.pcard[data-proto="${pid}"] button:has-text("Usa questo protocollo")`).click();
+await page.waitForSelector('[data-view=pro]'); await T(900);
+pl = await plans();
+ok(pl.length === 2 && JSON.stringify(((pl.find((p) => p.client.surname === 'Bianchi') || { sessions: [{ blocks: [{}] }] }).sessions[0].blocks[0].fixed || {}).reps) === '[15,20]', 'AN. la nuova scheda parte dal protocollo modificato');
+await page.click('[data-home]'); await page.waitForSelector('.home');
+ok((await page.locator('[data-tour="h-recenti"] .folder').count()) === 2, 'AO. due cartelle di pazienti');
+await page.locator('[data-tour="h-recenti"] .folder').first().locator('button:has-text("Riparti")').click();
+await page.waitForSelector('[data-view=pro]'); await T(900);
+ok((await plans()).length === 3, 'AP. «Riparti da questa» crea una nuova scheda');
+
+// ---------- 8. telefono: nessuno sbordamento laterale
+await page.setViewportSize({ width: 390, height: 844 }); await T(400);
+const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+ok((await over()) <= 0, 'AQ. Professionista su telefono senza sbordamenti');
+await page.locator('.seg button:has-text("Settimane")').click(); await T(400);
+await page.locator('.weekbar .wk:has-text("Sett. 2")').click(); await T(400);
+ok((await over()) <= 0, 'AR. Settimane su telefono senza sbordamenti');
+await page.locator('.seg button:has-text("Paziente")').click(); await T(500);
+ok((await over()) <= 0, 'AS. vista Paziente su telefono senza sbordamenti');
+
+ok(errors.length === 0, 'AT. nessun errore in console');
+errors.length && console.log(errors);
+console.log('ui.train-struttura: ' + (fails ? 'FAIL' : 'tutto ok'));
+await browser.close();
+server.close();
+process.exit(fails ? 1 : 0);

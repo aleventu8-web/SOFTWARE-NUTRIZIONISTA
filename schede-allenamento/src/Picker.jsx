@@ -23,7 +23,7 @@ function ExForm({ initial, profiles, onSave, onCancel }) {
       <div className="nfield"><label>Nome dell'esercizio</label><input className="inp" value={e.name} onChange={(ev) => setE({ ...e, name: ev.target.value })} autoFocus placeholder="Es. Panca piana con manubri" /></div>
       <div className="grid2">
         <div className="nfield"><label>Categoria</label><select className="sel" value={e.cat} onChange={(ev) => setE({ ...e, cat: ev.target.value })}>{CAT_OPTIONS.map((c) => <option key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</option>)}</select></div>
-        <div className="nfield"><label>Ruolo predefinito</label><select className="sel" value={profiles.some((p) => p.id === e.role) ? e.role : profiles[0].id} onChange={(ev) => setE({ ...e, role: ev.target.value })}>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
+        <div className="nfield"><label>Tipo di esercizio predefinito</label><select className="sel" value={profiles.some((p) => p.id === e.role) ? e.role : profiles[0].id} onChange={(ev) => setE({ ...e, role: ev.target.value })}>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></div>
       </div>
       <div className="nfield"><label>Muscoli principali <span className="sub">(contano come serie piena)</span></label><div className="chips">{MUSCLES.map((m) => <Chip key={m.id} tone="sel" on={e.p.includes(m.id)} onClick={() => tog('p', m.id)}>{m.label}</Chip>)}</div></div>
       <div className="nfield"><label>Sinergisti <span className="sub">(contano in parte nel volume frazionato)</span></label><div className="chips">{MUSCLES.map((m) => <Chip key={m.id} tone="sel" on={e.s.includes(m.id)} onClick={() => tog('s', m.id)}>{m.label}</Chip>)}</div></div>
@@ -126,7 +126,7 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
           )}
           {scopeInfo && !scopeInfo.deload && (
             <div className="scope" role="radiogroup" aria-label="Dove applicare la sostituzione">
-              <label className="chk"><input type="radio" name="scope" checked={scope === 'block'} onChange={() => setScope('block')} /> {scopeInfo.variant === 1 ? 'Per tutto il 2° blocco di settimane' : 'Per tutto il 1° blocco di settimane (e il deload)'}</label>
+              <label className="chk"><input type="radio" name="scope" checked={scope === 'block'} onChange={() => setScope('block')} /> {scopeInfo.range ? `In tutte le settimane ${scopeInfo.range}${scopeInfo.variant === 1 ? '' : ' (e nel deload)'}` : (scopeInfo.variant === 1 ? 'Per tutto il 2° gruppo di settimane' : 'Per tutto il 1° gruppo di settimane (e il deload)')}</label>
               <label className="chk"><input type="radio" name="scope" checked={scope === 'week'} onChange={() => setScope('week')} /> Solo {scopeInfo.label}</label>
             </div>
           )}

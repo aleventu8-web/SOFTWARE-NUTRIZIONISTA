@@ -116,7 +116,7 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
 
         <div className="fm-r" data-tour="x-edit">
           {!ex ? (
-            <div className="empty-hint">Seleziona un esercizio per vedere e modificare muscoli, ruolo e opzioni. Le modifiche valgono per le nuove schede e per quelle già fatte.</div>
+            <div className="empty-hint">Seleziona un esercizio per vedere e modificare muscoli, tipo di esercizio e opzioni. Le modifiche valgono per le nuove schede e per quelle già fatte.</div>
           ) : (
             <div className="fm-ed">
               <ExImgEditor ex={ex} flash={flash} />
@@ -128,7 +128,7 @@ export default function ExerciseManager({ base, custom, setCustom, exportedSig, 
                     {[...new Set([...CAT_OPTIONS, ex.cat || 'altro'])].map((c) => <option key={c} value={c}>{cap(c)}</option>)}
                   </select>
                 </label>
-                <label className="fld"><span>Ruolo predefinito <small className="sub">(serie e ripetizioni di partenza)</small></span>
+                <label className="fld"><span>Tipo di esercizio predefinito <small className="sub">(serie e ripetizioni di partenza)</small></span>
                   <select className="sel" value={role(ex)} onChange={(e) => upd({ role: e.target.value || null })}>
                     <option value="">— nessuno (cardio, mobilità…) —</option>
                     {profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}

@@ -126,6 +126,8 @@ function autoNotes(ex, specGroup) {
   return out;
 }
 
+const fixedKeys = (f) => Object.fromEntries(Object.keys(f || {}).map((k) => [k, true]));
+
 export function resolveEx(plan, b, w, info, lib, spec, label) {
   const o = (b.over && b.over[w]) || {};
   const exId = o.exId || exIdAt(b, info);
@@ -133,7 +135,9 @@ export function resolveEx(plan, b, w, info, lib, spec, label) {
   const wave = waveOf(plan, b.role, info);
   const extra = spec ? (spec.extra.get(b.id) || 0) : 0;
   const genSets = info.deload ? Math.max(1, Math.ceil(b.sets * plan.params.deloadFactor)) : b.sets + (wave.sets || 0) + extra;
-  const gen = { sets: genSets, reps: wave.reps, rest: wave.rest, rir: wave.rir };
+  // «fixed»: valori scritti dal professionista per TUTTE le settimane (al posto di quelli del tipo di esercizio)
+  const fx = b.fixed || {};
+  const gen = { sets: genSets, reps: fx.reps || wave.reps, rest: fx.rest || wave.rest, rir: fx.rir || wave.rir };
   const ov = {};
   const pick = (k) => { if (o[k] !== undefined && o[k] !== null) { ov[k] = true; return o[k]; } return gen[k]; };
   const parts = [];
@@ -143,7 +147,7 @@ export function resolveEx(plan, b, w, info, lib, spec, label) {
   return {
     kind: 'ex', blockId: b.id, label, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: b.role, uni: ex ? ex.uni : false,
     sets: pick('sets'), reps: pick('reps'), rest: pick('rest'), rir: pick('rir'),
-    ov, gen, genName: ex ? ex.name : '', exOv: !!o.exId, variant: info.variant,
+    ov, gen, genName: ex ? ex.name : '', exOv: !!o.exId, variant: info.variant, fx: fixedKeys(b.fixed),
     noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: b.noteCoach || '',
     spec: ex ? ex.spec : null, p: ex ? ex.p : [], s: ex ? ex.s : [], autoOff: !!o.autoOff,
   };
@@ -153,14 +157,16 @@ export function resolveGroup(plan, g, w, info, lib, letter) {
   const o = (g.over && g.over[w]) || {};
   const wave = waveOf(plan, g.role, info);
   const genSets = info.deload ? Math.max(1, Math.ceil(g.sets * plan.params.deloadFactor)) : g.sets + (wave.sets || 0);
-  const gen = { sets: genSets, rest: wave.rest };
+  const gen = { sets: genSets, rest: (g.fixed && g.fixed.rest) || wave.rest };
   const ov = {};
   const pick = (k) => { if (o[k] !== undefined && o[k] !== null) { ov[k] = true; return o[k]; } return gen[k]; };
   const items = g.items.map((it, i) => {
     const io = (it.over && it.over[w]) || {};
     const exId = io.exId || exIdAt(it, info);
     const ex = lib.get(exId);
-    const iw = waveOf(plan, it.role, info);
+    const iw0 = waveOf(plan, it.role, info);
+    const ifx = it.fixed || {};
+    const iw = { ...iw0, reps: ifx.reps || iw0.reps, rir: ifx.rir || iw0.rir };
     const iov = {};
     const ipick = (k, v) => { if (io[k] !== undefined && io[k] !== null) { iov[k] = true; return io[k]; } return v; };
     const parts = [];
@@ -168,14 +174,14 @@ export function resolveGroup(plan, g, w, info, lib, letter) {
     parts.push(...autoNotes(ex, null));
     return {
       id: it.id, label: `${letter}${i + 1}`, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: it.role,
-      reps: ipick('reps', iw.reps), rir: ipick('rir', iw.rir), ov: iov, gen: { reps: iw.reps, rir: iw.rir },
+      reps: ipick('reps', iw.reps), rir: ipick('rir', iw.rir), ov: iov, gen: { reps: iw.reps, rir: iw.rir }, fx: fixedKeys(it.fixed),
       noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: it.noteCoach || '', exOv: !!io.exId,
       p: ex ? ex.p : [], s: ex ? ex.s : [], spec: ex ? ex.spec : null, uni: ex ? ex.uni : false,
     };
   });
   const kindLabel = { superset: 'Superserie', triset: 'Triserie', circuit: 'Circuito' }[g.kind] || 'Gruppo';
   return {
-    kind: 'group', blockId: g.id, gkind: g.kind, kindLabel, letter, sets: pick('sets'), rest: pick('rest'), ov, gen, role: g.role,
+    kind: 'group', blockId: g.id, gkind: g.kind, kindLabel, letter, sets: pick('sets'), rest: pick('rest'), ov, gen, role: g.role, fx: fixedKeys(g.fixed),
     items, noteClient: g.noteClient || '', noteCoach: g.noteCoach || '',
   };
 }
@@ -267,7 +273,9 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     params, profiles: clone(protocol.profiles),
     sessions: v.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) })),
     weekNotes: clone(v.weekNotes || protocol.weekNotes || {}),
-    text: clone(defaultText), planNote: '', planNoteCoach: '',
+    // testi generali: quelli del protocollo, se li ha (modificati con «Modifica»); il professionista è sempre quello attuale
+    text: protocol.text ? { ...clone(defaultText), ...clone(protocol.text), pro: clone(defaultText.pro) } : clone(defaultText),
+    planNote: '', planNoteCoach: '',
     clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true },
   };
 }
@@ -282,13 +290,28 @@ export function scrubProtocols(list) {
   });
   return changed ? out : list;
 }
+// testi generali da tenere in un protocollo: mai l'intestazione del professionista (arriva dallo studio)
+const textOf = (plan) => { const t = clone(plan.text || {}); delete t.pro; return t; };
 export function planToProtocol(plan, name) {
   const sessions = plan.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) }));
   const params = clone(plan.params); params.spec = [];
   return {
     id: uid('prot'), name, desc: SAVED_DESC,
-    params, profiles: clone(plan.profiles), weekNotes: clone(plan.weekNotes || {}),
+    params, profiles: clone(plan.profiles), weekNotes: clone(plan.weekNotes || {}), text: textOf(plan),
     variants: [{ id: 'base', label: 'Base', spec: clone(plan.params.spec || []), sessions, weekNotes: clone(plan.weekNotes || {}) }],
+  };
+}
+// «Modifica» un protocollo: la scheda aperta senza paziente rimette le sue modifiche nella variante scelta
+// (parametri, tipi di progressione e testi sono del protocollo: valgono per tutte le sue varianti)
+export function applyPlanToProtocol(protocol, variantId, plan) {
+  const v = protocol.variants.find((x) => x.id === variantId) || protocol.variants[0];
+  const params = clone(plan.params); params.spec = [];
+  return {
+    ...protocol,
+    params, profiles: clone(plan.profiles), text: textOf(plan),
+    variants: protocol.variants.map((x) => (x.id === v.id
+      ? { ...x, spec: clone(plan.params.spec || []), weekNotes: clone(plan.weekNotes || {}), sessions: clone(plan.sessions) }
+      : x)),
   };
 }
 
@@ -355,6 +378,25 @@ export function reduce(plan, a) {
       if (!Object.keys(t.over[a.w]).length) delete t.over[a.w];
       return p;
     }
+    case 'block.sets': { // serie (o giri) di base: valgono per tutte le settimane; il valore scritto in a.w sostituisce un'eventuale eccezione
+      const f = findBlock(p, a.id); if (!f) return p;
+      f.block.sets = Math.max(1, Math.min(30, Math.round(a.sets)));
+      if (a.w && f.block.over && f.block.over[a.w]) { delete f.block.over[a.w].sets; if (!Object.keys(f.block.over[a.w]).length) delete f.block.over[a.w]; }
+      return p;
+    }
+    case 'block.fixed': { // reps / recupero / RIR scritti a mano per TUTTE le settimane (null = torna al tipo di esercizio)
+      const f = findBlock(p, a.id); if (!f) return p; const t = a.itemId ? findItem(f.block, a.itemId) : f.block; if (!t) return p;
+      t.fixed = t.fixed || {};
+      if (a.value === null || a.value === undefined) delete t.fixed[a.field]; else t.fixed[a.field] = a.value;
+      if (!Object.keys(t.fixed).length) delete t.fixed;
+      if (a.w && a.value !== null && a.value !== undefined && t.over && t.over[a.w]) { delete t.over[a.w][a.field]; if (!Object.keys(t.over[a.w]).length) delete t.over[a.w]; }
+      return p;
+    }
+    case 'block.variant': { // esercizio del 2° blocco di settimane (a.exId vuoto = stesso esercizio per tutte le settimane)
+      const f = findBlock(p, a.id); if (!f) return p; const t = a.itemId ? findItem(f.block, a.itemId) : f.block; if (!t) return p;
+      if (a.exId) t.exId2 = a.exId; else delete t.exId2;
+      return p;
+    }
     case 'block.weekNote': { const f = findBlock(p, a.id); if (!f) return p; f.block.weekNote = f.block.weekNote || {}; if (a.text) f.block.weekNote[a.w] = a.text; else delete f.block.weekNote[a.w]; return p; }
     case 'block.exchange': { // sostituisce l'esercizio: nel blocco di settimane corrente (exId / exId2)
       const f = findBlock(p, a.id); if (!f) return p; const t = a.itemId ? findItem(f.block, a.itemId) : f.block; if (!t) return p;
@@ -379,8 +421,9 @@ export function reduce(plan, a) {
     case 'profile.add': { const src = p.profiles.find((x) => x.id === a.from) || p.profiles[0]; const np = { ...clone(src), id: uid('prof'), name: a.name || `${src.name} (copia)` }; p.profiles.push(np); return p; }
     case 'profile.rename': { const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.name = a.name; return p; }
     case 'profile.del': { const used = JSON.stringify(p.sessions).includes(`"role":"${a.id}"`); if (used || p.profiles.length <= 1) return p; p.profiles = p.profiles.filter((x) => x.id !== a.id); return p; }
-    case 'regen': { // ripristina tutte le eccezioni numeriche (torna ai valori del motore)
-      for (const s of p.sessions) for (const b of s.blocks) { if (b.over) { for (const w of Object.keys(b.over)) { for (const k of ['sets', 'reps', 'rest', 'rir']) delete b.over[w][k]; if (!Object.keys(b.over[w]).length) delete b.over[w]; } } }
+    case 'regen': { // ripristina tutte le eccezioni numeriche (torna ai valori del motore); a.fixed = toglie anche i valori «per tutte le settimane»
+      const clean = (o) => { if (!o) return; if (o.over) { for (const w of Object.keys(o.over)) { for (const k of ['sets', 'reps', 'rest', 'rir']) delete o.over[w][k]; if (!Object.keys(o.over[w]).length) delete o.over[w]; } } if (a.fixed) delete o.fixed; };
+      for (const s of p.sessions) for (const b of s.blocks) { clean(b); if (b.items) b.items.forEach(clean); }
       return p;
     }
     case 'log.set': { p.log = setEntry(p.log, { w: a.w, sid: a.sid, key: a.key, id: a.id, nm: a.nm, sets: a.sets, n: a.n, today: a.today }); return p; }
@@ -393,6 +436,38 @@ export function countOverrides(plan) {
   let n = 0;
   for (const s of plan.sessions) for (const b of s.blocks) {
     const scan = (o) => { if (!o || !o.over) return; for (const w of Object.keys(o.over)) for (const k of ['sets', 'reps', 'rest', 'rir']) if (o.over[w][k] !== undefined) n++; };
+    scan(b); if (b.items) b.items.forEach(scan);
+  }
+  return n;
+}
+
+// la scheda «come l'hai progettata»: senza le modifiche di una sola settimana e senza specializzazioni
+// (è quello che si vede nella pagina Professionista; le settimane vere stanno in «Settimane»)
+export function withoutOverrides(plan) {
+  const strip = (o) => { const { over, ...rest } = o; return rest; };
+  return {
+    ...plan,
+    params: { ...plan.params, spec: [] },
+    sessions: plan.sessions.map((s) => ({
+      ...s,
+      blocks: s.blocks.map((b) => { const nb = strip(b); if (nb.items) nb.items = nb.items.map(strip); return nb; }),
+    })),
+  };
+}
+
+// quante settimane hanno modifiche a mano su un blocco (o su un suo esercizio): [{w, fields}]
+export function overrideWeeks(b) {
+  const out = {};
+  const scan = (o) => { if (o && o.over) for (const w of Object.keys(o.over)) { const ks = Object.keys(o.over[w]); if (ks.length) out[w] = [...new Set([...(out[w] || []), ...ks])]; } };
+  scan(b); if (b.items) b.items.forEach(scan);
+  return Object.entries(out).map(([w, fields]) => ({ w, fields })).sort((a, b2) => (a.w === 'D' ? 99 : Number(a.w)) - (b2.w === 'D' ? 99 : Number(b2.w)));
+}
+
+// quanti valori (reps, recupero, RIR) sono stati scritti a mano «per tutte le settimane»
+export function countFixed(plan) {
+  let n = 0;
+  for (const s of plan.sessions) for (const b of s.blocks) {
+    const scan = (o) => { if (o && o.fixed) n += Object.keys(o.fixed).length; };
     scan(b); if (b.items) b.items.forEach(scan);
   }
   return n;

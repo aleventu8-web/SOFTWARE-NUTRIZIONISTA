@@ -4,19 +4,33 @@ import { Thumb } from './ExImg.jsx';
 import { extraSession } from './autoplan.js';
 import { useCons, FlagChip, ConsBar } from './cons.jsx';
 import { useLifts, LogPanel, logSummary } from './Lifts.jsx';
+import { GeneralPart } from './Sidebar.jsx';
+import { EMBED } from './embed.js';
 import { getEntry } from '../../src/lifts.js';
 import {
-  fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList,
+  fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList, overrideWeeks,
   MUSCLE_LABEL, newExBlock, newGroup, newTextBlock, weekVolume,
 } from './engine.js';
 
 const TIERS = ['Principale', 'Secondario', 'Isolamento', 'Core'];
 export const defaultSetsFor = (role) => (String(role).startsWith('pri') ? 3 : role === 'core' ? 1 : 2);
 
-function RoleSelect({ plan, value, onChange }) {
+// settimane di carico che usano la prima (0) o la seconda (1) serie di esercizi, es. "1–3" e "4–6"
+export function weekRangeText(params, variant) {
+  const ns = [];
+  for (let n = 1; n <= params.weeks; n++) if (weekInfo(params, String(n)).variant === variant) ns.push(n);
+  if (!ns.length) return '';
+  const out = []; let a = ns[0]; let b = ns[0];
+  for (const n of ns.slice(1)) { if (n === b + 1) b = n; else { out.push(a === b ? String(a) : `${a}–${b}`); a = n; b = n; } }
+  out.push(a === b ? String(a) : `${a}–${b}`);
+  return out.join(', ');
+}
+const weekTag = (w) => (w === 'D' ? 'deload' : 'S' + w);
+
+function TypeSelect({ plan, value, onChange }) {
   const other = plan.profiles.filter((p) => !TIERS.includes(p.tier));
   return (
-    <select className="rolesel" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Ruolo: profilo di progressione" title="Ruolo = profilo di progressione (onda di reps, recuperi e RIR)">
+    <select className="rolesel" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Tipo di esercizio" title="Tipo di esercizio: decide come cambiano ripetizioni, recuperi e sforzo da una settimana all'altra">
       {TIERS.map((t) => {
         const ps = plan.profiles.filter((p) => p.tier === t);
         return ps.length ? <optgroup key={t} label={t}>{ps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup> : null;
@@ -26,68 +40,97 @@ function RoleSelect({ plan, value, onChange }) {
   );
 }
 
-function NotesEditor({ row, block, itemId, w, dispatch, weekLabel }) {
+function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel }) {
   const target = itemId ? block.items.find((i) => i.id === itemId) : block;
-  const wn = (target.weekNote && target.weekNote[w]) || '';
-  const autos = row.noteParts.filter((p) => p.k === 'spec' || p.k === 'uni');
+  if (mode === 'week') {
+    const wn = (target.weekNote && target.weekNote[w]) || '';
+    const autos = row.noteParts.filter((p) => p.k === 'spec' || p.k === 'uni');
+    return (
+      <div className="notes">
+        <div className="nfield">
+          <label>Nota per il paziente <span className="sub">solo {weekLabel}</span></label>
+          <TextCommit value={wn} rows={2} placeholder="Es. Esercizio guida: aumenta il carico quando…" onCommit={(t) => dispatch({ type: 'block.weekNote', id: block.id, w, text: t })} />
+        </div>
+        {(target.noteClient || target.noteCoach) && (
+          <div className="nfield">
+            <label>Note valide per tutte le settimane</label>
+            <p className="hint small">{target.noteClient && <>Per il paziente: {target.noteClient}<br /></>}{target.noteCoach && <><Icon n="lock" s={11} /> Privata: {target.noteCoach}<br /></>}Si cambiano nella pagina Professionista.</p>
+          </div>
+        )}
+        {autos.length > 0 && (
+          <div className="autos">
+            <span className="sub">Note automatiche:</span> {autos.map((a) => <Chip key={a.k} tone="auto">{a.text}</Chip>)}
+            <button type="button" className="link" onClick={() => dispatch({ type: 'block.over', id: block.id, w, field: 'autoOff', value: row.autoOff ? null : true })}>
+              {row.autoOff ? 'Riattiva' : `Nascondi in ${weekLabel}`}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
   return (
     <div className="notes">
       <div className="nfield">
-        <label>Nota per il cliente <span className="sub">(tutte le settimane)</span></label>
+        <label>Nota per il paziente <span className="sub">(in tutte le settimane)</span></label>
         <TextCommit value={target.noteClient} rows={2} placeholder="Es. indicazioni tecniche, regole generali…" onCommit={(t) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { noteClient: t } })} />
       </div>
-      {!itemId && (
-        <div className="nfield">
-          <label>Nota per il cliente <span className="sub">solo {weekLabel}</span></label>
-          <TextCommit value={wn} rows={2} placeholder="Es. Esercizio guida: aumenta il carico quando…" onCommit={(t) => dispatch({ type: 'block.weekNote', id: block.id, w, text: t })} />
-        </div>
-      )}
       <div className="nfield coach">
-        <label><Icon n="lock" s={12} /> Appunto tecnico <span className="sub">(privato: non compare nella scheda cliente)</span></label>
+        <label><Icon n="lock" s={12} /> Appunto tecnico <span className="sub">(privato: non compare nella scheda del paziente)</span></label>
         <TextCommit value={target.noteCoach} rows={2} placeholder="Es. regressione se dolore alla spalla, carico dell'ultimo ciclo…" onCommit={(t) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { noteCoach: t } })} />
       </div>
-      {autos.length > 0 && !itemId && (
-        <div className="autos">
-          <span className="sub">Note automatiche:</span> {autos.map((a) => <Chip key={a.k} tone="auto">{a.text}</Chip>)}
-          <button type="button" className="link" onClick={() => dispatch({ type: 'block.over', id: block.id, w, field: 'autoOff', value: row.autoOff ? null : true })}>
-            {row.autoOff ? 'Riattiva' : `Nascondi in ${weekLabel}`}
-          </button>
-        </div>
-      )}
     </div>
   );
 }
 
-function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu, sessionId, planned }) {
+// riga di un esercizio. mode 'base' = pagina Professionista (valori per tutte le settimane); 'week' = una settimana (modifiche solo di quella settimana)
+function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu, sessionId, planned }) {
+  const isBase = mode === 'base';
   const [openNote, setOpenNote] = useState(false);
   const [openLog, setOpenLog] = useState(false);
   const lifts = useLifts();
+  const target = itemId ? block.items.find((i) => i.id === itemId) : block;
   const logKey = (itemId ? `${block.id}:${itemId}` : block.id) + (row.exId ? `@${row.exId}` : ''); // con l'esercizio: se in seguito lo cambi, quanto scritto resta all'esercizio svolto
-  const logged = lifts && sessionId ? getEntry(plan.log, w, sessionId, logKey) : null;
+  const logged = !isBase && lifts && sessionId ? getEntry(plan.log, w, sessionId, logKey) : null;
   const scale = plan.params.scale;
   const info = weekInfo(plan.params, w);
-  const base = { id: block.id, itemId, w };
-  const setCell = (field, val) => {
+  const weekLabel = info.label;
+  const ids = { id: block.id, itemId };
+  const blockLen = plan.params.blockLen || 3;
+  const canV2 = isBase && plan.params.weeks > blockLen;
+  const v2 = target.exId2 && target.exId2 !== target.exId ? target.exId2 : '';
+  const v2Name = v2 ? ((lib.get(v2) || {}).name || '(non in libreria)') : '';
+  const range2 = weekRangeText(plan.params, 1);
+
+  // modifica di un valore: nella pagina Professionista vale per tutte le settimane, in «Settimane» solo per quella settimana
+  const put = (field, val) => {
+    if (isBase) { dispatch({ type: 'block.fixed', ...ids, field, value: val }); return; }
     const gen = row.gen[field];
     const eq = field === 'sets' ? gen === val : sameRange(gen, val);
-    dispatch({ type: 'block.over', ...base, field, value: eq ? null : val });
+    dispatch({ type: 'block.over', ...ids, w, field, value: eq ? null : val });
   };
-  const resetCell = (field) => dispatch({ type: 'block.over', ...base, field, value: null });
+  const reset = (field) => dispatch(isBase ? { type: 'block.fixed', ...ids, field, value: null } : { type: 'block.over', ...ids, w, field, value: null });
+  const putSets = (v) => (isBase ? dispatch({ type: 'block.sets', id: block.id, sets: v - (row.gen.sets - block.sets) }) : put('sets', v));
+  const ovOf = (f) => !isBase && !!row.ov[f];
+  const fxOf = (f) => isBase && !!(row.fx && row.fx[f]);
+  const tip = (f, gen, what) => (ovOf(f) ? `Modificato solo in ${weekLabel} (progressione: ${gen})` : fxOf(f) ? 'Scritto da te: vale per tutte le settimane' : what);
+
   const hl = hi && (row.p.includes(hi) || row.s.includes(hi));
   const dim = hi && !hl;
-  const hasNote = !!row.noteClient; const hasCoach = !!row.noteCoach;
-  const weekLabel = info.label;
-  const pickEx = () => openPicker({
-    title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, scopeInfo: { label: weekLabel, variant: info.variant, deload: info.deload },
-    onPick: (exId, scope) => dispatch({ type: 'block.exchange', id: block.id, itemId, exId, w, scope }),
-  });
+  const noteOn = isBase ? !!(target.noteClient || target.noteCoach) : !!(target.weekNote && target.weekNote[w]);
+  const coachOnly = isBase && !!target.noteCoach && !target.noteClient;
+  const pickEx = () => openPicker(isBase
+    ? { title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, onPick: (exId) => dispatch({ type: 'block.exchange', ...ids, exId, w: '1', scope: 'block' }) }
+    : { title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, scopeInfo: { label: weekLabel, variant: info.variant, deload: info.deload, range: weekRangeText(plan.params, info.variant) }, onPick: (exId, scope) => dispatch({ type: 'block.exchange', ...ids, exId, w, scope }) });
+  const pickV2 = () => openPicker({ title: `Esercizio dalle settimane ${range2}`, current: v2 || row.exId, onPick: (exId) => dispatch({ type: 'block.variant', ...ids, exId }) });
   const cons = useCons();
   const flags = cons && row.name ? cons.flagsOf(row) : [];
-  const variantBadge = !row.exOv && ((itemId ? block.items.find((i) => i.id === itemId) : block).exId2) ? (info.variant === 1 ? 'B' : 'A') : null;
+  const typeName = (plan.profiles.find((p) => p.id === row.role) || {}).name || '';
+  const exw = isBase && !inGroup ? overrideWeeks(block) : [];
+  const variantBadge = !isBase && !row.exOv && target.exId2 ? (info.variant === 1 ? 'B' : 'A') : null;
   return (
-    <div className={cx('row', inGroup && 'in-group', hl && 'hl', dim && 'dim', openNote && 'open')}>
+    <div className={cx('row', inGroup && 'in-group', hl && 'hl', dim && 'dim', openNote && 'open', !isBase && 'wkmode')}>
       <div className="row-main">
-        <div className="c-grip">{dragProps ? <span className="grip" {...dragProps} title="Trascina per riordinare o spostare in un'altra seduta" aria-label="Trascina"><Icon n="grip" s={16} /></span> : null}</div>
+        {isBase && <div className="c-grip">{dragProps ? <span className="grip" {...dragProps} title="Trascina per riordinare o spostare in un'altra seduta" aria-label="Trascina"><Icon n="grip" s={16} /></span> : null}</div>}
         <div className="c-lab">{row.label}</div>
         <div className="c-name">
           <div className="nm-wrap">
@@ -96,33 +139,40 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
               <button type="button" className={cx('nm', !row.name && 'empty')} onClick={pickEx} title="Clic per sostituire l'esercizio">{row.name || 'Scegli esercizio…'}</button>
               <div className="meta">
                 <FlagChip flags={flags} onClick={pickEx} />
-                <RoleSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { role: v } })} />
+                {isBase
+                  ? <TypeSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', ...ids, patch: { role: v } })} />
+                  : typeName && <Chip tone="type" title="Tipo di esercizio: si cambia nella pagina Professionista">{typeName}</Chip>}
                 {row.p.map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}
-                {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? 'Variante del 2° blocco di settimane' : 'Esercizio del 1° blocco di settimane (anche nel deload)'}>Blocco {variantBadge === 'B' ? '2' : '1'}</Chip>}
-                {row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
+                {isBase && v2 && <Chip tone="var" onClick={pickV2} title={`Dalle settimane ${range2} l'esercizio cambia: clic per sceglierne un altro`}>sett. {range2}: {v2Name}</Chip>}
+                {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? `Esercizio previsto per le settimane ${weekRangeText(plan.params, 1)}` : `Esercizio previsto per le settimane ${weekRangeText(plan.params, 0)} (e per il deload)`}>sett. {weekRangeText(plan.params, variantBadge === 'B' ? 1 : 0)}</Chip>}
+                {!isBase && row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
                 {row.uni && <Chip tone="uni">monolaterale</Chip>}
-                {lifts && sessionId && row.name && <Chip tone="logchip" on={!!logged || openLog} onClick={() => setOpenLog((o) => !o)} title="Registra i kg e le ripetizioni svolti, serie per serie"><span data-log-btn style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon n="dumbbell" s={11} /> {logged ? logSummary(logged) : 'Carichi'}</span></Chip>}
-                {row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
+                {exw.length > 0 && <Chip tone="ovc" title={`Ci sono modifiche fatte solo in alcune settimane (${exw.map((x) => weekTag(x.w)).join(', ')}): le trovi nella schermata «Settimane»`}>modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
+                {lifts && sessionId && row.name && !isBase && <Chip tone="logchip" on={!!logged || openLog} onClick={() => setOpenLog((o) => !o)} title="Registra i kg e le ripetizioni svolti, serie per serie"><span data-log-btn style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon n="dumbbell" s={11} /> {logged ? logSummary(logged) : 'Carichi'}</span></Chip>}
+                {!isBase && row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
               </div>
             </div>
           </div>
         </div>
         <div className="c-sets" data-l="Serie">
           {inGroup ? <span className="dash">—</span> : (
-            <Cell w={48} label="Serie" text={String(row.sets)} ov={row.ov.sets} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 30 ? n : null; }} onCommit={(v) => setCell('sets', v)} onReset={() => resetCell('sets')} inputMode="numeric" title={row.ov.sets ? `Eccezione (profilo: ${row.gen.sets})` : 'Numero di serie'} />
+            <Cell w={48} label="Serie" text={String(row.sets)} ov={ovOf('sets')} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 30 ? n : null; }} onCommit={putSets} onReset={() => reset('sets')} inputMode="numeric"
+              title={ovOf('sets') ? `Modificato solo in ${weekLabel} (progressione: ${row.gen.sets})` : isBase ? 'Serie di partenza: nelle altre settimane la progressione le aumenta o le riduce' : 'Numero di serie'} />
           )}
         </div>
-        <div className="c-reps" data-l="Reps"><Cell w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={row.ov.reps} parse={parseRange} onCommit={(v) => setCell('reps', v)} onReset={() => resetCell('reps')} title={row.ov.reps ? `Eccezione (profilo: ${fmtRange(row.gen.reps)})` : 'Range di ripetizioni'} /></div>
+        <div className="c-reps" data-l="Reps"><Cell w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtRange(row.gen.reps), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : 'Range di ripetizioni')} /></div>
         <div className="c-rest" data-l="Recupero">
-          {inGroup ? <span className="dash">—</span> : <Cell w={84} label="Recupero" text={fmtRest(row.rest)} ov={row.ov.rest} parse={parseRest} onCommit={(v) => setCell('rest', v)} onReset={() => resetCell('rest')} title={row.ov.rest ? `Eccezione (profilo: ${fmtRest(row.gen.rest)})` : 'Recupero tra le serie'} />}
+          {inGroup ? <span className="dash">—</span> : <Cell w={84} label="Recupero" text={fmtRest(row.rest)} ov={ovOf('rest')} fx={fxOf('rest')} parse={parseRest} onCommit={(v) => put('rest', v)} onReset={() => reset('rest')} title={tip('rest', fmtRest(row.gen.rest), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : 'Recupero tra le serie')} />}
         </div>
-        <div className="c-rir" data-l={scale}><Cell w={64} label={scale} text={fmtRir(row.rir, scale)} ov={row.ov.rir} parse={(s) => parseRir(s, scale)} onCommit={(v) => setCell('rir', v)} onReset={() => resetCell('rir')} title={row.ov.rir ? `Eccezione (profilo: ${fmtRir(row.gen.rir, scale)})` : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)'} /></div>
+        <div className="c-rir" data-l={scale}><Cell w={64} label={scale} text={fmtRir(row.rir, scale)} ov={ovOf('rir')} fx={fxOf('rir')} parse={(s) => parseRir(s, scale)} onCommit={(v) => put('rir', v)} onReset={() => reset('rir')} title={tip('rir', fmtRir(row.gen.rir, scale), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)')} /></div>
         <div className="c-act">
-          <button type="button" className={cx('iconbtn', (hasNote || hasCoach) && 'has')} onClick={() => setOpenNote((o) => !o)} aria-expanded={openNote} aria-label="Note" title="Note cliente / appunti coach">
-            <Icon n={hasCoach && !hasNote ? 'lock' : 'note'} s={15} />{(hasNote || hasCoach) && <i className={cx('dot', hasCoach && 'coach')} />}
-          </button>
+          {(isBase || !itemId) && (
+            <button type="button" className={cx('iconbtn', noteOn && 'has')} onClick={() => setOpenNote((o) => !o)} aria-expanded={openNote} aria-label="Note" title={isBase ? 'Note per il paziente e appunti privati' : 'Nota per il paziente solo di questa settimana'}>
+              <Icon n={coachOnly ? 'lock' : 'note'} s={15} />{noteOn && <i className={cx('dot', coachOnly && 'coach')} />}
+            </button>
+          )}
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altre azioni"><Icon n="more" s={16} /></button>}>
-            {!inGroup && <>
+            {isBase && !inGroup && <>
               <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica</MenuItem>
               <MenuItem icon="arrowUp" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: -1 })}>Sposta su</MenuItem>
               <MenuItem icon="arrowDown" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: 1 })}>Sposta giù</MenuItem>
@@ -131,47 +181,58 @@ function ExRow({ row, block, itemId, w, plan, dispatch, openPicker, hi, dragProp
               <MenuSep />
             </>}
             <MenuItem icon="search" onClick={pickEx}>Sostituisci esercizio…</MenuItem>
-            {inGroup && groupMenu}
-            {!inGroup && <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'block.del', id: block.id })}>Elimina</MenuItem>}
+            {canV2 && <MenuItem icon="edit" onClick={pickV2}>{v2 ? `Cambia l'esercizio delle sett. ${range2}…` : `Esercizio diverso nelle sett. ${range2}…`}</MenuItem>}
+            {canV2 && v2 && <MenuItem icon="reset" onClick={() => dispatch({ type: 'block.variant', ...ids, exId: '' })}>Stesso esercizio in tutte le settimane</MenuItem>}
+            {isBase && inGroup && groupMenu}
+            {isBase && !inGroup && <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'block.del', id: block.id })}>Elimina</MenuItem>}
           </Menu>
         </div>
       </div>
-      {openNote && <NotesEditor row={row} block={block} itemId={itemId} w={w} dispatch={dispatch} weekLabel={weekLabel} />}
+      {openNote && <NotesEditor mode={mode} row={row} block={block} itemId={itemId} w={w} dispatch={dispatch} weekLabel={weekLabel} />}
       {openLog && sessionId && <LogPanel plan={plan} w={w} sid={sessionId} k={logKey} row={row} planned={planned !== undefined ? planned : row.sets} dispatch={dispatch} weekLabel={weekLabel} />}
     </div>
   );
 }
 
-function GroupBlock({ row, block, w, plan, dispatch, openPicker, hi, dragProps, confirm, sessionId }) {
-  const info = weekInfo(plan.params, w);
-  const setG = (field, val) => {
-    const gen = row.gen[field];
-    const eq = field === 'sets' ? gen === val : sameRange(gen, val);
-    dispatch({ type: 'block.over', id: block.id, w, field, value: eq ? null : val });
-  };
+function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, dragProps, sessionId }) {
+  const isBase = mode === 'base';
+  const setSets = (v) => (isBase
+    ? dispatch({ type: 'block.sets', id: block.id, sets: v - (row.gen.sets - block.sets) })
+    : dispatch({ type: 'block.over', id: block.id, w, field: 'sets', value: row.gen.sets === v ? null : v }));
+  const setRest = (v) => (isBase
+    ? dispatch({ type: 'block.fixed', id: block.id, field: 'rest', value: v })
+    : dispatch({ type: 'block.over', id: block.id, w, field: 'rest', value: sameRange(row.gen.rest, v) ? null : v }));
+  const resetRest = () => dispatch(isBase ? { type: 'block.fixed', id: block.id, field: 'rest', value: null } : { type: 'block.over', id: block.id, w, field: 'rest', value: null });
   const defRole = (plan.profiles.find((p) => p.id === 'iso1015') || plan.profiles.find((p) => p.tier === 'Isolamento') || plan.profiles[0]).id;
   const addItem = () => openPicker({ title: 'Aggiungi esercizio al gruppo', onPick: (exId) => dispatch({ type: 'group.item.add', id: block.id, exId, role: defRole }) });
+  const typeName = (plan.profiles.find((p) => p.id === row.role) || {}).name || '';
+  const exw = isBase ? overrideWeeks(block) : [];
   return (
     <div className="group">
       <div className="group-h">
-        <span className="grip" {...dragProps} title="Trascina per riordinare" aria-label="Trascina"><Icon n="grip" s={16} /></span>
+        {isBase && <span className="grip" {...dragProps} title="Trascina per riordinare" aria-label="Trascina"><Icon n="grip" s={16} /></span>}
         <b className="gk">{row.kindLabel} {row.letter}</b>
-        <label className="inl">giri <Cell w={44} label="Giri" text={String(row.sets)} ov={row.ov.sets} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 20 ? n : null; }} onCommit={(v) => setG('sets', v)} onReset={() => dispatch({ type: 'block.over', id: block.id, w, field: 'sets', value: null })} inputMode="numeric" /></label>
-        <label className="inl">rec. a fine giro <Cell w={84} label="Recupero a fine giro" text={fmtRest(row.rest)} ov={row.ov.rest} parse={parseRest} onCommit={(v) => setG('rest', v)} onReset={() => dispatch({ type: 'block.over', id: block.id, w, field: 'rest', value: null })} /></label>
-        <RoleSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, patch: { role: v } })} />
+        <label className="inl">giri <Cell w={44} label="Giri" text={String(row.sets)} ov={!isBase && !!row.ov.sets} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 20 ? n : null; }} onCommit={setSets} onReset={() => dispatch({ type: 'block.over', id: block.id, w, field: 'sets', value: null })} inputMode="numeric" /></label>
+        <label className="inl">rec. a fine giro <Cell w={84} label="Recupero a fine giro" text={fmtRest(row.rest)} ov={!isBase && !!row.ov.rest} fx={isBase && !!(row.fx && row.fx.rest)} parse={parseRest} onCommit={setRest} onReset={resetRest} /></label>
+        {isBase
+          ? <TypeSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, patch: { role: v } })} />
+          : typeName && <Chip tone="type" title="Tipo di esercizio: si cambia nella pagina Professionista">{typeName}</Chip>}
+        {exw.length > 0 && <Chip tone="ovc" title="Ci sono modifiche fatte solo in alcune settimane: le trovi nella schermata «Settimane»">modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
         <span className="sp" />
-        <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni gruppo"><Icon n="more" s={16} /></button>}>
-          <MenuItem icon="plus" onClick={addItem}>Aggiungi esercizio</MenuItem>
-          <MenuItem icon="split" onClick={() => dispatch({ type: 'group.ungroup', id: block.id })}>Separa in esercizi singoli</MenuItem>
-          <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica gruppo</MenuItem>
-          <MenuItem icon="arrowUp" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: -1 })}>Sposta su</MenuItem>
-          <MenuItem icon="arrowDown" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: 1 })}>Sposta giù</MenuItem>
-          <MenuSep />
-          <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'block.del', id: block.id })}>Elimina gruppo</MenuItem>
-        </Menu>
+        {isBase && (
+          <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni gruppo"><Icon n="more" s={16} /></button>}>
+            <MenuItem icon="plus" onClick={addItem}>Aggiungi esercizio</MenuItem>
+            <MenuItem icon="split" onClick={() => dispatch({ type: 'group.ungroup', id: block.id })}>Separa in esercizi singoli</MenuItem>
+            <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica gruppo</MenuItem>
+            <MenuItem icon="arrowUp" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: -1 })}>Sposta su</MenuItem>
+            <MenuItem icon="arrowDown" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: 1 })}>Sposta giù</MenuItem>
+            <MenuSep />
+            <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'block.del', id: block.id })}>Elimina gruppo</MenuItem>
+          </Menu>
+        )}
       </div>
       {row.items.map((it) => (
-        <ExRow key={it.id} row={it} block={block} itemId={it.id} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} inGroup sessionId={sessionId} planned={row.sets}
+        <ExRow key={it.id} mode={mode} row={it} block={block} itemId={it.id} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} inGroup sessionId={sessionId} planned={row.sets}
           groupMenu={block.items.length > 2 ? <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'group.item.del', id: block.id, itemId: it.id })}>Rimuovi dal gruppo</MenuItem> : null} />
       ))}
     </div>
@@ -184,8 +245,8 @@ function TextRow({ row, block, dispatch, dragProps }) {
       <div className="tb-h">
         <span className="grip" {...dragProps} aria-label="Trascina"><Icon n="grip" s={16} /></span>
         <TextCommit multiline={false} className="tb-title" value={row.title} placeholder="Titolo (es. Riscaldamento, Regole del periodo)" onCommit={(t) => dispatch({ type: 'block.set', id: block.id, patch: { title: t } })} />
-        <button type="button" className={cx('chip', 'toggle', row.vis === 'client' ? 'on' : '')} aria-pressed={row.vis === 'client'} onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { vis: row.vis === 'client' ? 'coach' : 'client' } })} title="Decide se il blocco compare nella scheda cliente">
-          <Icon n={row.vis === 'client' ? 'eye' : 'lock'} s={12} /> {row.vis === 'client' ? 'Visibile al cliente' : 'Solo coach'}
+        <button type="button" className={cx('chip', 'toggle', row.vis === 'client' ? 'on' : '')} aria-pressed={row.vis === 'client'} onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { vis: row.vis === 'client' ? 'coach' : 'client' } })} title="Decide se il blocco compare nella scheda del paziente">
+          <Icon n={row.vis === 'client' ? 'eye' : 'lock'} s={12} /> {row.vis === 'client' ? 'Visibile al paziente' : 'Solo professionista'}
         </button>
         <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni"><Icon n="more" s={16} /></button>}>
           <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica</MenuItem>
@@ -213,9 +274,10 @@ function DropZone({ sessionId, index, dragId, dispatch }) {
   );
 }
 
-function SessionCard({ rs, raw, plan, w, dispatch, openPicker, confirm, hi, dragId, setDragId, lib, idx, count, bySession, collapsed, toggle, otherSessions }) {
+function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi, dragId, setDragId, lib, idx, count, bySession, collapsed, toggle, otherSessions }) {
+  const isBase = mode === 'base';
   const [openNote, setOpenNote] = useState(false);
-  const chips = Object.entries(bySession || {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const chips = Object.entries(bySession || {}).sort((a, b) => b[1] - a[1]).slice(0, 4);
   const addEx = () => openPicker({
     title: `Aggiungi esercizio a ${rs.name}`,
     onPick: (exId, scope, ex) => {
@@ -232,67 +294,74 @@ function SessionCard({ rs, raw, plan, w, dispatch, openPicker, confirm, hi, drag
   const min = Math.round(rs.minutes + plan.params.warmupMin);
   const hasSN = !!(raw.note || raw.noteCoach);
   return (
-    <section className="sess" id={'sess-' + raw.id} aria-label={rs.name}>
+    <section className="sess" id={(isBase ? 'sess-' : 'wsess-') + raw.id} aria-label={rs.name}>
       <header className="sess-h">
         <button type="button" className="iconbtn" onClick={toggle} aria-expanded={!collapsed} aria-label={collapsed ? 'Espandi seduta' : 'Comprimi seduta'}><Icon n={collapsed ? 'right' : 'down'} s={16} /></button>
-        <TextCommit multiline={false} className="sess-name" value={raw.name} onCommit={(t) => dispatch({ type: 'session.set', id: raw.id, patch: { name: t.toUpperCase() } })} aria-label="Nome seduta" />
+        {isBase
+          ? <TextCommit multiline={false} className="sess-name" value={raw.name} onCommit={(t) => dispatch({ type: 'session.set', id: raw.id, patch: { name: t.toUpperCase() } })} aria-label="Nome seduta" />
+          : <b className="sess-title">{rs.name}</b>}
         <span className="stat" title={`Stima: ${plan.params.secPerRep}s a ripetizione + recuperi + ${plan.params.setupSec}s di cambio attrezzo, più ${plan.params.warmupMin} min di riscaldamento`}><Icon n="clock" s={13} /> {rs.sets} serie · ≈{min} min</span>
         <span className="chips">{chips.map(([m, n]) => <Chip key={m} tone="muscle" title={`${n} serie dirette di ${MUSCLE_LABEL[m].toLowerCase()} in questa seduta`}>{MUSCLE_LABEL[m]} {Math.round(n * 10) / 10}</Chip>)}</span>
         <span className="sp" />
-        <button type="button" className={cx('iconbtn', hasSN && 'has')} onClick={() => setOpenNote((o) => !o)} aria-label="Note della seduta" title="Note della seduta"><Icon n="note" s={15} />{hasSN && <i className="dot" />}</button>
-        <Menu trigger={<button type="button" className="btn sm" data-tour={idx === 0 ? 'e-add' : undefined}><Icon n="plus" s={14} /> Aggiungi</button>}>
-          <MenuItem icon="plus" onClick={addEx}>Esercizio…</MenuItem>
-          <MenuItem icon="merge" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('superset', lib) })}>Superserie</MenuItem>
-          <MenuItem icon="merge" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('triset', lib) })}>Triserie</MenuItem>
-          <MenuItem icon="reset" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('circuit', lib) })}>Circuito</MenuItem>
-          <MenuItem icon="note" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newTextBlock('Riscaldamento', '') })}>Blocco di testo libero</MenuItem>
-        </Menu>
-        <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni seduta"><Icon n="more" s={16} /></button>}>
-          <MenuItem icon="copy" onClick={() => dispatch({ type: 'session.dup', id: raw.id })}>Duplica seduta</MenuItem>
-          <MenuItem icon="arrowUp" disabled={idx === 0} onClick={() => dispatch({ type: 'session.move', id: raw.id, dir: -1 })}>Sposta su</MenuItem>
-          <MenuItem icon="arrowDown" disabled={idx === count - 1} onClick={() => dispatch({ type: 'session.move', id: raw.id, dir: 1 })}>Sposta giù</MenuItem>
-          <MenuSep />
-          <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare la seduta?', body: `«${raw.name}» e tutti i suoi esercizi saranno rimossi dal piano.`, yes: 'Elimina', onYes: () => dispatch({ type: 'session.del', id: raw.id }) })}>Elimina seduta</MenuItem>
-        </Menu>
+        {isBase && <>
+          <button type="button" className={cx('iconbtn', hasSN && 'has')} onClick={() => setOpenNote((o) => !o)} aria-label="Note della seduta" title="Note della seduta"><Icon n="note" s={15} />{hasSN && <i className="dot" />}</button>
+          <Menu trigger={<button type="button" className="btn sm" data-tour={idx === 0 ? 'e-add' : undefined}><Icon n="plus" s={14} /> Aggiungi</button>}>
+            <MenuItem icon="plus" onClick={addEx}>Esercizio…</MenuItem>
+            <MenuItem icon="merge" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('superset', lib) })}>Superserie</MenuItem>
+            <MenuItem icon="merge" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('triset', lib) })}>Triserie</MenuItem>
+            <MenuItem icon="reset" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newGroup('circuit', lib) })}>Circuito</MenuItem>
+            <MenuItem icon="note" onClick={() => dispatch({ type: 'block.add', sessionId: raw.id, block: newTextBlock('Riscaldamento', '') })}>Blocco di testo libero</MenuItem>
+          </Menu>
+          <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni seduta"><Icon n="more" s={16} /></button>}>
+            <MenuItem icon="copy" onClick={() => dispatch({ type: 'session.dup', id: raw.id })}>Duplica seduta</MenuItem>
+            <MenuItem icon="arrowUp" disabled={idx === 0} onClick={() => dispatch({ type: 'session.move', id: raw.id, dir: -1 })}>Sposta su</MenuItem>
+            <MenuItem icon="arrowDown" disabled={idx === count - 1} onClick={() => dispatch({ type: 'session.move', id: raw.id, dir: 1 })}>Sposta giù</MenuItem>
+            <MenuSep />
+            <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare la seduta?', body: `«${raw.name}» e tutti i suoi esercizi saranno rimossi dalla scheda.`, yes: 'Elimina', onYes: () => dispatch({ type: 'session.del', id: raw.id }) })}>Elimina seduta</MenuItem>
+          </Menu>
+        </>}
       </header>
-      {openNote && (
+      {isBase && openNote && (
         <div className="notes sess-notes">
-          <div className="nfield"><label>Nota per il cliente <span className="sub">(sotto il titolo della seduta)</span></label><TextCommit value={raw.note} onCommit={(t) => dispatch({ type: 'session.set', id: raw.id, patch: { note: t } })} placeholder="Es. Inizia sempre dal riscaldamento specifico." /></div>
+          <div className="nfield"><label>Nota per il paziente <span className="sub">(sotto il titolo della seduta)</span></label><TextCommit value={raw.note} onCommit={(t) => dispatch({ type: 'session.set', id: raw.id, patch: { note: t } })} placeholder="Es. Inizia sempre dal riscaldamento specifico." /></div>
           <div className="nfield coach"><label><Icon n="lock" s={12} /> Appunto tecnico <span className="sub">(privato)</span></label><TextCommit value={raw.noteCoach} onCommit={(t) => dispatch({ type: 'session.set', id: raw.id, patch: { noteCoach: t } })} /></div>
         </div>
       )}
       {!collapsed && (
-        <div className="sess-b" data-tour={idx === 0 ? 'e-ex' : undefined}>
-          <div className="thead" aria-hidden="true">
-            <span className="c-grip" /><span className="c-lab">#</span><span className="c-name">Esercizio</span><span className="c-sets">Serie</span><span className="c-reps">Reps</span><span className="c-rest">Recupero</span><span className="c-rir">{plan.params.scale}</span><span className="c-act" />
+        <div className="sess-b" data-tour={idx === 0 ? (isBase ? 'e-ex' : 'w-ex') : undefined}>
+          <div className={cx('thead', !isBase && 'wkmode')} aria-hidden="true">
+            {isBase && <span className="c-grip" />}<span className="c-lab">#</span><span className="c-name">Esercizio</span><span className="c-sets">Serie</span><span className="c-reps">Reps</span><span className="c-rest">Recupero</span><span className="c-rir">{plan.params.scale}</span><span className="c-act" />
           </div>
-          {rs.rows.length === 0 && <div className="empty">Seduta vuota: aggiungi un esercizio, un gruppo o un blocco di testo.</div>}
+          {rs.rows.length === 0 && <div className="empty">{isBase ? 'Seduta vuota: aggiungi un esercizio, un gruppo o un blocco di testo.' : 'Seduta vuota: aggiungi gli esercizi dalla pagina Professionista.'}</div>}
           {rs.rows.map((row, i) => {
             const block = raw.blocks[i];
-            const moveItems = otherSessions.length ? <>
+            const moveItems = isBase && otherSessions.length ? <>
               <MenuSep />
               {otherSessions.map((o) => <MenuItem key={o.id} icon="right" onClick={() => dispatch({ type: 'block.move', id: block.id, toSession: o.id, toIndex: 9999 })}>Sposta in {o.name}</MenuItem>)}
             </> : null;
             return (
               <React.Fragment key={block.id}>
-                <DropZone sessionId={raw.id} index={i} dragId={dragId} dispatch={dispatch} />
-                {row.kind === 'ex' && <ExRow row={row} block={block} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={dragFor(block.id)} idxMenu={moveItems} sessionId={raw.id} />}
-                {row.kind === 'group' && <GroupBlock row={row} block={block} w={w} plan={plan} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={dragFor(block.id)} confirm={confirm} sessionId={raw.id} />}
-                {row.kind === 'text' && <TextRow row={row} block={block} dispatch={dispatch} dragProps={dragFor(block.id)} />}
+                {isBase && <DropZone sessionId={raw.id} index={i} dragId={dragId} dispatch={dispatch} />}
+                {row.kind === 'ex' && <ExRow mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} idxMenu={moveItems} sessionId={raw.id} />}
+                {row.kind === 'group' && <GroupBlock mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} sessionId={raw.id} />}
+                {row.kind === 'text' && (isBase
+                  ? <TextRow row={row} block={block} dispatch={dispatch} dragProps={dragFor(block.id)} />
+                  : <div className="textblock ro"><b>{row.title || 'Testo libero'}</b>{row.vis !== 'client' && <Chip tone="muscle">solo professionista</Chip>}<span className="sub">{row.body}</span></div>)}
               </React.Fragment>
             );
           })}
-          <DropZone sessionId={raw.id} index={rs.rows.length} dragId={dragId} dispatch={dispatch} />
+          {isBase && <DropZone sessionId={raw.id} index={rs.rows.length} dragId={dragId} dispatch={dispatch} />}
         </div>
       )}
     </section>
   );
 }
 
-function MatrixView({ plan, lib, allWeeks, weeks, setWeek }) {
+// ---------- panoramica: tutte le settimane di tutti gli esercizi ----------
+function MatrixView({ plan, allWeeks, weeks, setWeek }) {
   return (
-    <div className="matrix">
-      <p className="hint">Mappa della progressione: serie × ripetizioni · {plan.params.scale} per ogni esercizio e settimana. Il punto arancione indica un'eccezione manuale; il nome in corsivo indica un esercizio diverso da quello della sett. 1. Clic su una cella per aprire quella settimana.</p>
+    <div className="matrix" data-tour="w-map">
+      <p className="hint">Serie × ripetizioni · {plan.params.scale} di ogni esercizio, settimana per settimana. Il puntino arancione indica una modifica fatta solo in quella settimana; il nome in corsivo un esercizio diverso da quello della sett. 1. Clic su una cella per aprire la settimana e modificarla.</p>
       {plan.sessions.map((s, si) => (
         <section className="sess" key={s.id}>
           <header className="sess-h"><b className="sess-title">{s.name}</b></header>
@@ -308,7 +377,7 @@ function MatrixView({ plan, lib, allWeeks, weeks, setWeek }) {
                       <td className="mx-n">{name0}</td>
                       {allWeeks.map((aw, wi) => {
                         const r = aw.sessions[si].rows[ri];
-                        const ov = r.kind === 'ex' ? Object.keys(r.ov).length > 0 : Object.keys(r.ov).length > 0;
+                        const ov = Object.keys(r.ov).length > 0 || (r.kind === 'group' && r.items.some((i) => Object.keys(i.ov).length > 0 || i.exOv));
                         const diff = r.kind === 'ex' && r.name !== r0.name;
                         const txt = r.kind === 'ex' ? `${r.sets}×${fmtRange(r.reps)} · ${fmtRir(r.rir, plan.params.scale)}` : `${r.sets}× ${r.items.map((i) => fmtRange(i.reps)).join(' / ')}`;
                         return (
@@ -331,11 +400,13 @@ function MatrixView({ plan, lib, allWeeks, weeks, setWeek }) {
   );
 }
 
-export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, openPicker, confirm, hi, setHi }) {
+export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWeeks, baseWeek, openPicker, confirm, hi, setHi, protoEdit }) {
+  const isBase = mode === 'base';
   const weeks = weekList(plan.params);
-  const isMap = week === 'MAP';
+  const isMap = !isBase && week === 'MAP';
   const wIdx = Math.max(0, weeks.indexOf(week));
-  const cur = allWeeks[wIdx];
+  const cur = isBase ? baseWeek : allWeeks[wIdx];
+  const w = isBase ? '1' : (isMap ? '1' : week);
   const [dragId, setDragId] = useState(null);
   const [collapsed, setCollapsed] = useState({});
   const consAuto = useCons();
@@ -347,44 +418,99 @@ export default function Editor({ plan, lib, dispatch, week, setWeek, allWeeks, o
     dispatch({ type: 'session.addFull', session: r.session });
   };
   const vol = useMemo(() => weekVolume(cur, lib, plan.params), [cur, lib, plan.params]);
-  const info = weekInfo(plan.params, isMap ? '1' : week);
-  const jump = (id) => { const el = document.getElementById('sess-' + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
-  return (
-    <div className="editor-main">
-      <ConsBar plan={plan} lib={lib} />
-      <nav className="weekbar" data-tour="e-weeks" aria-label="Settimane del mesociclo">
-        {weeks.map((w, i) => (
-          <button type="button" key={w} className={cx('wk', week === w && 'on', w === 'D' && 'dl')} onClick={() => setWeek(w)} aria-current={week === w ? 'true' : undefined}>
-            <b>{w === 'D' ? 'Deload' : 'Sett. ' + w}</b><small>{allWeeks[i].sessions.reduce((a, s) => a + s.sets, 0)} serie</small>
-          </button>
-        ))}
-        <button type="button" className={cx('wk', 'map', isMap && 'on')} onClick={() => setWeek('MAP')}><b><Icon n="grid" s={14} /> Mappa</b><small>tutte le settimane</small></button>
-      </nav>
-      {isMap ? <MatrixView plan={plan} lib={lib} allWeeks={allWeeks} weeks={weeks} setWeek={setWeek} /> : (
-        <>
-          <div className="weeknote">
-            <label><b>{info.label}</b> · nota di settimana per il cliente <span className="sub">(compare sotto il titolo della settimana nella scheda)</span></label>
-            <TextCommit rows={2} value={(plan.weekNotes && plan.weekNotes[week]) || ''} placeholder={info.deload ? 'Es. Settimana di scarico: stessi carichi, meno serie, lontano dal cedimento.' : 'Es. Ciclo di accumulo: lavora con 3 ripetizioni in riserva…'} onCommit={(t) => dispatch({ type: 'weekNote', w: week, text: t })} />
-          </div>
-          <div className="sessnav" data-tour="e-sess" aria-label="Vai alla seduta">
-            {plan.sessions.map((s) => <button type="button" key={s.id} className="pill" onClick={() => jump(s.id)}>{s.name}</button>)}
-            <button type="button" className="pill add" onClick={() => dispatch({ type: 'session.add' })}><Icon n="plus" s={12} /> Seduta</button>
-            <button type="button" className="pill add" onClick={addAuto} data-sess-auto title="Aggiunge una seduta compilata in automatico sui muscoli meno lavorati del piano, tenendo conto dei limiti del cliente"><Icon n="sliders" s={12} /> Seduta in automatico</button>
-            <span className="sp" />
-            <button type="button" className="link" onClick={() => setCollapsed(Object.fromEntries(plan.sessions.map((s) => [s.id, !Object.values(collapsed).some(Boolean)])))}>{Object.values(collapsed).some(Boolean) ? 'Espandi tutte' : 'Comprimi tutte'}</button>
-          </div>
-          {hi && <div className="hibar">Evidenzio gli esercizi che lavorano <b>{MUSCLE_LABEL[hi].toLowerCase()}</b> <button type="button" className="link" onClick={() => setHi(null)}>Rimuovi evidenziazione</button></div>}
-          {cur.sessions.map((rs, si) => (
-            <SessionCard
-              key={rs.id} rs={rs} raw={plan.sessions[si]} plan={plan} w={week} dispatch={dispatch} openPicker={openPicker} confirm={confirm}
-              hi={hi} dragId={dragId} setDragId={setDragId} lib={lib} idx={si} count={plan.sessions.length} bySession={vol.bySession[si]}
-              collapsed={!!collapsed[rs.id]} toggle={() => setCollapsed((c) => ({ ...c, [rs.id]: !c[rs.id] }))}
-              otherSessions={plan.sessions.filter((x) => x.id !== rs.id)}
-            />
+  const info = weekInfo(plan.params, w);
+  const jump = (id) => { const el = document.getElementById((isBase ? 'sess-' : 'wsess-') + id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  const anyCollapsed = Object.values(collapsed).some(Boolean);
+  const toggleAll = () => setCollapsed(Object.fromEntries(plan.sessions.map((s) => [s.id, !anyCollapsed])));
+  const pill = (s) => <button type="button" key={s.id} className="pill" onClick={() => jump(s.id)}>{s.name}</button>;
+  const sessions = (cur ? cur.sessions : []).map((rs, si) => (
+    <SessionCard
+      key={rs.id} mode={mode} rs={rs} raw={plan.sessions[si]} plan={plan} w={w} dispatch={dispatch} openPicker={openPicker} confirm={confirm}
+      hi={hi} dragId={dragId} setDragId={setDragId} lib={lib} idx={si} count={plan.sessions.length} bySession={vol.bySession[si]}
+      collapsed={!!collapsed[rs.id]} toggle={() => setCollapsed((c) => ({ ...c, [rs.id]: !c[rs.id] }))}
+      otherSessions={plan.sessions.filter((x) => x.id !== rs.id)}
+    />
+  ));
+  const hibar = hi && <div className="hibar">Evidenzio gli esercizi che lavorano <b>{MUSCLE_LABEL[hi].toLowerCase()}</b> <button type="button" className="link" onClick={() => setHi(null)}>Rimuovi evidenziazione</button></div>;
+
+  if (!isBase) {
+    return (
+      <div className="editor-main" data-view="weeks">
+        <ConsBar plan={plan} lib={lib} />
+        <nav className="weekbar" data-tour="w-weeks" aria-label="Settimane della scheda">
+          <button type="button" className={cx('wk', 'map', isMap && 'on')} onClick={() => setWeek('MAP')} data-wk-map><b><Icon n="grid" s={14} /> Panoramica</b><small>tutte le settimane</small></button>
+          {weeks.map((x, i) => (
+            <button type="button" key={x} className={cx('wk', week === x && 'on', x === 'D' && 'dl')} onClick={() => setWeek(x)} aria-current={week === x ? 'true' : undefined}>
+              <b>{x === 'D' ? 'Deload' : 'Sett. ' + x}</b><small>{allWeeks[i].sessions.reduce((a, s) => a + s.sets, 0)} serie</small>
+            </button>
           ))}
-          {plan.sessions.length === 0 && <div className="empty big">Nessuna seduta: aggiungine una per iniziare.<br /><button type="button" className="btn primary" onClick={() => dispatch({ type: 'session.add' })}><Icon n="plus" /> Aggiungi seduta</button></div>}
-        </>
-      )}
+        </nav>
+        {isMap ? <MatrixView plan={plan} allWeeks={allWeeks} weeks={weeks} setWeek={setWeek} /> : (
+          <>
+            <p className="wkhint" data-tour="w-hint">Qui cambi <b>solo {info.label.toLowerCase()}</b>: i valori modificati hanno il puntino arancione e un clic sul puntino li riporta a quelli della progressione. Per cambiare la scheda in tutte le settimane usa «Professionista».</p>
+            <div className="weeknote">
+              <label><b>{info.label}</b> · nota della settimana per il paziente <span className="sub">(compare sotto il titolo della settimana nella scheda)</span></label>
+              <TextCommit rows={2} value={(plan.weekNotes && plan.weekNotes[week]) || ''} placeholder={info.deload ? 'Es. Settimana di scarico: stessi carichi, meno serie, lontano dal cedimento.' : 'Es. Ciclo di accumulo: lavora con 3 ripetizioni in riserva…'} onCommit={(t) => dispatch({ type: 'weekNote', w: week, text: t })} />
+            </div>
+            <div className="sessnav" data-tour="w-sess" aria-label="Vai alla seduta">
+              {plan.sessions.map(pill)}
+              <span className="sp" />
+              <button type="button" className="link" onClick={toggleAll}>{anyCollapsed ? 'Espandi tutte' : 'Comprimi tutte'}</button>
+            </div>
+            {hibar}
+            {sessions}
+            {plan.sessions.length === 0 && <div className="empty big">Nessuna seduta: aggiungila dalla pagina Professionista.</div>}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  const fullName = `${plan.client.surname} ${plan.client.name}`.trim();
+  return (
+    <div className="editor-main doc-page" data-view="pro">
+      <ConsBar plan={plan} lib={lib} />
+      <div className="docmeta" data-tour="e-meta">
+        {!protoEdit && plan.protocolName && <span className="from">Protocollo di partenza: {plan.protocolName}{plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''} · visibile solo a te</span>}
+        <h1 className="doc-title">Scheda di allenamento</h1>
+        {!protoEdit && (
+          <div className="pat">
+            <label>
+              <span>Paziente</span>
+              {EMBED
+                ? <input className="ro" readOnly value={fullName} placeholder="Cognome Nome" title="Il nome si cambia nella cartella del paziente" aria-label="Paziente" />
+                : <span className="pat2">
+                  <TextCommit multiline={false} value={plan.client.surname} placeholder="Cognome" aria-label="Cognome" onCommit={(v) => dispatch({ type: 'client', patch: { surname: v } })} />
+                  <TextCommit multiline={false} value={plan.client.name} placeholder="Nome" aria-label="Nome" onCommit={(v) => dispatch({ type: 'client', patch: { name: v } })} />
+                </span>}
+            </label>
+            <label>
+              <span>Data</span>
+              <input type="date" value={plan.date || ''} aria-label="Data della scheda" onChange={(e) => e.target.value && dispatch({ type: 'plan', patch: { date: e.target.value } })} />
+            </label>
+          </div>
+        )}
+      </div>
+      <GeneralPart plan={plan} dispatch={dispatch} protoEdit={protoEdit} />
+      <section className="section" data-tour="e-sessions">
+        <div className="sec-head">
+          <div>
+            <h2>Sedute</h2>
+            <p>Esercizi, serie, ripetizioni, recuperi e {plan.params.scale}. Vedi i valori della settimana 1; le altre settimane si calcolano dal tipo di ogni esercizio (le trovi in «Settimane»). Ciò che scrivi tu in ripetizioni, recupero e {plan.params.scale} vale per tutte le settimane (puntino verde).</p>
+          </div>
+          <div className="sec-right">
+            <button type="button" className="btn tiny" onClick={toggleAll}>{anyCollapsed ? 'Espandi tutte' : 'Comprimi tutte'}</button>
+          </div>
+        </div>
+        <div className="sessnav" data-tour="e-sess" aria-label="Vai alla seduta">
+          {plan.sessions.map(pill)}
+          <button type="button" className="pill add" onClick={() => dispatch({ type: 'session.add' })} data-sess-add><Icon n="plus" s={12} /> Seduta</button>
+          <button type="button" className="pill add" onClick={addAuto} data-sess-auto title="Aggiunge una seduta compilata in automatico sui muscoli meno lavorati della scheda, tenendo conto dei limiti del paziente"><Icon n="sliders" s={12} /> Seduta in automatico</button>
+        </div>
+        {hibar}
+        {sessions}
+        {plan.sessions.length === 0 && <div className="empty big">Nessuna seduta: aggiungine una per iniziare.<br /><button type="button" className="btn primary" onClick={() => dispatch({ type: 'session.add' })}><Icon n="plus" /> Aggiungi seduta</button></div>}
+      </section>
     </div>
   );
 }

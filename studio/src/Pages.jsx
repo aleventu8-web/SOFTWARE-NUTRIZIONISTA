@@ -284,7 +284,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         ) : (
           <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessuna scheda di allenamento ancora."
             rows={tRows} onNew={() => onNew('train')} newLabel="Nuova scheda"
-            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Ciclo successivo"
+            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Riparti dall’ultima"
             onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
         )}
       </div>
@@ -303,9 +303,9 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
 // ---------------- libreria ----------------
 const TILES = [
   { id: 'diet-prot', icon: 'leaf', t: 'Protocolli di dieta', d: 'I punti di partenza dei piani alimentari: modifica, duplica, riordina o aggiungi i tuoi.' },
-  { id: 'train-prot', icon: 'dumbbell', t: 'Protocolli di allenamento', d: 'Le schede di base (sedute, serie, ripetizioni): rinomina, duplica o aggiungi i tuoi.' },
+  { id: 'train-prot', icon: 'dumbbell', t: 'Protocolli di allenamento', d: 'Le schede di base (sedute, esercizi, serie, ripetizioni): modifica, rinomina, riordina o aggiungi i tuoi.' },
   { id: 'foods', icon: 'book', t: 'Alimenti', d: 'Il database con valori per 100 g e misure casalinghe: cerca, correggi, aggiungi alimenti.' },
-  { id: 'exercises', icon: 'grid', t: 'Esercizi', d: 'L’archivio degli esercizi: muscoli, ruoli, specializzazioni e link ai video.' },
+  { id: 'exercises', icon: 'grid', t: 'Esercizi', d: 'L’archivio degli esercizi: muscoli, tipi, specializzazioni e link ai video.' },
 ];
 export function Library({ onOpen }) {
   return (

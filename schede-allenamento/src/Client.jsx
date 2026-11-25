@@ -14,7 +14,7 @@ export function fmtDate(iso) {
 }
 export const whoOf = (plan) => `${plan.client.surname || ''} ${plan.client.name || ''}`.trim();
 
-// quanto resta escluso dalla scheda cliente (per dirlo chiaramente al coach)
+// quanto resta escluso dalla scheda del paziente (per dirlo chiaramente al professionista)
 export function coachOnlyStats(plan) {
   let notes = plan.planNoteCoach ? 1 : 0; let blocks = 0;
   for (const s of plan.sessions) {
@@ -64,7 +64,7 @@ function exCell(ctx, exId, name, noteHtml) {
   return `<div class="exw">${pic}<div class="exb">${inner}</div></div>`;
 }
 
-// ---------- scheda cliente (HTML) ----------
+// ---------- scheda del paziente (HTML) ----------
 function coverHtml(plan, cv) {
   const t = plan.text; const who = whoOf(plan);
   const out = [];
@@ -167,7 +167,7 @@ export function clientText(plan, allWeeks, weekKey) {
   return L.join('\n');
 }
 
-// ---------- vista cliente (anteprima + opzioni) ----------
+// ---------- vista paziente (anteprima + opzioni) ----------
 const OPT = [
   ['principi', 'Principi dell\'allenamento'], ['riscaldamento', 'Riscaldamento'], ['progressione', 'Come progredire'], ['legenda', 'Legenda'],
 ];
@@ -190,8 +190,8 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
     <div className="client-wrap">
       <aside className="client-opts">
         <div className="panel">
-          <div className="ph"><h4>Vista cliente</h4></div>
-          <p className="hint small">È la scheda che riceve il cliente: pulita, senza appunti interni. Cambia cosa mostrare e scarica o copia il risultato.</p>
+          <div className="ph"><h4>Vista paziente</h4></div>
+          <p className="hint small">È la scheda che riceve il paziente: pulita, senza appunti privati. Cambia cosa mostrare e scarica o copia il risultato.</p>
 
           <section className="psec">
             <h5>Contenuto</h5>
@@ -212,20 +212,20 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
           <section className="psec">
             <h5>Settimane incluse</h5>
             <select className="sel" value={cv.weeks === 'all' || weeks.includes(cv.weeks) ? cv.weeks : 'all'} onChange={(e) => set({ weeks: e.target.value })} aria-label="Settimane incluse">
-              <option value="all">Tutto il mesociclo ({weeks.length} sett.)</option>
+              <option value="all">Tutta la scheda ({weeks.length} sett.)</option>
               {weeks.map((w) => <option key={w} value={w}>{w === 'D' ? 'Solo deload' : `Solo settimana ${w}`}</option>)}
             </select>
           </section>
 
           <div className={cx('callout', (hidden.notes + hidden.blocks) ? 'info' : 'ok')}>
             <Icon n="lock" s={14} />
-            <span>{(hidden.notes + hidden.blocks) === 0 ? 'Nessun appunto privato nel piano.' : <>Nascosti al cliente: <b>{hidden.notes}</b> appunt{hidden.notes === 1 ? 'o privato' : 'i privati'}{hidden.blocks > 0 && <> · <b>{hidden.blocks}</b> blocc{hidden.blocks === 1 ? 'o' : 'hi'} «solo coach»</>}.</>}</span>
+            <span>{(hidden.notes + hidden.blocks) === 0 ? 'Nessun appunto privato nella scheda.' : <>Nascosti al paziente: <b>{hidden.notes}</b> appunt{hidden.notes === 1 ? 'o privato' : 'i privati'}{hidden.blocks > 0 && <> · <b>{hidden.blocks}</b> blocc{hidden.blocks === 1 ? 'o' : 'hi'} «solo professionista»</>}.</>}</span>
           </div>
 
           <section className="psec">
             <h5>Consegna</h5>
             <div className="btn-col">
-              <button type="button" className="btn primary" disabled={busy} onClick={onPdf} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'Scarica PDF per il cliente'}</button>
+              <button type="button" className="btn primary" disabled={busy} onClick={onPdf} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'Scarica PDF per il paziente'}</button>
               <div className="inl-row">
                 <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label="Settimana da copiare">
                   {weeks.map((w) => <option key={w} value={w}>{w === 'D' ? 'Deload' : `Settimana ${w}`}</option>)}
