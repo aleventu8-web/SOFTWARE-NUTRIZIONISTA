@@ -279,6 +279,18 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const [labPick, setLabPick] = useState([]);
   const [openS, setOpenS] = useState(() => { try { return JSON.parse(localStorage.getItem('anam.open') || '{}') || {}; } catch (e) { return {}; } });
   const saveOpen = (o) => { setOpenS(o); try { localStorage.setItem('anam.open', JSON.stringify(o)); } catch (e) { /* nessuna memoria: resta in pagina */ } };
+  // voci aggiunte da te (studi, «come ci ha trovato»): restano nell'elenco per tutti i pazienti
+  const [mine, setMine] = useState(() => { try { const o = JSON.parse(localStorage.getItem('anam.custom.v1') || '{}') || {}; return { studios: Array.isArray(o.studios) ? o.studios : [], sources: Array.isArray(o.sources) ? o.sources : [] }; } catch (e) { return { studios: [], sources: [] }; } });
+  const addMine = (k, t) => {
+    const v = String(t).trim().slice(0, 60);
+    if (!v) return;
+    setMine((m) => {
+      if (m[k].some((x) => x.toLowerCase() === v.toLowerCase())) return m;
+      const n = { ...m, [k]: [...m[k], v] };
+      try { localStorage.setItem('anam.custom.v1', JSON.stringify(n)); } catch (e) { /* resta in pagina */ }
+      return n;
+    });
+  };
   const aRef = useRef(a);
   const dirty = useRef(false);
   const timer = useRef(null);
@@ -498,6 +510,9 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
                 <button type="button" className="link small" onClick={() => set({ phone: p.contact })} data-phone-use>Usa «{p.contact}» salvato in precedenza</button>
               )}
             </Fld>
+            <Fld label="Email">
+              <input className="inp" type="email" inputMode="email" maxLength={80} value={a.email} onChange={text('email')} placeholder="es. nome@email.it" autoComplete="off" data-f="email" />
+            </Fld>
           </div>
           <Fld label="Residenza" hint="(via e numero civico)">
             <input className="inp" value={a.addr} onChange={text('addr')} placeholder="es. Via Roma 12" autoComplete="off" data-f="addr" />
@@ -515,10 +530,10 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
           </div>
           <div className="grid2" style={{ alignItems: 'start' }}>
             <Fld label="Studio" hint="(dove viene seguito)">
-              <Drop items={STUDIOS.map((x) => ({ id: x, label: x }))} value={a.studio} onPick={(id) => one('studio', id)} dk="studio" label="Studio" empty="Scegli o scrivi" others={a.studio && !STUDIOS.includes(a.studio) ? [a.studio] : []} onAddOther={(t) => set({ studio: t })} onDropOther={() => set({ studio: '' })} />
+              <Drop items={[...STUDIOS, ...mine.studios.filter((x) => !STUDIOS.includes(x))].map((x) => ({ id: x, label: x }))} value={a.studio} onPick={(id) => one('studio', id)} dk="studio" label="Studio" empty="Scegli o scrivi un nuovo studio" others={a.studio && !STUDIOS.includes(a.studio) && !mine.studios.includes(a.studio) ? [a.studio] : []} onAddOther={(t) => { addMine('studios', t); set({ studio: t.slice(0, 60) }); }} onDropOther={() => set({ studio: '' })} />
             </Fld>
             <Fld label="Come ci ha trovato">
-              <Drop multi items={SOURCES.map(([id, l]) => ({ id, label: l }))} value={a.source} onPick={(id) => tog('source', id)} dk="source" label="Come ci ha trovato" empty="Scegli o scrivi" others={a.sourceX} onAddOther={(t) => addX('sourceX', t)} onDropOther={(t) => dropX('sourceX', t)} />
+              <Drop multi items={[...SOURCES.map(([id, l]) => ({ id, label: l })), ...mine.sources.map((x) => ({ id: 'x:' + x, label: x }))]} value={[...a.source, ...a.sourceX.filter((x) => mine.sources.includes(x)).map((x) => 'x:' + x)]} onPick={(id) => (id.startsWith('x:') ? (a.sourceX.includes(id.slice(2)) ? dropX('sourceX', id.slice(2)) : addX('sourceX', id.slice(2))) : tog('source', id))} dk="source" label="Come ci ha trovato" empty="Scegli o scrivi una nuova voce" others={a.sourceX.filter((x) => !mine.sources.includes(x))} onAddOther={(t) => { addMine('sources', t); addX('sourceX', t); }} onDropOther={(t) => dropX('sourceX', t)} />
             </Fld>
           </div>
         </Sec>
@@ -538,9 +553,6 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <input className="inp" type="date" value={a.born} onChange={text('born')} data-f="born" />
             </Fld>
           </div>
-          <Fld label="Lavoro / attività quotidiana">
-            <Grow className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
-          </Fld>
           <p className="hint" data-anam-weight-from-meas>
             {pRow ? (
               <>Ultimo peso: {String(pRow.v.peso).replace('.', ',')} kg ({fmtDay(pRow.d)}). Peso e altezza li aggiorni dalle </>
@@ -719,6 +731,9 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
         </Sec>
 
         <Sec id="vita" icon="sun" title="Stile di vita">
+          <Fld label="Lavoro / attività quotidiana">
+            <Grow className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
+          </Fld>
           <div className="grid2">
             <Fld label="Fumo">
               <Drop items={SMOKE.map(([id, l]) => ({ id, label: l }))} value={a.smoke} onPick={(id) => one('smoke', id)} dk="smoke" label="Fumo" />

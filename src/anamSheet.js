@@ -344,6 +344,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   sec('Anagrafica');
   f('Codice fiscale', a.cf);
   f('Telefono', a.phone);
+  f('Email', a.email);
   f('Residenza', [a.addr, [a.cap, a.city].filter(Boolean).join(' ') + (a.prov ? ` (${a.prov})` : '')].filter((x) => x && x.trim()).join(', '));
   f('Studio', a.studio);
   f('Come ci ha trovato', [...a.source.map((x) => (SOURCES.find(([k]) => k === x) || [0, x])[1]), ...a.sourceX]);

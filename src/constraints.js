@@ -188,7 +188,7 @@ export const emptyAnam = () => ({
   parq: { date: '', result: '' },
   cert: '',
   // anagrafica
-  cf: '', phone: '', addr: '', cap: '', city: '', prov: '',
+  cf: '', phone: '', email: '', addr: '', cap: '', city: '', prov: '',
   studio: '', // sede in cui viene seguito
   source: [], sourceX: [], // come ci ha trovato (marketing)
   // dati e obiettivi
@@ -234,7 +234,7 @@ export const emptyAnam = () => ({
   consent: '', // data del consenso al trattamento dei dati sulla salute
   note: '',
 });
-const TEXTS = ['cf', 'phone', 'addr', 'cap', 'city', 'prov', 'studio', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp'];
+const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp'];
 export const STUDIOS = ['Parabiago', 'Corsico', 'Pogliano Milanese', 'Online'];
 // come ci ha trovato il paziente (le altre risposte si scrivono a mano)
 export const SOURCES = [['google', 'Google'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['medico', 'Consigliato da un medico'], ['passaparola', 'Passaparola'], ['doctolib', 'Doctolib']];

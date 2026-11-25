@@ -48,7 +48,7 @@ export function buildAnamBlankDef({ prac } = {}) {
   content.push({ columns: [line('Cognome e nome'), line('Data di compilazione')], columnGap: 14, margin: [0, 8, 0, 0] });
 
   content.push(h2('Dati e obiettivi'));
-  content.push({ columns: [line('Codice fiscale'), line('Telefono')], columnGap: 14 });
+  content.push({ columns: [line('Codice fiscale'), line('Telefono'), line('Email')], columnGap: 14 });
   content.push({ columns: [line('Residenza (via, CAP, città, prov.)')], columnGap: 14 });
   content.push({ columns: [line('Studio'), line('Come ci ha trovato')], columnGap: 14 });
   content.push({ columns: [line('Data di nascita'), { columns: [{ text: 'Sesso', style: 'lbl', width: 'auto' }, check('Donna'), check('Uomo')], columnGap: 8 }], columnGap: 14 });
