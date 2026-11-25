@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { out } from './paths.mjs';
-import { buildAnamSheet, sheetFileName } from '../src/anamSheet.js';
+import { buildAnamSheet, sheetFileName, snapshot } from '../src/anamSheet.js';
 import { emptyAnam } from '../src/constraints.js';
 import { emptyMeas, upsertRow } from '../src/track.js';
 
@@ -80,5 +80,14 @@ try {
   ok(fs.statSync(path.join(work, 'anamnesi.pdf')).size > 20000, 'stampa in PDF');
 } catch (e) {
   ok(false, 'LibreOffice: ' + String(e.message).slice(0, 300));
+}
+
+// il peso è quello dell'ultimo controllo che lo contiene, anche se l'ultima riga è solo di esami
+{
+  let m = upsertRow(emptyMeas(), { d: '2026-09-01', v: { peso: 90, altezza: 180 } });
+  m = upsertRow(m, { d: '2026-11-25', v: { glicemia: 90 } });
+  const sn = snapshot({ anam: emptyAnam(), meas: m, on: '2026-11-25' });
+  ok(sn.kg === 90 && sn.pRow && sn.pRow.d === '2026-09-01', 'peso dall’ultimo controllo che ha il peso, non dall’ultima riga');
+  ok(snapshot({ anam: emptyAnam(), meas: emptyMeas() }).kg == null, 'senza misure e senza campo vecchio: nessun peso');
 }
 process.exit(bad ? 1 : 0);

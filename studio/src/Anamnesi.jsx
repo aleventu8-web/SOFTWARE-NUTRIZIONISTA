@@ -340,7 +340,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const cons = useMemo(() => constraintsOf(a), [a]);
   const labFlags = useMemo(() => labAlerts(normMeas(p.meas), a.sex), [p.meas, a.sex]);
   const snap = useMemo(() => snapshot({ anam: a, meas: p.meas }), [a, p.meas]);
-  const { an, en, kg: kgNow, last: lastRow, height: hNow, age: ageNow, sex: sexNow } = snap;
+  const { an, en, kg: kgNow, pRow, height: hNow, age: ageNow, sex: sexNow } = snap;
   const setEn = (patch) => set({ en: { ...aRef.current.en, ...patch } });
   const setSport = (id, patch) => {
     const cur = aRef.current.en.sport;
@@ -391,7 +391,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
   const stale = useMemo(() => p.dPlans.filter((pl) => pl.doc && docDrift(pl.doc, cons)), [p.dPlans, cons]);
   const first = p.first || p.surname;
   const age = ageOf(a.born);
-  const bmi = bmiOf(hNow, a.weight);
+  const bmi = bmiOf(hNow, kgNow);
   const old = cons.checked && daysAgo(a.updated) >= REVIEW_DAYS;
   const zonesNow = ZONES.filter((z) => a.limits[z.id] === LIMIT_NOW);
   const zonesPast = ZONES.filter((z) => a.limits[z.id] === LIMIT_PAST);
@@ -501,20 +501,17 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onBlankPdf, onMeas, onE
               <input className="inp" type="date" value={a.born} onChange={text('born')} data-f="born" />
             </Fld>
           </div>
-          <div className="grid2">
-            <Fld label="Peso" hint="kg">
-              <input className="inp" inputMode="decimal" maxLength={6} value={a.weight} onChange={text('weight')} placeholder="es. 68,5" data-f="weight" />
-            </Fld>
-            <Fld label="Lavoro / attività quotidiana">
-              <Grow className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
-            </Fld>
-          </div>
-          {lastRow && lastRow.v.peso != null && (
-            <p className="hint" data-anam-weight-from-meas>
-              Nei calcoli vale il peso dell’ultimo controllo ({String(lastRow.v.peso).replace('.', ',')} kg, {fmtDay(lastRow.d)}): lo aggiorni dalle{' '}
-              <button type="button" className="link" onClick={() => { flush(); onOpenMeas(); }}>Misurazioni</button>.
-            </p>
-          )}
+          <Fld label="Lavoro / attività quotidiana">
+            <Grow className="inp" value={a.job} onChange={text('job')} placeholder="es. impiegata, sedentario" data-f="job" />
+          </Fld>
+          <p className="hint" data-anam-weight-from-meas>
+            {pRow ? (
+              <>Ultimo peso: {String(pRow.v.peso).replace('.', ',')} kg ({fmtDay(pRow.d)}). Peso e altezza li aggiorni dalle </>
+            ) : (
+              <>Peso e altezza si inseriscono dalle </>
+            )}
+            <button type="button" className="link" onClick={() => { flush(); onOpenMeas(); }}>Misurazioni</button>.
+          </p>
           {bmi != null && <p className="hint">BMI {String(bmi).replace('.', ',')} (solo indicativo).</p>}
           <Fld label="Obiettivi">
             <Drop multi items={GOALS.map(([id, l]) => ({ id, label: l }))} value={a.goals} onPick={(id) => tog('goals', id)} dk="goal" label="Obiettivi" empty="Nessuno" />

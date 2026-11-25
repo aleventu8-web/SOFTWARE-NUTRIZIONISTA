@@ -46,7 +46,8 @@ export function snapshot({ anam, meas, on } = {}) {
   const val = (row, k) => (row ? valueOf(row, k, ctx) : null);
   const age = a.born ? ageAt(a.born, last ? last.d : today) : null;
   // peso: l'ultimo controllo se c'è, altrimenti quello scritto nell'anamnesi
-  const kg = (last && last.v.peso != null ? last.v.peso : null) ?? parseNum(a.weight);
+  const pRow = [...rows].reverse().find((r) => r.v.peso != null) || null;
+  const kg = (pRow ? pRow.v.peso : null) ?? parseNum(a.weight);
   const circ = {};
   for (const [id] of CIRC) circ[id] = last ? val(last, id) : null;
   const skin = {};
@@ -54,7 +55,7 @@ export function snapshot({ anam, meas, on } = {}) {
   const measuredFat = last ? val(last, 'grasso') : null;
   const an = analyse({ sex, age, height, weight: kg, circ, skin, measuredFat });
   const en = energyOf({ sex, age, kg, cm: height, en: a.en, conds: a.conds });
-  return { a, m, today, rows, last, height, sex, ctx, val, age, kg, circ, skin, measuredFat, an, en };
+  return { a, m, today, rows, last, pRow, height, sex, ctx, val, age, kg, circ, skin, measuredFat, an, en };
 }
 
 // input: { name, anam, meas, on: 'AAAA-MM-GG' } → Uint8Array (.xlsx)
@@ -344,7 +345,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   f('Sesso', sex === 'F' ? 'Donna' : sex === 'M' ? 'Uomo' : '');
   f('Data di nascita', dmy(a.born) + (age != null ? ` (${age} anni)` : ''));
   f('Altezza (cm)', height != null ? String(height).replace('.', ',') : '');
-  f('Peso (kg)', a.weight);
+  f('Peso (kg)', kg != null ? String(kg).replace('.', ',') : '');
   f('Lavoro', a.job);
   f('Obiettivi', [...a.goals, a.goalNote]);
   f('Vita e contesto', a.life);
