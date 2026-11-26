@@ -275,7 +275,7 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     weekNotes: clone(v.weekNotes || protocol.weekNotes || {}),
     // testi generali: quelli del protocollo, se li ha (modificati con «Modifica»); il professionista è sempre quello attuale
     text: protocol.text ? { ...clone(defaultText), ...clone(protocol.text), pro: clone(defaultText.pro) } : clone(defaultText),
-    planNote: '', planNoteCoach: '',
+    planNote: '', planNoteCoach: '', important: '',
     clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true },
   };
 }

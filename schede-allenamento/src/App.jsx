@@ -460,7 +460,7 @@ function App() {
             : (
               <div className="layout">
                 <Editor plan={plan} lib={lib} dispatch={dispatch} mode={view === 'weeks' ? 'week' : 'base'} week={curWeek} setWeek={setWeek} allWeeks={allWeeks} baseWeek={baseWeek} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} protoEdit={!!protoEdit} />
-                <SidePanel plan={plan} lib={lib} allWeeks={allWeeks} baseWeek={baseWeek} week={curWeek} hi={hi} setHi={setHi} dispatch={dispatch} openProfiles={() => setProfilesOpen(true)} confirm={confirm} mode={view === 'weeks' ? 'week' : 'base'} />
+                <SidePanel plan={plan} lib={lib} allWeeks={allWeeks} baseWeek={baseWeek} week={curWeek} hi={hi} setHi={setHi} dispatch={dispatch} openProfiles={() => setProfilesOpen(true)} confirm={confirm} protoEdit={protoEdit} mode={view === 'weeks' ? 'week' : 'base'} />
               </div>
             )}
         </>

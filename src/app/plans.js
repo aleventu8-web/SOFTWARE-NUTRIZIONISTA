@@ -37,9 +37,9 @@ export function planFromProtocol(p, { keepNotes = false } = {}) {
   return nd;
 }
 
-// il piano settimanale è di un paziente: non entra nei protocolli. Nemmeno i vincoli dell'anamnesi (dati sanitari del paziente).
+// il piano settimanale è di un paziente: non entra nei protocolli. Nemmeno i vincoli dell'anamnesi (dati sanitari del paziente) né le note importanti del piano.
 export const snapshotOf = (d) => {
-  const { week, avoid, cond, anamSig, anamVariants, ...rest } = d; // eslint-disable-line no-unused-vars
+  const { week, avoid, cond, anamSig, anamVariants, important, showImportant, base, showChanges, sent, ...rest } = d; // eslint-disable-line no-unused-vars
   const out = { ...rest, patient: { name: '', date: '' } };
   if (anamSig || anamVariants) out.variant = ownVariant(d); // la variante arrivata dall'anamnesi (es. senza lattosio) non entra nel protocollo
   return out;

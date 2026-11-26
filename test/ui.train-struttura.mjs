@@ -3,8 +3,9 @@ import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';
 import fs from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { root } from './paths.mjs';
+import { root, out } from './paths.mjs';
 
 // compila l'app di allenamento (con pdfmake in locale) e la serve da una porta libera
 const appDir = path.join(root, 'schede-allenamento');
@@ -111,6 +112,7 @@ const pid = await first.getAttribute('data-proto');
 await first.locator('[data-edit-proto]').click();
 await page.waitForSelector('.proto-banner');
 ok((await page.locator('[data-save-proto]').isDisabled()) && (await page.locator('[data-topbar-pdf]').count()) === 0 && (await page.locator('.seg button:has-text("Paziente")').count()) === 0, 'AF. in modifica protocollo: «Salva» spento, niente PDF, niente vista Paziente');
+ok((await page.locator('[data-important]').count()) === 0, 'AF2. in modifica protocollo non c\'è la cella «Note importanti» (è della scheda di un paziente)');
 const nPlans = (await plans()).length;
 let r = row0().locator('.c-reps input');
 await r.click(); await r.fill('15-20'); await r.press('Enter'); await T(500);
@@ -139,6 +141,31 @@ ok((await page.locator('[data-tour="h-recenti"] .folder').count()) === 2, 'AO. d
 await page.locator('[data-tour="h-recenti"] .folder').first().locator('button:has-text("Riparti")').click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
 ok((await plans()).length === 3, 'AP. «Riparti da questa» crea una nuova scheda');
+
+// ---------- 7b. «Note importanti»: cella in alto a destra, solo per il professionista
+const NOTE = 'Ernia L5-S1: niente stacchi pesanti, rivedere dopo 4 settimane';
+const sideSecs = await page.locator('.side > .side-sec').evaluateAll((els) => els.map((e) => e.getAttribute('data-sec')));
+ok(sideSecs[0] === 'important' && sideSecs.includes('volume'), 'AU. «Note importanti» è la prima cella della colonna a destra, sopra al volume (' + sideSecs.join(', ') + ')');
+ok((await page.locator('[data-important-text]').inputValue()) === '', 'AV. all\'inizio è vuota');
+await page.locator('[data-important-text]').click();
+await page.locator('[data-important-text]').fill(NOTE);
+await page.locator('.doc-title').click(); // si esce dal campo: la nota si salva
+await T(900);
+const bianchi = (await plans()).find((x) => x.client.surname === 'Bianchi');
+ok(bianchi && bianchi.important === NOTE, 'AW. la nota si salva nella scheda del paziente');
+ok((await page.locator('[data-important].filled').count()) === 1, 'AX. la cella cambia aspetto quando è compilata');
+// resta anche dopo aver cambiato vista e riaperto la scheda
+await page.locator('.seg button:has-text("Settimane")').click(); await T(500);
+ok((await page.locator('[data-important-text]').inputValue()) === NOTE, 'AY. la nota si vede anche nella vista Settimane');
+await page.locator('.seg button:has-text("Paziente")').click(); await T(600);
+ok(!(await page.locator('body').innerText()).includes('Ernia L5-S1'), 'AZ. nella vista Paziente la nota non compare');
+await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
+const [dlI] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-topbar-pdf]')]);
+const pdfI = path.join(out, 'train-note-importanti.pdf');
+await dlI.saveAs(pdfI);
+const txtI = execFileSync('pdftotext', ['-layout', pdfI, '-'], { encoding: 'utf8' });
+ok(txtI.length > 200 && !/Ernia|L5-S1|stacchi pesanti/.test(txtI), 'BA. il PDF per il paziente non contiene la nota importante (' + txtI.length + ' caratteri di testo)');
+ok(!JSON.stringify(await prots()).includes('Ernia'), 'BB. la nota non finisce nei protocolli');
 
 // ---------- 8. telefono: nessuno sbordamento laterale
 await page.setViewportSize({ width: 390, height: 844 }); await T(400);

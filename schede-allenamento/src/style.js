@@ -505,6 +505,11 @@ label.btn{cursor:pointer}
 .side-sec h5{margin:12px 0 6px;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut)}
 .side-sec .ph{margin-bottom:4px}
 .side-sec .psec:first-child{border-top:0;margin-top:4px}
+.imp-sec{background:#fffcf3}
+.imp-sec.filled{background:#fff6dd}
+.imp-sec h4{display:flex;align-items:center;gap:6px;color:#7c4a03}
+.imp-sec .inp{background:#fff;width:100%;box-sizing:border-box}
+.imp-sec .hint{margin:6px 0 0}
 .adv-h{display:flex;align-items:center;gap:8px;width:100%;border:0;background:none;padding:0;text-align:left}
 .adv-h h4{margin:0}
 .adv-h .sub{flex:1;line-height:1.3}

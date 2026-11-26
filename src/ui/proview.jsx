@@ -177,7 +177,7 @@ export function ProView({
           <BlockList containerId="notes" blocks={doc.notes.blocks} scope="notes" emptyHint="Nessuna nota." />
         </Section>
       </main>
-      <Summary doc={doc} calc={calc} />
+      <Summary doc={doc} calc={calc} withImportant={!editProto} />
     </div>
   );
 }

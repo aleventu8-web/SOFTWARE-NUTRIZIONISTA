@@ -5,6 +5,7 @@ import { FoodSearchInput } from './foodsearch.jsx';
 import { ops, emptyRow } from '../store.js';
 import { displayName, parseQty, fmtNum, plural, unitInfo } from '../engine.js';
 import { worst } from '../constraints.js';
+import { wasText } from '../changes.js';
 
 const STEPS_G = [1, 5, 10, 25, 50];
 const STEPS_U = [0.25, 0.5, 1];
@@ -187,7 +188,7 @@ function UnitSelect({ row, food, r, onChange }) {
 }
 
 export function RowsTable({ block, exchange }) {
-  const { db, calc, dispatch, view } = useContext(Ctx);
+  const { db, calc, dispatch, view, changes } = useContext(Ctx);
   const rows = block.rows;
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const focusCell = (i, col) => {
@@ -253,6 +254,8 @@ export function RowsTable({ block, exchange }) {
         const showG = row.unit && row.unit !== 'g' && r.grams != null;
         const patch = (p, key) => edit(ops.patchRow(block.id, row.id, p), key || `row:${row.id}`);
         const step = row.step || (row.unit === 'g' || !row.unit ? 5 : 1);
+        const chg = changes && changes.rows.get(row.id); // nuova o cambiata rispetto al piano ripreso
+        const hasNote = typeof row.note === 'string'; // una riga con la nota (anche ancora vuota) mostra il campo sotto l'alimento
         return (
           <div
             key={row.id}
@@ -263,8 +266,11 @@ export function RowsTable({ block, exchange }) {
               (row.hidden ? ' is-hidden' : '') +
               (over === i ? ' drop' : '') +
               (r.conflicts ? ' avoid-' + worst(r.conflicts) : '') +
-              (r.status === 'unit-missing' ? ' bad' : '')
+              (r.status === 'unit-missing' ? ' bad' : '') +
+              (chg ? ' chg chg-' + chg.kind : '')
             }
+            data-chg={chg ? chg.kind : undefined}
+            title={chg ? (chg.kind === 'new' ? 'Nuovo rispetto al piano ripreso' : 'Prima: ' + wasText(chg)) : undefined}
             onDragOver={(e) => {
               if (dragRow.current != null) {
                 e.preventDefault();
@@ -407,6 +413,11 @@ export function RowsTable({ block, exchange }) {
                 trigger={<Ic n="dots" />}
                 items={[
                   { icon: 'plus', label: 'Aggiungi riga sotto', hint: 'Ctrl+↵', onClick: () => addAfter(i) },
+                  {
+                    icon: 'edit',
+                    label: hasNote ? 'Togli la nota sotto l’alimento' : 'Aggiungi una nota sotto l’alimento',
+                    onClick: () => patch({ note: hasNote ? undefined : '' }, null),
+                  },
                   { icon: 'copy', label: 'Duplica riga', onClick: () => edit(ops.duplicateRow(block.id, row.id)) },
                   {
                     icon: 'up',
@@ -473,6 +484,28 @@ export function RowsTable({ block, exchange }) {
                 ]}
               />
             </span>
+            {hasNote && (
+              <div className="c-note">
+                <input
+                  className="row-note"
+                  data-cell={cid + ':n'}
+                  value={row.note}
+                  placeholder="Nota sotto l’alimento (es. a crudo, senza condimento, a scelta…)"
+                  aria-label="Nota sotto l’alimento"
+                  autoFocus={row.note === ''}
+                  onChange={(e) => patch({ note: e.target.value }, `rownote:${row.id}`)}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim()) patch({ note: undefined }, null); // nota lasciata vuota: il campo sparisce
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.target.blur();
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
         );
       })}

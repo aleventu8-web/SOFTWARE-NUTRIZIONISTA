@@ -244,12 +244,6 @@
           "qty": 20
          },
          {
-          "id": "r20",
-          "foodId": "f-fiocchi-d-avena",
-          "unit": "g",
-          "qty": 20
-         },
-         {
           "id": "r21",
           "foodId": "f-frutta-secca-o-crema-di-frutta-secca-100-e",
           "unit": "g",

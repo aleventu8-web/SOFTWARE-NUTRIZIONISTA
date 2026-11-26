@@ -13,7 +13,9 @@ export const LIB_KEYS = [
   'sd.prot.hidden.v1', // protocolli di serie nascosti (dieta)
   'sd.prot.v1', // protocolli propri (dieta)
   'sd.foods.v1', // database alimenti (dieta)
+  'sd.foods.seen.v1', // revisione della tabella di serie già applicata agli alimenti (dieta)
   'sd.wdb.v1', // alimenti del piano settimanale (dieta)
+  'sd.alts.v1', // alternative pronte: colazioni, spuntini… (dieta)
   'schede.v1.protocols', // protocolli (allenamento)
   'schede.v1.exercises', // esercizi propri e modifiche (allenamento)
 ];

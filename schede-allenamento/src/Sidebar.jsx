@@ -9,13 +9,26 @@ import {
 const STATUS_LABEL = { ok: 'in range', low: 'sotto', zero: 'assente', high: 'sopra', none: '' };
 
 // ---------- colonna a destra: sempre la stessa, senza schede: riepilogo e volume, progressione, avanzate ----------
-export function SidePanel({ plan, lib, allWeeks, baseWeek, week, hi, setHi, dispatch, openProfiles, confirm, mode }) {
+export function SidePanel({ plan, lib, allWeeks, baseWeek, week, hi, setHi, dispatch, openProfiles, confirm, mode, protoEdit }) {
   return (
     <aside className="side" data-tour="e-side" aria-label="Pannello laterale">
+      {!protoEdit && <ImportantSection plan={plan} dispatch={dispatch} />}
       <VolumeSection plan={plan} lib={lib} allWeeks={allWeeks} baseWeek={baseWeek} week={week} hi={hi} setHi={setHi} mode={mode} />
       <ProgressionSection plan={plan} dispatch={dispatch} />
       <AdvancedSection plan={plan} dispatch={dispatch} openProfiles={openProfiles} confirm={confirm} />
     </aside>
+  );
+}
+
+// cella in alto a destra per ciò che non va dimenticato di questa scheda: resta nella scheda del paziente, non va nei protocolli né nel PDF
+function ImportantSection({ plan, dispatch }) {
+  const filled = !!(plan.important || '').trim();
+  return (
+    <section className={cx('side-sec imp-sec', filled && 'filled')} data-sec="important" data-important>
+      <h4><Icon n="lock" s={13} /> Note importanti</h4>
+      <TextCommit rows={2} value={plan.important} placeholder="es. infortunio da non caricare, da rivedere dopo 4 settimane…" onCommit={(v) => dispatch({ type: 'plan', patch: { important: v } })} data-important-text />
+      <p className="hint small">Solo per te: restano nella scheda e non compaiono nel PDF. Per una nota che il paziente deve leggere usa «Nota per il paziente».</p>
+    </section>
   );
 }
 

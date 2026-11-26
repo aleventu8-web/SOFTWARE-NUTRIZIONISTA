@@ -2,6 +2,7 @@
 import { React, useState, useMemo, useEffect, useRef, createRoot } from './react-shim.js';
 import { Ctx, Toast } from './ui/common.jsx';
 import { NotesModal } from './ui/notes.jsx';
+import { SaveReadyAlt, ManageReadyAlts, PickReadyAlt } from './ui/readyalts.jsx';
 import { Home } from './ui/home.jsx';
 import { LibraryModal, FoodsManager } from './ui/views.jsx';
 import { NameModal, PracModal, IOModal } from './ui/dialogs.jsx';
@@ -11,6 +12,9 @@ import { PatientView } from './ui/patientview.jsx';
 import { WeekView } from './ui/week/index.jsx';
 import { makeDB, calcDoc, uid } from './engine.js';
 import { docFromProtocol } from './doc.js';
+import { ops } from './store.js';
+import { baseFor, changesOf } from './changes.js';
+import { validReady, makeReady, blocksFromReady, altsBlockFromReady } from './readyalts.js';
 import { sanitizeWdb, defaultWdb } from './week/db.js';
 import { REG } from './registry.js';
 import { todayIso } from './dates.js';
@@ -37,6 +41,7 @@ function App() {
   const cons = useMemo(() => effectiveCons(consBase, doc.cond), [consBase, doc.cond]); // + condizioni scelte nel piano
   const db = useMemo(() => makeDB(foods), [foods]);
   const calc = useMemo(() => calcDoc(db, doc), [db, doc]);
+  const changes = useMemo(() => changesOf(doc, calc), [doc, calc]); // cosa è cambiato rispetto al piano ripreso (in rosso)
   const setFoods = (f) => dispatch({ type: 'foods', foods: f });
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   // schermata (home / lavoro), vista del piano (professionista / paziente / settimana) e finestre aperte
@@ -51,6 +56,8 @@ function App() {
   const [toastMsg, toast] = useToast();
   // preferenze e dati propri del professionista
   const [customNotes, setCustomNotes] = useStored(LS.notes, (a) => (Array.isArray(a) ? a : []));
+  const [readyAlts, setReadyAlts] = useStored(LS.alts, (a) => (Array.isArray(a) ? a.filter(validReady) : [])); // alternative pronte
+  const [altDlg, setAltDlg] = useState(null); // { mode: 'save', option, name, cat, desc, nut } | { mode: 'manage' } | { mode: 'pick', target }
   const [pracOwn, setPrac] = useStored(LS.prac, (a) => a || { name: '', title: '', contact: '' });
   // dentro il programma unico l'intestazione è quella scelta lì (nome, qualifica, studio, contatti)
   const studio = useStudioPrac();
@@ -68,8 +75,18 @@ function App() {
     );
     return () => setSaveFailHandler(null);
   });
-  const openPlan = (d, msg) => {
-    dispatch({ type: 'replace', doc: d });
+  // all'apertura: se la tabella alimenti salvata è stata aggiornata con le novità di serie, lo si dice una volta
+  useEffect(() => {
+    if (state.foodsNote) toast(state.foodsNote);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // `from`: il piano da cui si riparte ({doc, at}); ciò che il paziente vi vedeva diventa la base delle modifiche in rosso
+  const openPlan = (d, msg, from) => {
+    let nd = d;
+    if (from) {
+      nd = { ...d, base: baseFor(db, from.doc, d, from.at) };
+      delete nd.sent; // la nuova base è ciò che è stato consegnato: le modifiche da qui in poi non lo sono ancora
+    }
+    dispatch({ type: 'replace', doc: nd });
     setView('pro');
     setScreen('work');
     if (msg) toast(msg);
@@ -282,6 +299,11 @@ function App() {
     consBase,
     labs,
     drift,
+    changes,
+    readyAlts,
+    openAltSave: (d) => setAltDlg({ mode: 'save', ...d }),
+    openAltManage: () => setAltDlg({ mode: 'manage' }),
+    openAltPick: (target) => setAltDlg({ mode: 'pick', target }),
     applyCons,
     setCond,
     textFind,
@@ -401,6 +423,44 @@ function App() {
             onSave={(n) => setCustomNotes((l) => [...l.filter((x) => x.id !== n.id), n])}
             onDelete={(id) => setCustomNotes((l) => l.filter((x) => x.id !== id))}
             onClose={() => setNotesOpen(false)}
+          />
+        )}
+        {altDlg && altDlg.mode === 'save' && (
+          <SaveReadyAlt
+            dlg={altDlg}
+            onClose={() => setAltDlg(null)}
+            onOk={({ name, cat }) => {
+              setReadyAlts((l) => [...l, makeReady(altDlg.option, { name, cat, desc: altDlg.desc, nut: altDlg.nut })]);
+              setAltDlg(null);
+              toast(`«${name}» salvata tra le alternative pronte`);
+            }}
+          />
+        )}
+        {altDlg && altDlg.mode === 'pick' && (
+          <PickReadyAlt
+            items={readyAlts}
+            target={altDlg.target}
+            onClose={() => setAltDlg(null)}
+            onManage={() => setAltDlg({ mode: 'manage' })}
+            onPick={(item) => {
+              const t = altDlg.target;
+              dispatch({
+                type: 'edit',
+                fn:
+                  t.scope === 'plan'
+                    ? ops.insertBlock(t.containerId, t.index, altsBlockFromReady(item))
+                    : ops.insertReadyBlocks(t.containerId, t.index, blocksFromReady(item)),
+              });
+              setAltDlg(null);
+            }}
+          />
+        )}
+        {altDlg && altDlg.mode === 'manage' && (
+          <ManageReadyAlts
+            items={readyAlts}
+            onClose={() => setAltDlg(null)}
+            onChange={(id, p) => setReadyAlts((l) => l.map((x) => (x.id === id ? { ...x, ...p } : x)))}
+            onDelete={(id) => setReadyAlts((l) => l.filter((x) => x.id !== id))}
           />
         )}
         {nameDlg && <NameModal dlg={nameDlg} onOk={nameDlg.run} onClose={() => setNameDlg(null)} />}

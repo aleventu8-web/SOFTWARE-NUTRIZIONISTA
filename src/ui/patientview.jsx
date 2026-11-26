@@ -27,6 +27,19 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
             testi e (se attive) le note finali. Calorie e valori nutrizionali non compaiono, a meno che tu li attivi qui
             sotto.
           </p>
+          {doc.base && (
+            <label className="switch" data-changes-switch>
+              <input
+                type="checkbox"
+                checked={doc.showChanges !== false}
+                onChange={(e) => edit(ops.setField(['showChanges'], e.target.checked))}
+              />
+              <span className="sw" />
+              <span>
+                Evidenzia in rosso le modifiche rispetto al piano {doc.base.at ? 'del ' + fmtDate(doc.base.at) : 'precedente'}
+              </span>
+            </label>
+          )}
           <label className="switch">
             <input type="checkbox" checked={withGrams} onChange={(e) => setWithGrams(e.target.checked)} />
             <span className="sw" />

@@ -48,11 +48,20 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     if (EMBED) nd = applyToDoc(nd, consOfName(pz.name)); // l'anamnesi può essere cambiata dall'ultimo piano
     setEditProto(null);
     setPatients((l) => upsertPlan(l, nd, 0, true));
-    openPlan(nd, quiet ? null : `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`);
+    // le modifiche rispetto al piano dell'ultimo controllo si vedono in rosso
+    openPlan(nd, quiet ? null : `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`, {
+      doc: d,
+      at: last.date,
+    });
   };
   const openSaved = (pz, pl, quiet) => {
     setEditProto(null);
-    openPlan({ ...pl.doc, patientId: pz.id }, quiet ? null : `Aperto il piano di ${pz.name}`);
+    // un piano che si riprende per rielaborarlo: ciò che il paziente vedeva diventa la base delle modifiche in rosso.
+    // La base si rifà se il PDF è stato consegnato dopo l'ultima base, o se il piano è salvato e non ne ha ancora; se si sta ancora lavorando
+    // sulle modifiche (base già presente e non consegnata) resta quella; un piano nuovo in sospeso mai consegnato non ha nulla da confrontare.
+    const d0 = pl.doc;
+    const fresh = !!d0.sent || (!d0.base && !pl.draft);
+    openPlan({ ...d0, patientId: pz.id }, quiet ? null : `Aperto il piano di ${pz.name}`, fresh ? { doc: d0, at: pl.date } : null);
   };
   // il piano di un paziente per id (usato dal programma unico che contiene l'app)
   const findPlan = (planId) => {

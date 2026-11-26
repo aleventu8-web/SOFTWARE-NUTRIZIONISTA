@@ -2,6 +2,8 @@
 import { React, useState, useMemo } from '../react-shim.js';
 import { Modal } from './common.jsx';
 import { wdbIsDefault } from '../week/db.js';
+import { REG } from '../registry.js';
+import { foodsRev } from '../foodsync.js';
 
 export function NameModal({ dlg, onOk, onClose }) {
   const [v, setV] = useState(dlg.value);
@@ -93,7 +95,7 @@ export function IOModal({ doc, foodsChanged, foods, wdb, onImport, onClose, toas
           app: 'software-dieta',
           v: 1,
           doc,
-          ...(foodsChanged ? { foods } : {}),
+          ...(foodsChanged ? { foods, foodsRev: foodsRev(REG.foods) } : {}),
           ...(wdb && !wdbIsDefault(wdb) ? { wdb } : {}),
         },
         null,

@@ -1,11 +1,15 @@
 // Viste di lettura e gestione: anteprima del documento per il paziente (PatientDoc), riepilogo nutrizionale (Summary), libreria dei blocchi (LibraryModal) e database alimenti (FoodsManager).
 import { React, useState, useMemo, useContext, Fragment } from '../react-shim.js';
 import { Ctx, Ic, Modal } from './common.jsx';
+import { ImportantCard } from './importantcard.jsx';
+import { changesOf } from '../changes.js';
+import { fmtDate } from '../dates.js';
 import { norm } from '../text.js';
 import {
   displayName,
   fmtNum,
-  nutriLine,
+  nutriCols,
+  NUTRI_HEAD,
   ALT_COUNT_NOTE,
   qtyText,
   macroSplit,
@@ -15,7 +19,8 @@ import {
 import { ops } from '../store.js';
 import { REG } from '../registry.js';
 import { saveFile } from '../pdf.js';
-import { LS, lsRaw, lsRawSet, sigOf } from '../storage.js';
+import { LS, lsRaw, lsRawSet, lsSet, sigOf } from '../storage.js';
+import { foodsRev, syncFoods, syncNote } from '../foodsync.js';
 import { todayIso } from '../dates.js';
 import { EMBED } from '../embed.js';
 
@@ -27,36 +32,55 @@ function rowForPatient(db, doc, calc, row, withGrams) {
   const name = food ? displayName(food, doc.variant).name : (row.label || '').trim();
   if (!name) return null;
   const q = r && food ? qtyText(food, r, withGrams) : '';
-  return { name, qty: q };
+  return { name, qty: q, note: (row.note || '').trim() };
 }
 
 function visibleRows(db, doc, calc, rows, withGrams) {
   return rows.map((r) => ({ r, v: rowForPatient(db, doc, calc, r, withGrams) })).filter((x) => x.v);
 }
 
-function PRows({ items }) {
+// valori nutrizionali a destra, abbreviati: kcal · P · G · C (con l'intestazione sulle fasce dei pasti)
+function PNut({ t, head }) {
+  const v = nutriCols(t);
+  return (
+    <span className={'p-nut' + (head ? ' head' : '')}>
+      {v.map((x, i) => (
+        <span key={i} className={'pn' + (i === 0 ? ' k' : '')}>
+          {head && <i>{NUTRI_HEAD[i]}</i>}
+          <b>{x}</b>
+        </span>
+      ))}
+    </span>
+  );
+}
+
+function PRows({ items, chg }) {
   return (
     <div className="p-rows">
       {items.map(({ r, v }) => (
-        <div className="p-row" key={r.id}>
-          <span className="p-name">{v.name}</span>
-          <i className="p-dots" />
-          <span className="p-qty">{v.qty}</span>
+        <div className={'p-rw' + (chg && chg.rows.has(r.id) ? ' p-chg' : '')} key={r.id}>
+          <div className="p-row">
+            <span className="p-name">{v.name}</span>
+            <i className="p-dots" />
+            <span className="p-qty">{v.qty}</span>
+          </div>
+          {v.note && <div className="p-rnote">{v.note}</div>}
         </div>
       ))}
     </div>
   );
 }
 
-function PBlock({ b, doc, db, calc, withGrams, level = 0 }) {
+function PBlock({ b, doc, db, calc, withGrams, chg, level = 0 }) {
   if (b.hidden) return null;
-  const ctx = { doc, db, calc, withGrams };
+  const ctx = { doc, db, calc, withGrams, chg };
+  const red = chg && chg.texts.has(b.id) ? ' p-chg' : ''; // paragrafo nuovo o cambiato rispetto al piano ripreso
   switch (b.type) {
     case 'text': {
       if (b.kind === 'ul') {
         const it = (b.items || []).filter((x) => x.trim());
         return it.length ? (
-          <ul className="p-ul">
+          <ul className={'p-ul' + red}>
             {it.map((x, i) => (
               <li key={i}>{x}</li>
             ))}
@@ -64,10 +88,10 @@ function PBlock({ b, doc, db, calc, withGrams, level = 0 }) {
         ) : null;
       }
       if (!(b.text || '').trim()) return null;
-      if (b.kind === 'h2') return <h2 className="p-h2">{b.text}</h2>;
-      if (b.kind === 'h3') return <h3 className="p-h3">{b.text}</h3>;
-      if (b.kind === 'note') return <p className="p-note">{b.text}</p>;
-      return <p className="p-p">{b.text}</p>;
+      if (b.kind === 'h2') return <h2 className={'p-h2' + red}>{b.text}</h2>;
+      if (b.kind === 'h3') return <h3 className={'p-h3' + red}>{b.text}</h3>;
+      if (b.kind === 'note') return <p className={'p-note' + red}>{b.text}</p>;
+      return <p className={'p-p' + red}>{b.text}</p>;
     }
     case 'pagebreak':
       return (
@@ -100,7 +124,7 @@ function PBlock({ b, doc, db, calc, withGrams, level = 0 }) {
         <div className="p-group">
           {b.title && <div className="p-gt">{b.title}</div>}
           {b.note && <p className="p-note">{b.note}</p>}
-          {items.length > 0 && <PRows items={items} />}
+          {items.length > 0 && <PRows items={items} chg={chg} />}
         </div>
       );
     }
@@ -110,45 +134,43 @@ function PBlock({ b, doc, db, calc, withGrams, level = 0 }) {
       return (
         <div className="p-group p-ex">
           {b.title && <div className="p-gt">{b.title}</div>}
-          <PRows items={items} />
+          <PRows items={items} chg={chg} />
           {b.note && <p className="p-note">{b.note}</p>}
         </div>
       );
     }
     case 'meal': {
       const kids = b.children.map((c) => <PBlock key={c.id} b={c} {...ctx} level={level + 1} />);
-      const nl = doc.nutriMeals && calc.byBlock[b.id] ? nutriLine(calc.byBlock[b.id].tot) : '';
+      const tot = doc.nutriMeals && calc.byBlock[b.id] ? calc.byBlock[b.id].tot : null;
       return (
         <section className="p-meal">
           <h3 className="p-mt">
             <span>{b.title}</span>
-            {nl && <span className="p-nut">{nl}</span>}
+            {tot && <PNut t={tot} head />}
           </h3>
           {kids}
         </section>
       );
     }
     case 'alts': {
+      const showNut = doc.nutriMeals && b.count !== 'none' && calc.byBlock[b.id];
+      const note = showNut && ALT_COUNT_NOTE[b.count || 'first'];
       return (
         <section className="p-meal p-alts">
           <h3 className="p-mt">
-            <span>{b.title}</span>
-            {doc.nutriMeals && b.count !== 'none' && calc.byBlock[b.id] && (
-              <span className="p-nut">
-                {nutriLine(calc.byBlock[b.id].tot)}
-                {ALT_COUNT_NOTE[b.count || 'first'] ? ` (${ALT_COUNT_NOTE[b.count || 'first']})` : ''}
-              </span>
-            )}
+            <span>
+              {b.title}
+              {note && <small className="p-sub">valori: {note}</small>}
+            </span>
+            {showNut && <PNut t={calc.byBlock[b.id].tot} head />}
           </h3>
           {b.intro && <p className="p-intro">{b.intro}</p>}
           {b.options.map((o, i) => (
             <div className="p-opt" key={o.id}>
               <div className="p-ot">
                 <span className="p-ol">{String.fromCharCode(65 + i)}</span>
-                {o.title}
-                {doc.nutriMeals && calc.byOption[o.id] && (
-                  <span className="p-nut">{nutriLine(calc.byOption[o.id].tot)}</span>
-                )}
+                <span className="p-otx">{o.title}</span>
+                {doc.nutriMeals && calc.byOption[o.id] && <PNut t={calc.byOption[o.id].tot} />}
               </div>
               {o.children.map((c) => (
                 <PBlock key={c.id} b={c} {...ctx} level={level + 2} />
@@ -164,7 +186,8 @@ function PBlock({ b, doc, db, calc, withGrams, level = 0 }) {
 }
 
 export function PatientDoc({ doc, db, calc, withGrams, prac }) {
-  const props = { doc, db, calc, withGrams };
+  const chg = changesOf(doc, calc); // in rosso ciò che è nuovo o cambiato rispetto al piano ripreso
+  const props = { doc, db, calc, withGrams, chg };
   const has = (list) => list.some((b) => !b.hidden);
   return (
     <article className="paper" aria-label="Anteprima per il paziente">
@@ -188,6 +211,18 @@ export function PatientDoc({ doc, db, calc, withGrams, prac }) {
           )}
         </div>
       </header>
+      {chg && (chg.rows.size > 0 || chg.texts.size > 0) && (
+        <p className="p-legend red" data-p-legend-red>
+          In rosso le modifiche rispetto al piano {chg.at ? 'del ' + fmtDate(chg.at) : 'precedente'}
+        </p>
+      )}
+      {(doc.nutriMeals || doc.nutriTotal) && <p className="p-legend">kcal · P proteine · G grassi · C carboidrati (in grammi)</p>}
+      {doc.showImportant && (doc.important || '').trim() && (
+        <div className="p-imp" data-p-important>
+          <b>Note importanti</b>
+          <p>{doc.important.trim()}</p>
+        </div>
+      )}
       {has(doc.general) && (
         <div className="p-sec">
           {doc.general.map((b) => (
@@ -203,7 +238,7 @@ export function PatientDoc({ doc, db, calc, withGrams, prac }) {
       {doc.nutriTotal && (
         <div className="p-total">
           <b>Totale giornaliero</b>
-          <span>{nutriLine(calc.day)}</span>
+          <PNut t={calc.day} head />
         </div>
       )}
       {has(doc.notes.blocks) && (
@@ -243,11 +278,11 @@ function WarnList({ list }) {
   );
 }
 
-export function Summary({ doc, calc }) {
+export function Summary({ doc, calc, withImportant = true }) {
   const hard = calc.warnings.filter((w) => w.type !== 'variant' && w.type !== 'avoid-soft');
   const soft = calc.warnings.filter((w) => w.type === 'variant');
   const check = calc.warnings.filter((w) => w.type === 'avoid-soft'); // dall'anamnesi: «controlla l'etichetta»
-  const { dispatch } = useContext(Ctx);
+  const { dispatch, changes } = useContext(Ctx);
   const d = calc.day,
     sp = macroSplit(d),
     tgt = doc.target && doc.target.kcal;
@@ -273,6 +308,36 @@ export function Summary({ doc, calc }) {
   );
   return (
     <aside className="summary" aria-label="Riepilogo giornaliero">
+      {withImportant && <ImportantCard doc={doc} />}
+      {withImportant && doc.base && (
+        <div className={'sum-card chg-card' + (changes ? '' : ' off')} data-changes-card>
+          <span className="eyebrow">Modifiche rispetto al piano {doc.base.at ? 'del ' + fmtDate(doc.base.at) : 'precedente'}</span>
+          {!changes ? (
+            <p className="muted">Evidenziazione in rosso spenta (la riattivi dalla vista Paziente).</p>
+          ) : changes.count === 0 ? (
+            <p className="muted">Nessuna modifica finora. Ciò che cambi o aggiungi comparirà in rosso, anche nel PDF.</p>
+          ) : (
+            <>
+              <p className="chg-n">
+                {[
+                  changes.nChanged && `${changes.nChanged} ${changes.nChanged === 1 ? 'cambiato' : 'cambiati'}`,
+                  changes.nNew && `${changes.nNew} ${changes.nNew === 1 ? 'nuovo' : 'nuovi'}`,
+                  changes.nTexts && `${changes.nTexts} ${changes.nTexts === 1 ? 'testo' : 'testi'}`,
+                  changes.removed.length && `${changes.removed.length} ${changes.removed.length === 1 ? 'tolto' : 'tolti'}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+              {changes.removed.length > 0 && (
+                <p className="muted chg-rm">
+                  Tolti (non compaiono nel PDF): {changes.removed.map((x) => x[0]).slice(0, 6).join(', ')}
+                  {changes.removed.length > 6 ? '…' : ''}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
       <div className="sum-card">
         <div className="sum-top">
           <span className="eyebrow">Totale giornaliero</span>
@@ -468,7 +533,7 @@ export function FoodsManager({ onClose }) {
     try {
       await saveFile(
         'alimenti_' + todayIso() + '.json',
-        JSON.stringify({ app: 'software-dieta', kind: 'foods', v: 1, foods }, null, 1),
+        JSON.stringify({ app: 'software-dieta', kind: 'foods', v: 1, rev: foodsRev(REG.foods), foods }, null, 1),
       );
       const sg = sigOf(foods);
       lsRawSet(LS.foodsExp, sg);
@@ -488,11 +553,15 @@ export function FoodsManager({ onClose }) {
         if (!Array.isArray(arr) || !arr.length || !arr.every((x) => x && x.id && x.name && x.per100))
           throw new Error('forma');
         {
-          setFoods(arr);
-          const sg = sigOf(arr);
+          // un file esportato prima di una revisione della tabella di serie riceve le novità (alimenti nuovi, etichette corrette)
+          const r = syncFoods(arr, REG.foods, j.rev);
+          setFoods(r.foods);
+          lsSet(LS.foodsSeen, r.rev);
+          const sg = sigOf(r.foods);
           lsRawSet(LS.foodsExp, sg);
           setExpSig(sg);
-          setIoMsg('Importati ' + arr.length + ' alimenti (sostituiscono la tabella attuale).');
+          const note = syncNote(r);
+          setIoMsg('Importati ' + arr.length + ' alimenti (sostituiscono la tabella attuale).' + (note ? ' ' + note + '.' : ''));
           if (toast) toast('Alimenti importati');
         }
       } catch (e) {

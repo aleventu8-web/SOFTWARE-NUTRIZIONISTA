@@ -9,10 +9,14 @@ let bad = 0,
   checked = 0,
   maxd = 0;
 const lab = ['kcal', 'pro', 'fat', 'cho'];
-// Sei colazioni in cui il risultato dell'app differisce DI PROPOSITO dal totale dell'Excel: o il totale Excel è sbagliato
-// (manca una riga, vedi «diagnosi» in fondo) oppure i valori degli alimenti sono stati corretti nella revisione del
-// 21/11/2026. Qualsiasi altro scostamento è un errore; se uno di questi torna a coincidere, va tolto da qui.
+// Sette colazioni in cui il risultato dell'app differisce DI PROPOSITO dal totale dell'Excel: o il totale Excel è sbagliato
+// (manca una riga, vedi «diagnosi» in fondo), oppure i valori degli alimenti sono stati corretti nella revisione del
+// 21/11/2026, oppure nel foglio c'è una riga ripetuta per errore (med-1300:o16, vedi sotto).
+// Qualsiasi altro scostamento è un errore; se uno di questi torna a coincidere, va tolto da qui.
 const KNOWN_DIFF = new Set([
+  // «Colazione con latte»: nel foglio Excel la riga «Fiocchi d'avena 20 g» compare due volte (e il totale la conta due volte,
+  // 274 kcal); nell'app è stata tolta la ripetizione (203 kcal). Se invece il paziente deve avere 40 g, basta impostare 40 g.
+  'med-1300:o16',
   'med-1300:o22',
   'med-1300:o34',
   'med-1300:o40',

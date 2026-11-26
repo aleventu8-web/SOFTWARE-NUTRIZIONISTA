@@ -418,14 +418,18 @@ export function isDescendant(block, id) {
   return walk(block);
 }
 
-// riga di testo con calorie e valori nutrizionali (usata solo se il professionista li attiva per il paziente)
+// valori nutrizionali abbreviati, nell'ordine kcal · P (proteine) · G (grassi) · C (carboidrati), come testi interi
+export const NUTRI_HEAD = ['kcal', 'P', 'G', 'C'];
+export function nutriCols(t) {
+  if (!t) return ['', '', '', ''];
+  const r = (x) => fmtNum(x, 0);
+  return [r(t.kcal), r(t.pro), r(t.fat), r(t.cho)];
+}
+// la stessa cosa su una riga di testo: «420 kcal · P 28 · G 12 · C 45»
 export function nutriLine(t) {
   if (!t) return '';
-  const r = (x) => fmtNum(x, 0);
-  return (
-    `${r(t.kcal)} kcal · Proteine ${r(t.pro)} g · Carboidrati ${r(t.cho)} g · Grassi ${r(t.fat)} g` +
-    (t.fib > 0.5 ? ` · Fibre ${r(t.fib)} g` : '')
-  );
+  const v = nutriCols(t);
+  return `${v[0]} kcal · P ${v[1]} · G ${v[2]} · C ${v[3]}`;
 }
 export const ALT_COUNT_NOTE = {
   first: 'opzione A',

@@ -5,6 +5,8 @@ import { makeWeekPdf } from '../week/pdf.js';
 import { makeShoppingPdf } from '../week/shoppingpdf.js';
 import { sanitizeWdb, wdbIsDefault } from '../week/db.js';
 import { REG } from '../registry.js';
+import { LS, lsSet } from '../storage.js';
+import { foodsRev, syncFoods } from '../foodsync.js';
 import { todayIso, fmtDate } from '../dates.js';
 
 // messaggio da mostrare quando il salvataggio di un file non riesce
@@ -40,6 +42,13 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
         prac,
       });
       await saveFile(`${fileBase()}.pdf`, blob);
+      // il piano è stato consegnato (PDF scaricato): alla prossima ripresa le modifiche in rosso ripartono da questo
+      dispatch({
+        type: 'meta',
+        fn: (d) => {
+          d.sent = true;
+        },
+      });
       toast('PDF per il paziente pronto');
     } catch (e) {
       toast(saveError(e));
@@ -89,7 +98,7 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
           app: 'software-dieta',
           v: 1,
           doc,
-          ...(foods !== REG.foods ? { foods } : {}),
+          ...(foods !== REG.foods ? { foods, foodsRev: foodsRev(REG.foods) } : {}),
           ...(wdbIsDefault(wdb) ? {} : { wdb }),
         },
         null,
@@ -109,7 +118,12 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
       if (!d || !Array.isArray(d.plan) || !Array.isArray(d.general) || !d.notes)
         throw new Error('formato non riconosciuto');
       dispatch({ type: 'replace', doc: d });
-      if (Array.isArray(j.foods) && j.foods.length) setFoods(j.foods);
+      if (Array.isArray(j.foods) && j.foods.length) {
+        // un piano salvato con una tabella alimenti più vecchia non toglie le novità di serie
+        const r = syncFoods(j.foods, REG.foods, j.foodsRev);
+        setFoods(r.foods);
+        lsSet(LS.foodsSeen, r.rev);
+      }
       const w = j.wdb && sanitizeWdb(j.wdb);
       if (w && w.items.length) setWdb(w);
       toast('Piano caricato (Ctrl+Z per annullare)');

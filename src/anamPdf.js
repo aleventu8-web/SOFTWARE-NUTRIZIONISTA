@@ -5,7 +5,7 @@ import { DIETS, ALLERGENS, CHOICES, CONDITIONS, ZONES } from './constraints.js';
 import { clean, PDF_FONT, ensurePdfMake } from './pdf.js';
 import { INK, MUTED, ACC, TINT } from './pdftheme.js';
 import { anamSections, snapshot } from './anamSheet.js';
-import { metricsOfGroup } from './track.js';
+import { metricsOfGroup, fmtVal } from './track.js';
 
 export const GOALS_BLANK = ['Dimagrimento', 'Aumento di massa muscolare', 'Ricomposizione corporea', 'Salute e benessere', 'Performance sportiva', 'Post-infortunio / riabilitazione', 'Gestione di una patologia', 'Gravidanza / post-partum', 'Altro'];
 const LEVELS = ['Principiante', 'Intermedio', 'Avanzato'];
@@ -175,14 +175,10 @@ export function buildAnamFilledDef({ prac, name, anam, meas, on } = {}) {
   const p = prac || {};
   const sn = snapshot({ anam, meas, on });
   const secs = anamSections({ a: sn.a, sex: sn.sex, age: sn.age, height: sn.height, kg: sn.kg });
-  // esami del sangue: l'ultimo valore di ciascuno
-  const labs = [];
-  const rowsDesc = [...sn.rows].sort((x, y) => (x.d < y.d ? 1 : -1));
-  for (const m of metricsOfGroup(sn.m, 'lab')) {
-    const r = rowsDesc.find((x) => x.v[m.id] != null);
-    if (r) labs.push([m.label, `${String(r.v[m.id]).replace('.', ',')} ${m.unit || ''}`.trim() + `  (${dmy(r.d)})`]);
-  }
-  if (labs.length) secs.push({ t: 'Esami del sangue', rows: labs });
+  // esami del sangue: tabella con una colonna per data (al massimo le ultime 6), come nell'anamnesi
+  const labMetrics = metricsOfGroup(sn.m, 'lab');
+  const labDates = [...new Set(sn.rows.filter((r) => labMetrics.some((m) => r.v[m.id] != null)).map((r) => r.d))].sort().slice(-6);
+  const labRows = labMetrics.filter((m) => sn.rows.some((r) => labDates.includes(r.d) && r.v[m.id] != null));
   const content = [];
   if (p.name) content.push({ text: clean(p.name).toUpperCase(), style: 'prac' });
   const sb = clean([p.title, p.contact].filter(Boolean).join('  ·  '));
@@ -196,7 +192,28 @@ export function buildAnamFilledDef({ prac, name, anam, meas, on } = {}) {
       layout: { hLineWidth: () => 0.4, hLineColor: () => '#e3e8e5', vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 6, paddingTop: () => 3, paddingBottom: () => 3 },
     });
   }
-  if (!secs.length) content.push({ text: 'Nessun dato compilato.', style: 'note' });
+  if (labRows.length) {
+    content.push(h2('Esami del sangue'));
+    const cw = labDates.length > 3 ? 46 : 62;
+    content.push({
+      table: {
+        headerRows: 1,
+        widths: ['*', ...labDates.map(() => cw)],
+        body: [
+          [{ text: 'Esame', style: 'lbl' }, ...labDates.map((d) => ({ text: dmy(d), style: 'lbl', alignment: 'right' }))],
+          ...labRows.map((m) => [
+            { text: clean(m.label) + (m.unit ? '  (' + clean(m.unit) + ')' : ''), style: 'td' },
+            ...labDates.map((d) => {
+              const r = sn.rows.find((x) => x.d === d);
+              return { text: r && r.v[m.id] != null ? fmtVal(r.v[m.id], m.dec) : '', style: 'td', alignment: 'right' };
+            }),
+          ]),
+        ],
+      },
+      layout: { hLineWidth: () => 0.4, hLineColor: () => '#e3e8e5', vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 6, paddingTop: () => 3, paddingBottom: () => 3 },
+    });
+  }
+  if (!secs.length && !labRows.length) content.push({ text: 'Nessun dato compilato.', style: 'note' });
   const base = buildAnamBlankDef({ prac });
   return { ...base, info: { title: 'Scheda anamnestica', author: clean(p.name || '') }, content };
 }

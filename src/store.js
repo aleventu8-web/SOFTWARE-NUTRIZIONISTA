@@ -1,5 +1,6 @@
 // Stato dell'app: documento-piano + database alimenti, con undo/redo.
 import { uid, findBlock, containerList, cloneWithNewIds, isDescendant } from './engine.js';
+import { isEmptyFoods, isEmptyOption } from './readyalts.js';
 
 export const emptyRow = () => ({ id: uid('r'), foodId: null, qty: null, unit: 'g' });
 export function newBlock(kind) {
@@ -191,6 +192,22 @@ export const ops = {
   addOption: (altsId) => (d) => {
     const f = findBlock(d, altsId);
     if (f) f.block.options.push(newOption(f.block.options.length));
+  },
+  // inserisce in un blocco di alternative una opzione già pronta (con id nuovi): prende il posto della prima opzione ancora vuota, altrimenti va in fondo
+  addReadyOption: (altsId, option) => (d) => {
+    const f = findBlock(d, altsId);
+    if (!f || !f.block.options) return;
+    const i = f.block.options.findIndex(isEmptyOption);
+    if (i < 0) return void f.block.options.push(option);
+    if (f.block.pinId === f.block.options[i].id) f.block.pinId = option.id;
+    f.block.options[i] = option;
+  },
+  // inserisce in un pasto o in una alternativa i blocchi di una voce pronta (id nuovi): se il contenitore ha solo un elenco vuoto, lo sostituiscono
+  insertReadyBlocks: (containerId, index, blocks) => (d) => {
+    const l = containerList(d, containerId);
+    if (!l) return;
+    if (l.length === 1 && isEmptyFoods(l[0])) return void l.splice(0, 1, ...blocks);
+    l.splice(index == null ? l.length : index, 0, ...blocks);
   },
   removeOption: (altsId, optId) => (d) => {
     const f = findBlock(d, altsId);

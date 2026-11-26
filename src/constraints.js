@@ -233,8 +233,21 @@ export const emptyAnam = () => ({
   privacy: '', // data in cui è stata consegnata l'informativa privacy
   consent: '', // data del consenso al trattamento dei dati sulla salute
   note: '',
+  important: '', // note importanti aggiuntive (cella in alto a destra della pagina): riservate, non vanno nei PDF
 });
-const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp'];
+const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp', 'important'];
+// obiettivi del paziente (elenco dell'anamnesi, usato anche dal PDF e dal foglio Excel)
+export const GOALS = [
+  ['dimagrimento', 'Dimagrimento'],
+  ['massa', 'Aumento di massa muscolare'],
+  ['ricomposizione', 'Ricomposizione corporea'],
+  ['salute', 'Salute e benessere'],
+  ['performance', 'Performance sportiva'],
+  ['riabilitazione', 'Post-infortunio / riabilitazione'],
+  ['patologia', 'Gestione di una patologia'],
+  ['gravidanza', 'Gravidanza / post-partum'],
+  ['altro', 'Altro'],
+];
 export const STUDIOS = ['Parabiago', 'Corsico', 'Pogliano Milanese', 'Online'];
 // come ci ha trovato il paziente (le altre risposte si scrivono a mano)
 export const SOURCES = [['google', 'Google'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['medico', 'Consigliato da un medico'], ['passaparola', 'Passaparola'], ['doctolib', 'Doctolib']];
@@ -420,7 +433,7 @@ const RULES = [
   ['senape', 'hard', /senape/],
   ['senape', 'soft', /\bmaio\b/],
   ['lupini', 'hard', /lupin\w*/],
-  ['solfiti', 'soft', /frutta disidratata|datteri secchi|succo di frutta/],
+  ['solfiti', 'soft', /frutta disidratata|frutta essiccata|datteri secchi|succo di frutta/],
   // per le scelte alimentari
   ['carne', 'hard', /\bcarne\b|manzo|vitello|maiale|suino|pollo|tacchino|prosciutto|bresaola|affettat\w*|speck|salame|mortadella|wurstel|pancetta|ravioli \(con carne\)|mopur/, /vegetal\w*|soia/],
   ['maiale', 'hard', /maiale|suino|prosciutto|speck|salame|mortadella|wurstel|pancetta|mopur/],

@@ -114,7 +114,7 @@ await page.waitForTimeout(100);
 // G. alternativa: aggiungi una opzione + duplica
 const colId = await blockIdByTitle('Colazione');
 const nOpt0 = await page.locator(`[data-block="${colId}"] [data-option]`).count();
-await page.locator(`[data-block="${colId}"] > .block-body > .add-row`).click();
+await page.locator(`[data-block="${colId}"] > .block-body > .alts-add [data-add-option]`).click();
 ok(
   (await page.locator(`[data-block="${colId}"] [data-option]`).count()) === nOpt0 + 1,
   `G. nuova alternativa (${nOpt0} -> ${nOpt0 + 1})`,

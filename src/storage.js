@@ -11,10 +11,12 @@ export const LS = {
   prot: 'sd.prot.v1', // protocolli dell'utente
   doc: 'sd.doc.v1', // piano aperto
   foods: 'sd.foods.v1', // database alimenti modificato
+  foodsSeen: 'sd.foods.seen.v1', // ultima revisione della tabella di serie già applicata alla tabella salvata (vedi foodsync.js)
   foodsExp: 'sd.foods.exported.v1', // firma degli alimenti all'ultima esportazione
   prac: 'sd.prac.v1', // intestazione del documento (nome, qualifica, contatti)
   tip: 'sd.tip.v1', // suggerimento «Come si usa» già letto
   wdb: 'sd.wdb.v1', // alimenti del piano settimanale (modificabili)
+  alts: 'sd.alts.v1', // alternative pronte (colazioni, spuntini…) da inserire nei piani
 };
 export const lsGet = (k) => {
   try {

@@ -4,7 +4,7 @@
 import { Workbook } from './xlsx.js';
 import { analyse, CIRC, SKIN, gripRef, ageAt, FAT_RANGE } from './body.js';
 import { energyOf, SPORTS, K, normEnergy } from './energy.js';
-import { SMOKE, MENO, SLEEPS, MEALS, SOURCES, normAnam, labelOf } from './constraints.js';
+import { SMOKE, MENO, SLEEPS, MEALS, SOURCES, GOALS, normAnam, labelOf } from './constraints.js';
 import { DERIVED, heightFrom, labRef, labRefText, normMeas, valueOf, metricsOfGroup } from './track.js';
 import { CHECKUP, QUESTIONS, answerText, answerNum, cleanQ } from './checkup.js';
 import { parseNum } from './num.js';
@@ -59,7 +59,7 @@ export function snapshot({ anam, meas, on } = {}) {
 }
 
 // Voci dell'anamnesi per sezioni [{ t: titolo, rows: [[etichetta, testo]] }], solo i campi compilati (le usano il foglio Excel e il PDF)
-export function anamSections({ a, sex, age, height, kg }) {
+export function anamSections({ a, sex, age, height, kg, internal = false }) {
   const out = [];
   let cur = null;
   const sec = (t) => { cur = { t, rows: [] }; out.push(cur); };
@@ -74,15 +74,12 @@ export function anamSections({ a, sex, age, height, kg }) {
   f('Residenza', [a.addr, [a.cap, a.city].filter(Boolean).join(' ') + (a.prov ? ` (${a.prov})` : '')].filter((x) => x && x.trim()).join(', '));
   f('Studio', a.studio);
   f('Come ci ha trovato', [...a.source.map((x) => (SOURCES.find(([k]) => k === x) || [0, x])[1]), ...a.sourceX]);
-  sec('Dati e obiettivi');
   f('Sesso', sex === 'F' ? 'Donna' : sex === 'M' ? 'Uomo' : '');
   f('Data di nascita', dmy(a.born) + (age != null ? ` (${age} anni)` : ''));
   f('Altezza (cm)', height != null ? String(height).replace('.', ',') : '');
   f('Peso (kg)', kg != null ? String(kg).replace('.', ',') : '');
-  f('Lavoro', a.job);
-  f('Obiettivi', [...a.goals, a.goalNote]);
-  f('Vita e contesto', a.life);
-  f('Conviventi', a.cohab);
+  sec('Obiettivi');
+  f('Obiettivi', [...a.goals.map((x) => ((GOALS.find(([k]) => k === x) || [0, x])[1])), a.goalNote]);
   sec('Alimentazione');
   f('Diete speciali', [...a.diets.map((x) => labelOf('diet', x)), ...a.dietsX]);
   f('Allergie e intolleranze', [...a.allergies.map((x) => labelOf('allergy', x)), ...a.allergiesX]);
@@ -107,18 +104,22 @@ export function anamSections({ a, sex, age, height, kg }) {
   f('Altro sulla salute', a.health);
   f('Gravidanze', a.preg);
   f('Menopausa', pick(MENO, a.meno));
+  f('Sovrappeso in famiglia', a.famObese);
+  f('Complicanze in famiglia', a.famComp);
+  sec('Stile di vita');
+  f('Lavoro', a.job);
   f('Fumo', [pick(SMOKE, a.smoke), a.smokeNote]);
   f('Sonno', [pick(SLEEPS, a.sleep), a.sleepH ? `${a.sleepH} ore a notte` : '']);
   f('Stress (1–10)', a.stress);
   f('Motivazione (1–10)', a.motiv);
-  f('Sovrappeso in famiglia', a.famObese);
-  f('Complicanze in famiglia', a.famComp);
+  f('Movimento e attività', a.move);
+  f('Passi / km', a.steps);
+  f('Conviventi', a.cohab);
+  f('Altro sullo stile di vita', a.life);
   sec('Allenamento');
   f('Livello', a.level);
   f('Giorni a settimana', a.days || '');
   f('Dove', a.place);
-  f('Movimento e attività', a.move);
-  f('Passi / km', a.steps);
   f('Zone con dolore o limiti', Object.entries(a.limits).map(([z, s]) => `${labelOf('zone', z)} (${s === 1 ? 'attuale' : 'pregresso'})`));
   f('Note sui limiti', a.limitsNote);
   f('PAR-Q', [dmy(a.parq.date), a.parq.result]);
@@ -126,7 +127,10 @@ export function anamSections({ a, sex, age, height, kg }) {
   sec('Consensi');
   f('Informativa privacy consegnata', dmy(a.privacy));
   f('Consenso dati sulla salute', dmy(a.consent));
-  f('Note', a.note);
+  if (internal) {
+    f('Note riservate', a.note);
+    f('Note importanti', a.important);
+  }
   return out.filter((x) => x.rows.length);
 }
 
@@ -232,7 +236,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   kv('Età', age != null ? `${age} anni` : '');
   kv('Altezza', height ? `${height} cm` : '');
   kv('Peso', kg ? `${String(r1(kg)).replace('.', ',')} kg${last && last.v.peso != null ? ` (controllo del ${dmy(last.d)})` : ''}` : '');
-  kv('Obiettivi', [...a.goals, a.goalNote].filter(Boolean).join(' · '));
+  kv('Obiettivi', [...a.goals.map((x) => (GOALS.find(([k]) => k === x) || [0, x])[1]), a.goalNote].filter(Boolean).join(' · '));
   kv('Diete speciali', [...a.diets.map((x) => labelOf('diet', x)), ...a.dietsX].join(', '));
   kv('Allergie', [...a.allergies.map((x) => labelOf('allergy', x)), ...a.allergiesX].join(', '));
   kv('Condizioni', [...a.conds.map((x) => labelOf('cond', x)), ...a.condsX].join(', '));
@@ -406,7 +410,7 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   A.height(0, 26);
   let ar = 2;
   const sec = (t) => { section(A, ar++, t, 1); };
-  for (const sc of anamSections({ a, sex, age, height, kg })) {
+  for (const sc of anamSections({ a, sex, age, height, kg, internal: true })) {
     sec(sc.t);
     for (const [k, t] of sc.rows) {
       A.set(ar, 0, k, S.labB);
