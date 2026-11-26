@@ -1,0 +1,202 @@
+# Mappa per argomento
+
+Per ogni argomento: **File**, **Dati salvati**, **Test** e **Regole** (privacy comprese). Il quadro d'insieme (cartelle, comandi, pubblicazione, elenco completo delle chiavi) è in [CLAUDE.md](../CLAUDE.md). I percorsi partono dalla radice del repository.
+
+1. [Anamnesi](#1-anamnesi) · 2. [Dieta](#2-dieta) · 3. [Alimenti](#3-alimenti) · 4. [Allenamento](#4-allenamento) · 5. [Cartelle paziente](#5-cartelle-paziente) · 6. [PDF e file](#6-pdf-e-file) · 7. [Libreria e copie di sicurezza](#7-libreria-e-copie-di-sicurezza)
+
+## 1. Anamnesi
+
+La scheda del paziente: si compila nella cartella, si salva da sola, guida dieta e allenamento (vincoli) e produce il PDF e l'Excel da consegnare. Sezioni, nell'ordine: Anagrafica, Obiettivi, Alimentazione, Salute, Stile di vita, Esami del sangue, Consensi e note riservate, Allenamento (facoltativa). Colonna a destra: Note importanti, Dispendio energetico, Quadro d'insieme, «Cosa cambia nei piani».
+
+**File**
+
+- Pagina e salvataggio automatico: `studio/src/Anamnesi.jsx`. Compone le sezioni e passa a ciascuna l'oggetto `f` (`a` dati, `set`, `tog`, `togLink`, `addX`, `dropX`, `one`, `text`, `setZone`, `flush`).
+- Sezioni e schede: `studio/src/anamnesi/` con `Sez*.jsx` (una per sezione), `DispendioEnergetico.jsx`, `QuadroInsieme.jsx` (da qui si scarica l'Excel), `CosaCambia.jsx`, `ConsChips.jsx` (chip dei vincoli nell'intestazione della cartella), `fields.jsx` (caselle, pillole, sezione comprimibile), `helpers.js` (elenchi di scelte, età, BMI). Grafici piccoli: `studio/src/Charts.jsx`.
+- Calcoli puri in `src/`: `body.js` (composizione corporea), `energy.js` (fabbisogno e macro), `checkup.js` (colloquio di controllo), `num.js` (numeri scritti a mano), `constraints.js` (vincoli: diete e intolleranze, 14 allergeni, scelte alimentari, condizioni, zone con dolore).
+- Uscite: `src/anamSheet.js` (Excel: `snapshot`, `buildAnamSheet`, `sheetFileName`) con `src/xlsx.js` e `src/zip.js`; `src/anamPdf.js` (PDF).
+- Dove i vincoli arrivano: dieta `src/ui/consbanner.jsx` e `src/embed.js` (`usePatientCons`, `usePatientLabs`); allenamento `schede-allenamento/src/cons.jsx` e `schede-allenamento/src/embed.js`.
+
+**Dati salvati**
+
+- `studio.patients.v1` → paziente → `anam`: `{ v, updated, … }` con campi di testo, elenchi di scelte (`diets`, `allergies`, `choices`, `conds`, `goals`, `source`…) e voci aggiunte a mano con suffisso `X` (`dietsX`…), `limits` (zona → livello), `parq`, `day` (giornata tipo), `en` (dispendio energetico), `note` (riservate), `important`.
+- Gli **esami del sangue non stanno in `anam`**: sono righe delle misurazioni (`meas.rows`), nello stesso giorno del controllo. Anche peso e altezza arrivano dalle Misurazioni.
+- Preferenze di interfaccia, fuori dalle copie: `anam.open` (sezioni aperte), `anam.train` (sezione Allenamento mostrata), `anam.custom.v1` (voci aggiunte agli elenchi estendibili).
+
+**Test**
+
+- `anamnesi-stampa.test` (PDF) · `anamsheet.test` (Excel, ricalcolato da LibreOffice) · `body.test` · `energy.test` · `constraints.test` · `xlsx.test` · `ui.studio` (compilazione, salvataggio da solo, ricarica, PDF, Excel).
+
+**Regole**
+
+- Il PDF contiene solo i campi compilati con l'intestazione dello studio e **mai «Note riservate» né «Note importanti»**. L'Excel è il file completo e le contiene. Sono dati sanitari: si consegnano solo al paziente.
+- L'anamnesi non entra mai in libreria, `db`, protocolli, PDF di dieta e schede, vista Paziente, elenco pazienti.
+- I controlli partono dai **nomi** di alimenti ed esercizi: aiuto alla decisione, non garanzia.
+- Se cambia un campo che pilota i piani (allergie, intolleranze, scelte, zone con dolore), «Cosa cambia nei piani» propone di aggiornare quelli già salvati.
+
+## 2. Dieta
+
+Il piano alimentare del paziente: parte da un protocollo (o da un piano già fatto), si compone con pasti, alternative, gruppi di scambio, elenchi di alimenti, testi e tabelle; totali nutrizionali; varianti (senza lattosio, senza glutine, reflusso, FODMAP, chetogenica); viste Professionista, Paziente e Settimana.
+
+**File**
+
+- Avvio e composizione: `src/app.jsx` (scarica `data/foods.json` e `data/protocols.json` in `REG`, compone stato e schermate, espone i comandi per lo Studio).
+- Stato, un hook per argomento, in `src/app/`: `docstate.js` (documento aperto, annulla/ripeti, salvataggio automatico) · `patients.js` (cartelle) · `protocols.js` (libreria dei protocolli) · `weekplan.js` · `exports.js` (PDF e `.json`) · `plans.js` (funzioni pure su piani e protocolli) · `toast.js`.
+- Schermate in `src/ui/`: `topbar`, `home`, `proview` e `summary` (Professionista), `patientview` e `patientdoc` (Paziente), `blocks`, `rows`, `foodsearch`, `notes`, `readyalts`, `importantcard`, `consbanner`, `gridtable`, `dialogs`, `librarymodal`, `tour`. La vista Settimana è in `src/ui/week/`.
+- Calcoli puri in `src/`: `engine.js` (totali sui grammi esatti), `store.js` (operazioni sul documento e reducer annulla/ripeti), `doc.js` (da protocollo a documento), `changes.js` (modifiche in rosso), `notes.js`, `readyalts.js`, `gridtext.js` (tabelle da e per Excel).
+- Piano settimanale, puro, in `src/week/`: `generate.js` (ricottura simulata, riproducibile con lo stesso `seed`), `cost.js`, `model.js`, `portions.js` (porzioni miste), `stats.js`, `ops.js`, `shopping.js` (lista della spesa).
+- Dati di serie: `data/protocols.json` (9 protocolli).
+
+**Dati salvati**
+
+- `sd.doc.v1` piano aperto · `sd.pat.v1` cartelle dei pazienti e relativi piani (`draft: true` per quelli «in sospeso») · `sd.prot.v1` `sd.prot.order.v1` `sd.prot.hidden.v1` protocolli propri, ordine e protocolli di serie nascosti · `sd.notes.v1` note precompilate · `sd.alts.v1` alternative pronte · `sd.wdb.v1` alimenti del piano settimanale · `sd.pat.exported.v1` firma dell'ultima esportazione.
+- Il piano è un oggetto `doc` (`docFromProtocol` in `src/doc.js`): `{ id, title, protocolId, variant, patient, patientId, general[], plan[], notes, protoNotes[], nutriMeals, nutriTotal, week, important, showImportant, cond, base }`. I blocchi (`meal`, `alts`, `foods`, `exchange`, `text`, `table`, `pagebreak`) e i campi sono spiegati nel [README](../README.md).
+
+**Test**
+
+- Senza browser: `engine.test` (totali contro i valori dell'Excel in `test/xl.json`), `pdf.all`, `week.all`, `week.mix`, `week.pdf`, `shopping.test`, `gridtext.test`.
+- Con browser (`ui.*`): `pasti`, `gruppi-scambio`, `quantita-annulla`, `home-protocolli`, `protocolli-totali`, `menu-file`, `note`, `alternative-pronte`, `alternative-simili`, `modifiche-rosso`, `tabella-celle`, `settimana`, `settimana-proporzioni-db`, `cartelle-pazienti`, `sospeso-copie`, `calorie-paziente`, `pdf-aspetto`, `offline`.
+
+**Regole**
+
+- Un piano nuovo nasce «in sospeso»: si salva comunque da solo, ma diventa «Salvato» solo con «Salva piano». Un piano nuovo dello stesso protocollo riapre la bozza invece di duplicarla; «Riparti dall'ultimo» crea una copia etichettata (`putPlan`, `settlePlan` in `src/app/plans.js`).
+- Vista e PDF del paziente: **niente calorie né valori nutrizionali** se il professionista non attiva l'interruttore (`nutriMeals`, `nutriTotal`).
+- Riprendendo un piano, ciò che è cambiato rispetto a quanto il paziente aveva già visto è in rosso (editor, anteprima, PDF; `doc.base`). `snapshotOf` toglie dal piano ripreso ciò che non va portato avanti (`cond`, `copyOfLast`).
+- Condizioni e intolleranze del piano (`doc.cond`) si sommano a quelle dell'anamnesi. Il controllo dei testi segnala frase per frase: «grave» per glutine, lattosio, allergie e scelte alimentari; «da valutare» per le condizioni.
+- Ogni modifica passa da `edit(ops.…)`: le funzioni di `store.js` cambiano una copia del documento, così annulla e ripeti funzionano.
+- Gli id di blocchi e righe (`b…`, `r…`, `o…`) vengono da `uid()` e non hanno significato.
+
+## 3. Alimenti
+
+Il database degli alimenti (valori per 100 g, misure casalinghe, nome per variante) alimenta ricerca, totali del piano e piano settimanale.
+
+**File**
+
+- Dati di serie: `data/foods.json` (229 alimenti). Ogni voce: `id`, `name`, `cat`, `per100` (`pro`, `fat`, `cho`, `fib`, `chol`, `kcal`), `labels` (nome per variante: `sl` senza lattosio, `sg` senza glutine, `rf` reflusso, `fm` FODMAP, `ck` chetogenica), `units` (misure casalinghe) e, per le revisioni, `since`, `rev`, `was`. `data/load.mjs` li legge da Node (test e strumenti).
+- Caricamento: `src/registry.js` (`REG`, riempito da `app.jsx` prima del primo disegno).
+- Aggiornamento delle tabelle già salvate: `src/foodsync.js` (`syncFoods`, `foodsRev`, `syncNote`).
+- Interfaccia: `src/ui/foodsmanager.jsx` (cerca, correggi, aggiungi, nascondi; esporta e importa), `src/ui/foodsearch.jsx` (ricerca nelle righe e nelle celle del piano settimanale), `src/ui/week/dbeditor.jsx`.
+- Piano settimanale: `src/week/db.js` (alimenti singoli raccolti per gruppo di scambio).
+
+**Dati salvati**
+
+- `sd.foods.v1` tabella modificata dall'utente · `sd.foods.seen.v1` ultima revisione di serie già applicata · `sd.wdb.v1` alimenti del piano settimanale: tutte e tre sono **libreria** (`LIB_KEYS`). `sd.foods.exported.v1` è la firma dell'ultima esportazione e resta fuori dalle copie.
+
+**Test**
+
+- `foods.audit.test` (coerenza dei valori ed etichette delle varianti nei dati di serie e nei protocolli) · `engine.test` (gli scostamenti noti dall'Excel sono in `KNOWN_DIFF`) · `ui.alimenti-aggiornamento` · `ui.tabella-alimenti` · `ui.quantita-annulla`.
+
+**Regole**
+
+- **Nuova revisione della tabella**: nei dati di serie si aggiunge `since` (alimento nuovo dalla revisione N) oppure `rev` e `was` (etichette corrette alla revisione N; `was` contiene le etichette di prima, `false` se prima non c'era). La revisione corrente è la più alta (`foodsRev`).
+- La tabella salvata dall'utente riceve novità e correzioni **una volta sola** (`sd.foods.seen.v1`) e solo se l'etichetta è ancora quella di prima: le modifiche dell'utente non si toccano, gli alimenti cancellati non tornano, un alimento con lo stesso nome non si duplica. Lo stesso aggiornamento vale su ripristino da copia, apertura di un piano `.json` con la tabella dentro e importazione della tabella; i file esportati portano `rev` e `foodsRev`.
+- `data/foods.json` e `data/protocols.json` si pubblicano insieme all'app (`diet/data/`).
+- I valori degli alimenti aggiunti alla revisione 2 (muesli, marmellata senza zuccheri) sono medie di mercato da confrontare con l'etichetta del prodotto usato. Scelta del proprietario: niente vitamine e minerali, niente banca dati più ampia.
+- `tools/legacy-excel-import/` è l'archivio di come furono ricavati i dati dall'Excel: non rieseguire.
+
+## 4. Allenamento
+
+Le schede di allenamento: da un protocollo (PPL, Upper/Lower, Full Body…) si generano le settimane da profili di progressione e regole, si modifica tutto a mano con le eccezioni sempre visibili, si controllano volumi, frequenza e durata e si consegna la scheda. Tre pagine dalla barra: «Professionista», «Paziente», «Settimane».
+
+**File** (cartella `schede-allenamento/`)
+
+- Nucleo puro: `src/engine.js` (modello del piano, progressione, volumi, azioni, `scrubProtocols`, `DEFAULT_CLIENT_VIEW`), `src/autoplan.js` (scheda automatica da parametri) con `AutoDialog.jsx`, `src/exlib.js` (libreria esercizi personale). Condivisi con il resto del programma, in `../src/`: `lifts.js` (registro carichi), `variants.js` (catene di progressione), `constraints.js` (vincoli).
+- Schermate: `src/App.jsx` (stato, salvataggio automatico, sceglie fra Home, editor e vista Paziente) · `Home.jsx` (scelta del protocollo e cartelle) · `Editor.jsx` (pagine «Professionista» e «Settimane») · `Sidebar.jsx` (volume, progressione, avanzate) · `Picker.jsx` (scelta dell'esercizio) · `Client.jsx` (vista Paziente, pagina stampabile, testo per WhatsApp) · `Exercises.jsx` (database esercizi) · `Lifts.jsx` (registro carichi) · `cons.jsx` (segnalazioni dall'anamnesi) · `Tour.jsx` · `ui.jsx` · `style.js`.
+- Parti dell'app in `src/app/`: `history.js` (annulla/ripeti, 100 passi; le azioni `log.*` non ci entrano) · `importers.js` (lettura di scheda, cartelle e protocolli importati) · `embedApi.js` (comandi dallo Studio) · `useTour.js` · `useStorageSync.js` · `TopBar.jsx` · `Dialogs.jsx` · `Boundary.jsx`.
+- Immagini degli esercizi: `src/eximg.js`, `ExImg.jsx`, `exalias.js`. Persistenza: `src/store.js` (`store.get/set` con prefisso `schede.v1.`, `saveFile`). Modalità incorporata: `src/embed.js`.
+- Dati di serie in `data/`: `protocols.json` (5 protocolli), `library.json` (265 esercizi), `progressions.json` (catene di progressione), `cover.json` (copertina), `plans_source.json` (fonti dell'importazione dai fogli Excel).
+- `tools/`: `import_protocols.mjs` (importa i 5 fogli Excel), `verify_fidelity.mjs`, `prova-apertura|editor|guida.mjs`, `_percorsi.mjs` (percorsi comuni; screenshot in `$SHOTS` o nella cartella temporanea).
+
+**Dati salvati** (`localStorage`, prefisso `schede.v1.`)
+
+- `plans` schede e cartelle dei pazienti (**dato personale**, `DATA_KEYS`) · `protocols` e `exercises` (esercizi propri e modifiche: **libreria**) · `plans.exported`, `exercises.exported` (firme) · `imgs.on` (interruttore immagini) · `tour.*` (guide viste).
+- Immagini degli esercizi: IndexedDB `schede-img`, miniature WebP di circa 280 px e al massimo ~14 KB, **solo sul dispositivo** (né copie né programma).
+
+**Test**
+
+- `train-app.test` (storico annulla/ripeti, importazioni) · `train-log.test` (azioni del piano, registro carichi) · `train-structure.test` (valori «per tutte le settimane», modifica di un protocollo) · `autoplan.test` · `exlib.test` · `lifts.test` · `ui.train-struttura` (versione autonoma) · `ui.studio` (allenamento dentro lo Studio).
+- Strumenti: `node schede-allenamento/tools/verify_fidelity.mjs` (**0 differenze** su 70 fogli) e le `prova-*.mjs` (servono `schede-allenamento/dist/` compilato).
+
+**Regole**
+
+- La pagina Professionista mostra la scheda «come progettata» (settimana 1). Ciò che scrive il professionista vale per tutte le settimane (puntino verde); le eccezioni di una sola settimana stanno in «Settimane» (puntino arancione). Nei dati: `block.fixed`, `block.sets`, `block.over[w]`. La fedeltà ai fogli originali deve restare a zero differenze.
+- Una scheda nuova nasce «in sospeso» finché non si preme «Salva scheda» (`draft: true`, `persistPlan(p, forceDraft)`).
+- Il registro carichi (`plan.log`) non si copia in un'altra scheda e un protocollo creato da una scheda non porta il nome del cliente.
+- «Note importanti» (`plan.important`): solo per il professionista, non vanno nel PDF né nei protocolli e non compaiono in modifica protocollo.
+- Con `?embed=1` (dentro lo Studio) cliente, intestazione dei PDF e salvataggio dei file arrivano dal guscio.
+
+## 5. Cartelle paziente
+
+Il guscio («Studio»): elenco pazienti con ricerca (Ctrl/Cmd+K) e, per ciascuno, una cartella con sei schede: **Anamnesi**, **Controllo**, **Misurazioni**, **Dieta**, **Allenamento**, **Andamento**.
+
+**File** (`studio/src/`)
+
+- Struttura: `App.jsx` (pagine, riquadri delle due parti, copie di sicurezza, salvataggio dei file), `Pages.jsx` (elenco pazienti, `Folder` con le schede, libreria), `Setup.jsx` («Il mio studio»), `Data.jsx` (finestra «Dati»), `Tour.jsx`, `ui.jsx`, `util.js`, `host.js`, `main.jsx`.
+- Schede: `Anamnesi.jsx` (con `anamnesi/`) · `Controllo.jsx` (il colloquio di ogni visita; aprire un controllo scrive la data di oggi e aggiunge la colonna nelle Misurazioni) · `Misure.jsx` (tabella come nel foglio: righe = misure, colonne = date) · `Andamento.jsx`, `Grafici.jsx`, `Fuel.jsx` (grafici, relazione da consegnare, carboidrati nei giorni di allenamento).
+- Calcoli puri in `src/`: `misure.js` (righe, variazioni fra visite, tendenza del peso, incolla e copia da Excel) · `track.js` (misure, esami e test fisici nel tempo; unione di file) · `fuel.js` · `measCharts.js` (grafici SVG) · `measPdf.js` (relazione).
+- Archivio: `studio/src/data.js` (`createPatient`, `renamePatient`, `deletePatient`, `readAll`, `reconcile`, `deriveList`, `searchPatients`, `exportPatientFile`).
+
+**Dati salvati**
+
+- `studio.patients.v1`: elenco di `{ id, surname, first, contact, notes, createdAt, updatedAt, anam, meas }`. `meas = { v, u, rows[{ id, d, v, n, q, u }], goals, refs, custom, fuel }`: ogni riga è una visita con i valori per voce.
+- Piani dieta in `sd.pat.v1` (cartella per nome), schede in `schede.v1.plans` (campo `client`).
+- Il legame fra anagrafica e piani è **il nome** (`keyOf`, `normName`): `reconcile` riallinea; rinominare un paziente aggiorna dieta e schede; **eliminarlo toglie anagrafica (con anamnesi e misure), cartella dieta e schede**.
+- Un piano compare fra i «Da ricontrollare» dopo 42 giorni.
+
+**Test**
+
+- `ui.studio` · `misure.test` · `track.test` · `fuel.test`; nella dieta da sola `ui.cartelle-pazienti` e `ui.sospeso-copie`.
+
+**Regole**
+
+- Tutto ciò che sta nella cartella è dato personale (`DATA_KEYS`): solo dispositivo e file di copia, mai nel `db` (vedi la sezione Privacy di [CLAUDE.md](../CLAUDE.md)).
+- Nome, qualifica, studio e contatti dello studio (`studio.prac.v1`) li scrive l'utente al primo avvio; nel codice non c'è nessun nome.
+- La cartella di un singolo paziente si esporta e si reimporta (`kind: patient`).
+
+## 6. PDF e file
+
+Chi costruisce cosa e chi lo salva. pdfmake si carica solo alla prima esportazione (`ensurePdfMake`, in `src/pdf.js` e in `schede-allenamento/src/pdf.js`): da `vendor/` nella compilazione locale, da cdnjs (versione 0.2.7, la stessa provata nei test) in quella da pubblicare (`__PDFMAKE_BASE__`). I font Poppins si scaricano da `data/poppins-vfs.json`. Palette comune ai PDF: `src/pdftheme.js`.
+
+| File prodotto                                    | Costruito da                                                                                                                | Test                                                                                                  | Da sapere                                                                                                |
+| ------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| PDF del piano dieta (paziente)                   | `src/pdf.js` (`buildPdfDef`, `makePdfBlob`), `src/app/exports.js`                                                           | `pdf.all`, `ui.pdf-aspetto`, `ui.calorie-paziente`                                                    | Senza calorie salvo interruttore; modifiche in rosso con legenda; note importanti solo se spuntate       |
+| PDF del piano settimanale                        | `src/week/pdf.js`                                                                                                           | `week.pdf`                                                                                            | Una pagina A4 orizzontale, 7 giorni × pasti, senza note né calorie                                       |
+| PDF della lista della spesa                      | `src/week/shoppingpdf.js`                                                                                                   | `shopping.test`                                                                                       | A4 verticale, reparti su due colonne, quadratino da spuntare                                             |
+| PDF dell'anamnesi                                | `src/anamPdf.js` (`buildAnamPdfDef`, `makeAnamPdfBlob`) tramite il comando `anamPdf` della dieta                            | `anamnesi-stampa.test`, `ui.studio`                                                                   | Solo campi compilati; **mai** note riservate né importanti. Nome: `Anamnesi_<Cognome>_<Nome>_<data>.pdf` |
+| PDF della relazione sull'andamento               | `src/measPdf.js` (`makeMeasReportBlob`) tramite `measReport`; grafici `src/measCharts.js` → PNG con `studio/src/measImg.js` | `misure.test`                                                                                         | Per il paziente: riepilogo, grafici scelti, peso visita per visita                                       |
+| PDF della scheda di allenamento                  | `schede-allenamento/src/pdf.js` (`buildPlanPdfDef`, `makePlanPdfBlob`, `preparePdfImages`)                                  | `ui.train-struttura`                                                                                  | Niente appunti privati; immagini JPEG da ~200 px, una volta per esercizio                                |
+| Pagina stampabile e testo per WhatsApp           | `schede-allenamento/src/Client.jsx` (`clientDocHtml`, `clientText`)                                                         | `ui.train-struttura`                                                                                  | Stesso contenuto della vista Paziente                                                                    |
+| Excel dell'anamnesi                              | `src/anamSheet.js` (`buildAnamSheet`) con `src/xlsx.js` e `src/zip.js`, dal guscio (`QuadroInsieme.jsx`)                    | `anamsheet.test`, `xlsx.test`, `ui.studio`                                                            | File completo, con note riservate e importanti; formule vive e grafici veri                              |
+| `.json` di piani, cartelle, protocolli, alimenti | `src/app/exports.js`, `src/app/patients.js`, `src/app/protocols.js`; lettura nell'allenamento in `src/app/importers.js`     | `ui.cartelle-pazienti`, `ui.menu-file`, `ui.home-protocolli`, `ui.tabella-alimenti`, `train-app.test` | I file esportati portano un tipo (`kind`) che permette di riconoscerli all'importazione                  |
+| Copie di sicurezza                               | `studio/src/data.js` (`buildBackup`)                                                                                        | `ui.studio`                                                                                           | Vedi la sezione 7                                                                                        |
+
+**Salvataggio.** Dentro lo Studio ogni parte chiama `window.__studioHost.saveFile`, che copia i dati nel mondo JavaScript della pagina principale (il permesso di Claude controlla il tipo dei dati) e usa `window.claude.use('downloads')`. Fuori da Claude il guscio usa un normale download (`<a download>`). Le due parti da sole hanno un proprio `saveFile` (`src/pdf.js`, `schede-allenamento/src/store.js`) con lo stesso criterio.
+
+**Regole**
+
+- pdfmake 0.2.7 perde i blocchi `unbreakable` annidati: il codice tiene solo quello più esterno (`flat` in `src/pdf.js`). I test `pdf.all` e `week.pdf` verificano che nessun contenuto vada perso e che non ci siano pagine vuote.
+- Per vedere un PDF in un test si usa `pdftotext -layout` (poppler-utils); per un Excel, LibreOffice (`soffice`) ricalcola le formule e confronta con i valori scritti.
+- I PDF che escono dalla cartella di un paziente hanno solo ciò che serve a lui: vedi le regole di privacy in [CLAUDE.md](../CLAUDE.md).
+
+## 7. Libreria e copie di sicurezza
+
+Cosa resta nel browser, cosa va nel programma e come si salva e si ripristina tutto.
+
+**File**
+
+- `studio/src/data.js`: `LIB_KEYS`, `DATA_KEYS`, `SYNC_KEYS`, `K` (chiavi del guscio), `buildBackup`, `parseAnyFile`, `applyBackup`, `applyPatientFile`, `saveUndo`, `undoRestore`, `markBackup`.
+- `studio/src/Data.jsx`: la finestra «Dati» (cosa sta nel programma, cosa resta sul dispositivo, salva e ripristina).
+- `studio/src/cloud.js`: la libreria nel programma, nello spazio privato dell'utente (capability `db`, percorso `data/users/<id>/lib~…`, blocchi da 80000 caratteri più un documento `meta` con la firma). Confronto a tre vie con conflitto da risolvere a mano.
+
+**Dati salvati**
+
+- `studio.settings.v1` (`cloud`: sincronizzazione sì/no) · `studio.backup.v1` (firme e date delle ultime copie) · `studio.cloud.v1` (ultimo stato sincronizzato) · `studio.undo.v1` (dati sostituiti dall'ultimo ripristino).
+
+**Test**
+
+- `ui.studio`: la copia della libreria non contiene pazienti, anamnesi, piani né note personali; la copia dei pazienti ha l'anamnesi e non la libreria.
+
+**Regole**
+
+- Tipi di copia (`kind`): `data` (pazienti e dati personali), `library`, `full`, `patient` (la cartella di un paziente). Il ripristino può «unire» o «sostituire»; «Annulla» è possibile per 48 ore.
+- Il `db` riceve solo `SYNC_KEYS` (libreria e profilo dello studio): **i dati dei pazienti non passano mai dal programma**. Senza `db` o senza accesso (`user`) tutto funziona lo stesso e la finestra «Dati» lo dice.
+- Una chiave nuova va subito in `LIB_KEYS` o in `DATA_KEYS`; nel dubbio è un dato personale.
