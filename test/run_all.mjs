@@ -26,11 +26,16 @@ if (!files.length) {
 
 // i test (tranne quello del motore) leggono dist/: se manca, si dice cosa fare invece di fallire con un errore oscuro
 if (files.some((f) => f !== 'engine.test.mjs')) {
-  const need = ['dist', ...(process.env.DIST && process.env.DIST !== 'dist' ? [process.env.DIST] : [])];
+  const BUILD = { dist: 'build', 'dist-cdn': 'build:cdn', 'dist-studio': 'build:studio' };
+  const need = [
+    'dist',
+    ...(process.env.DIST && process.env.DIST !== 'dist' ? [process.env.DIST] : []),
+    ...(files.some((f) => f.startsWith('ui.studio')) ? ['dist-studio'] : []),
+  ];
   for (const d of need)
     if (!fs.existsSync(path.join(root, d, 'index.html'))) {
       console.log(
-        `Manca ${d}/: compila prima con «npm run ${d === 'dist' ? 'build' : 'build:cdn'}», oppure lancia «npm test», che compila da solo.`,
+        `Manca ${d}/: compila prima con «npm run ${BUILD[d] || 'build'}», oppure lancia «npm test», che compila da solo.`,
       );
       process.exit(1);
     }
