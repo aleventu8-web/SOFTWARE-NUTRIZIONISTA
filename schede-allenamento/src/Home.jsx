@@ -1,9 +1,10 @@
+// Pagina di scelta: paziente e data, impostazioni iniziali facoltative, protocolli (di serie e propri), cartelle dei pazienti con le loro schede, esportazione e importazione.
 import React, { useState, useMemo, useRef } from 'react';
-import { Icon, Menu, MenuItem, Modal, Seg, Chip } from './ui.jsx';
+import { Icon, Menu, MenuItem, Seg, Chip } from './ui.jsx';
 import { LEVELS, uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
 import { todayIso, dietPatientNames } from './store.js';
-import { EMBED, usePatientCons } from './embed.js';
+import { usePatientCons } from './embed.js';
 import { AutoDialog, autoFromCons } from './AutoDialog.jsx';
 import { protocolFromAuto, normAuto } from './autoplan.js';
 import { exerciseFlags } from '../../src/constraints.js';

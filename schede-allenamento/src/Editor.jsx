@@ -1,3 +1,4 @@
+// Editor della scheda, usato da due pagine: «Professionista» (la scheda come progettata) e «Settimane» (eccezioni di una sola settimana e carichi). Sedute, esercizi, superserie, circuiti e blocchi di testo.
 import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';

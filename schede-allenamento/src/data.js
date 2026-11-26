@@ -17,7 +17,6 @@ const BLANK = {
 export const DEFAULT_PROTOCOLS = [...protocolsData.protocols, BLANK];
 export const LIBRARY = libraryData;
 export const COVER = coverData;
-export const IMPORT_REPORT = protocolsData.report;
 export const PROFILES = protocolsData.profiles;
 // catene di progressione: per ogni esercizio, le varianti più facili e più difficili
 export const GRAPH = makeGraph(progressionsData.chains);

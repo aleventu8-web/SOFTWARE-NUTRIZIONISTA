@@ -28,16 +28,6 @@ export const studioPro = () => {
 };
 // professionista da mostrare nel documento: quello del programma unico; da solo, quello scritto nella scheda
 export const proOf = (plan) => studioPro() || (plan && plan.text && plan.text.pro) || { name: '', role: '', web: '' };
-// come studioPro, ma si aggiorna da solo quando l'intestazione cambia nel programma unico
-export function useStudioPro() {
-  const [p, setP] = useState(() => studioPro());
-  useEffect(() => {
-    const on = (e) => { if (e.key === PRAC_KEY || e.key === null) setP(studioPro()); };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
-  }, []);
-  return p;
-}
 
 // Ctrl+K (o Cmd+K) anche da dentro il programma: porta alla ricerca dei pazienti del programma unico
 if (EMBED) {

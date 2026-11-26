@@ -1,5 +1,6 @@
+// Vista Paziente: la scheda pulita come la riceve la persona (nessun appunto privato). Qui anche il testo da copiare (WhatsApp) e la pagina stampabile; il PDF vero e proprio è in pdf.js.
 import React, { useMemo, useState } from 'react';
-import { Icon, Chip, cx } from './ui.jsx';
+import { Icon, cx } from './ui.jsx';
 import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
 import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
