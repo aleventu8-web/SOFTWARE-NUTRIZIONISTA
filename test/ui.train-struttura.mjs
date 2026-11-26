@@ -141,6 +141,8 @@ ok((await page.locator('[data-tour="h-recenti"] .folder').count()) === 2, 'AO. d
 await page.locator('[data-tour="h-recenti"] .folder').first().locator('button:has-text("Riparti")').click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
 ok((await plans()).length === 3, 'AP. «Riparti da questa» crea una nuova scheda');
+ok((await page.locator('[data-draft]').innerText()).includes("nuova copia dall'ultimo"), 'AP2. la copia è «In sospeso · nuova copia dall\'ultimo»');
+ok((await plans()).filter((x) => x.copyOfLast && x.draft).length === 1, 'AP3. una sola copia in sospeso');
 
 // ---------- 7b. «Note importanti»: cella in alto a destra, solo per il professionista
 const NOTE = 'Ernia L5-S1: niente stacchi pesanti, rivedere dopo 4 settimane';

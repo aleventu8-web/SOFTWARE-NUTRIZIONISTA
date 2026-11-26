@@ -28,6 +28,11 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     return nd;
   };
   const startFromProtocol = (p, name, date) => {
+    // un piano «in sospeso» dello stesso protocollo non si duplica: si riapre e si continua (le copie nascono solo da «Riparti dall'ultimo»)
+    const pz = patients.find((x) => norm(x.name) === norm(name));
+    const lbl = protoLabel(planFromProtocol(p));
+    const pend = pz && pz.plans.filter((y) => y.draft && !(y.doc && y.doc.copyOfLast) && y.label === lbl).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+    if (pend) return openSaved(pz, pend);
     const nd = startVisit(planFromProtocol(p), name, date);
     openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
   };
@@ -40,6 +45,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
       id: uid('d'),
       patientId: pz.id,
       patient: { name: pz.name, date: date || todayIso() },
+      copyOfLast: true, // «Nuova copia dall'ultimo»: si vede finché è in sospeso
       general: d.general.map(cloneWithNewIds),
       plan: d.plan.map(cloneWithNewIds),
       notes: { ...d.notes, blocks: (d.notes.blocks || []).map(cloneWithNewIds) },

@@ -174,6 +174,10 @@ function App() {
       return;
     }
     const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
+    // una scheda «in sospeso» dello stesso protocollo e paziente non si duplica: si riapre (le copie nascono solo da «Riparti»)
+    const sameWho = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
+    const pend = plansRef.current.find((x) => x.draft && !x.copyOfLast && x.protocolId === p.protocolId && x.variant === p.variant && sameWho(x.client || {}));
+    if (pend && (who.surname || who.name)) { openPlan(clone(pend)); flash('Hai già una scheda in sospeso di questo tipo: l\'ho riaperta'); return; }
     if (setup.level) { p.params.level = setup.level; p.params.targets = targetsForLevel(setup.level); }
     if (setup.weeks) p.params.weeks = Number(setup.weeks);
     if (setup.deload) p.params.deload = setup.deload === 'si';
@@ -184,7 +188,7 @@ function App() {
   const nextCycle = (id) => {
     const src = plansRef.current.find((x) => x.id === id); if (!src) return;
     leaveProto();
-    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); delete p.log; // il registro dei carichi resta nel piano di origine
+    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; delete p.log; // il registro dei carichi resta nel piano di origine
     openPlan(p); persistPlan(p, true); flash('Nuova scheda creata dall\'ultima salvata');
   };
   const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Scheda duplicata'); };
@@ -422,7 +426,7 @@ function App() {
             <button type="button" className="btn ghost" onClick={() => setShowEx(true)} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
             <span className="sp" />
             {!EMBED && <button type="button" className="btn ghost" onClick={() => setTour(tourKeyNow())}><Icon n="info" s={14} /> Guida</button>}
-            {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso</span>}
+            {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso{plan.copyOfLast ? " · nuova copia dall'ultimo" : ''}</span>}
             {isDraft && <button type="button" className="btn" onClick={settlePlan} data-settle title="Segna la scheda come salvata"><Icon n="save" s={14} /> Salva scheda</button>}
             <span className="saved" aria-live="polite" data-saved title={protoEdit ? 'Le modifiche a un protocollo valgono solo se le salvi' : 'Il salvataggio è automatico'}>
               {protoEdit
