@@ -306,6 +306,8 @@ const TILES = [
   { id: 'diet-prot', icon: 'leaf', t: 'Protocolli di dieta', d: 'I punti di partenza dei piani alimentari: modifica, duplica, riordina o aggiungi i tuoi.' },
   { id: 'train-prot', icon: 'dumbbell', t: 'Protocolli di allenamento', d: 'Le schede di base (sedute, esercizi, serie, ripetizioni): modifica, rinomina, riordina o aggiungi i tuoi.' },
   { id: 'foods', icon: 'book', t: 'Alimenti', d: 'Il database con valori per 100 g e misure casalinghe: cerca, correggi, aggiungi alimenti.' },
+  { id: 'notes', icon: 'clipboard', t: 'Note precompilate', d: 'Le note sotto le diete (consigli, indicazioni): le tue, personali, da inserire nei piani. Restano sul tuo dispositivo e nelle copie dei dati.' },
+  { id: 'alts', icon: 'copy', t: 'Alternative pronte', d: 'Colazioni, spuntini… da inserire nel piano con un clic. Personali: restano sul tuo dispositivo e nelle copie dei dati.' },
   { id: 'exercises', icon: 'grid', t: 'Esercizi', d: 'L’archivio degli esercizi: muscoli, tipi, specializzazioni e link ai video.' },
 ];
 export function Library({ onOpen }) {

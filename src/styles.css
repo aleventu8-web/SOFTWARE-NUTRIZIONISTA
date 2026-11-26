@@ -4574,3 +4574,9 @@ input[readonly] {
 .ra-row.pick .ra-nut {
   margin-top: 2px;
 }
+
+/* alternative: «Tra le opzioni… Rendi simili» e «Nel totale conta» sono ravvicinati */
+.ex-spread { padding: 3px 7px 0; }
+.ex-ctl.tight { padding: 0 7px 4px; }
+.b-alts > .block-body > .t-intro { margin-top: 2px; }
+.ex-spread { margin: 2px 0 0; }

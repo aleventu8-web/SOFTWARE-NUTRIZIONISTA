@@ -42,7 +42,7 @@ export function DataDialog({ cloud, cloudOn, onCloud, onRetry, info, dirtyData, 
 
         <section className="dcard" data-card="data">
           <h3><Ic n="shield" s={17} /> Pazienti e dati personali</h3>
-          <p className="d-what">Cartelle, anamnesi, controlli (misure, esami, test), piani, schede e note dei pazienti. Restano <b>su questo dispositivo</b>: non vengono mai salvati nel programma.</p>
+          <p className="d-what">Cartelle, anamnesi, controlli (misure, esami, test), piani, schede e note dei pazienti, più le tue note precompilate e alternative pronte. Restano <b>su questo dispositivo</b>: non vengono mai salvati nel programma.</p>
           <p className={cx('d-status', dirtyData ? 'warn' : dataAt ? 'ok' : 'mut')}>
             {dataAt ? (dirtyData ? `Modifiche non ancora salvate in un file · ultima copia ${agoText(dataAt)}` : `Tutto salvato in un file · ${fmtDay(dataAt)}`) : 'Nessuna copia su file ancora: salvane una.'}
           </p>

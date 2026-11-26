@@ -1,5 +1,5 @@
 // Alternative pronte: opzioni di colazione, spuntino… salvate una volta e inserite nei piani con un clic.
-// Sono libreria del professionista (nessun dato del paziente): si salvano con le altre librerie e viaggiano con la copia di sicurezza.
+// Sono lavoro personale del professionista (nessun dato del paziente): restano sul dispositivo e nei file di copia dei dati, non nel programma.
 import { uid, cloneWithNewIds } from './engine.js';
 
 export const ALT_CATS = [

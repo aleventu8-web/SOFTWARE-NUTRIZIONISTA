@@ -182,6 +182,8 @@ function App() {
       return true;
     },
     foods: () => setShowFoods(true),
+    notes: () => setNotesOpen(true),
+    alts: () => setAltDlg({ mode: 'manage' }),
     visible: (v) => {
       setVis(!!v);
       if (!v) setTour(null);

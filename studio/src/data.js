@@ -6,21 +6,20 @@ import {
 } from './util.js';
 
 // ---- quali dati sono di cosa ----
-// LIBRERIA: protocolli, alimenti, esercizi, note precompilate. Non contiene nulla di personale: si salva anche nel programma.
+// LIBRERIA: protocolli, alimenti, esercizi. Non contiene nulla di personale: si salva anche nel programma.
 export const LIB_KEYS = [
-  'sd.notes.v1', // note precompilate (dieta)
   'sd.prot.order.v1', // ordine dei protocolli (dieta)
   'sd.prot.hidden.v1', // protocolli di serie nascosti (dieta)
   'sd.prot.v1', // protocolli propri (dieta)
   'sd.foods.v1', // database alimenti (dieta)
   'sd.foods.seen.v1', // revisione della tabella di serie già applicata agli alimenti (dieta)
   'sd.wdb.v1', // alimenti del piano settimanale (dieta)
-  'sd.alts.v1', // alternative pronte: colazioni, spuntini… (dieta)
   'schede.v1.protocols', // protocolli (allenamento)
   'schede.v1.exercises', // esercizi propri e modifiche (allenamento)
 ];
 // DATI: pazienti e dati personali. Restano solo sul dispositivo e nei file di copia: mai nel programma.
-export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans'];
+// Sono personali anche le note precompilate e le alternative pronte: lavoro del professionista, non del programma (passando il programma a un'altra persona non restano).
+export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1'];
 // Profilo professionale: sta nei dati (file di copia) e, come impostazione, anche con la libreria nello spazio privato dell'utente
 export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
 

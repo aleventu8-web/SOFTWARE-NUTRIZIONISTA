@@ -19,7 +19,7 @@ import { clean, joinName, normName, debounce, storageUsage, readJSON, lsRaw, lsR
 
 const APP_SRC = { diet: 'diet/index.html?embed=1', train: 'train/index.html?embed=1' };
 const APP_NAME = { diet: 'Dieta', train: 'Allenamento' };
-const LIB_APP = { 'diet-prot': ['diet', 'Protocolli di dieta'], 'train-prot': ['train', 'Protocolli di allenamento'], foods: ['diet', 'Alimenti'], exercises: ['train', 'Esercizi'] };
+const LIB_APP = { 'diet-prot': ['diet', 'Protocolli di dieta'], 'train-prot': ['train', 'Protocolli di allenamento'], foods: ['diet', 'Alimenti'], notes: ['diet', 'Note precompilate'], alts: ['diet', 'Alternative pronte'], exercises: ['train', 'Esercizi'] };
 
 // ---------------- ricerca nella barra (da tutte le schermate tranne l’elenco pazienti) ----------------
 function TopSearch({ list, onOpen, onCreate, inputRef }) {
@@ -300,7 +300,7 @@ export default function App() {
   };
   const openLib = (tile) => {
     const [app] = LIB_APP[tile];
-    go({ name: 'app', app, lib: tile, intent: { t: tile === 'foods' ? 'foods' : tile === 'exercises' ? 'exercises' : 'library' } });
+    go({ name: 'app', app, lib: tile, intent: { t: tile === 'foods' ? 'foods' : tile === 'notes' ? 'notes' : tile === 'alts' ? 'alts' : tile === 'exercises' ? 'exercises' : 'library' } });
   };
 
   // comandi alle parti quando si entra in una schermata che le mostra; le altre vengono nascoste
@@ -326,6 +326,7 @@ export default function App() {
         const ok = await callApp(page.app, 'next', page.app === 'diet' ? who && who.full : who);
         if (!ok) await callApp(page.app, 'chooser', arg);
       } else if (it.t === 'foods') { await callApp(page.app, 'chooser', null); await callApp(page.app, 'foods'); }
+      else if (it.t === 'notes' || it.t === 'alts') { await callApp(page.app, 'chooser', null); await callApp(page.app, it.t); }
       else if (it.t === 'exercises') { await callApp(page.app, 'chooser', null); await callApp(page.app, 'exercises'); }
       if (!dead) callApp(page.app, 'visible', true);
     })();

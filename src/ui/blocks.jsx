@@ -214,7 +214,7 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
             <Ic n={collapsed ? 'chev' : 'down'} s={14} />
           </button>
         )}
-        <span className="tag">{tag || TYPE_LABEL[b.type]}</span>
+        {b.type !== 'alts' && <span className="tag">{tag || TYPE_LABEL[b.type]}</span>}
         {title}
         {kindSel}
         <span className="grow" />
@@ -480,7 +480,8 @@ function ExchangeBlock({ b, list, index }) {
         )}
       </div>
       <RowsTable block={b} exchange />
-      <div className="note-in">
+      {b.note ? (
+        <div className="note-in">
         <AutoTextarea
           className="t-note"
           value={b.note || ''}
@@ -488,6 +489,7 @@ function ExchangeBlock({ b, list, index }) {
           onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
         />
       </div>
+      ) : null}
     </Shell>
   );
 }
@@ -594,18 +596,6 @@ function AltsBlock({ b, list, index }) {
       title={<TitleInput b={b} placeholder="Nome (es. Colazione)" cls="meal-title" />}
       chips={<Chips t={info && info.tot} />}
     >
-      <div className="ex-ctl">
-        <label>
-          Nel totale conta{' '}
-          <select value={b.count || 'first'} onChange={(e) => edit(ops.patchBlock(b.id, { count: e.target.value }))}>
-            {Object.entries(ALT_COUNT).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
       {view === 'pro' &&
         b.options.length > 1 &&
         (() => {
@@ -636,6 +626,18 @@ function AltsBlock({ b, list, index }) {
             </div>
           );
         })()}
+      <div className="ex-ctl tight">
+        <label>
+          Nel totale conta{' '}
+          <select value={b.count || 'first'} onChange={(e) => edit(ops.patchBlock(b.id, { count: e.target.value }))}>
+            {Object.entries(ALT_COUNT).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <AutoTextarea
         className="t-intro"
         value={b.intro || ''}

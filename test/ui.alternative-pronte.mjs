@@ -167,7 +167,7 @@ ok((await lib()).length === 1 && (await lib())[0].name === 'Pane e marmellata', 
 const dataJs = fs.readFileSync(path.join(root, 'studio/src/data.js'), 'utf8');
 const libBlock = /export const LIB_KEYS = \[([\s\S]*?)\];/.exec(dataJs)[1];
 const dataBlock = /export const DATA_KEYS = \[([\s\S]*?)\];/.exec(dataJs)[1];
-ok(libBlock.includes('sd.alts.v1') && !dataBlock.includes('sd.alts.v1'), 'Y. sd.alts.v1 è tra le librerie condivise, non tra i dati dei pazienti');
+ok(dataBlock.includes('sd.alts.v1') && !libBlock.includes('sd.alts.v1') && dataBlock.includes('sd.notes.v1') && !libBlock.includes('sd.notes.v1'), 'Y. sd.alts.v1 e sd.notes.v1 sono dati personali (copia dei dati, non nel programma)');
 ok(h.errors.length === 0, 'Z. nessun errore in console');
 h.errors.length && console.log(h.errors);
 console.log('ui.alternative-pronte: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
