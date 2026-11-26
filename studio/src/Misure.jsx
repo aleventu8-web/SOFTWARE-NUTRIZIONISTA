@@ -701,6 +701,11 @@ export function Misure({ p, onSave, onBack, onCharts }) {
             </table>
           </div>
         </div>
+        {m.rows.some((r) => SKIN_IDS.some((k) => r.v[k] != null)) && (!sex || !a.born) && (
+          <p className="hint warn" data-mt-skin-missing>
+            «% di grasso dalle pliche» non si calcola: manca {!sex && !a.born ? 'il sesso e la data di nascita' : !sex ? 'il sesso' : 'la data di nascita'} (si inseriscono in Anamnesi → Anagrafica).
+          </p>
+        )}
         <p className="hint mt-leg" data-mt-legend>
           <i className="lg lv1" /> da tenere d’occhio <i className="lg lv2" /> dove intervenire · passa il cursore su <b className="mt-i st">i</b> per i valori di riferimento
         </p>
