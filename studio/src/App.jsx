@@ -169,11 +169,11 @@ export default function App() {
     if (el) { el.focus(); el.select && el.select(); }
   }, []);
   const openSettings = useCallback(() => setDlg({ t: 'prac' }), []);
-  // anamnesi in bianco da stampare: la crea la parte «dieta» (ha già il PDF e l'intestazione dello studio), la salva questa pagina
-  const blankAnamPdf = useCallback(async (args) => {
+  // anamnesi in PDF (solo i campi compilati): la crea la parte «dieta» (ha già il PDF e l'intestazione dello studio), la salva questa pagina
+  const anamPdf = useCallback(async (args) => {
     try {
       if (!mountedRef.current.diet) { setMounted((m) => ({ ...m, diet: true })); await new Promise((r) => setTimeout(r, 120)); }
-      const blob = await callApp('diet', 'anamFilled', args);
+      const blob = await callApp('diet', 'anamPdf', args);
       if (!blob) { toast('Non riesco a creare il PDF adesso: riprova tra un momento', { tone: 'bad' }); return; }
       await saveFile(sheetFileName(args && args.name).replace(/\.xlsx$/, '.pdf'), blob);
       toast('Anamnesi salvata (PDF)');
@@ -542,7 +542,7 @@ export default function App() {
             onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
             onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}
-            onBlankPdf={blankAnamPdf}
+            onAnamPdf={anamPdf}
             onMeasReport={measReportPdf}
             onExportSheet={exportAnamSheet}
             onMeas={(meas) => { updatePatientFields(cur.id, { meas }); afterOwnWrite(); }} />

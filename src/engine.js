@@ -425,12 +425,6 @@ export function nutriCols(t) {
   const r = (x) => fmtNum(x, 0);
   return [r(t.kcal), r(t.pro), r(t.fat), r(t.cho)];
 }
-// la stessa cosa su una riga di testo: «420 kcal · P 28 · G 12 · C 45»
-export function nutriLine(t) {
-  if (!t) return '';
-  const v = nutriCols(t);
-  return `${v[0]} kcal · P ${v[1]} · G ${v[2]} · C ${v[3]}`;
-}
 export const ALT_COUNT_NOTE = {
   first: 'opzione A',
   avg: 'media delle opzioni',

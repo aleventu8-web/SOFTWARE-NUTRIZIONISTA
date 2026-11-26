@@ -193,9 +193,3 @@ export async function syncNow() {
   running = false;
 }
 
-// dopo aver acceso o spento l'interruttore nelle impostazioni
-export async function reconnect() {
-  return startCloud();
-}
-export const isConnected = () => !!conn;
-export const needsRetry = () => state.status === 'error' || state.status === 'unavailable';
