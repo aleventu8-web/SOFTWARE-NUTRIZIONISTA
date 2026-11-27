@@ -576,24 +576,7 @@ function AltsBlock({ b, list, index }) {
         </>
       }
     >
-      {view === 'pro' &&
-        b.options.length > 1 &&
-        (() => {
-          const v = b.options.map((o) => calc.byOption[o.id] && calc.byOption[o.id].tot).filter(Boolean);
-          if (v.length < 2) return null;
-          const rg = (k) => {
-            const x = v.map((n) => n[k]);
-            return [Math.min(...x), Math.max(...x)];
-          };
-          const [k0, k1] = rg('kcal'),
-            [p0, p1] = rg('pro');
-          return (
-            <div className="ex-spread" data-spread>
-              Tra le opzioni: {Math.round(k0)}–{Math.round(k1)} kcal · proteine {p0.toFixed(1).replace('.', ',')}–
-              {p1.toFixed(1).replace('.', ',')} g
-            </div>
-          );
-        })()}
+      {/* la riga «Tra le opzioni: …» è stata tolta (27/11/2026): i valori del blocco sono già in alto a destra */}
       <AutoTextarea
         className="t-intro"
         value={b.intro || ''}

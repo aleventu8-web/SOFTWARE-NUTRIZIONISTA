@@ -2,14 +2,19 @@
 import { launch } from './harness.mjs';
 const h = await launch({ width: 1440, height: 1000 });
 const { page, ok } = h;
+// per ogni blocco di alternative: calorie e proteine minime e massime tra le opzioni (lette dai valori di ogni opzione)
 const spreads = () =>
   page.evaluate(() =>
-    [...document.querySelectorAll('[data-spread]')]
-      .map((e) => {
-        const m = /(\d+)–(\d+) kcal · proteine ([\d,]+)–([\d,]+)/.exec(e.textContent);
-        return m
-          ? { k0: +m[1], k1: +m[2], p0: parseFloat(m[3].replace(',', '.')), p1: parseFloat(m[4].replace(',', '.')) }
-          : null;
+    [...document.querySelectorAll('.block.b-alts')]
+      .map((b) => {
+        const v = [...b.querySelectorAll('[data-option] .option-head .chips')].map((c) => {
+          const k = parseFloat((c.querySelector('b') || {}).textContent || 'NaN');
+          const m = /P\s*([\d,]+)/.exec(c.textContent);
+          return { k, p: m ? parseFloat(m[1].replace(',', '.')) : NaN };
+        }).filter((x) => x.k >= 0 && x.p >= 0);
+        if (v.length < 2) return null;
+        const ks = v.map((x) => x.k), ps = v.map((x) => x.p);
+        return { k0: Math.min(...ks), k1: Math.max(...ks), p0: Math.min(...ps), p1: Math.max(...ps) };
       })
       .filter(Boolean),
   );
