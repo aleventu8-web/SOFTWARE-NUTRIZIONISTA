@@ -91,8 +91,8 @@ await page.goto(url);
 await apriAnamnesi();
 
 // ---------------- A. si compila l'anamnesi e si salva da sola ----------------
-// l'anamnesi è un foglio unico, tutte le sezioni sono visibili
-ok((await page.locator('.an-sheet [data-an]').count()) >= 7, 'A0. anamnesi a foglio unico: tutte le sezioni visibili senza aprirle');
+// l'anamnesi: ogni sezione è una scheda sempre aperta
+ok((await page.locator('.an-main .an-sec.card[data-an]').count()) >= 7, 'A0. anamnesi: tutte le sezioni visibili come schede, senza aprirle');
 await page.click('[data-pk="sex:F"]');
 await page.fill('[data-f="born"]', '1985-04-12');
 await page.fill('[data-f="job"]', 'impiegata');

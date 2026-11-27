@@ -1,4 +1,4 @@
-// Elementi del modulo anamnesi usati da tutte le sezioni: casella e pillola da spuntare, sezione (una riga del foglio),
+// Elementi del modulo anamnesi usati da tutte le sezioni: casella e pillola da spuntare, sezione (una scheda),
 // campo di testo che si allunga, elenco a tendina con ricerca, etichetta del campo.
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Ic, cx } from '../ui.jsx';
@@ -19,9 +19,9 @@ export const Pill = ({ on, onClick, children, dk }) => (
     {children}
   </button>
 );
-// una sezione del modulo: una riga del foglio, con il titolo a sinistra e i campi a destra; la spiegazione (se c'è) sta nella «i» accanto al titolo
+// una sezione del modulo: una scheda bianca con il titolo in grassetto (come nel Controllo); la spiegazione (se c'è) sta nella «i» accanto al titolo
 export const Sec = ({ id, icon, title, sub, children }) => (
-  <section className="an-sec" id={'an-' + id} data-an={id}>
+  <section className="card an-sec" id={'an-' + id} data-an={id}>
     <h2 className="an-rh">
       <Ic n={icon} s={15} /> <span>{title}</span>
       {sub && (

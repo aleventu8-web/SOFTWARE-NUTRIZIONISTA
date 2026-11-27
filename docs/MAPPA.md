@@ -8,7 +8,7 @@ Per ogni argomento: **File**, **Dati salvati**, **Test** e **Regole** (privacy c
 
 La scheda del paziente: si compila nella cartella, si salva da sola, guida dieta e allenamento (vincoli) e produce il PDF e l'Excel da consegnare. Sezioni, nell'ordine: Anagrafica, Obiettivi, Alimentazione, Salute, Stile di vita, Esami del sangue, Consensi e note riservate, Allenamento (facoltativa). Colonna a destra: Note importanti, Dispendio energetico, Quadro d'insieme, «Cosa cambia nei piani». Aprendo un paziente la prima scheda della cartella è l'anamnesi (`Folder` in `studio/src/Pages.jsx`).
 
-Aspetto (dal 27/11/2026): in cima una sola barra (`.an-top`/`.an-bar`: stato, indice delle sezioni, «Allenamento» sì/no, PDF, scudo con la nota sulla privacy), poi un foglio unico (`.an-sheet`) in cui ogni sezione è una riga con il titolo a sinistra e i campi fitti a destra; niente sezioni da aprire e chiudere. La spiegazione di una sezione sta nella «i» accanto al titolo (`sub` di `Sec`). Stile in fondo a `studio/src/style.css` («anamnesi ridisegnata»).
+Aspetto (dal 27/11/2026, seconda versione): stesso stile e stessa larghezza delle altre schede (come il Controllo). In cima una sola barra (`.an-top`/`.an-bar`: stato, indice delle sezioni, «Allenamento» sì/no, PDF, scudo con la nota sulla privacy); poi ogni sezione è una scheda bianca sempre aperta (`Sec` in `fields.jsx`, `.an-sec.card`) con il titolo in grassetto, etichetta sopra il campo e nessun riquadro intorno ai campi. La spiegazione di una sezione sta nella «i» accanto al titolo. Stile in fondo a `studio/src/style.css` («anamnesi … stesso stile del Controllo»).
 
 **File**
 

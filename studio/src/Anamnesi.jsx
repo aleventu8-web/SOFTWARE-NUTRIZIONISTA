@@ -157,16 +157,14 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onAnamPdf, onMeas, onEx
 
       </div>
       <div className="an-main">
-        <div className="card an-sheet">
-          <SezAnagrafica f={f} p={p} snap={snap} onOpenMeas={onOpenMeas} />
-          <SezObiettivi f={f} />
-          <SezAlimentazione f={f} />
-          <SezSalute f={f} />
-          <SezStileDiVita f={f} />
-          <SezEsami f={f} p={p} onMeas={onMeas} />
-          <SezConsensi f={f} />
-          {showTrain && <SezAllenamento f={f} />}
-        </div>
+        <SezAnagrafica f={f} p={p} snap={snap} onOpenMeas={onOpenMeas} />
+        <SezObiettivi f={f} />
+        <SezAlimentazione f={f} />
+        <SezSalute f={f} />
+        <SezStileDiVita f={f} />
+        <SezEsami f={f} p={p} onMeas={onMeas} />
+        <SezConsensi f={f} />
+        {showTrain && <SezAllenamento f={f} />}
       </div>
 
       <aside className="an-side">
