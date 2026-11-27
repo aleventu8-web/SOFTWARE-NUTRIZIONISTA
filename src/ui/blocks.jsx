@@ -215,7 +215,8 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
             <Ic n={collapsed ? 'chev' : 'down'} s={14} />
           </button>
         )}
-        {b.type !== 'alts' && <span className="tag">{tag || TYPE_LABEL[b.type]}</span>}
+        {/* etichetta del tipo («Pasto», «Alimenti», «Scambio»…) solo per i blocchi senza titolo (27/11/2026) */}
+        {(tag || b.type === 'pagebreak' || b.type === 'text') && <span className="tag">{tag || TYPE_LABEL[b.type]}</span>}
         {title}
         {kindSel}
         <span className="grow" />
@@ -422,22 +423,26 @@ function ExchangeBlock({ b, list, index }) {
       list={list}
       index={index}
       title={<TitleInput b={b} placeholder="Titolo del gruppo (es. Carboidrati)" />}
-      chips={<Chips t={info && info.avg} dim />}
+      chips={
+        <>
+          {/* tipo di scambio a destra, accanto ai valori (27/11/2026) */}
+          {b.rows.filter((r) => !r.hidden).length > 1 && (
+            <div className="ex-rule" role="group" aria-label="Tipo di scambio">
+              <div className="seg small">
+                {RULES.map(([k, v, short]) => (
+                  <button key={k} className={(b.rule || 'free') === k ? 'on' : ''} title={v} onClick={() => setRule(k)}>
+                    {short}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Chips t={info && info.avg} dim />
+        </>
+      }
     >
       {b.hint && b.hint !== b.title && <div className="hint-line">{b.hint}</div>}
       <div className="ex-ctl">
-        {b.rows.filter((r) => !r.hidden).length > 1 && (
-          <div className="ex-rule" role="group" aria-label="Tipo di scambio">
-            <span className="ex-rule-l">Scambia per</span>
-            <div className="seg small">
-              {RULES.map(([k, v, short]) => (
-                <button key={k} className={(b.rule || 'free') === k ? 'on' : ''} title={v} onClick={() => setRule(k)}>
-                  {short}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
         {b.repaired && view === 'pro' && (
           <span
             className="chip-warn"
