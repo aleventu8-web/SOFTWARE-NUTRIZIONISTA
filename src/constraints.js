@@ -525,7 +525,6 @@ export const worst = (list) => (list.some((c) => c.level === 'hard') ? 'hard' : 
 
 // i vincoli salvati nel piano a partire da quelli dell'anamnesi
 export const avoidOf = (c) => ({ tags: [...c.tags], choices: [...c.choices], words: [...c.words], watch: [...(c.watch || [])] });
-export const avoidIsEmpty = (a) => !a || !((a.tags || []).length || (a.choices || []).length || (a.words || []).length);
 
 // Applica i vincoli dell'anamnesi a un piano: unisce le varianti, copia le esclusioni e annota la «firma» dei vincoli applicati,
 // così si vede quando l'anamnesi cambia dopo. Non toglie nulla da solo (le varianti scelte a mano restano).
@@ -584,8 +583,6 @@ XC.push(['cardiopatia', XC[0][1], XC[0][2]]);
 
 // Livello dell'esercizio (1 principiante · 2 intermedio · 3 avanzato, indicativo) e del paziente (dall'anamnesi)
 export const LEVEL_NUM = { principiante: 1, intermedio: 2, avanzato: 3 };
-const LEVEL_WORD = { 1: 'principiante', 2: 'intermedio', 3: 'avanzato' };
-export const levelWord = (n) => LEVEL_WORD[n] || '';
 // Un esercizio avanzato per un principiante si segnala come «da valutare» (mai «sconsigliato»): spesso basta una versione più accessibile.
 export function levelFlag(ex, level) {
   const want = LEVEL_NUM[level];

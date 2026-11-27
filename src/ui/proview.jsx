@@ -3,7 +3,7 @@
 import { React, useContext } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { BlockList } from './blocks.jsx';
-import { Summary } from './views.jsx';
+import { Summary } from './summary.jsx';
 import { ConsBanner, CondPanel } from './consbanner.jsx';
 import { ops } from '../store.js';
 import { equalizeAlts } from '../engine.js';

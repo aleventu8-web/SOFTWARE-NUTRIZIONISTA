@@ -1,3 +1,4 @@
+// Pezzi di interfaccia condivisi: icone, menu, finestra (Modal), pulsanti a scelta, celle di testo e di numero, avviso.
 import React, { useState, useEffect, useRef } from 'react';
 
 const P = {

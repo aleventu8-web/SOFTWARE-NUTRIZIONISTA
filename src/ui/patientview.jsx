@@ -1,7 +1,7 @@
 // Vista «Paziente»: anteprima del PDF con le opzioni di esportazione.
 import { React, useContext } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
-import { PatientDoc } from './views.jsx';
+import { PatientDoc } from './patientdoc.jsx';
 import { ops } from '../store.js';
 import { fmtDate } from '../dates.js';
 

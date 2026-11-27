@@ -41,6 +41,8 @@ export const DEFAULT_PARAMS = {
   secPerRep: 4, setupSec: 45, warmupMin: 13,
   spec: [],
 };
+// cosa si vede nella scheda del paziente di una scheda nuova (poi lo cambia il professionista)
+export const DEFAULT_CLIENT_VIEW = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true };
 
 let _n = 0;
 export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 7) + (++_n).toString(36);
@@ -276,7 +278,7 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     // testi generali: quelli del protocollo, se li ha (modificati con «Modifica»); il professionista è sempre quello attuale
     text: protocol.text ? { ...clone(defaultText), ...clone(protocol.text), pro: clone(defaultText.pro) } : clone(defaultText),
     planNote: '', planNoteCoach: '', important: '',
-    clientView: { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true },
+    clientView: { ...DEFAULT_CLIENT_VIEW },
   };
 }
 // Descrizione dei protocolli nati da una scheda: mai il nome del cliente (la libreria viaggia nello spazio del programma, i pazienti no)

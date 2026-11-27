@@ -17,7 +17,6 @@ export const SECTIONS = [
   { id: 'supp', label: 'Integratori e prodotti proteici' },
   { id: 'other', label: 'Altro' },
 ];
-const SEC_LABEL = Object.fromEntries(SECTIONS.map((s) => [s.id, s.label]));
 
 // categoria del database degli alimenti → reparto
 const BY_CAT = {
@@ -182,4 +181,3 @@ export function shoppingText(list, { patient = '', title = 'Lista della spesa' }
   return out.join('\n');
 }
 
-export const sectionLabel = (id) => SEC_LABEL[id] || SEC_LABEL.other;

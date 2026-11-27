@@ -2,7 +2,8 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
-import { Anamnesi, ConsChips } from './Anamnesi.jsx';
+import { Anamnesi } from './Anamnesi.jsx';
+import { ConsChips } from './anamnesi/ConsChips.jsx';
 import { Andamento } from './Andamento.jsx';
 import { Controllo } from './Controllo.jsx';
 import { Misure } from './Misure.jsx';
@@ -186,7 +187,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onBlankPdf, onExportSheet }) {
+export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet }) {
   const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'diet');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
@@ -251,7 +252,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
       </nav>
 
       {tab === 'anam' ? (
-        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onBlankPdf={onBlankPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} />
+        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onAnamPdf={onAnamPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} />
       ) : tab === 'check' ? (
         <Controllo key={p.id} p={p} onSave={onMeas} />
       ) : tab === 'meas' ? (

@@ -108,8 +108,6 @@ export const CHECKUP = [
 ];
 export const QUESTIONS = CHECKUP.flatMap((s) => s.q.map((q) => ({ ...q, sec: s.id, secTitle: s.title })));
 export const Q_BY = Object.fromEntries(QUESTIONS.map((q) => [q.id, q]));
-// le voci che si possono disegnare nel tempo (scale e numeri)
-export const Q_SERIES = QUESTIONS.filter((q) => q.t === 'scale' || q.t === 'num');
 export const MAX_ANSWER = 800;
 
 // ripulisce le risposte: solo domande note, valori validi per il loro tipo, testi accorciati

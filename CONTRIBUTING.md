@@ -6,4 +6,4 @@
 4. Si unisce a `main` solo se i test sono verdi e un altro collaboratore ha guardato la modifica.
 5. Non rinominare mai le chiavi di localStorage (`sd.*`): i dati degli utenti andrebbero persi.
 
-Struttura del codice e comandi: vedi `README.md`.
+Struttura del codice, comandi, test e regole di privacy: vedi `CLAUDE.md`. Mappa per argomento: `docs/MAPPA.md`. Dettagli della dieta: `README.md`.

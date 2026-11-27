@@ -79,25 +79,6 @@ const newOption = (n) => ({
   children: [{ id: uid('b'), type: 'foods', title: null, rows: [emptyRow()] }],
 });
 
-export function blankDoc() {
-  return {
-    v: 1,
-    id: uid('d'),
-    title: 'Piano alimentare',
-    protocolId: null,
-    variant: null,
-    mode: 'excel',
-    target: null,
-    patient: { name: '', date: '' },
-    general: [
-      { id: uid('b'), type: 'text', kind: 'h3', text: 'Linee guida generali' },
-      { id: uid('b'), type: 'text', kind: 'p', text: '' },
-    ],
-    plan: [newBlock('meal')],
-    notes: { show: false, blocks: [{ id: uid('b'), type: 'text', kind: 'p', text: '' }] },
-  };
-}
-
 // ---- mutazioni sul documento (ricevono una copia profonda: si possono modificare liberamente) ----
 export const ops = {
   setField: (path, value) => (d) => {

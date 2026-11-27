@@ -2,7 +2,6 @@
 // Forma salvata: { added: [esercizio], edited: { id: esercizio }, removed: [id] }
 import { sigOf } from './store.js';
 
-export const EMPTY_CUSTOM = { added: [], edited: {}, removed: [] };
 export const normCustom = (c) => ({ added: (c && c.added) || [], edited: (c && c.edited) || {}, removed: (c && c.removed) || [] });
 
 // tutti gli esercizi (anche i nascosti): servono a leggere le schede già fatte

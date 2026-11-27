@@ -9,7 +9,6 @@ export const MUTED = '#5b6a79';
 export const ACC = '#0f766e';
 export const TINT = '#e3f4f2';
 const LINE = '#dbe2e9';
-const SOFT = '#f4f6f8';
 const AMBER = '#fff7e8';
 
 const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]/gu;

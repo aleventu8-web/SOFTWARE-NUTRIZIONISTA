@@ -27,8 +27,6 @@ export const fatClass = (sex, pct) => {
   const b = fatBand(sex);
   return pct < b.lo ? 'sotto' : pct <= b.hi ? 'normale' : 'sopra';
 };
-// Riferimenti scritti nel foglio per la donna (massa grassa %)
-export const FAT_NOTES_F = [['< 14', 'solo per brevi periodi'], ['15–17', 'atleta'], ['18–24', 'ottimo, attiva'], ['25–30', 'normale'], ['> 32', 'sovrappeso']];
 
 // ============================================================== età
 export function ageAt(born, on) {
@@ -59,7 +57,6 @@ const sites = (s, ids) => {
 };
 const siri = (dc) => (dc > 0 ? 495 / dc - 450 : null); // densità corporea → % di grasso (Siri)
 export const brozek = (dc) => (dc > 0 ? 457 / dc - 414.2 : null); // densità corporea → % di grasso (Brozek): differisce da Siri di circa 1 punto (più bassa con molto grasso, più alta negli atleti magri)
-export const siriOf = siri;
 
 export const sum7 = (s) => {
   const v = sites(s, SKIN7);
