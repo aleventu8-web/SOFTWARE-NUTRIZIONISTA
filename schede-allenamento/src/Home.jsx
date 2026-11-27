@@ -167,7 +167,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
         </div>
       </header>
 
-      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>Prototipo dimostrativo.</b> Le schede restano solo in questo browser (nessun server). Usa nomi di fantasia: il salvataggio protetto dei dati dei pazienti è previsto nella versione completa.</span></div>}
+      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>Le schede restano solo in questo browser</b> (nessun server): esporta spesso le cartelle in un file e tienilo in una cartella protetta. Per l’archivio completo dei pazienti usa il programma unico «Software Coach».</span></div>}
 
       {E && ctx && (
         <section className="card visit-ctx" data-tour="h-cliente">

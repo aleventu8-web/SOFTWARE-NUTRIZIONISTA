@@ -51,7 +51,6 @@ export function TopBar({
           D
         </span>
         <b>Software Dieta</b>
-        <small>prototipo</small>
       </div>
       <button className="tb-btn" data-home onClick={goHome} title="Torna alla pagina iniziale">
         <Ic n="file" s={15} /> Home

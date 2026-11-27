@@ -98,7 +98,9 @@ Anamnesi, controlli, esami, colloquio, test fisici, misure, carichi e note riser
 6. Il programma non dà indicazioni cliniche: segnala (allergie, intolleranze, zone con dolore, esami fuori intervallo) partendo dai nomi di alimenti ed esercizi. È un aiuto alla decisione del professionista, non una garanzia.
 7. Nei test e negli esempi niente persone vere: «Rossi Mario», «Dott. Prova».
 
-I test che le difendono: `anamnesi-stampa.test`, `constraints.test`, `ui.studio` (PDF senza note; copia della libreria senza pazienti). Chi tocca PDF, copie o sincronizzazione li rilancia.
+8. Le copie con dati dei pazienti (copia «pazienti», copia completa, cartella di un paziente) si salvano **cifrate con una password** (AES-GCM 256, chiave da PBKDF2-SHA256, `studio/src/crypt.js`), che il programma chiede una volta per sessione e tiene solo in memoria; si possono salvare in chiaro solo scegliendolo esplicitamente. Le copie della sola libreria restano in chiaro (non hanno dati personali). Aprendo un file protetto si chiede la password.
+
+I test che le difendono: `crypt.test` e `ui.studio` (copia dei pazienti cifrata, password sbagliata rifiutata) difendono la regola 8. `anamnesi-stampa.test`, `constraints.test`, `ui.studio` (PDF senza note; copia della libreria senza pazienti). Chi tocca PDF, copie o sincronizzazione li rilancia.
 
 ## Regole per scrivere codice
 

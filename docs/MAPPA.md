@@ -206,3 +206,9 @@ Cosa resta nel browser, cosa va nel programma e come si salva e si ripristina tu
 - Tipi di copia (`kind`): `data` (pazienti e dati personali), `library`, `full`, `patient` (la cartella di un paziente). Il ripristino può «unire» o «sostituire»; «Annulla» è possibile per 48 ore.
 - Il `db` riceve solo `SYNC_KEYS` (libreria e profilo dello studio): **i dati dei pazienti non passano mai dal programma**. Senza `db` o senza accesso (`user`) tutto funziona lo stesso e la finestra «Dati» lo dice.
 - Una chiave nuova va subito in `LIB_KEYS` o in `DATA_KEYS`; nel dubbio è un dato personale.
+
+## Copie protette da password (dal 27/11/2026)
+
+- `studio/src/crypt.js`: `encryptText`, `decryptText`, `isProtected` (WebCrypto, AES-GCM 256, PBKDF2-SHA256 310 000 passaggi, sale e IV casuali a ogni salvataggio). File: `{ studio: 1, protected: 1, kind, alg, kdf, iter, salt, iv, data }`, nome con `-protetta.json`.
+- `studio/src/App.jsx`: `saveHealthFile` (copie «pazienti» e «completa», cartella di un paziente) chiede la password la prima volta (`PasswordSaveDialog` in `studio/src/Data.jsx`) e la tiene in memoria (`pwdRef`) finché la pagina resta aperta; `readFile` riconosce i file protetti e chiede la password (`PasswordOpenDialog`), poi segue il ripristino normale.
+- Test: `test/crypt.test.mjs`, `test/ui.studio.mjs` (E3–E5).

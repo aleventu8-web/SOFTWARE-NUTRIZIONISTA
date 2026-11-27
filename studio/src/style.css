@@ -838,3 +838,7 @@ i.badge{font-style:normal}
 .an-bar .an-nav button{padding:4px 5px;font-size:12px}
 .an-energy .sport-r>.sport-k{gap:6px;font-size:11px}
 .an-energy .sport-r>.sport-k b{font-size:12px}
+/* copie protette da password */
+.pw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin:10px 0 6px}
+@media (max-width:600px){.pw-grid{grid-template-columns:1fr}}
+.pw-plain{margin-right:auto}

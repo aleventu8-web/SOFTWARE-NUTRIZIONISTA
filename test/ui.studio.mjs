@@ -158,8 +158,31 @@ ok(
     !/Rossi|impiegata|prova@email|RISERVATA-ZZ|IMPORTANTE-ZZ/.test(testoLib),
   'E2. PRIVACY: la copia della libreria non contiene pazienti, anamnesi, piani né note personali',
 );
-const copiaDati = JSON.parse(fs.readFileSync(await scarica(() => page.click('[data-save="data"]')), 'utf8'));
-ok(copiaDati.kind === 'data' && JSON.stringify(copiaDati.data['studio.patients.v1']).includes('impiegata') && !('sd.prot.hidden.v1' in copiaDati.data), 'E3. copia dei pazienti: ha l\'anamnesi e non la libreria');
+// copia dei pazienti: chiede una password e il file è cifrato (nessun dato leggibile)
+await page.click('[data-save="data"]');
+await page.waitForSelector('[data-pw1]');
+ok(await page.locator('[data-pw-save]').isDisabled(), 'E3a. copia dei pazienti: chiede una password (e non accetta quella vuota)');
+await page.fill('[data-pw1]', 'Prova-1234');
+await page.fill('[data-pw2]', 'Prova-1234');
+const fileDati = await scarica(() => page.click('[data-pw-save]'));
+const testoDati = fs.readFileSync(fileDati, 'utf8');
+const copiaDati = JSON.parse(testoDati);
+ok(/protetta\.json$/.test(fileDati) && copiaDati.protected === 1 && !/Rossi|impiegata|prova@email|RISERVATA-ZZ|IMPORTANTE-ZZ|studio\.patients/.test(testoDati), 'E3. PRIVACY: la copia dei pazienti è cifrata con la password (nessun dato leggibile nel file)');
+// una seconda copia nella stessa sessione non richiede di nuovo la password ed è sempre cifrata
+await page.click('[data-nav="dati"]');
+const testo2 = fs.readFileSync(await scarica(() => page.click('[data-save="data"]')), 'utf8');
+ok(JSON.parse(testo2).protected === 1 && JSON.parse(testo2).data !== copiaDati.data, 'E3b. seconda copia: stessa password della sessione, sempre cifrata (sale e IV nuovi)');
+// riapertura: password sbagliata rifiutata, giusta accettata, il contenuto è quello dei pazienti
+await page.locator('input[type=file]').first().setInputFiles(fileDati);
+await page.waitForSelector('[data-pw-in]');
+await page.fill('[data-pw-in]', 'sbagliata');
+await page.click('[data-pw-open]');
+await page.waitForSelector('[data-pw-err]');
+ok(true, 'E4. password sbagliata: il file non si apre');
+await page.fill('[data-pw-in]', 'Prova-1234');
+await page.click('[data-pw-open]');
+await page.waitForSelector('[data-apply]');
+ok(/1 paziente|pazienti/.test(await page.locator('.modal').innerText()), 'E5. password giusta: il file si apre e mostra i pazienti da ripristinare');
 await page.keyboard.press('Escape');
 
 // ---------------- F. allenamento dentro lo Studio ----------------
