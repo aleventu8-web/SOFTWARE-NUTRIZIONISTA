@@ -44,7 +44,7 @@ export function SezAllenamento({ f }) {
         <b>Attuale</b>: dolore o limitazione in corso, gli esercizi più a rischio sono sconsigliati. <b>Pregresso</b>: recuperato, gli esercizi più impegnativi restano da valutare.
       </p>
       <Fld label="Dettagli" hint="(diagnosi, cosa scatena il dolore, indicazioni del fisioterapista)">
-        <Grow multi className="inp" rows={2} value={a.limitsNote} onChange={text('limitsNote')} data-f="limitsNote" />
+        <Grow multi className="inp" rows={1} value={a.limitsNote} onChange={text('limitsNote')} data-f="limitsNote" />
       </Fld>
       <div className="grid2">
         <Fld label="Livello">

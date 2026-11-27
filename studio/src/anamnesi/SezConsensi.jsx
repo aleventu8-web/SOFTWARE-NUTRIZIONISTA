@@ -19,7 +19,7 @@ export function SezConsensi({ f }) {
         anche il consenso esplicito. In caso di dubbi chiedi al tuo consulente privacy.
       </p>
       <Fld label="Note riservate sull’anamnesi" hint="(non compaiono mai nei PDF)">
-        <Grow multi className="inp" rows={2} value={a.note} onChange={text('note')} data-f="note" />
+        <Grow multi className="inp" rows={1} value={a.note} onChange={text('note')} data-f="note" />
       </Fld>
     </Sec>
   );

@@ -36,7 +36,9 @@ const t0 = await total();
 await setQty('Yogurt greco 0%', '200');
 await page.waitForTimeout(100);
 const t1 = await total();
-ok(Math.abs(t1 - t0 - 26) < 0.6, `A. 200 g di yogurt: totale giornaliero ${t0} -> ${t1} (atteso +26)`);
+// lo yogurt è nell'opzione A della colazione: nel totale del giorno conta la media delle opzioni, quindi +26 kcal diviso il numero di opzioni
+const nOpt = await page.locator('.block.b-alts').first().locator('[data-option]').count();
+ok(Math.abs(t1 - t0 - 26 / nOpt) < 1, `A. 200 g di yogurt: totale giornaliero ${t0} -> ${t1} (atteso +26/${nOpt} opzioni)`);
 const optA = num(await page.locator('[data-option] .option-head .chips b').first().innerText());
 ok(Math.abs(optA - 230) < 1, `A. totale dell'alternativa A = ${optA} (atteso ≈ 230)`);
 
@@ -92,7 +94,7 @@ ok(
   `C. riga aggiunta (${nRows0} -> ${await page.locator('.row').count()})`,
 );
 const t2 = await total();
-ok(t2 > t1 + 100, `C. totale aggiornato con il riso: ${t1} -> ${t2}`);
+ok(t2 > t1 + 100 / nOpt, `C. totale aggiornato con il riso (anche lui nell'opzione A, conta la media): ${t1} -> ${t2}`);
 
 // D. undo / redo
 await page.keyboard.press('Control+z');

@@ -9,13 +9,13 @@ export const TOURS = {
     { sel: '[data-tour="h-cliente"]', title: '1 · Paziente e data', body: 'Scrivi cognome, nome e data. Il file si chiamerà «SCHEDA - COGNOME NOME - AAAA MM». Usa nomi di fantasia: in questo prototipo i dati restano solo nel tuo browser.' },
     { sel: '[data-tour="h-setup"]', title: 'Impostazioni iniziali', body: 'Livello, numero di settimane, deload e scala RIR o RPE. Sono facoltative: si cambiano in ogni momento dentro la scheda, senza bloccare nulla.' },
     { sel: '[data-tour="h-proto"]', title: '2 · Protocollo', body: '«Usa questo protocollo» crea la scheda. «Modifica» apre il protocollo per cambiarne sedute ed esercizi (le modifiche valgono solo se le salvi). Clicca sul nome per rinominarlo, trascina una scheda per riordinarla, aggiungine di tuoi con «Aggiungi protocollo».' },
-    { sel: '[data-tour="h-recenti"]', title: 'Cartelle pazienti e salvataggio', body: 'Le schede salvate compaiono qui, divise per paziente. «Riparti da questa» crea la scheda successiva dall\'ultima. Il salvataggio è automatico; con «Esporta tutto» ne fai una copia in un file (ti avviso quando ci sono modifiche non esportate).' },
+    { sel: '[data-tour="h-recenti"]', title: 'Cartelle pazienti e salvataggio', body: 'Le schede salvate compaiono qui, divise per paziente. «Nuova scheda da questa» crea la scheda successiva dall\'ultima. Il salvataggio è automatico; con «Esporta tutto» ne fai una copia in un file (ti avviso quando ci sono modifiche non esportate).' },
     { sel: '[data-tour="h-exlib"]', title: 'Database esercizi', body: 'Qui trovi tutta la libreria: puoi cercare, correggere muscoli e tipi, aggiungere i tuoi esercizi, nasconderne alcuni ed esportare o importare la tabella.' },
   ],
   // dentro il programma unico: il paziente è già scelto, qui si sceglie solo da dove partire
   homeE: [
     { title: 'Nuova scheda di allenamento', body: 'Il paziente è già scelto: qui decidi da dove partire. Una breve guida in 3 passi; puoi saltarla e rivederla dal pulsante «Guida» in alto.' },
-    { sel: '[data-tour="h-cliente"]', title: 'Paziente e data', body: 'Controlla la data della scheda. Se il paziente ha già una scheda, «Riparti dall\'ultima scheda» la copia e la aggiorni: è il modo più rapido per i controlli.' },
+    { sel: '[data-tour="h-cliente"]', title: 'Paziente e data', body: 'Controlla la data della scheda. Se il paziente ha già una scheda, «Nuova scheda dall\'ultima scheda» la copia e la aggiorni: è il modo più rapido per i controlli.' },
     { sel: '[data-tour="h-setup"]', title: 'Impostazioni iniziali', body: 'Livello, numero di settimane, deload e scala RIR o RPE. Sono facoltative: si cambiano in ogni momento dentro la scheda.' },
     { sel: '[data-tour="h-proto"]', title: 'Scegli il protocollo', body: '«Usa questo protocollo» crea la scheda. «Modifica» cambia il protocollo stesso (sedute, esercizi, testi); con «Aggiungi protocollo» ne copi uno e lo personalizzi.' },
   ],

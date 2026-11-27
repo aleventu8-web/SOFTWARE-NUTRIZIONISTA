@@ -14,7 +14,7 @@ import { WeekView } from './ui/week/index.jsx';
 import { makeDB, calcDoc, uid } from './engine.js';
 import { docFromProtocol } from './doc.js';
 import { ops } from './store.js';
-import { baseFor, changesOf } from './changes.js';
+import { changesOf } from './changes.js';
 import { validReady, makeReady, blocksFromReady, altsBlockFromReady } from './readyalts.js';
 import { sanitizeWdb, defaultWdb } from './week/db.js';
 import { REG } from './registry.js';
@@ -80,13 +80,9 @@ function App() {
   useEffect(() => {
     if (state.foodsNote) toast(state.foodsNote);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // `from`: il piano da cui si riparte ({doc, at}); ciò che il paziente vi vedeva diventa la base delle modifiche in rosso
-  const openPlan = (d, msg, from) => {
-    let nd = d;
-    if (from) {
-      nd = { ...d, base: baseFor(db, from.doc, d, from.at) };
-      delete nd.sent; // la nuova base è ciò che è stato consegnato: le modifiche da qui in poi non lo sono ancora
-    }
+  // apre un piano nell'editor (la base del rosso, se c'è, è già nel piano: la mette «Nuovo piano dall'ultimo»)
+  const openPlan = (d, msg) => {
+    const nd = d;
     dispatch({ type: 'replace', doc: nd });
     setView('pro');
     setScreen('work');
@@ -111,6 +107,7 @@ function App() {
   const pats = usePatients({
     doc,
     calc,
+    db,
     screen,
     editProto,
     setEditProto: protocols.setEditProto,

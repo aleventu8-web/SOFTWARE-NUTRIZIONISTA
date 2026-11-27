@@ -161,7 +161,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
       <div className="pl-h">
         <h2><Ic n={icon} s={17} /> {title} {count ? <small>{count}</small> : null}</h2>
         <div className="pl-act">
-          {onNext && <button type="button" className="btn sm" onClick={onNext} title="Copia l’ultimo piano e lo aggiorni"><Ic n="reset" s={13} /> {nextLabel}</button>}
+          {onNext && <button type="button" className="btn sm" onClick={onNext} title="Copia l’ultimo salvato in un file nuovo e lo aggiorni"><Ic n="reset" s={13} /> {nextLabel}</button>}
           <button type="button" className="btn sm" onClick={onNew}><Ic n="plus" s={13} /> {newLabel}</button>
         </div>
       </div>
@@ -172,7 +172,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
             <button type="button" className="pl-open" onClick={() => onOpen(r.id)} title="Apri e continua a lavorarci">
               <b>{r.when}</b>
               <span>{r.label}</span>
-              {r.draft && <i className="badge draft" title="In lavorazione: aprilo, finiscilo e premi «Salva»" data-draft><Ic n="clock" s={11} /> In sospeso{r.copy ? " · nuova copia dall'ultimo" : ''}</i>}
+              {r.draft && <i className="badge draft" title="In lavorazione: aprilo, finiscilo e premi «Salva»" data-draft><Ic n="clock" s={11} /> In sospeso{r.copy ? (r.app === 'train' ? " · nuova dall'ultima" : " · nuovo dall'ultimo") : ''}</i>}
               {r.flag && <i className="badge warn" title={r.flag} data-stale><Ic n="alert" s={11} /> Non segue l’anamnesi</i>}
               {r.extra && <em>{r.extra}</em>}
             </button>
@@ -188,7 +188,8 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
 }
 
 export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet }) {
-  const [tab, setTab] = useState(tab0 === 'anam' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'diet');
+  // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
+  const [tab, setTab] = useState(tab0 === 'diet' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'anam');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
   const pending = useRef(null); // note scritte ma non ancora salvate: uscendo dalla cartella si salvano subito
@@ -208,10 +209,10 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
   const cons = useMemo(() => constraintsOf(p.anam), [p.anam]);
   const labs = useMemo(() => labAlerts(normMeas(p.meas), p.anam && p.anam.sex), [p.meas, p.anam]); // esami del sangue fuori intervallo
   const dRows = p.dPlans.map((pl) => ({
-    id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', draft: !!pl.draft, copy: !!(pl.doc && pl.doc.copyOfLast), extra: pl.kcal ? `${pl.kcal} kcal` : '',
+    app: 'diet', id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', draft: !!pl.draft, copy: !!(pl.doc && pl.doc.copyOfLast), extra: pl.kcal ? `${pl.kcal} kcal` : '',
     flag: cons.checked && pl.doc && docDrift(pl.doc, cons) ? 'Aprilo e premi «Applica al piano» per adeguarlo all’anamnesi' : '',
   }));
-  const tRows = p.tPlans.map((pl) => ({ id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', draft: !!pl.draft, copy: !!pl.copyOfLast, extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
+  const tRows = p.tPlans.map((pl) => ({ app: 'train', id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', draft: !!pl.draft, copy: !!pl.copyOfLast, extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
   return (
     <main className="page folder" data-page="folder">
       <button type="button" className="back" onClick={onBack}><Ic n="left" s={15} /> Pazienti</button>
@@ -281,12 +282,12 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         {tab === 'diet' ? (
           <PlanList icon="leaf" title="Alimentazione" count={dRows.length} empty="Nessun piano alimentare ancora."
             rows={dRows} onNew={() => onNew('diet')} newLabel="Nuovo piano"
-            onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Riparti dall’ultimo"
+            onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Nuovo piano dall’ultimo"
             onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} tourId="diet" />
         ) : (
           <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessuna scheda di allenamento ancora."
             rows={tRows} onNew={() => onNew('train')} newLabel="Nuova scheda"
-            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Riparti dall’ultima"
+            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Nuova scheda dall’ultima"
             onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
         )}
       </div>

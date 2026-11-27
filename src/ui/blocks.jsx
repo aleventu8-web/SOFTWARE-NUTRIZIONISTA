@@ -45,7 +45,8 @@ const ADD_ITEMS = (insert, openLib, scope, openReady) =>
         label: 'Gruppo di scambio (una a scelta)',
         onClick: () => insert('exchange'),
       },
-    (scope === 'plan' || scope === 'meal' || scope === 'option') && {
+    openReady &&
+      (scope === 'plan' || scope === 'meal' || scope === 'option') && {
       icon: 'lib',
       label: scope === 'plan' ? 'Alternativa pronta (colazione, spuntino…)' : 'Alternativa pronta…',
       onClick: openReady,
@@ -61,8 +62,8 @@ const ADD_ITEMS = (insert, openLib, scope, openReady) =>
     { sep: true },
     { head: 'Impaginazione' },
     { icon: 'plus', label: 'Interruzione di pagina (nuova pagina nel PDF)', onClick: () => insert('pagebreak') },
-    { sep: true },
-    { icon: 'lib', label: 'Da un altro protocollo…', onClick: openLib },
+    openLib && { sep: true },
+    openLib && { icon: 'lib', label: 'Da un altro protocollo…', onClick: openLib },
   ].filter(Boolean);
 
 export function AddMenu({ containerId, index, scope, label, cls = '' }) {
@@ -82,7 +83,7 @@ export function AddMenu({ containerId, index, scope, label, cls = '' }) {
           <Ic n="plus" s={14} />
         )
       }
-      items={ADD_ITEMS(insert, () => openLib({ containerId, index }), scope, () => openAltPick({ containerId, index, scope }))}
+      items={ADD_ITEMS(insert, openLib ? () => openLib({ containerId, index }) : null, scope, openAltPick ? () => openAltPick({ containerId, index, scope }) : null)}
     />
   );
 }
@@ -396,12 +397,6 @@ const RULES = [
   ['pro', 'Stesse proteine (isoproteico)', 'Isoproteico'],
   ['free', 'Quantità libere, nessun calcolo', 'Libero'],
 ];
-const COUNTS = {
-  avg: 'Media delle opzioni',
-  ref: 'Solo la riga di riferimento',
-  pin: 'Opzione scelta',
-  none: 'Non contare nel totale',
-};
 
 function ExchangeBlock({ b, list, index }) {
   const { calc, dispatch, view } = useContext(Ctx);
@@ -442,33 +437,6 @@ function ExchangeBlock({ b, list, index }) {
               ))}
             </div>
           </div>
-        )}
-        <label>
-          Nel totale conta{' '}
-          <select value={b.count || 'avg'} onChange={(e) => edit(ops.patchBlock(b.id, { count: e.target.value }))}>
-            {Object.entries(COUNTS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        {b.count === 'pin' && (
-          <label>
-            scelta{' '}
-            <select value={b.pinId || ''} onChange={(e) => edit(ops.patchBlock(b.id, { pinId: e.target.value }))}>
-              <option value="">—</option>
-              {b.rows.map((r, i) => (
-                <option key={r.id} value={r.id}>
-                  {i + 1}.{' '}
-                  {(calc.byRow[r.id] && calc.byRow[r.id].food
-                    ? calc.byRow[r.id].food.name
-                    : r.label || 'riga ' + (i + 1)
-                  ).slice(0, 38)}
-                </option>
-              ))}
-            </select>
-          </label>
         )}
         {b.repaired && view === 'pro' && (
           <span
@@ -542,15 +510,8 @@ function MealBlock({ b, list, index }) {
   );
 }
 
-const ALT_COUNT = {
-  first: 'La prima opzione',
-  avg: 'La media delle opzioni',
-  pin: "L'opzione scelta",
-  max: "L'opzione più calorica",
-  none: 'Nessuna (non contare)',
-};
 // elenco degli alimenti di una opzione, com'è adesso («Yogurt greco 150 g · Frutta 1 porzione…»), per l'anteprima nella libreria
-function optionDesc(doc, calc, o) {
+export function optionDesc(doc, calc, o) {
   const out = [];
   (function walk(blocks) {
     for (const x of blocks || []) {
@@ -594,7 +555,26 @@ function AltsBlock({ b, list, index }) {
       list={list}
       index={index}
       title={<TitleInput b={b} placeholder="Nome (es. Colazione)" cls="meal-title" />}
-      chips={<Chips t={info && info.tot} />}
+      chips={
+        <>
+          {view === 'pro' && b.options.length > 1 && (
+            <button
+              type="button"
+              className="btn tiny"
+              data-similar-block
+              title="Avvicina calorie e macro delle altre opzioni a quelle della prima"
+              onClick={() => {
+                edit((d) => {
+                  equalizeAlts(db, d, b.id);
+                });
+              }}
+            >
+              Rendi simili
+            </button>
+          )}
+          <Chips t={info && info.tot} />
+        </>
+      }
     >
       {view === 'pro' &&
         b.options.length > 1 &&
@@ -610,34 +590,10 @@ function AltsBlock({ b, list, index }) {
           return (
             <div className="ex-spread" data-spread>
               Tra le opzioni: {Math.round(k0)}–{Math.round(k1)} kcal · proteine {p0.toFixed(1).replace('.', ',')}–
-              {p1.toFixed(1).replace('.', ',')} g{' '}
-              <button
-                type="button"
-                className="btn tiny"
-                data-similar-block
-                onClick={() => {
-                  edit((d) => {
-                    equalizeAlts(db, d, b.id);
-                  });
-                }}
-              >
-                Rendi simili
-              </button>
+              {p1.toFixed(1).replace('.', ',')} g
             </div>
           );
         })()}
-      <div className="ex-ctl tight">
-        <label>
-          Nel totale conta{' '}
-          <select value={b.count || 'first'} onChange={(e) => edit(ops.patchBlock(b.id, { count: e.target.value }))}>
-            {Object.entries(ALT_COUNT).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
       <AutoTextarea
         className="t-intro"
         value={b.intro || ''}
@@ -647,12 +603,7 @@ function AltsBlock({ b, list, index }) {
       <div className="options">
         {b.options.map((o, i) => {
           const ot = calc.byOption[o.id] && calc.byOption[o.id].tot;
-          const counted =
-            b.count === 'pin'
-              ? b.pinId === o.id || (!b.pinId && i === 0)
-              : b.count === 'first'
-                ? i === 0
-                : b.count === 'avg' || (b.count === 'max' && ot && info && Math.abs(info.tot.kcal - ot.kcal) < 1e-9);
+          const counted = true; // nel totale conta sempre la media delle opzioni
           return (
             <div key={o.id} className={'option' + (counted ? ' counted' : '')} data-option={o.id}>
               <div className="option-head">
@@ -670,14 +621,6 @@ function AltsBlock({ b, list, index }) {
                   onChange={(e) => edit(ops.patchOption(o.id, { title: e.target.value }), 'opt:' + o.id)}
                 />
                 <span className="grow" />
-                {b.count === 'pin' && (
-                  <button
-                    className={'btn tiny' + (counted ? ' on' : '')}
-                    onClick={() => edit(ops.patchBlock(b.id, { pinId: o.id }))}
-                  >
-                    {counted ? '✓ conteggiata' : 'usa questa'}
-                  </button>
-                )}
                 <Chips t={ot} dim={!counted} />
                 <Menu
                   title="Opzioni alternativa"

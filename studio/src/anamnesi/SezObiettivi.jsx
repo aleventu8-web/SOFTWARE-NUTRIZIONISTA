@@ -11,7 +11,7 @@ export function SezObiettivi({ f }) {
         <Drop multi items={GOALS.map(([id, l]) => ({ id, label: l }))} value={a.goals} onPick={(id) => tog('goals', id)} dk="goal" label="Obiettivi" empty="Nessuno" />
       </Fld>
       <Fld label="L’obiettivo con le sue parole" hint="(facoltativo)">
-        <Grow multi className="inp" rows={2} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" autoComplete="off" />
+        <Grow multi className="inp" rows={1} value={a.goalNote} onChange={text('goalNote')} placeholder="es. perdere 6 kg entro l’estate e stare meglio con la schiena" data-f="goalNote" autoComplete="off" />
       </Fld>
     </Sec>
   );

@@ -3,6 +3,11 @@ import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { PROTOCOLS, FOODS } from '../data/load.mjs';
+import { makeDB, calcDoc } from '../src/engine.js';
+import { docFromProtocol } from '../src/doc.js';
+// totale atteso del piano di prova (Mediterranea 1300): alternative contate come media delle opzioni
+const DAY = String(Math.round(calcDoc(makeDB(FOODS), docFromProtocol(PROTOCOLS.find((p) => p.id === 'med-1300'))).day.kcal));
 const h = await launch({ width: 1440, height: 1000 });
 const { page, ok } = h;
 try {
@@ -30,7 +35,7 @@ ok(
 );
 const day = await page.locator('.p-total .p-nut .pn').first().innerText();
 console.log('   totale:', day.replace(/\n/g, ' '));
-ok(/1325$/.test(day.trim()), 'AE. totale giornaliero = 1325 kcal (come il riepilogo professionista)');
+ok(day.trim().endsWith(DAY), `AE. totale giornaliero = ${DAY} kcal (come il riepilogo professionista)`);
 const cols = await page.locator('.p-total .p-nut .pn').allInnerTexts();
 ok(cols.length === 4 && /^kcal/.test(cols[0]) && /^P/.test(cols[1]) && /^G/.test(cols[2]) && /^C/.test(cols[3]), 'AE2. le colonne sono nell’ordine kcal, P, G, C');
 // PDF + nome file
@@ -43,7 +48,7 @@ const f = path.join(out, 'n.pdf');
 await dl.saveAs(f);
 const txt = execFileSync('pdftotext', ['-layout', f, '-'], { encoding: 'utf8' });
 ok(
-  /Totale giornaliero/.test(txt) && /kcal/.test(txt) && /1325/.test(txt) && (txt.match(/kcal/g) || []).length >= 6 && /\bP\b/.test(txt) && !/Proteine \d/.test(txt),
+  /Totale giornaliero/.test(txt) && /kcal/.test(txt) && txt.includes(DAY) && (txt.match(/kcal/g) || []).length >= 6 && /\bP\b/.test(txt) && !/Proteine \d/.test(txt),
   'AG. PDF con kcal · P · G · C ai pasti e totale (abbreviati, a destra)',
 );
 // disattivo: PDF di nuovo pulito

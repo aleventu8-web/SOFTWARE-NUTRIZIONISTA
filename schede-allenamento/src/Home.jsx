@@ -107,7 +107,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
   }, [groups]);
   const pickKnown = (label) => { const c = known.find((x) => x.label === label); if (c) { setSurname(c.surname.charAt(0) + c.surname.slice(1).toLowerCase()); setName(c.name.split(' ').map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(' ')); } };
   const mine = useMemo(() => (ctx ? (groups.find((g) => g.k === `${(ctx.surname || '').trim().toUpperCase()}|${(ctx.name || '').trim().toUpperCase()}`) || { list: [] }).list : []), [groups, ctx]);
-  const lastPlan = mine[0] || null;
+  const lastPlan = mine.find((x) => !x.draft) || mine.find((x) => !x.copyOfLast) || mine[0] || null; // l'ultima salvata (o, se nessuna è salvata, l'ultima che non è già una copia in sospeso)
   const missing = defaultProtocols.filter((d) => !protocols.some((p) => p.id === d.id));
   const list = useMemo(() => {
     const t = norm(q).split(/\s+/).filter(Boolean);
@@ -164,7 +164,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
             ? (ctx
               ? 'Scegli da quale protocollo partire: la scheda si salva da sola nella cartella del paziente.'
               : 'Modifica, duplica, riordina o aggiungi i protocolli: restano nella tua libreria e li ritrovi per ogni paziente.')
-            : 'Scrivi il paziente e la data, poi scegli il protocollo. Ogni scheda si salva da sola: ai controlli riparti dall\'ultima.'}</p>
+            : 'Scrivi il paziente e la data, poi scegli il protocollo. Ogni scheda si salva da sola: ai controlli usa «Nuova scheda dall\'ultima».'}</p>
         </div>
         <div className="home-actions">
           {!E && <button type="button" className="btn" onClick={onExercises} data-tour="h-exlib"><Icon n="book" s={14} /> Esercizi</button>}
@@ -190,8 +190,8 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
           </div>
           {lastPlan && (
             <div className="visit-found">
-              <span>Controllo di routine? Riparti dalla scheda del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e la aggiorni.</span>
-              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Riparti dall'ultima scheda</button>
+              <span>Controllo di routine? Parti dalla scheda del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e la aggiorni.</span>
+              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Nuova scheda dall'ultima</button>
             </div>
           )}
         </section>
@@ -275,7 +275,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
 
       {!E && <section className="card" data-tour="h-recenti">
         <div className="sec-row">
-          <h2>Cartelle pazienti <small>{groups.length ? 'riparti dall\'ultima scheda salvata' : 'le schede create compaiono qui'}</small></h2>
+          <h2>Cartelle pazienti <small>{groups.length ? '«Nuova scheda dall\'ultima» parte dall\'ultima salvata' : 'le schede create compaiono qui'}</small></h2>
           <div className="fm-io">
             <button type="button" className="btn sm" onClick={onExportFolders} disabled={!plans.length} title="Salva tutte le schede di tutti i pazienti in un file .json"><Icon n="download" s={13} /> Esporta tutto</button>
             <input ref={foldersRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFolders(f); e.target.value = ''; }} />
@@ -296,7 +296,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
                   {pl.slice(0, 4).map((p, i) => (
                     <li key={p.id}>
                       <button type="button" className="fo-open" onClick={() => onOpen(p.id)} title="Apri la scheda"><b>{fmtDate(p.date)}</b><span>{p.protocolName}{p.variant && p.variant !== 'Base' ? ' · ' + p.variant : ''}</span></button>
-                      {i === 0 && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea la scheda successiva partendo da questa"><Icon n="reset" s={13} /> Riparti da questa</button>}
+                      {p.id === (pl.find((x) => !x.draft) || pl.find((x) => !x.copyOfLast) || pl[0]).id && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea la scheda successiva partendo da questa"><Icon n="reset" s={13} /> Nuova scheda da questa</button>}
                       <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni scheda"><Icon n="more" s={16} /></button>}>
                         <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare la scheda?', body: `La scheda del ${fmtDate(p.date)} sarà rimossa da questo browser.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina scheda</MenuItem>
                       </Menu>

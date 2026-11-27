@@ -133,8 +133,8 @@ function PBlock({ b, doc, db, calc, withGrams, chg, level = 0 }) {
       );
     }
     case 'alts': {
-      const showNut = doc.nutriMeals && b.count !== 'none' && calc.byBlock[b.id];
-      const note = showNut && ALT_COUNT_NOTE[b.count || 'first'];
+      const showNut = doc.nutriMeals && calc.byBlock[b.id];
+      const note = showNut && ALT_COUNT_NOTE.avg;
       return (
         <section className="p-meal p-alts">
           <h3 className="p-mt">

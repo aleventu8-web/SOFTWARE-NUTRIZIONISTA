@@ -253,8 +253,8 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
         const introT = clean(b.intro);
         const first = [];
         // le alternative hanno i valori di ciascuna opzione; sulla fascia, quelli che contano per il totale giornaliero
-        const showNut = doc.nutriMeals && b.count !== 'none' && calc.byBlock[b.id];
-        const noteAlt = showNut && ALT_COUNT_NOTE[b.count || 'first'] ? 'valori: ' + ALT_COUNT_NOTE[b.count || 'first'] : '';
+        const showNut = doc.nutriMeals && calc.byBlock[b.id];
+        const noteAlt = showNut ? 'valori: ' + ALT_COUNT_NOTE.avg : '';
         const head = bandTitle(clean(b.title), showNut ? nutOf(calc.byBlock[b.id].tot) : null, noteAlt);
         first.push(head);
         if (introT) first.push({ text: introT, style: 'intro' });

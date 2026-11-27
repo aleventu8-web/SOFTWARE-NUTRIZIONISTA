@@ -152,7 +152,7 @@ function PatientCard({ pz, h, open, setOpen }) {
         <div className="z-body">
           {last && (
             <button className="btn primary" data-continue onClick={() => h.continueFrom(pz)}>
-              <Ic n="plus" s={14} /> Nuovo controllo: riparti dall'ultimo piano ({fmt(last.date)})
+              <Ic n="plus" s={14} /> Nuovo piano dall'ultimo ({fmt(last.date)})
             </button>
           )}
           <ul className="z-plans">
@@ -264,7 +264,7 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume,
               ? ctx
                 ? 'Scegli da quale protocollo partire: il piano si salva da solo nella cartella del paziente.'
                 : 'Modifica, duplica, riordina o aggiungi i protocolli: restano nella tua libreria e li ritrovi per ogni paziente.'
-              : "Scrivi il paziente e la data, poi scegli il protocollo. Ogni piano si salva da solo nella cartella del paziente: ai controlli riparti dall'ultimo piano salvato."}
+              : "Scrivi il paziente e la data, poi scegli il protocollo. Ogni piano si salva da solo nella cartella del paziente: ai controlli usa «Nuovo piano dall'ultimo»."}
           </p>
         </header>
         {E && ctx && (
@@ -291,10 +291,10 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume,
             {existing && lastp && (
               <div className="visit-found" data-found>
                 <span>
-                  Controllo di routine? Riparti dal piano del <b>{fmt(lastp.date)}</b>: si copia e lo aggiorni.
+                  Controllo di routine? Parti dal piano del <b>{fmt(lastp.date)}</b>: si copia e lo aggiorni.
                 </span>
                 <button className="btn primary tiny" data-continue onClick={() => h.continueFrom(existing, date)}>
-                  Riparti dall'ultimo piano
+                  Nuovo piano dall'ultimo
                 </button>
               </div>
             )}
@@ -328,7 +328,7 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume,
                   {existing.plans.length === 1 ? 'piano' : 'piani'}).
                 </span>
                 <button className="btn primary tiny" onClick={() => h.continueFrom(existing, date)}>
-                  Riparti dall'ultimo piano
+                  Nuovo piano dall'ultimo
                 </button>
               </div>
             )}

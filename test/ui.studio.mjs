@@ -78,8 +78,7 @@ const anamSalvata = async () => ((await readLS('studio.patients.v1')) || [])[0]?
 const apriAnamnesi = async () => {
   await page.waitForSelector('[data-pid="pz1"]');
   await page.click('[data-pid="pz1"]');
-  await page.click('[data-tab="anam"]');
-  await page.waitForSelector('[data-anam]');
+  await page.waitForSelector('[data-anam]'); // aprendo il paziente la prima scheda è l'anamnesi
 };
 const scarica = async (clic) => {
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), clic()]);
@@ -92,7 +91,8 @@ await page.goto(url);
 await apriAnamnesi();
 
 // ---------------- A. si compila l'anamnesi e si salva da sola ----------------
-await page.click('[data-sec-all]'); // di partenza sono aperte solo le prime due sezioni: «Espandi tutto»
+// l'anamnesi è un foglio unico, tutte le sezioni sono visibili
+ok((await page.locator('.an-sheet [data-an]').count()) >= 7, 'A0. anamnesi a foglio unico: tutte le sezioni visibili senza aprirle');
 await page.click('[data-pk="sex:F"]');
 await page.fill('[data-f="born"]', '1985-04-12');
 await page.fill('[data-f="job"]', 'impiegata');
@@ -107,6 +107,20 @@ await page.waitForFunction(() => {
   const a = (JSON.parse(localStorage.getItem('studio.patients.v1') || '[]')[0] || {}).anam || {};
   return a.job === 'impiegata' && a.important && a.note;
 });
+// sport nel «Dispendio energetico»: kcal a seduta, della settimana e al giorno su una riga
+await page.click('[data-ms-open="sport"]');
+await page.click('[data-pk="sport:palestra"]');
+await page.keyboard.press('Escape');
+await page.fill('[data-f="sp-h-palestra"]', '1');
+await page.fill('[data-f="sp-f-palestra"]', '3');
+await page.waitForSelector('[data-sport-kcal="palestra"]');
+const kk = await page.evaluate(() => {
+  const r = document.querySelector('[data-sport-kcal="palestra"]');
+  const n = (sel) => parseFloat(r.querySelector(sel).textContent.replace(/\./g, ''));
+  const tops = [...r.children].map((c) => Math.round(c.getBoundingClientRect().top));
+  return { s: n('[data-sport-session]'), w: n('[data-sport-week]'), d: n('[data-sport-day]'), oneLine: new Set(tops).size === 1 };
+});
+ok(kk.s > 0 && Math.abs(kk.w - kk.s * 3) <= 2 && Math.abs(kk.d - kk.w / 7) <= 1 && kk.oneLine, `A4. palestra: ${kk.s} kcal/seduta, ${kk.w} kcal/settimana, ${kk.d} kcal/giorno, su una riga`);
 const a1 = await anamSalvata();
 ok(a1.sex === 'F' && a1.born === '1985-04-12' && a1.job === 'impiegata' && a1.email === 'prova@email.it', 'A1. i campi compilati si salvano da soli nella cartella del paziente');
 ok(Array.isArray(a1.diets) && a1.diets.includes('lattosio') && a1.avoid === 'funghi, cipolla, CONTROLLO-ZZ', 'A2. scelte multiple e testo libero salvati');

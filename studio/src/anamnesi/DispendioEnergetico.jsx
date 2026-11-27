@@ -7,6 +7,17 @@ import { fmtDay } from '../util.js';
 import { Drop } from './fields.jsx';
 import { num, fmt0, fmt1 } from './helpers.js';
 
+// sotto ogni sport, su una riga: kcal a seduta, kcal della settimana e la loro media su tutti i giorni della settimana
+function SportKcal({ row, id }) {
+  return (
+    <div className="sport-k" data-sport-kcal={id}>
+      <span title="kcal di una seduta"><b data-sport-session>{fmt0(row.f > 0 ? row.week / row.f : 0)}</b> kcal/seduta</span>
+      <span title="kcal totali della settimana (tutte le sedute)"><b data-sport-week>{fmt0(row.week)}</b> kcal/sett.</span>
+      <span title="kcal della settimana spalmate su 7 giorni: è questo valore che entra nel fabbisogno"><b data-sport-day>{fmt0(row.day)}</b> kcal/giorno</span>
+    </div>
+  );
+}
+
 // elenco unico degli sport: quelli con MET pronto e le altre attività
 const ALL_SPORTS = [...SPORTS, ...EXTRA_SPORTS];
 
@@ -200,11 +211,7 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
               <span>sedute/sett.</span>
               <input className="inp" inputMode="numeric" maxLength={2} value={cur.f} onChange={(e) => setSport(sp.id, { f: e.target.value })} data-f={'sp-f-' + sp.id} />
             </label>
-            {row && row.week > 0 && (
-              <span className="sport-k" data-sport-kcal={sp.id}>
-                <b>{fmt0(row.day)}</b> kcal/giorno
-              </span>
-            )}
+            {row && row.week > 0 && <SportKcal row={row} id={sp.id} />}
           </div>
         );
       })}
@@ -225,11 +232,7 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
               <span>sedute/sett.</span>
               <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} data-f={'xs-f-' + i} />
             </label>
-            {row && row.week > 0 && (
-              <span className="sport-k" data-sport-kcal={'x' + i}>
-                <b>{fmt0(row.day)}</b> kcal/giorno
-              </span>
-            )}
+            {row && row.week > 0 && <SportKcal row={row} id={'x' + i} />}
           </div>
         );
       })}

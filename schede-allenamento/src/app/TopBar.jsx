@@ -18,7 +18,7 @@ export default function TopBar({
       <button type="button" className="btn ghost" onClick={onExercises} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
       <span className="sp" />
       {!EMBED && <button type="button" className="btn ghost" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>}
-      {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso{plan.copyOfLast ? " · nuova copia dall'ultimo" : ''}</span>}
+      {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso{plan.copyOfLast ? " · nuova scheda dall'ultima" : ''}</span>}
       {isDraft && <button type="button" className="btn" onClick={onSettle} data-settle title="Segna la scheda come salvata"><Icon n="save" s={14} /> Salva scheda</button>}
       <span className="saved" aria-live="polite" data-saved title={protoEdit ? 'Le modifiche a un protocollo valgono solo se le salvi' : 'Il salvataggio è automatico'}>
         {protoEdit

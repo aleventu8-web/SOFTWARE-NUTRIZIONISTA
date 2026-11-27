@@ -129,7 +129,7 @@ ok((await page.locator('.modal:has-text("Chiudere senza salvare")').count()) ===
 await page.locator('.modal .btn:has-text("Chiudi senza salvare")').click(); await T(700);
 ok((await page.locator('.home').count()) === 1 && JSON.stringify(((await prots()).find((x) => x.id === pid).variants[0].sessions[0].blocks[0].fixed || {}).reps) === '[15,20]', 'AM. si torna alla scelta e il valore non salvato non finisce nel protocollo');
 
-// ---------- 7. dal protocollo modificato e «Riparti dall'ultima scheda»
+// ---------- 7. dal protocollo modificato e «Nuova scheda da questa»
 await page.fill('input[placeholder="es. Rossi"]', 'Bianchi');
 await page.fill('input[placeholder="es. Mario"]', 'Luca');
 await page.locator(`li.pcard[data-proto="${pid}"] button:has-text("Usa questo protocollo")`).click();
@@ -138,11 +138,17 @@ pl = await plans();
 ok(pl.length === 2 && JSON.stringify(((pl.find((p) => p.client.surname === 'Bianchi') || { sessions: [{ blocks: [{}] }] }).sessions[0].blocks[0].fixed || {}).reps) === '[15,20]', 'AN. la nuova scheda parte dal protocollo modificato');
 await page.click('[data-home]'); await page.waitForSelector('.home');
 ok((await page.locator('[data-tour="h-recenti"] .folder').count()) === 2, 'AO. due cartelle di pazienti');
-await page.locator('[data-tour="h-recenti"] .folder').first().locator('button:has-text("Riparti")').click();
+await page.locator('[data-tour="h-recenti"] .folder').first().locator('button:has-text("Nuova scheda da questa")').click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
-ok((await plans()).length === 3, 'AP. «Riparti da questa» crea una nuova scheda');
-ok((await page.locator('[data-draft]').innerText()).includes("nuova copia dall'ultimo"), 'AP2. la copia è «In sospeso · nuova copia dall\'ultimo»');
+ok((await plans()).length === 3, 'AP. «Nuova scheda da questa» crea una nuova scheda');
+ok((await page.locator('[data-draft]').innerText()).includes("nuova scheda dall'ultima"), 'AP2. la copia è «In sospeso · nuova scheda dall\'ultima»');
 ok((await plans()).filter((x) => x.copyOfLast && x.draft).length === 1, 'AP3. una sola copia in sospeso');
+// premendo di nuovo sulla stessa scheda di partenza non nasce una seconda copia: si riapre quella in sospeso
+await page.click('[data-home]'); await page.waitForSelector('.home');
+const srcFolder = page.locator('[data-tour="h-recenti"] .folder').filter({ has: page.locator('button:has-text("Nuova scheda da questa")') }).first();
+await srcFolder.locator('button:has-text("Nuova scheda da questa")').click();
+await page.waitForSelector('[data-view=pro]'); await T(900);
+ok((await plans()).length === 3 && (await plans()).filter((x) => x.copyOfLast && x.draft).length === 1, 'AP4. una seconda pressione non crea un\'altra copia (3 schede, una sola in sospeso)');
 
 // ---------- 7b. «Note importanti»: cella in alto a destra, solo per il professionista
 const NOTE = 'Ernia L5-S1: niente stacchi pesanti, rivedere dopo 4 settimane';

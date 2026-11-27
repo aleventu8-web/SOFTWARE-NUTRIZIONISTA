@@ -74,6 +74,7 @@ export function Summary({ doc, calc, withImportant = true }) {
                 {[
                   changes.nChanged && `${changes.nChanged} ${changes.nChanged === 1 ? 'cambiato' : 'cambiati'}`,
                   changes.nNew && `${changes.nNew} ${changes.nNew === 1 ? 'nuovo' : 'nuovi'}`,
+                  changes.nManual && `${changes.nManual} ${changes.nManual === 1 ? 'segnato' : 'segnati'} a mano`,
                   changes.nTexts && `${changes.nTexts} ${changes.nTexts === 1 ? 'testo' : 'testi'}`,
                   changes.removed.length && `${changes.removed.length} ${changes.removed.length === 1 ? 'tolto' : 'tolti'}`,
                 ]
@@ -153,15 +154,7 @@ export function Summary({ doc, calc, withImportant = true }) {
                   </span>
                 </button>
                 {ex && <small>non conteggiato</small>}
-                {b.type === 'alts' && b.count !== 'none' && (
-                  <small>
-                    {
-                      { first: 'conta la prima opzione', avg: 'media', pin: 'opzione scelta', max: 'la più calorica' }[
-                        b.count || 'first'
-                      ]
-                    }
-                  </small>
-                )}
+                {b.type === 'alts' && <small>media</small>}
               </li>
             );
           })}

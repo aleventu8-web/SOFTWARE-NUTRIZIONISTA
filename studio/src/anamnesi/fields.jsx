@@ -1,6 +1,6 @@
-// Elementi del modulo anamnesi usati da tutte le sezioni: casella e pillola da spuntare, sezione comprimibile,
+// Elementi del modulo anamnesi usati da tutte le sezioni: casella e pillola da spuntare, sezione (una riga del foglio),
 // campo di testo che si allunga, elenco a tendina con ricerca, etichetta del campo.
-import React, { useState, useEffect, useLayoutEffect, useRef, createContext, useContext } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Ic, cx } from '../ui.jsx';
 
 // casella da spuntare con titolo e, se serve, una riga di spiegazione
@@ -19,34 +19,20 @@ export const Pill = ({ on, onClick, children, dk }) => (
     {children}
   </button>
 );
-// sezioni comprimibili: tutte tranne «Dati e obiettivi»; lo stato (aperta/chiusa) si ricorda
-export const FoldCtx = createContext(null);
-export const Sec = ({ id, icon, title, sub, children }) => {
-  const f = useContext(FoldCtx);
-  const fold = !!f;
-  const open = !fold || !!f.open[id];
-  return (
-    <section className={cx('card an-sec', fold && 'foldable', fold && !open && 'closed')} id={'an-' + id} data-an={id}>
-      <h2>
-        {fold ? (
-          <button type="button" className="sec-t" aria-expanded={open} onClick={() => f.toggle(id)} data-sec-toggle={id}>
-            <Ic n={icon} s={17} /> <span>{title}</span>
-            {!open && f.sums[id] ? <small className="sec-sum">{f.sums[id]}</small> : null}
-            <span className="sec-chev" aria-hidden="true"><Ic n="chevron" s={16} /></span>
-          </button>
-        ) : (
-          <>
-            <Ic n={icon} s={17} /> {title}
-          </>
-        )}
-      </h2>
-      <div className="sec-b" hidden={!open}>
-        {sub && <p className="hint an-sub">{sub}</p>}
-        {children}
-      </div>
-    </section>
-  );
-};
+// una sezione del modulo: una riga del foglio, con il titolo a sinistra e i campi a destra; la spiegazione (se c'è) sta nella «i» accanto al titolo
+export const Sec = ({ id, icon, title, sub, children }) => (
+  <section className="an-sec" id={'an-' + id} data-an={id}>
+    <h2 className="an-rh">
+      <Ic n={icon} s={15} /> <span>{title}</span>
+      {sub && (
+        <span className="an-info" title={sub} aria-label={sub} tabIndex={0}>
+          <Ic n="info" s={13} />
+        </span>
+      )}
+    </h2>
+    <div className="sec-b">{children}</div>
+  </section>
+);
 
 export const focusNext = (el) => {
   const all = [...document.querySelectorAll('.anam input:not([type=checkbox]):not([type=hidden]):not(.ms-add), .anam textarea, .anam select')].filter((x) => x.offsetParent !== null && !x.disabled);

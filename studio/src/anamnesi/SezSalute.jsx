@@ -19,10 +19,10 @@ export function SezSalute({ f }) {
       )}
       <div className="grid2">
         <Fld label="Farmaci in corso" hint="(nome, dose, da quando)">
-          <Grow multi className="inp" rows={2} value={a.meds} onChange={text('meds')} data-f="meds" />
+          <Grow multi className="inp" rows={1} value={a.meds} onChange={text('meds')} data-f="meds" />
         </Fld>
         <Fld label="Integratori in corso" hint="(nome, dose, da quando)">
-          <Grow multi className="inp" rows={2} value={a.supp} onChange={text('supp')} data-f="supp" />
+          <Grow multi className="inp" rows={1} value={a.supp} onChange={text('supp')} data-f="supp" />
         </Fld>
       </div>
       <div className="grid2">
@@ -50,7 +50,7 @@ export function SezSalute({ f }) {
         )}
       </div>
       <Fld label="Altre note sanitarie" hint="(interventi, familiarità, apparato digerente, ciclo…)">
-        <Grow multi className="inp" rows={2} value={a.health} onChange={text('health')} data-f="health" />
+        <Grow multi className="inp" rows={1} value={a.health} onChange={text('health')} data-f="health" />
       </Fld>
     </Sec>
   );

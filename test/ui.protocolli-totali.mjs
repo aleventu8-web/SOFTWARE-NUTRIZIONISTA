@@ -1,7 +1,12 @@
-// Tutti i protocolli di serie: totale giornaliero come l'Excel, vista paziente senza valori nutrizionali, esportazione e reimportazione del piano.
+// Tutti i protocolli di serie: totale giornaliero come il motore di calcolo (media delle alternative; il confronto con l'Excel è in engine.test), vista paziente senza valori nutrizionali, esportazione e reimportazione del piano.
 import { launch, out } from './harness.mjs';
 import fs from 'node:fs';
-import { PROTOCOLS } from '../data/load.mjs';
+import { PROTOCOLS, FOODS } from '../data/load.mjs';
+import { makeDB, calcDoc } from '../src/engine.js';
+import { docFromProtocol } from '../src/doc.js';
+const DB = makeDB(FOODS);
+// totale atteso: quello del motore (dal 27/11/2026 le alternative contano come media delle opzioni, l'Excel contava la prima)
+const expDay = (id) => calcDoc(DB, docFromProtocol(PROTOCOLS.find((p) => p.id === id))).day.kcal;
 const h = await launch();
 const { page, ok } = h;
 const num = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
@@ -23,7 +28,8 @@ for (const [id, name, kcal] of protoNames) {
   const nrows = await page.locator('.row').count();
   const warns = await page.locator('.warns li').count();
   ok(true, `${name}: totale ${t} kcal${kcal ? ' (Excel ' + kcal + ')' : ''} · ${nrows} righe · ${warns} avvisi`);
-  if (kcal) ok(Math.abs(t - kcal) <= 2, `   → coincide con l'Excel`);
+  const exp = kcal && expDay(id); // come prima, solo per i protocolli che vengono dall'Excel
+  if (kcal) ok(Math.abs(t - exp) <= 1, `   → coincide con il calcolo (${Math.round(exp)} kcal, media delle alternative)`);
   await page.getByRole('tab', { name: 'Paziente' }).click();
   await page.waitForSelector('.paper');
   const txt = await page.locator('.paper').innerText();
@@ -85,7 +91,7 @@ await page.getByRole('button', { name: 'Importa', exact: true }).first().click()
 await page.locator('textarea.io').fill(json);
 await page.locator('.io-act button:has-text("Importa")').click();
 await page.waitForTimeout(250);
-ok(Math.abs((await total()) - 1325) < 2, `JSON reimportato: totale ${await total()}`);
+ok(Math.abs((await total()) - expDay('med-1300')) < 2, `JSON reimportato: totale ${await total()}`);
 // Alimenti: modifica un valore e controlla il ricalcolo
 await page.getByRole('button', { name: /Alimenti/ }).click();
 await page.locator('.fm-search input').fill('yogurt greco');
