@@ -20,10 +20,11 @@ export default function TopBar({
       {!EMBED && <button type="button" className="btn ghost" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>}
       {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso{plan.copyOfLast ? " · nuova scheda dall'ultima" : ''}</span>}
       {isDraft && <button type="button" className="btn" onClick={onSettle} data-settle title="Segna la scheda come salvata"><Icon n="save" s={14} /> Salva scheda</button>}
+      {!protoEdit && <button type="button" className="btn ghost" onClick={onSaveAsProtocol} data-save-as-proto title="La scheda diventa un protocollo della tua libreria, riusabile per altri pazienti (senza dati del paziente)"><Icon n="copy" s={14} /> Salva come protocollo</button>}
       <span className="saved" aria-live="polite" data-saved title={protoEdit ? 'Le modifiche a un protocollo valgono solo se le salvi' : 'Il salvataggio è automatico'}>
         {protoEdit
           ? (protoDirty ? 'Modifiche non salvate' : savedAt ? `Protocollo salvato · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : 'Nessuna modifica')
-          : (isDraft ? 'Salvataggio automatico attivo' : savedAt ? `Salvato${patientName ? ` nella cartella di ${patientName.toUpperCase()}` : ''} · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '')}
+          : (isDraft ? '' : savedAt ? `Salvato${patientName ? ` nella cartella di ${patientName.toUpperCase()}` : ''} · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '')}
       </span>
       <span data-tour="e-undo" style={{ display: 'inline-flex', gap: 4 }}><button type="button" className="iconbtn" disabled={!canUndo} onClick={onUndo} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
       <button type="button" className="iconbtn" disabled={!canRedo} onClick={onRedo} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button></span>
@@ -36,7 +37,6 @@ export default function TopBar({
         : <>
           <button type="button" className="btn primary" disabled={busy} onClick={exportPdf} data-tour="e-pdf" data-topbar-pdf title="PDF per il paziente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF paziente'}</button>
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altro" data-more><Icon n="more" s={18} /></button>}>
-            <MenuItem icon="save" onClick={onSaveAsProtocol}>Salva come protocollo…</MenuItem>
             <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
             <MenuSep />
             <MenuItem icon="download" onClick={exportJson}>Esporta scheda (.json)</MenuItem>

@@ -1,4 +1,5 @@
-// Finestra «Scheda automatica»: si scelgono i parametri e il programma costruisce la scheda (o salva i parametri come protocollo).
+// Parametri per costruire una scheda: il modulo `AutoForm` (usato in «Impostazioni iniziali» della scelta della scheda) e la finestra
+// `AutoDialog`, che serve solo a modificare i parametri di un protocollo «da parametri» già salvato.
 import React, { useState, useMemo } from 'react';
 import { Modal, Seg, cx } from './ui.jsx';
 import { MUSCLES, LEVELS } from './engine.js';
@@ -21,35 +22,16 @@ export function autoFromCons(cons) {
   return a;
 }
 
-export function AutoDialog({ mode, initial, name, who, onClose, onSubmit }) {
-  // mode: 'plan' (crea la scheda del paziente) · 'protocol' (nuovo protocollo da parametri) · 'edit' (modifica un protocollo da parametri)
-  const [a, setA] = useState(() => normAuto(initial));
-  const [pname, setPname] = useState(name || '');
+// il modulo con tutti i parametri della scheda; `a` sono i parametri (già normalizzati), `setA` li cambia
+export function AutoForm({ a, setA }) {
   const set = (k, v) => setA((x) => normAuto({ ...x, [k]: v }));
   const tog = (k, id) => setA((x) => normAuto({ ...x, [k]: x[k].includes(id) ? x[k].filter((y) => y !== id) : [...x[k], id] }));
   const st = useMemo(() => structureOf(a), [a]);
   const eq = EQUIP_PRESETS;
   const preset = Object.entries(eq).find(([, v]) => v.length === a.equip.length && v.every((q) => a.equip.includes(q)));
   const muscles = [...new Set(st.sessions.flatMap((s) => s.muscles))];
-  const okName = mode === 'plan' || pname.trim().length > 0;
-  const title = mode === 'plan' ? 'Scheda automatica' : mode === 'edit' ? 'Parametri del protocollo' : 'Nuovo protocollo da parametri';
-  const go = () => onSubmit(a, pname.trim());
   return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      wide
-      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!okName} onClick={go} data-auto-go>{mode === 'plan' ? 'Crea la scheda' : mode === 'edit' ? 'Salva i parametri' : 'Salva il protocollo'}</button></>}
-    >
-      <div className="auto" data-auto>
-        <p className="hint">
-          {mode === 'plan'
-            ? `Il programma costruisce le sedute dai parametri${who ? ` per ${who}` : ''} e tiene conto dei limiti dell’anamnesi. È una proposta: la scheda resta tutta modificabile.`
-            : 'Imposti tu la logica (struttura, frequenza, volume…): ogni volta che usi il protocollo la scheda viene costruita sul paziente, con i suoi limiti.'}
-        </p>
-        {mode !== 'plan' && (
-          <label className="fld"><span>Nome del protocollo</span><input className="inp" value={pname} onChange={(e) => setPname(e.target.value)} placeholder="es. Massa 4 giorni upper/lower" data-auto-name /></label>
-        )}
+      <>
         <div className="grid2">
           <label className="fld"><span>Obiettivo</span>
             <select className="sel" value={a.goal} onChange={(e) => set('goal', e.target.value)} data-auto-f="goal">
@@ -124,6 +106,26 @@ export function AutoDialog({ mode, initial, name, who, onClose, onSubmit }) {
             Serie a settimana per muscolo (punto di partenza): {muscles.filter((m) => MAIN.includes(m)).map((m) => `${MUSCLE_LABEL[m].toLowerCase()} ${weeklySets(a, m)}`).join(' · ')}.
           </small>
         </div>
+      </>
+  );
+}
+
+// finestra per modificare i parametri di un protocollo «da parametri» già salvato
+export function AutoDialog({ initial, name, onClose, onSubmit }) {
+  const [a, setA] = useState(() => normAuto(initial));
+  const [pname, setPname] = useState(name || '');
+  const go = () => onSubmit(a, pname.trim());
+  return (
+    <Modal
+      title="Parametri del protocollo"
+      onClose={onClose}
+      wide
+      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!pname.trim()} onClick={go} data-auto-go>Salva i parametri</button></>}
+    >
+      <div className="auto" data-auto>
+        <p className="hint">Ogni volta che usi il protocollo la scheda viene costruita sul paziente, con i suoi limiti.</p>
+        <label className="fld"><span>Nome del protocollo</span><input className="inp" value={pname} onChange={(e) => setPname(e.target.value)} data-auto-name /></label>
+        <AutoForm a={a} setA={setA} />
       </div>
     </Modal>
   );

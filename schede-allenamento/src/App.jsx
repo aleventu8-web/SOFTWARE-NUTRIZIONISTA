@@ -141,8 +141,12 @@ function App() {
     if (auto) { // scheda automatica dai parametri
       const base = DEFAULT_PROTOCOLS.find((x) => x.id === 'ul-4') || DEFAULT_PROTOCOLS[0];
       const p = planFromAuto({ base, auto, who, text: { ...COVER, pro: studioPro() || COVER.pro }, libList: exercises, flagsOf: flagsOf || undefined });
+      // rifare la scheda dalle impostazioni non crea un'altra bozza: sostituisce quella in sospeso dello stesso paziente
+      const sw = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
+      const pendA = (who.surname || who.name) && plansRef.current.find((x) => x.draft && x.protocolId === 'auto' && !x.copyOfLast && sw(x.client || {}));
+      if (pendA) p.id = pendA.id;
       openPlan(p); persistPlan(p, true);
-      if (p.autoNotes && p.autoNotes.length) flash(p.autoNotes[0]);
+      flash(p.autoNotes && p.autoNotes.length ? p.autoNotes[0] : 'Scheda creata dalle impostazioni: modificala come vuoi, poi «Salva come protocollo» la rende riusabile');
       return;
     }
     const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
