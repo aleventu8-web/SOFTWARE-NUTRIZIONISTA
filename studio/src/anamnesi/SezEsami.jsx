@@ -130,7 +130,7 @@ export function SezEsami({ f, p, onMeas }) {
         );
       })()}
       <Fld label="Altri esami e note sui referti" hint="(per ciò che non è nell’elenco)">
-        <Grow multi className="inp" rows={2} value={a.labs} onChange={text('labs')} data-f="labs" />
+        <Grow multi className="inp" rows={1} value={a.labs} onChange={text('labs')} data-f="labs" />
       </Fld>
     </Sec>
   );

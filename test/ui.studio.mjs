@@ -78,8 +78,7 @@ const anamSalvata = async () => ((await readLS('studio.patients.v1')) || [])[0]?
 const apriAnamnesi = async () => {
   await page.waitForSelector('[data-pid="pz1"]');
   await page.click('[data-pid="pz1"]');
-  await page.click('[data-tab="anam"]');
-  await page.waitForSelector('[data-anam]');
+  await page.waitForSelector('[data-anam]'); // aprendo il paziente la prima scheda è l'anamnesi
 };
 const scarica = async (clic) => {
   const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 60000 }), clic()]);
@@ -92,7 +91,8 @@ await page.goto(url);
 await apriAnamnesi();
 
 // ---------------- A. si compila l'anamnesi e si salva da sola ----------------
-await page.click('[data-sec-all]'); // di partenza sono aperte solo le prime due sezioni: «Espandi tutto»
+// l'anamnesi: ogni sezione è una scheda sempre aperta
+ok((await page.locator('.an-main .an-sec.card[data-an]').count()) >= 7, 'A0. anamnesi: tutte le sezioni visibili come schede, senza aprirle');
 await page.click('[data-pk="sex:F"]');
 await page.fill('[data-f="born"]', '1985-04-12');
 await page.fill('[data-f="job"]', 'impiegata');
@@ -107,6 +107,20 @@ await page.waitForFunction(() => {
   const a = (JSON.parse(localStorage.getItem('studio.patients.v1') || '[]')[0] || {}).anam || {};
   return a.job === 'impiegata' && a.important && a.note;
 });
+// sport nel «Dispendio energetico»: kcal a seduta, della settimana e al giorno su una riga
+await page.click('[data-ms-open="sport"]');
+await page.click('[data-pk="sport:palestra"]');
+await page.keyboard.press('Escape');
+await page.fill('[data-f="sp-h-palestra"]', '1');
+await page.fill('[data-f="sp-f-palestra"]', '3');
+await page.waitForSelector('[data-sport-kcal="palestra"]');
+const kk = await page.evaluate(() => {
+  const r = document.querySelector('[data-sport-kcal="palestra"]');
+  const n = (sel) => parseFloat(r.querySelector(sel).textContent.replace(/\./g, ''));
+  const tops = [...r.children].map((c) => Math.round(c.getBoundingClientRect().top));
+  return { s: n('[data-sport-session]'), w: n('[data-sport-week]'), d: n('[data-sport-day]'), oneLine: new Set(tops).size === 1 };
+});
+ok(kk.s > 0 && Math.abs(kk.w - kk.s * 3) <= 2 && Math.abs(kk.d - kk.w / 7) <= 1 && kk.oneLine, `A4. palestra: ${kk.s} kcal/seduta, ${kk.w} kcal/settimana, ${kk.d} kcal/giorno, su una riga`);
 const a1 = await anamSalvata();
 ok(a1.sex === 'F' && a1.born === '1985-04-12' && a1.job === 'impiegata' && a1.email === 'prova@email.it', 'A1. i campi compilati si salvano da soli nella cartella del paziente');
 ok(Array.isArray(a1.diets) && a1.diets.includes('lattosio') && a1.avoid === 'funghi, cipolla, CONTROLLO-ZZ', 'A2. scelte multiple e testo libero salvati');
@@ -144,8 +158,31 @@ ok(
     !/Rossi|impiegata|prova@email|RISERVATA-ZZ|IMPORTANTE-ZZ/.test(testoLib),
   'E2. PRIVACY: la copia della libreria non contiene pazienti, anamnesi, piani né note personali',
 );
-const copiaDati = JSON.parse(fs.readFileSync(await scarica(() => page.click('[data-save="data"]')), 'utf8'));
-ok(copiaDati.kind === 'data' && JSON.stringify(copiaDati.data['studio.patients.v1']).includes('impiegata') && !('sd.prot.hidden.v1' in copiaDati.data), 'E3. copia dei pazienti: ha l\'anamnesi e non la libreria');
+// copia dei pazienti: chiede una password e il file è cifrato (nessun dato leggibile)
+await page.click('[data-save="data"]');
+await page.waitForSelector('[data-pw1]');
+ok(await page.locator('[data-pw-save]').isDisabled(), 'E3a. copia dei pazienti: chiede una password (e non accetta quella vuota)');
+await page.fill('[data-pw1]', 'Prova-1234');
+await page.fill('[data-pw2]', 'Prova-1234');
+const fileDati = await scarica(() => page.click('[data-pw-save]'));
+const testoDati = fs.readFileSync(fileDati, 'utf8');
+const copiaDati = JSON.parse(testoDati);
+ok(/protetta\.json$/.test(fileDati) && copiaDati.protected === 1 && !/Rossi|impiegata|prova@email|RISERVATA-ZZ|IMPORTANTE-ZZ|studio\.patients/.test(testoDati), 'E3. PRIVACY: la copia dei pazienti è cifrata con la password (nessun dato leggibile nel file)');
+// una seconda copia nella stessa sessione non richiede di nuovo la password ed è sempre cifrata
+await page.click('[data-nav="dati"]');
+const testo2 = fs.readFileSync(await scarica(() => page.click('[data-save="data"]')), 'utf8');
+ok(JSON.parse(testo2).protected === 1 && JSON.parse(testo2).data !== copiaDati.data, 'E3b. seconda copia: stessa password della sessione, sempre cifrata (sale e IV nuovi)');
+// riapertura: password sbagliata rifiutata, giusta accettata, il contenuto è quello dei pazienti
+await page.locator('input[type=file]').first().setInputFiles(fileDati);
+await page.waitForSelector('[data-pw-in]');
+await page.fill('[data-pw-in]', 'sbagliata');
+await page.click('[data-pw-open]');
+await page.waitForSelector('[data-pw-err]');
+ok(true, 'E4. password sbagliata: il file non si apre');
+await page.fill('[data-pw-in]', 'Prova-1234');
+await page.click('[data-pw-open]');
+await page.waitForSelector('[data-apply]');
+ok(/1 paziente|pazienti/.test(await page.locator('.modal').innerText()), 'E5. password giusta: il file si apre e mostra i pazienti da ripristinare');
 await page.keyboard.press('Escape');
 
 // ---------------- F. allenamento dentro lo Studio ----------------

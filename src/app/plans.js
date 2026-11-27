@@ -45,7 +45,13 @@ export const snapshotOf = (d) => {
   return out;
 };
 export const isPatient = (x) => x && x.id && x.name && Array.isArray(x.plans);
-export const lastPlanOf = (pz) => [...pz.plans].sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+// l'ultimo piano SALVATO (quelli in sospeso non contano: «Nuovo piano dall'ultimo» parte da ciò che hai salvato); se non ce n'è,
+// l'ultimo che non sia a sua volta una copia in sospeso, e solo in mancanza d'altro l'ultimo in assoluto
+export const lastPlanOf = (pz) => {
+  const by = (a, b) => (b.savedAt || 0) - (a.savedAt || 0);
+  const all = [...pz.plans].sort(by);
+  return all.find((y) => !y.draft) || all.find((y) => !(y.doc && y.doc.copyOfLast)) || all[0];
+};
 // cartella paziente: si trova per id (se il piano è già collegato) o per nome; se manca si crea.
 // `label` è il nome del protocollo di partenza, mostrato nell'elenco dei piani.
 export const putPlan = (list, d, kcal, label, draftNew = false) => {
@@ -72,8 +78,10 @@ export const putPlan = (list, d, kcal, label, draftNew = false) => {
     kcal: kc,
     doc: d,
   };
-  // «in sospeso»: un piano nuovo resta in lavorazione finché non lo salvi tu; quelli già salvati (senza segno) restano salvati
-  if (old ? old.draft : draftNew) entry.draft = true;
+  // «in sospeso»: un piano nuovo resta in lavorazione finché non lo salvi tu; un piano già salvato che cambia torna in sospeso
+  // (sullo stesso file) finché non premi di nuovo «Salva». Cambiare solo il totale (es. un nuovo modo di calcolarlo) non conta.
+  const changed = !!old && JSON.stringify(old.doc) !== JSON.stringify(d);
+  if (old ? old.draft || changed : draftNew) entry.draft = true;
   if (!pz) return [{ id: d.patientId || uid('pz'), name: nm, plans: [entry] }, ...list];
   return list.map((x) =>
     x.id === pz.id ? { ...x, name: nm, plans: [entry, ...x.plans.filter((y) => y.id !== d.id)] } : x,

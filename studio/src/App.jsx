@@ -4,7 +4,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Ic, Avatar, Menu, MenuItem, MenuSep, ToastHost, toast, Confirm, cx } from './ui.jsx';
 import { Brand, Setup, PracDialog } from './Setup.jsx';
 import { Home, Folder, Library, PatientDialog } from './Pages.jsx';
-import { DataDialog, RestoreDialog, ConflictDialog } from './Data.jsx';
+import { DataDialog, RestoreDialog, ConflictDialog, PasswordSaveDialog, PasswordOpenDialog } from './Data.jsx';
+import { encryptText, decryptText, isProtected, cryptoReady } from './crypt.js';
 import Tour, { tourSeen } from './Tour.jsx';
 import { sheetFileName } from '../../src/anamSheet.js';
 import {
@@ -375,10 +376,25 @@ export default function App() {
       toast('Eliminato');
     },
   });
-  const doExportPatient = async (p) => {
+  // password delle copie con dati dei pazienti: solo in memoria, finché la pagina resta aperta (null = non ancora chiesta)
+  const pwdRef = useRef(null);
+  // salva un file con dati sanitari: con la password di questa sessione, oppure la chiede prima (o salva in chiaro se lo scegli)
+  const saveHealthFile = (f, after) => {
+    const go = async (pwd) => {
+      try {
+        const text = pwd ? await encryptText(f.text, pwd, { kind: f.kind || 'data', savedAt: new Date().toISOString() }) : f.text;
+        const name = pwd ? f.name.replace(/\.json$/, '-protetta.json') : f.name;
+        await saveFile(name, text);
+        if (after) after(!!pwd);
+      } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
+    };
+    if (pwdRef.current || !cryptoReady()) { go(pwdRef.current); return; }
+    setDlg({ t: 'pwd-save', go: (pwd) => { if (pwd) pwdRef.current = pwd; setDlg(null); go(pwd); } });
+  };
+  const doExportPatient = (p) => {
     const f = exportPatientFile(p.id);
     if (!f) return;
-    try { await saveFile(f.name, f.text); toast('Cartella salvata in un file'); } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
+    saveHealthFile({ ...f, kind: 'patient' }, (prot) => toast(prot ? 'Cartella salvata in un file protetto da password' : 'Cartella salvata in un file'));
   };
 
   // ---------- profilo, copie di sicurezza, file ----------
@@ -403,17 +419,33 @@ export default function App() {
 
   const doSave = async (kind) => {
     const f = buildBackup(kind);
-    try {
-      await saveFile(f.name, f.text);
+    const done = (prot) => {
       markBackup(kind);
       setTick((t) => t + 1);
       setDirty((d) => ({ ...d, data: kind === 'library' ? d.data : false, lib: kind === 'data' ? d.lib : false }));
-      toast('Copia salvata');
+      toast(prot ? 'Copia salvata e protetta da password' : 'Copia salvata');
+    };
+    if (kind !== 'library') { saveHealthFile({ ...f, kind }, done); return; } // pazienti e copia completa: dati sanitari
+    try {
+      await saveFile(f.name, f.text);
+      done(false);
     } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
+  };
+  const openProtected = async (name, text, pwd) => {
+    setDlg({ t: 'pwd-open', name, text, busy: true });
+    try {
+      const plain = await decryptText(text, pwd);
+      pwdRef.current = pwdRef.current || pwd;
+      setDlg({ t: 'restore', name, parsed: parseAnyFile(plain) });
+    } catch (e) { setDlg({ t: 'pwd-open', name, text, error: 'Password sbagliata (o file rovinato). Riprova.' }); }
   };
   const readFile = (file) => {
     const r = new FileReader();
-    r.onload = () => setDlg({ t: 'restore', name: file.name, parsed: parseAnyFile(String(r.result)) });
+    r.onload = () => {
+      const text = String(r.result);
+      if (isProtected(text)) setDlg({ t: 'pwd-open', name: file.name, text });
+      else setDlg({ t: 'restore', name: file.name, parsed: parseAnyFile(text) });
+    };
     r.onerror = () => toast('Non riesco a leggere il file', { tone: 'bad' });
     r.readAsText(file);
   };
@@ -558,6 +590,8 @@ export default function App() {
         <DataDialog cloud={cloud} cloudOn={readSettings().cloud} onCloud={setCloudOn} onRetry={retryCloud} info={readBackupInfo()} dirtyData={dirty.data} dirtyLib={dirty.lib} usage={dirty.usage}
           undo={undo} onUndo={doUndo} onSave={doSave} onOpenFile={() => fileInput.current && fileInput.current.click()} onClose={() => setDlg(null)} />
       )}
+      {dlg && dlg.t === 'pwd-save' && <PasswordSaveDialog onSave={dlg.go} onClose={() => setDlg(null)} />}
+      {dlg && dlg.t === 'pwd-open' && <PasswordOpenDialog key={dlg.error || 'p'} name={dlg.name} error={dlg.error} busy={dlg.busy} onOpen={(pwd) => openProtected(dlg.name, dlg.text, pwd)} onClose={() => setDlg(null)} />}
       {dlg && dlg.t === 'restore' && <RestoreDialog parsed={dlg.parsed} name={dlg.name} onApply={(opt) => doRestore(dlg.parsed, opt)} onClose={() => setDlg(null)} />}
       {cloud.status === 'conflict' && boot === 'ready' && <ConflictDialog at={cloud.conflict && cloud.conflict.cloudAt} onChoose={chooseConflict} />}
       <Confirm ask={ask} onClose={() => setAsk(null)} />

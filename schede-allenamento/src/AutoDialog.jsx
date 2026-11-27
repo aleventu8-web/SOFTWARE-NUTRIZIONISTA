@@ -1,4 +1,5 @@
-// Finestra «Scheda automatica»: si scelgono i parametri e il programma costruisce la scheda (o salva i parametri come protocollo).
+// Parametri per costruire una scheda: il modulo `AutoForm` (usato in «Impostazioni iniziali» della scelta della scheda) e la finestra
+// `AutoDialog`, che serve solo a modificare i parametri di un protocollo «da parametri» già salvato.
 import React, { useState, useMemo } from 'react';
 import { Modal, Seg, cx } from './ui.jsx';
 import { MUSCLES, LEVELS } from './engine.js';
@@ -21,109 +22,103 @@ export function autoFromCons(cons) {
   return a;
 }
 
-export function AutoDialog({ mode, initial, name, who, onClose, onSubmit }) {
-  // mode: 'plan' (crea la scheda del paziente) · 'protocol' (nuovo protocollo da parametri) · 'edit' (modifica un protocollo da parametri)
-  const [a, setA] = useState(() => normAuto(initial));
-  const [pname, setPname] = useState(name || '');
+// il modulo con tutti i parametri della scheda; `a` sono i parametri (già normalizzati), `setA` li cambia.
+// Una regola sola per l'aspetto: menu a tendina per le scelte con nomi lunghi, pulsanti affiancati per le scelte brevi,
+// pillole (tutte uguali: grigie, verdi se scelte) per le scelte multiple.
+export function AutoForm({ a, setA }) {
   const set = (k, v) => setA((x) => normAuto({ ...x, [k]: v }));
   const tog = (k, id) => setA((x) => normAuto({ ...x, [k]: x[k].includes(id) ? x[k].filter((y) => y !== id) : [...x[k], id] }));
   const st = useMemo(() => structureOf(a), [a]);
   const eq = EQUIP_PRESETS;
-  const preset = Object.entries(eq).find(([, v]) => v.length === a.equip.length && v.every((q) => a.equip.includes(q)));
+  const preset = (Object.entries(eq).find(([, v]) => v.length === a.equip.length && v.every((q) => a.equip.includes(q))) || ['su misura'])[0];
   const muscles = [...new Set(st.sessions.flatMap((s) => s.muscles))];
-  const okName = mode === 'plan' || pname.trim().length > 0;
-  const title = mode === 'plan' ? 'Scheda automatica' : mode === 'edit' ? 'Parametri del protocollo' : 'Nuovo protocollo da parametri';
-  const go = () => onSubmit(a, pname.trim());
+  const yn = [{ v: true, l: 'Sì' }, { v: false, l: 'No' }];
   return (
-    <Modal
-      title={title}
-      onClose={onClose}
-      wide
-      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!okName} onClick={go} data-auto-go>{mode === 'plan' ? 'Crea la scheda' : mode === 'edit' ? 'Salva i parametri' : 'Salva il protocollo'}</button></>}
-    >
-      <div className="auto" data-auto>
-        <p className="hint">
-          {mode === 'plan'
-            ? `Il programma costruisce le sedute dai parametri${who ? ` per ${who}` : ''} e tiene conto dei limiti dell’anamnesi. È una proposta: la scheda resta tutta modificabile.`
-            : 'Imposti tu la logica (struttura, frequenza, volume…): ogni volta che usi il protocollo la scheda viene costruita sul paziente, con i suoi limiti.'}
-        </p>
-        {mode !== 'plan' && (
-          <label className="fld"><span>Nome del protocollo</span><input className="inp" value={pname} onChange={(e) => setPname(e.target.value)} placeholder="es. Massa 4 giorni upper/lower" data-auto-name /></label>
-        )}
-        <div className="grid2">
-          <label className="fld"><span>Obiettivo</span>
-            <select className="sel" value={a.goal} onChange={(e) => set('goal', e.target.value)} data-auto-f="goal">
-              {GOALS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
-            </select>
-            <small className="hint small">{(GOALS.find((g) => g.id === a.goal) || {}).hint}</small>
-          </label>
-          <label className="fld"><span>Livello</span>
-            <select className="sel" value={a.level} onChange={(e) => set('level', e.target.value)} data-auto-f="level">
-              {Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v.label} ({v.range[0]}–{v.range[1]} serie/muscolo)</option>)}
-            </select>
-          </label>
+    <div className="af" data-af>
+      <div className="af-row c3">
+        <label className="fld"><span>Obiettivo</span>
+          <select className="sel" value={a.goal} onChange={(e) => set('goal', e.target.value)} data-auto-f="goal" title={(GOALS.find((g) => g.id === a.goal) || {}).hint}>
+            {GOALS.map((g) => <option key={g.id} value={g.id}>{g.label}</option>)}
+          </select>
+        </label>
+        <label className="fld"><span>Livello</span>
+          <select className="sel" value={a.level} onChange={(e) => set('level', e.target.value)} data-auto-f="level">
+            {Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v.label} ({v.range[0]}–{v.range[1]} serie/muscolo)</option>)}
+          </select>
+        </label>
+        <label className="fld"><span>Struttura delle sedute</span>
+          <select className="sel" value={a.split} onChange={(e) => set('split', e.target.value)} data-auto-f="split">
+            {SPLITS.map((s) => <option key={s.id} value={s.id}>{s.id === 'auto' ? `Automatica (${(SPLITS.find((x) => x.id === autoSplit(a.days)) || {}).label})` : s.label}</option>)}
+          </select>
+        </label>
+      </div>
+      <div className="af-row c3">
+        <div className="fld"><span>Allenamenti a settimana</span>
+          <Seg small label="Allenamenti a settimana" value={a.days} onChange={(v) => set('days', v)} options={[1, 2, 3, 4, 5, 6].map((n) => ({ v: n, l: String(n) }))} />
         </div>
-        <div className="grid2">
-          <div className="fld"><span>Allenamenti a settimana</span>
-            <Seg label="Giorni a settimana" value={a.days} onChange={(v) => set('days', v)} options={[1, 2, 3, 4, 5, 6].map((n) => ({ v: n, l: String(n) }))} />
-          </div>
-          <label className="fld"><span>Struttura delle sedute</span>
-            <select className="sel" value={a.split} onChange={(e) => set('split', e.target.value)} data-auto-f="split">
-              {SPLITS.map((s) => <option key={s.id} value={s.id}>{s.label}{s.hint ? ` — ${s.hint}` : ''}</option>)}
-            </select>
-            {a.split === 'auto' && <small className="hint small">Con {a.days} {a.days === 1 ? 'giorno' : 'giorni'}: {(SPLITS.find((s) => s.id === autoSplit(a.days)) || {}).label}.</small>}
-          </label>
+        <div className="fld"><span>Durata massima di una seduta</span>
+          <Seg small label="Durata" value={a.minutes} onChange={(v) => set('minutes', v)} options={DURATIONS.map((n) => ({ v: n, l: `${n}′` }))} />
         </div>
-        <div className="grid2">
-          <div className="fld"><span>Volume</span>
-            <Seg label="Volume" value={a.volume} onChange={(v) => set('volume', v)} options={VOLUMES.map((v) => ({ v: v.id, l: v.label }))} />
-            <small className="hint small">Serie dirette per muscolo a settimana, dentro la fascia del livello.</small>
-          </div>
-          <div className="fld"><span>Durata massima di una seduta</span>
-            <Seg label="Durata" value={a.minutes} onChange={(v) => set('minutes', v)} options={DURATIONS.map((n) => ({ v: n, l: `${n} min` }))} />
-          </div>
+        <div className="fld"><span>Volume <small>(serie per muscolo nella fascia del livello)</small></span>
+          <Seg small label="Volume" value={a.volume} onChange={(v) => set('volume', v)} options={VOLUMES.map((v) => ({ v: v.id, l: v.label }))} />
         </div>
-        <div className="fld"><span>Attrezzatura disponibile</span>
+      </div>
+      <div className="af-row c4">
+        <div className="fld"><span>Settimane di carico</span><Seg small label="Settimane di carico" value={a.weeks} onChange={(v) => set('weeks', v)} options={[3, 4, 5, 6, 7, 8].map((n) => ({ v: n, l: String(n) }))} /></div>
+        <div className="fld"><span>Deload in coda</span><Seg small label="Deload" value={!!a.deload} onChange={(v) => set('deload', v)} options={yn} /></div>
+        <div className="fld"><span>Scala di intensità</span><Seg small label="Scala" value={a.scale} onChange={(v) => set('scale', v)} options={[{ v: 'RIR', l: 'RIR' }, { v: 'RPE', l: 'RPE' }]} /></div>
+        <div className="fld"><span>Addominali in coda</span><Seg small label="Addominali" value={!!a.core} onChange={(v) => set('core', v)} options={yn} /></div>
+      </div>
+      <div className="fld"><span>Attrezzatura disponibile <small>(dedotta dal nome dell’esercizio: controlla la scheda finale)</small></span>
+        <div className="af-line">
+          <Seg small label="Attrezzatura" value={preset} onChange={(k) => eq[k] && set('equip', eq[k])} options={[{ v: 'palestra', l: 'Palestra' }, { v: 'casa', l: 'Casa' }, { v: 'minimo', l: 'Elastici e corpo libero' }, { v: 'su misura', l: 'Su misura' }]} />
           <div className="auto-chips">
             {EQUIP.map((q) => (
               <button type="button" key={q.id} className={cx('achip', a.equip.includes(q.id) && 'on')} aria-pressed={a.equip.includes(q.id)} onClick={() => tog('equip', q.id)} data-auto-eq={q.id}>{q.label}</button>
             ))}
           </div>
-          <div className="auto-pre">
-            {[['palestra', 'Palestra completa'], ['casa', 'Casa'], ['minimo', 'Solo elastici e corpo libero']].map(([k, l]) => (
-              <button type="button" key={k} className={cx('link small', preset && preset[0] === k && 'cur')} onClick={() => set('equip', eq[k])}>{l}</button>
-            ))}
-          </div>
-          <small className="hint small">L’attrezzatura è dedotta dal nome dell’esercizio: controlla la scheda finale.</small>
         </div>
-        <div className="fld"><span>Muscoli da privilegiare <small>(fino a 3: più serie)</small></span>
-          <div className="auto-chips">
-            {MAIN.map((m) => (
-              <button type="button" key={m} className={cx('achip', a.priority.includes(m) && 'on')} aria-pressed={a.priority.includes(m)} onClick={() => tog('priority', m)} data-auto-pr={m}>{MUSCLE_LABEL[m]}</button>
-            ))}
-          </div>
+      </div>
+      <div className="fld"><span>Muscoli da privilegiare <small>(fino a 3: più serie)</small></span>
+        <div className="auto-chips">
+          {MAIN.map((m) => (
+            <button type="button" key={m} className={cx('achip', a.priority.includes(m) && 'on')} aria-pressed={a.priority.includes(m)} onClick={() => tog('priority', m)} data-auto-pr={m}>{MUSCLE_LABEL[m]}</button>
+          ))}
         </div>
-        <div className="grid4">
-          <label className="fld"><span>Addominali</span>
-            <select className="sel" value={a.core ? 'si' : 'no'} onChange={(e) => set('core', e.target.value === 'si')}><option value="si">Sì, in coda alla seduta</option><option value="no">No</option></select>
-          </label>
-          <label className="fld"><span>Settimane di carico</span>
-            <select className="sel" value={a.weeks} onChange={(e) => set('weeks', Number(e.target.value))}>{[3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n} settimane</option>)}</select>
-          </label>
-          <label className="fld"><span>Deload</span>
-            <select className="sel" value={a.deload ? 'si' : 'no'} onChange={(e) => set('deload', e.target.value === 'si')}><option value="si">Sì, in coda</option><option value="no">No</option></select>
-          </label>
-          <label className="fld"><span>Scala di intensità</span>
-            <select className="sel" value={a.scale} onChange={(e) => set('scale', e.target.value)}><option value="RIR">RIR</option><option value="RPE">RPE</option></select>
-          </label>
-        </div>
-        <div className="auto-prev" data-auto-prev>
-          <b>Anteprima</b>
-          <div className="auto-sess">{st.sessions.map((s, i) => <span key={i} className="achip static">{s.name}</span>)}</div>
-          <small className="hint small">
-            Serie a settimana per muscolo (punto di partenza): {muscles.filter((m) => MAIN.includes(m)).map((m) => `${MUSCLE_LABEL[m].toLowerCase()} ${weeklySets(a, m)}`).join(' · ')}.
-          </small>
-        </div>
+      </div>
+      <div className="auto-prev" data-auto-prev>
+        <div className="af-line"><b>Anteprima</b>{st.sessions.map((s, i) => <span key={i} className="achip static">{s.name}</span>)}</div>
+        <small className="hint small">
+          Serie a settimana per muscolo (punto di partenza): {muscles.filter((m) => MAIN.includes(m)).map((m) => `${MUSCLE_LABEL[m].toLowerCase()} ${weeklySets(a, m)}`).join(' · ')}.
+        </small>
+      </div>
+    </div>
+  );
+}
+
+// riassunto in una riga dei parametri (per «Impostazioni iniziali» chiusa)
+export function autoLine(a) {
+  const g = (GOALS.find((x) => x.id === a.goal) || {}).label || '';
+  const sp = (SPLITS.find((x) => x.id === (a.split === 'auto' ? autoSplit(a.days) : a.split)) || {}).label || '';
+  return [g.replace(/ \(.*\)$/, ''), (LEVELS[a.level] || {}).label, `${a.days}×/sett.`, sp, `${a.minutes} min`, `volume ${a.volume}`].filter(Boolean).join(' · ');
+}
+
+// finestra per modificare i parametri di un protocollo «da parametri» già salvato
+export function AutoDialog({ initial, name, onClose, onSubmit }) {
+  const [a, setA] = useState(() => normAuto(initial));
+  const [pname, setPname] = useState(name || '');
+  const go = () => onSubmit(a, pname.trim());
+  return (
+    <Modal
+      title="Parametri del protocollo"
+      onClose={onClose}
+      wide
+      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!pname.trim()} onClick={go} data-auto-go>Salva i parametri</button></>}
+    >
+      <div className="auto" data-auto>
+        <p className="hint">Ogni volta che usi il protocollo la scheda viene costruita sul paziente, con i suoi limiti.</p>
+        <label className="fld"><span>Nome del protocollo</span><input className="inp" value={pname} onChange={(e) => setPname(e.target.value)} data-auto-name /></label>
+        <AutoForm a={a} setA={setA} />
       </div>
     </Modal>
   );

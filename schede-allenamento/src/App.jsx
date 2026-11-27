@@ -20,6 +20,7 @@ import { LiftsCtx, useLiftsValue } from './Lifts.jsx';
 import {
   resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, applyPlanToProtocol, planFileName, clone, uid, targetsForLevel,
   scrubProtocols, withoutOverrides,
+  changeBase,
 } from './engine.js';
 import { histReducer, sameJson } from './app/history.js';
 import Boundary from './app/Boundary.jsx';
@@ -88,7 +89,9 @@ function App() {
   const persistPlan = (p0, forceDraft) => {
     const prev = plansRef.current; const i = prev.findIndex((x) => x.id === p0.id);
     const p = { ...p0 }; delete p.draft;
-    if (forceDraft || (i >= 0 && prev[i].draft)) p.draft = true;
+    // in sospeso finché non premi «Salva scheda»: una scheda nuova, e anche una già salvata che cambia (resta lo stesso file)
+    const changed = i >= 0 && (() => { const { draft, ...was } = prev[i]; return JSON.stringify(was) !== JSON.stringify(p); })(); // eslint-disable-line no-unused-vars
+    if (forceDraft || (i >= 0 && (prev[i].draft || changed))) p.draft = true;
     const next = i >= 0 ? prev.map((x, j) => (j === i ? p : x)) : [p, ...prev];
     plansRef.current = next; setPlans(next); store.set('plans', next);
   };
@@ -139,12 +142,16 @@ function App() {
     if (auto) { // scheda automatica dai parametri
       const base = DEFAULT_PROTOCOLS.find((x) => x.id === 'ul-4') || DEFAULT_PROTOCOLS[0];
       const p = planFromAuto({ base, auto, who, text: { ...COVER, pro: studioPro() || COVER.pro }, libList: exercises, flagsOf: flagsOf || undefined });
+      // rifare la scheda dalle impostazioni non crea un'altra bozza: sostituisce quella in sospeso dello stesso paziente
+      const sw = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
+      const pendA = (who.surname || who.name) && plansRef.current.find((x) => x.draft && x.protocolId === 'auto' && !x.copyOfLast && sw(x.client || {}));
+      if (pendA) p.id = pendA.id;
       openPlan(p); persistPlan(p, true);
-      if (p.autoNotes && p.autoNotes.length) flash(p.autoNotes[0]);
+      flash(p.autoNotes && p.autoNotes.length ? p.autoNotes[0] : 'Scheda creata dalle impostazioni: modificala come vuoi, poi «Salva come protocollo» la rende riusabile');
       return;
     }
     const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
-    // una scheda «in sospeso» dello stesso protocollo e paziente non si duplica: si riapre (le copie nascono solo da «Riparti»)
+    // una scheda «in sospeso» dello stesso protocollo e paziente non si duplica: si riapre (le copie nascono solo da «Nuova scheda dall'ultima»)
     const sameWho = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
     const pend = plansRef.current.find((x) => x.draft && !x.copyOfLast && x.protocolId === p.protocolId && x.variant === p.variant && sameWho(x.client || {}));
     if (pend && (who.surname || who.name)) { openPlan(clone(pend)); flash('Hai già una scheda in sospeso di questo tipo: l\'ho riaperta'); return; }
@@ -155,11 +162,17 @@ function App() {
     openPlan(p); persistPlan(p, true);
   };
   const openSaved = (id) => { const p = plansRef.current.find((x) => x.id === id); if (p) { leaveProto(); openPlan(clone(p)); } };
-  const nextCycle = (id) => {
+  // «Nuova scheda dall'ultima»: un file nuovo copiato dalla scheda indicata; se ne esiste già una copia in sospeso da quella, si riapre
+  const nextCycle = (id, quiet) => {
     const src = plansRef.current.find((x) => x.id === id); if (!src) return;
     leaveProto();
-    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; delete p.log; // il registro dei carichi resta nel piano di origine
-    openPlan(p); persistPlan(p, true); flash('Nuova scheda creata dall\'ultima salvata');
+    const pend = plansRef.current.find((x) => x.draft && x.copyOfLast && x.copyOf === src.id);
+    if (pend) { openPlan(clone(pend)); if (!quiet) flash('C\'era già una nuova scheda in sospeso partita da questa: l\'ho riaperta'); return; }
+    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; p.copyOf = src.id; delete p.log; // il registro dei carichi resta nel piano di origine
+    // rosso: ciò che cambia rispetto alla scheda di partenza; il rosso vecchio (base e segni a mano) non si porta dietro
+    p.base = changeBase({ ...src, base: null }, lib); delete p.showChanges;
+    for (const sess of p.sessions) for (const b of sess.blocks) delete b.red;
+    openPlan(p); persistPlan(p, true); if (!quiet) flash('Nuova scheda creata dall\'ultima salvata');
   };
   const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Scheda duplicata'); };
   const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
@@ -288,7 +301,7 @@ function App() {
 
   // comandi usati dal programma unico che contiene il programma (solo in modalità incorporata)
   const apiRef = useRef(null);
-  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, persistPlan, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state: { plan, protoEdit, ctxPatient, view, showEx } });
+  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state: { plan, protoEdit, ctxPatient, view, showEx } });
   useEffect(() => {
     if (!EMBED) return undefined;
     window.__studioApp = { app: 'train', call: (n, ...a) => apiRef.current[n](...a) };

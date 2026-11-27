@@ -49,7 +49,7 @@ export function SezStileDiVita({ f }) {
       </div>
       <Grow multi
         className="inp"
-        rows={3}
+        rows={1}
         value={a.life}
         onChange={text('life')}
         placeholder="Sonno (ore e qualità), stress, fumo, alcol, acqua, passi al giorno, lavoro sedentario…"

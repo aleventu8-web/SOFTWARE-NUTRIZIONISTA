@@ -193,15 +193,49 @@ export function resolveSession(plan, s, w, lib) {
   const info = weekInfo(plan.params, w);
   const spec = specFor(plan, s, info, lib);
   let ei = 0; let gi = 0;
+  // rosso delle modifiche: confronto con la scheda da cui è partita («Nuova scheda dall'ultima»), settimana per settimana;
+  // `b.red` true/false lo mette o lo toglie a mano. La pagina Professionista (scheda «come progettata») usa la chiave 'P'.
+  const bw = plan.showChanges === false || !plan.base || !plan.base.w ? null : plan.base.w[plan._asDesigned ? 'P' : w] || null;
   const rows = s.blocks.map((b) => {
-    if (b.type === 'ex') return resolveEx(plan, b, w, info, lib, spec, String(++ei));
-    if (b.type === 'group') return resolveGroup(plan, b, w, info, lib, LETTERS[gi++ % LETTERS.length]);
-    return { kind: 'text', blockId: b.id, title: b.title, body: b.body, vis: b.vis };
+    let r;
+    if (b.type === 'ex') r = resolveEx(plan, b, w, info, lib, spec, String(++ei));
+    else if (b.type === 'group') r = resolveGroup(plan, b, w, info, lib, LETTERS[gi++ % LETTERS.length]);
+    else r = { kind: 'text', blockId: b.id, title: b.title, body: b.body, vis: b.vis };
+    if (plan.showChanges !== false) {
+      const auto = bw ? (!(b.id in bw) ? 'new' : bw[b.id] !== rowSig(r) ? 'changed' : null) : null;
+      r.chg = b.red === false ? null : b.red === true && !auto ? 'manual' : auto;
+    }
+    return r;
   });
   const out = { id: s.id, name: s.name, note: s.note || '', noteCoach: s.noteCoach || '', rows };
   out.sets = rows.reduce((a, r) => a + (r.kind === 'ex' ? r.sets : r.kind === 'group' ? r.sets * r.items.length : 0), 0);
   out.minutes = sessionMinutes(rows, plan.params);
   return out;
+}
+
+// ciò che il paziente legge di una riga: se cambia, la riga è «cambiata»
+function rowSig(r) {
+  if (r.kind === 'ex') return JSON.stringify([r.name, r.sets, r.reps, r.rest, r.rir, r.noteClient]);
+  if (r.kind === 'group') return JSON.stringify([r.sets, r.rest, r.noteClient, r.items.map((it) => [it.name, it.reps, it.rir, it.noteClient])]);
+  return JSON.stringify([r.title, r.body, r.vis]);
+}
+// fotografia di una scheda per il rosso della scheda che parte da lei: per ogni settimana (e 'P' = come progettata) blocco → firma
+export function changeBase(plan, lib) {
+  const snap = (pl, w) => {
+    const o = {};
+    for (const sess of pl.sessions) for (const r of resolveSession({ ...pl, base: null }, sess, w, lib).rows) o[r.blockId] = rowSig(r);
+    return o;
+  };
+  const w = {};
+  for (const k of weekList(plan.params)) w[k] = snap(plan, k);
+  w.P = snap(withoutOverrides(plan), '1');
+  return { at: plan.date || '', w };
+}
+// quante righe sono in rosso in tutta la scheda (righe della pagina Professionista)
+export function changesCount(plan, lib) {
+  if (plan.showChanges === false) return 0;
+  const d = withoutOverrides(plan);
+  return d.sessions.reduce((a, sess) => a + resolveSession(d, sess, '1', lib).rows.filter((r) => r.chg).length, 0);
 }
 
 export function resolveWeek(plan, w, lib) {
@@ -260,6 +294,7 @@ export function sessionMinutes(rows, params) {
 function reId(blocks) {
   return blocks.map((b) => {
     const nb = { ...clone(b), id: uid('b') };
+    delete nb.red; // il rosso messo a mano resta nella scheda, non passa a protocolli e copie
     if (nb.items) nb.items = nb.items.map((it) => ({ ...it, id: uid('i') }));
     return nb;
   });
@@ -449,6 +484,7 @@ export function withoutOverrides(plan) {
   const strip = (o) => { const { over, ...rest } = o; return rest; };
   return {
     ...plan,
+    _asDesigned: true, // per il rosso: si confronta con la scheda di partenza «come progettata»
     params: { ...plan.params, spec: [] },
     sessions: plan.sessions.map((s) => ({
       ...s,

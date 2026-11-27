@@ -1,6 +1,8 @@
 // Fogli di stile: APP_CSS (interfaccia), CS_CSS (scheda cliente), DOC_CSS (documento scaricabile)
 
 export const CS_CSS = `
+.cs tr.chg td,.cs tr.chg td b{color:#c62828}
+.cs-legend{color:#c62828;font-size:12px;margin:4px 0 10px}
 .cs{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c2733;font-size:13px;line-height:1.5;max-width:820px;margin:0 auto}
 .cs h1,.cs h2,.cs h3,.cs h4,.cs p,.cs dl,.cs dd{margin:0}
 .cs-cover{padding:28px 28px 22px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#16978d);color:#fff;margin-bottom:18px}
@@ -536,10 +538,40 @@ ul.pgrid{list-style:none;margin:0;padding:0}
 .home-search input:focus{outline:0}
 .home-actions{display:flex;gap:8px;flex-wrap:wrap}
 .home-empty{margin:10px 0}
+.setup-card h2 small{font-weight:400;color:var(--mut);font-size:12.5px;margin-left:6px}
+.setup-go{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2)}
+.setup-go .hint{flex:1 1 320px;margin:0}
+/* rosso delle modifiche rispetto alla scheda di partenza */
+.chgw.chg{box-shadow:inset 3px 0 0 #c62828;border-radius:4px}
+.chgw.chg .nm,.chgw.chg .gk,.chgw.chg .cell input,.chgw.chg .tb-title,.chgw.chg .textblock b{color:#c62828}
+.chg-legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:0 0 10px}
+.chg-legend b{color:#c62828}
 .setup-det{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
-.setup-det summary{cursor:pointer;font-weight:600;font-size:14px}
+.setup-det summary{cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px;list-style:none}
+.setup-det summary::-webkit-details-marker{display:none}
+.setup-det summary::before{content:'';flex:none;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s;margin:0 2px}
+.setup-det[open] summary::before{transform:rotate(45deg)}
+.setup-det .sd-t{flex:none}
+.setup-det .sd-line{flex:1 1 auto;min-width:0;font-weight:400;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setup-det summary .btn{flex:none;margin-left:auto}
+.setup-det .af{margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
+.setup-det .sd-foot{margin:10px 0 0}
+.af{display:grid;gap:14px}
+.af-row{display:grid;gap:12px 16px;align-items:start}
+.af-row.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.af-row.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.af .fld>span small{font-weight:400;color:var(--mut)}
+.af .seg{display:flex;width:100%}
+.af .seg button{flex:1 1 0;white-space:nowrap}
+.af .sel{height:36px}
+.af-line{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.af-line .seg{width:auto;flex:none}
+.af .seg button.on{background:var(--pri-l);color:var(--pri-d);box-shadow:inset 0 0 0 1px var(--pri)}
+.af .seg button{min-height:30px}
+@media(max-width:900px){.af-row.c3,.af-row.c4{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.af-row.c3,.af-row.c4{grid-template-columns:1fr}}
 .setup-det summary small{font-weight:400;color:var(--mut);margin-left:6px}
-.setup-det .grid4{margin-top:12px}
+
 /* ---- adattamento a schermi stretti ---- */
 @media (max-width:1100px){
   .layout{grid-template-columns:1fr}
@@ -637,7 +669,8 @@ button.chip.var-pick:hover{background:var(--pri-l)}
 button.chip.var-pick.flagged{border-color:#ecd9a0;color:var(--warn)}
 .chip.lvl3{background:#efe9fb;color:#5b21b6}
 .auto{display:grid;gap:12px}
-.auto .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.auto .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start}
+.auto .grid2 .sel,.auto .grid4 .sel{height:38px}
 .auto-chips{display:flex;flex-wrap:wrap;gap:6px}
 .achip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:12.5px;font-weight:500;color:var(--mut)}
 .achip.on{background:var(--pri-l);border-color:var(--pri);color:var(--pri-d)}

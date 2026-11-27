@@ -1,13 +1,12 @@
 // Comandi che il programma unico (Studio) può dare al programma quando lo contiene in un riquadro (modalità incorporata):
 // scegliere il paziente, aprire o rinnovare una scheda, aprire la libreria esercizi, guida, dove ci si trova.
 // Si ricrea a ogni disegno della schermata, così «where» vede sempre lo stato attuale.
-import { clone, uid } from '../engine.js';
-import { todayIso } from '../store.js';
+import { clone } from '../engine.js';
 
 // nome e cognome in forma confrontabile: minuscolo, senza accenti né spazi doppi
 const nk = (c) => `${(c && c.surname) || ''} ${(c && c.name) || ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
-export function makeEmbedApi({ plansRef, planRef, persistNow, persistPlan, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state }) {
+export function makeEmbedApi({ plansRef, planRef, persistNow, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state }) {
   const { plan, protoEdit, ctxPatient, view, showEx } = state;
   return {
     flush: () => persistNow(),
@@ -28,14 +27,14 @@ export function makeEmbedApi({ plansRef, planRef, persistNow, persistPlan, leave
       openPlan(clone(p));
       return true;
     },
+    // «Nuova scheda dall'ultima»: parte dall'ultima scheda SALVATA del paziente (quelle in sospeso non contano, se ce n'è una salvata)
     next: (who) => {
       const list = plansRef.current.filter((x) => nk(x.client) === nk(who)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
       if (!list.length) return false;
       persistNow(); leaveProto();
       setCtxPatient({ surname: list[0].client.surname, name: list[0].client.name });
       setShowEx(false);
-      const p = clone(list[0]); p.id = uid('plan'); p.date = todayIso(); delete p.log;
-      openPlan(p); persistPlan(p, true);
+      nextCycle((list.find((x) => !x.draft) || list.find((x) => !x.copyOfLast) || list[0]).id, true);
       return true;
     },
     exercises: () => setShowEx(true),

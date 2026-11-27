@@ -1,8 +1,9 @@
-// Alternative pronte: salvare una opzione del piano nella libreria e gestire l'elenco (nome, categoria, elimina).
-import { React, useState } from '../react-shim.js';
-import { Modal, Ic } from './common.jsx';
+// Alternative pronte: salvare una opzione del piano nella libreria e gestire l'elenco (nome, categoria, alimenti e quantità, elimina).
+import { React, useState, useMemo, useContext } from '../react-shim.js';
+import { Modal, Ic, Ctx } from './common.jsx';
+import { BlockList, optionDesc } from './blocks.jsx';
 import { ALT_CATS, catLabel } from '../readyalts.js';
-import { fmtNum } from '../engine.js';
+import { fmtNum, calcDoc } from '../engine.js';
 
 const nutText = (n) => (n ? `${fmtNum(n.kcal, 0)} kcal · P ${fmtNum(n.pro, 0)} · G ${fmtNum(n.fat, 0)} · C ${fmtNum(n.cho, 0)}` : '');
 
@@ -57,9 +58,98 @@ export function SaveReadyAlt({ dlg, onOk, onClose }) {
   );
 }
 
-// elenco delle alternative pronte: rinomina, cambia categoria, elimina
+// modifica degli alimenti di una alternativa pronta con lo stesso editor del piano (ricerca alimenti, quantità, note), su un piccolo
+// documento a parte: niente tocca il piano aperto. «Salva» riscrive la voce della libreria (alimenti, anteprima e valori).
+const RA_BLOCK = 'b_ra_edit';
+const RA_OPT = 'o_ra_edit';
+export function EditReadyAlt({ item, onSave, onClose }) {
+  const ctx = useContext(Ctx);
+  const [mini, setMini] = useState(() => ({
+    mode: ctx.doc && ctx.doc.mode,
+    variant: null,
+    patient: { name: '', date: '' },
+    general: [],
+    notes: { blocks: [] },
+    plan: [{ id: RA_BLOCK, type: 'alts', title: item.name, options: [{ id: RA_OPT, title: item.name, children: JSON.parse(JSON.stringify(item.children)) }] }],
+  }));
+  const calc = useMemo(() => calcDoc(ctx.db, mini), [ctx.db, mini]);
+  const dispatch = (a) => {
+    if (a.type !== 'edit') return;
+    setMini((m) => {
+      const d = JSON.parse(JSON.stringify(m));
+      a.fn(d);
+      return d;
+    });
+  };
+  const opt = mini.plan[0].options[0];
+  const nut = calc.byOption[RA_OPT] && calc.byOption[RA_OPT].tot;
+  const save = () =>
+    onSave({
+      children: JSON.parse(JSON.stringify(opt.children)),
+      desc: optionDesc(mini, calc, opt),
+      nut: nut ? { kcal: nut.kcal, pro: nut.pro, fat: nut.fat, cho: nut.cho } : null,
+    });
+  const local = {
+    ...ctx,
+    doc: mini,
+    calc,
+    dispatch,
+    edit: (fn, key) => dispatch({ type: 'edit', fn, key }),
+    changes: null,
+    textBy: null,
+    textFind: null,
+    fold: null,
+    view: 'pro',
+    variant: null,
+    avoid: null,
+    openLib: null, // dentro questa finestra niente altre finestre (libreria protocolli, alternative pronte)
+    openAltPick: null,
+    openAltSave: null,
+    openAltManage: null,
+  };
+  return (
+    <Modal
+      title={`Modifica «${item.name}»`}
+      wide
+      onClose={onClose}
+      foot={
+        <>
+          <button className="btn" onClick={onClose}>
+            Annulla
+          </button>
+          <button className="btn primary" onClick={save} disabled={!opt.children.length} data-ra-edit-save>
+            Salva l’alternativa
+          </button>
+        </>
+      }
+    >
+      <p className="muted">Cambia alimenti e quantità come nel piano. I piani in cui l’avevi già inserita non cambiano.</p>
+      {nut && <p className="ra-nut" data-ra-edit-nut>{nutText(nut)}</p>}
+      <div className="ra-editor" data-ra-editor>
+        <Ctx.Provider value={local}>
+          <BlockList containerId={RA_OPT} blocks={opt.children} scope="option" emptyHint="Alternativa vuota: aggiungi un elenco di alimenti con +." />
+        </Ctx.Provider>
+      </div>
+    </Modal>
+  );
+}
+
+// elenco delle alternative pronte: rinomina, cambia categoria, modifica alimenti e quantità, elimina
 export function ManageReadyAlts({ items, onChange, onDelete, onClose }) {
   const [q, setQ] = useState('');
+  const [editing, setEditing] = useState(null);
+  const cur = editing && items.find((x) => x.id === editing);
+  if (cur)
+    return (
+      <EditReadyAlt
+        item={cur}
+        onClose={() => setEditing(null)}
+        onSave={(p) => {
+          onChange(cur.id, p);
+          setEditing(null);
+        }}
+      />
+    );
   const list = items.filter((x) => !q.trim() || (x.name + ' ' + x.desc).toLowerCase().includes(q.trim().toLowerCase()));
   return (
     <Modal
@@ -74,7 +164,7 @@ export function ManageReadyAlts({ items, onChange, onDelete, onClose }) {
     >
       <p className="muted">
         Per aggiungerne una: nel piano apri il menu ⋯ di una alternativa e scegli «Salva tra le alternative pronte». Si inseriscono dal menu «Alternative pronte»
-        di ogni blocco di alternative.
+        di ogni blocco di alternative. «Modifica» cambia alimenti e quantità.
       </p>
       {items.length > 5 && <input className="inp" placeholder="Cerca…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />}
       {!items.length && <p className="empty-hint" data-ra-empty>Nessuna alternativa pronta per ora.</p>}
@@ -96,6 +186,9 @@ export function ManageReadyAlts({ items, onChange, onDelete, onClose }) {
                   </option>
                 ))}
               </select>
+              <button className="btn small" title="Cambia alimenti e quantità" onClick={() => setEditing(x.id)} data-ra-edit>
+                <Ic n="edit" s={14} /> Modifica
+              </button>
               <button className="icon-btn" title="Elimina dalla libreria" onClick={() => onDelete(x.id)} data-ra-del>
                 <Ic n="trash" s={15} />
               </button>

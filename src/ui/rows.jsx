@@ -270,7 +270,15 @@ export function RowsTable({ block, exchange }) {
               (chg ? ' chg chg-' + chg.kind : '')
             }
             data-chg={chg ? chg.kind : undefined}
-            title={chg ? (chg.kind === 'new' ? 'Nuovo rispetto al piano ripreso' : 'Prima: ' + wasText(chg)) : undefined}
+            title={
+              chg
+                ? chg.kind === 'new'
+                  ? 'Nuovo rispetto al piano ripreso'
+                  : chg.kind === 'manual'
+                    ? 'Segnato in rosso a mano'
+                    : 'Prima: ' + wasText(chg)
+                : undefined
+            }
             onDragOver={(e) => {
               if (dragRow.current != null) {
                 e.preventDefault();
@@ -419,6 +427,24 @@ export function RowsTable({ block, exchange }) {
                     onClick: () => patch({ note: hasNote ? undefined : '' }, null),
                   },
                   { icon: 'copy', label: 'Duplica riga', onClick: () => edit(ops.duplicateRow(block.id, row.id)) },
+                  {
+                    // rosso a mano: si toglie da una riga cambiata, si mette su una riga non cambiata (vale anche nel PDF)
+                    icon: 'edit',
+                    label: chg ? 'Togli il rosso' : 'Segna in rosso',
+                    onClick: () =>
+                      patch(
+                        {
+                          red: chg
+                            ? chg.kind === 'manual'
+                              ? undefined
+                              : false
+                            : row.red === false
+                              ? undefined
+                              : true,
+                        },
+                        null,
+                      ),
+                  },
                   {
                     icon: 'up',
                     label: 'Sposta su',

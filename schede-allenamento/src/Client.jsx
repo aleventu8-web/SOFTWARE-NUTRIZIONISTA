@@ -66,10 +66,13 @@ function exCell(ctx, exId, name, noteHtml) {
 }
 
 // ---------- scheda del paziente (HTML) ----------
-function coverHtml(plan, cv) {
+// c'è almeno una riga in rosso nelle settimane scelte? (la legenda compare solo allora)
+export const anyChg = (weeks) => weeks.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)));
+function coverHtml(plan, cv, hasChg) {
   const t = plan.text; const who = whoOf(plan);
   const out = [];
   out.push(`<header class="cs-cover"><div class="cs-kicker">Scheda di allenamento</div><h1>${esc(who ? who.toUpperCase() : 'NOME COGNOME')}</h1><div class="cs-meta">${esc(fmtDate(plan.date))} · ${esc(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + esc(plan.variant) : ''}</div></header>`);
+  if (hasChg) out.push('<p class="cs-legend">In rosso le modifiche rispetto alla scheda precedente.</p>');
   if (plan.planNote) out.push(`<p class="cs-plannote">${nl(plan.planNote)}</p>`);
   if (cv.principi && t.principi.length) out.push(`<section class="cs-sec"><h2>Principi dell'allenamento</h2><div class="cs-cards">${t.principi.map((x) => `<div class="cs-card"><div class="cs-ico">${esc(x.icon)}</div><h4>${esc(x.title)}</h4><p>${nl(x.body)}</p></div>`).join('')}</div></section>`);
   if (cv.riscaldamento && t.riscaldamento.length) out.push(`<section class="cs-sec"><h2>Riscaldamento</h2><ol class="cs-wu">${t.riscaldamento.map((x) => `<li><span class="cs-time">${esc(x.time)}</span><div><b>${esc(x.title)}</b><p>${nl(x.body)}</p></div></li>`).join('')}</ol></section>`);
@@ -86,14 +89,15 @@ function sessionHtml(plan, rs, cv, N, ctx) {
   const body = rs.rows.map((r) => {
     if (r.kind === 'text') {
       if (r.vis !== 'client' || (!r.title && !r.body)) return '';
-      return `<tr class="tx"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`;
+      return `<tr class="tx${r.chg ? ' chg' : ''}"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`;
     }
     if (r.kind === 'ex') {
-      return `<tr class="ex-r"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${fmtRange(r.reps)}</td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? `<td>${fmtRir(r.rir, scale)}</td>` : ''}</tr>`;
+      return `<tr class="ex-r${r.chg ? ' chg' : ''}"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${fmtRange(r.reps)}</td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? `<td>${fmtRir(r.rir, scale)}</td>` : ''}</tr>`;
     }
     const gnote = cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '';
-    const h = `<tr class="g-h"><td class="n">${esc(r.letter)}</td><td class="ex"><b>${esc(r.kindLabel)} ${esc(r.letter)}</b><div class="nt">Esercizi uno di seguito all'altro, recupero solo a fine giro.</div>${gnote}</td><td>${r.sets}</td><td></td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`;
-    const items = r.items.map((it) => `<tr class="g-i"><td class="n">${esc(it.label)}</td><td class="ex">${exCell(ctx, it.exId, it.name, note(it))}</td><td></td><td>${fmtRange(it.reps)}</td>${cv.showRest ? '<td></td>' : ''}${cv.showRir ? `<td>${fmtRir(it.rir, scale)}</td>` : ''}</tr>`).join('');
+    const c = r.chg ? ' chg' : '';
+    const h = `<tr class="g-h${c}"><td class="n">${esc(r.letter)}</td><td class="ex"><b>${esc(r.kindLabel)} ${esc(r.letter)}</b><div class="nt">Esercizi uno di seguito all'altro, recupero solo a fine giro.</div>${gnote}</td><td>${r.sets}</td><td></td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`;
+    const items = r.items.map((it) => `<tr class="g-i${c}"><td class="n">${esc(it.label)}</td><td class="ex">${exCell(ctx, it.exId, it.name, note(it))}</td><td></td><td>${fmtRange(it.reps)}</td>${cv.showRest ? '<td></td>' : ''}${cv.showRir ? `<td>${fmtRir(it.rir, scale)}</td>` : ''}</tr>`).join('');
     return h + items;
   }).join('');
   const dur = cv.showDuration ? `<span class="cs-dur">≈ ${Math.round(rs.minutes + plan.params.warmupMin)} min</span>` : '';
@@ -114,7 +118,7 @@ export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
   const t = plan.text;
   const pro = proOf(plan);
   const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(pro.name)}</b><span>${esc(pro.role)}</span><span>${esc(pro.web)}</span></div></footer>`;
-  return coverHtml(plan, cv) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + foot;
+  return coverHtml(plan, cv, anyChg(chosen)) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + foot;
 }
 
 export function clientDocHtml(plan, allWeeks) {

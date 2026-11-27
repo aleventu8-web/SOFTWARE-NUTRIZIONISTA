@@ -260,7 +260,7 @@ export function planFromAuto({ base, auto, who, text, libList, flagsOf }) {
   const p = newPlanFromProtocol({ ...base, variants: [{ ...variant, sessions: [], spec: [], weekNotes: {} }] }, variant.id, who, text);
   p.sessions = sessions;
   p.protocolId = 'auto';
-  p.protocolName = 'Scheda automatica';
+  p.protocolName = 'Scheda dalle impostazioni';
   p.variant = (SPLITS.find((s) => s.id === structure) || { label: structure }).label;
   p.params.level = a.level;
   p.params.targets = targetsForLevel(a.level);

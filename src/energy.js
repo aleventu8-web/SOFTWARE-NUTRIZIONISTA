@@ -114,9 +114,8 @@ export function energyOf({ sex, age, kg, cm, en, conds = [] } = {}) {
 
   const prot = { gkg: nn(e.prot) };
   const out = { ok: missing.length === 0, missing, goal, walk, warn, loss, gain, prot, rows: [] };
-  if (out.ok) {
-    out.bmr = bmrOf(sex, kg, cm, age);
-    out.tef = out.bmr.avg * K.tef;
+  // kcal degli sport: bastano il peso e le sedute (si vedono anche se mancano sesso, età o altezza per il basale)
+  if (kg > 0) {
     const rows = [];
     for (const s of SPORTS) {
       const r = e.sport[s.id];
@@ -133,6 +132,10 @@ export function energyOf({ sex, age, kg, cm, en, conds = [] } = {}) {
     out.rows = rows;
     out.sportWeek = rows.reduce((s, r) => s + r.week, 0);
     out.sportDay = out.sportWeek / 7;
+  }
+  if (out.ok) {
+    out.bmr = bmrOf(sex, kg, cm, age);
+    out.tef = out.bmr.avg * K.tef;
     out.maintenance = out.bmr.avg + out.tef + walk.total + out.sportDay;
     out.target = out.maintenance + goal;
     out.parts = [

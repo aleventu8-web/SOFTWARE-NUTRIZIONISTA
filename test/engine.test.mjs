@@ -42,9 +42,40 @@ function find(blocks, id) {
   }
   return null;
 }
+// Dal 27/11/2026 nel totale del giorno conta sempre la MEDIA delle opzioni; l'Excel invece contava la prima opzione dove
+// il protocollo diceva così (`count: 'first'`). Per confrontare il giorno con l'Excel si calcola una copia del piano in cui
+// quei blocchi hanno solo la prima opzione (media di una sola opzione = la prima); la media vera si controlla qui sotto.
+function excelRuleDoc(doc) {
+  const d = structuredClone(doc);
+  (function walk(list) {
+    for (const b of list || []) {
+      if (b.type === 'alts' && (b.count || 'first') === 'first' && b.options && b.options.length > 1) b.options = [b.options[0]];
+      walk(b.children);
+      (b.options || []).forEach((o) => walk(o.children));
+    }
+  })(d.plan);
+  return d;
+}
+let avgBad = 0;
 for (const p of PROTOCOLS) {
   const doc = docFromProtocol(p);
-  const c = calcDoc(db, doc);
+  const c = calcDoc(db, doc, { mode: 'excel' }); // confronto con l'Excel: grammi esatti
+  const cXl = calcDoc(db, excelRuleDoc(doc), { mode: 'excel' });
+  // le alternative contano nel totale come media delle opzioni
+  (function walk(list) {
+    for (const b of list || []) {
+      if (b.type === 'alts' && (b.options || []).length > 1) {
+        const ts = b.options.map((o) => c.byOption[o.id].tot);
+        const m = ts.reduce((s, t) => s + t.kcal, 0) / ts.length;
+        if (Math.abs(c.byBlock[b.id].tot.kcal - m) > 1e-6) {
+          avgBad++;
+          console.log(`  ✗ ${p.id} ${b.id}: il blocco alternative non conta la media (${c.byBlock[b.id].tot.kcal} invece di ${m})`);
+        }
+      }
+      walk(b.children);
+      (b.options || []).forEach((o) => walk(o.children));
+    }
+  })(doc.plan);
   const xl = XL[p.id] || {};
   let n = 0,
     nb = 0,
@@ -52,7 +83,7 @@ for (const p of PROTOCOLS) {
   for (const [id, v] of Object.entries(xl)) {
     if (!v || v.every((x) => x == null)) continue;
     let got;
-    if (id === '_day') got = c.day;
+    if (id === '_day') got = cXl.day;
     else if (c.byOption[id]) got = c.byOption[id].tot;
     else if (c.byBlock[id]) {
       const b = c.byBlock[id];
@@ -119,7 +150,7 @@ function* opts(list) {
 }
 for (const p of PROTOCOLS) {
   const doc = docFromProtocol(p);
-  const c = calcDoc(db, doc);
+  const c = calcDoc(db, doc, { mode: 'excel' }); // confronto con l'Excel: grammi esatti
   const xl = XL[p.id] || {};
   for (const o of opts(doc.plan)) {
     const v = xl[o.id];
@@ -137,4 +168,6 @@ for (const p of PROTOCOLS) {
       }
   }
 }
-process.exit(bad ? 1 : 0);
+if (avgBad) console.log(`${avgBad} blocchi alternative non contano la media`);
+else console.log('Alternative: nel totale conta la media delle opzioni (tutti i blocchi)');
+process.exit(bad || avgBad ? 1 : 0);

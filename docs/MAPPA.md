@@ -6,12 +6,14 @@ Per ogni argomento: **File**, **Dati salvati**, **Test** e **Regole** (privacy c
 
 ## 1. Anamnesi
 
-La scheda del paziente: si compila nella cartella, si salva da sola, guida dieta e allenamento (vincoli) e produce il PDF e l'Excel da consegnare. Sezioni, nell'ordine: Anagrafica, Obiettivi, Alimentazione, Salute, Stile di vita, Esami del sangue, Consensi e note riservate, Allenamento (facoltativa). Colonna a destra: Note importanti, Dispendio energetico, Quadro d'insieme, «Cosa cambia nei piani».
+La scheda del paziente: si compila nella cartella, si salva da sola, guida dieta e allenamento (vincoli) e produce il PDF e l'Excel da consegnare. Sezioni, nell'ordine: Anagrafica, Obiettivi, Alimentazione, Salute, Stile di vita, Esami del sangue, Consensi e note riservate, Allenamento (facoltativa). Colonna a destra: Note importanti, Dispendio energetico, Quadro d'insieme, «Cosa cambia nei piani». Aprendo un paziente la prima scheda della cartella è l'anamnesi (`Folder` in `studio/src/Pages.jsx`).
+
+Aspetto (dal 27/11/2026, seconda versione): stesso stile e stessa larghezza delle altre schede (come il Controllo). In cima una sola barra (`.an-top`/`.an-bar`: stato, indice delle sezioni, «Allenamento» sì/no, PDF, scudo con la nota sulla privacy); poi ogni sezione è una scheda bianca sempre aperta (`Sec` in `fields.jsx`, `.an-sec.card`) con il titolo in grassetto, etichetta sopra il campo e nessun riquadro intorno ai campi. La spiegazione di una sezione sta nella «i» accanto al titolo. Stile in fondo a `studio/src/style.css` («anamnesi … stesso stile del Controllo»).
 
 **File**
 
 - Pagina e salvataggio automatico: `studio/src/Anamnesi.jsx`. Compone le sezioni e passa a ciascuna l'oggetto `f` (`a` dati, `set`, `tog`, `togLink`, `addX`, `dropX`, `one`, `text`, `setZone`, `flush`).
-- Sezioni e schede: `studio/src/anamnesi/` con `Sez*.jsx` (una per sezione), `DispendioEnergetico.jsx`, `QuadroInsieme.jsx` (da qui si scarica l'Excel), `CosaCambia.jsx`, `ConsChips.jsx` (chip dei vincoli nell'intestazione della cartella), `fields.jsx` (caselle, pillole, sezione comprimibile), `helpers.js` (elenchi di scelte, età, BMI). Grafici piccoli: `studio/src/Charts.jsx`.
+- Sezioni e schede: `studio/src/anamnesi/` con `Sez*.jsx` (una per sezione), `DispendioEnergetico.jsx`, `QuadroInsieme.jsx` (da qui si scarica l'Excel), `CosaCambia.jsx`, `ConsChips.jsx` (chip dei vincoli nell'intestazione della cartella), `fields.jsx` (caselle, pillole, sezione a riga `Sec`), `helpers.js` (elenchi di scelte, età, BMI). Grafici piccoli: `studio/src/Charts.jsx`.
 - Calcoli puri in `src/`: `body.js` (composizione corporea), `energy.js` (fabbisogno e macro), `checkup.js` (colloquio di controllo), `num.js` (numeri scritti a mano), `constraints.js` (vincoli: diete e intolleranze, 14 allergeni, scelte alimentari, condizioni, zone con dolore).
 - Uscite: `src/anamSheet.js` (Excel: `snapshot`, `buildAnamSheet`, `sheetFileName`) con `src/xlsx.js` e `src/zip.js`; `src/anamPdf.js` (PDF).
 - Dove i vincoli arrivano: dieta `src/ui/consbanner.jsx` e `src/embed.js` (`usePatientCons`, `usePatientLabs`); allenamento `schede-allenamento/src/cons.jsx` e `schede-allenamento/src/embed.js`.
@@ -20,7 +22,7 @@ La scheda del paziente: si compila nella cartella, si salva da sola, guida dieta
 
 - `studio.patients.v1` → paziente → `anam`: `{ v, updated, … }` con campi di testo, elenchi di scelte (`diets`, `allergies`, `choices`, `conds`, `goals`, `source`…) e voci aggiunte a mano con suffisso `X` (`dietsX`…), `limits` (zona → livello), `parq`, `day` (giornata tipo), `en` (dispendio energetico), `note` (riservate), `important`.
 - Gli **esami del sangue non stanno in `anam`**: sono righe delle misurazioni (`meas.rows`), nello stesso giorno del controllo. Anche peso e altezza arrivano dalle Misurazioni.
-- Preferenze di interfaccia, fuori dalle copie: `anam.open` (sezioni aperte), `anam.train` (sezione Allenamento mostrata), `anam.custom.v1` (voci aggiunte agli elenchi estendibili).
+- Preferenze di interfaccia, fuori dalle copie: `anam.train` (sezione Allenamento mostrata), `anam.custom.v1` (voci aggiunte agli elenchi estendibili).
 
 **Test**
 
@@ -58,9 +60,12 @@ Il piano alimentare del paziente: parte da un protocollo (o da un piano già fat
 
 **Regole**
 
-- Un piano nuovo nasce «in sospeso»: si salva comunque da solo, ma diventa «Salvato» solo con «Salva piano». Un piano nuovo dello stesso protocollo riapre la bozza invece di duplicarla; «Riparti dall'ultimo» crea una copia etichettata (`putPlan`, `settlePlan` in `src/app/plans.js`).
+- Un piano nuovo nasce «in sospeso»: si salva comunque da solo, ma diventa «Salvato» solo con «Salva piano». Un piano salvato che cambia torna «in sospeso» sullo stesso file finché non si salva di nuovo (riaprirlo senza cambiare niente non conta). Un piano nuovo dello stesso protocollo riapre la bozza invece di duplicarla (`putPlan`, `settlePlan` in `src/app/plans.js`).
+- «Nuovo piano dall'ultimo» (`continueFrom` in `src/app/patients.js`): file nuovo copiato dall'ultimo piano **salvato** (`lastPlanOf`), con `copyOfLast` e `copyOf` (id del piano di partenza); la base del rosso (`doc.base`) è quel piano e i segni di rosso messi a mano non si portano dietro (`clearRedMarks`). Se esiste già una copia in sospeso dallo stesso piano, si riapre quella. Riaprire un piano dalla cartella non cambia la sua base.
+- Totali: alternative e gruppi di scambio contano nel totale del giorno sempre come **media delle opzioni** (`calcDoc` in `src/engine.js`; un vecchio `b.count` salvato non conta più). «Rendi simili» (`equalizeAlts`) sta accanto ai totali del blocco e avvicina le altre opzioni alla **prima**.
+- Alternative pronte: in Libreria «Modifica» apre gli alimenti di una voce nello stesso editor del piano, su un piccolo documento a parte (`EditReadyAlt` in `src/ui/readyalts.jsx`); il piano aperto non cambia.
 - Vista e PDF del paziente: **niente calorie né valori nutrizionali** se il professionista non attiva l'interruttore (`nutriMeals`, `nutriTotal`).
-- Riprendendo un piano, ciò che è cambiato rispetto a quanto il paziente aveva già visto è in rosso (editor, anteprima, PDF; `doc.base`). `snapshotOf` toglie dal piano ripreso ciò che non va portato avanti (`cond`, `copyOfLast`).
+- In un piano nato da «Nuovo piano dall'ultimo», ciò che è cambiato rispetto al piano di partenza è in rosso (editor, anteprima, PDF; `doc.base`). Dal menu ⋯ della riga: «Togli il rosso» (`row.red = false`) e «Segna in rosso» anche su una riga non cambiata (`row.red = true`, `kind: 'manual'`); vale anche senza base (`changesOf` in `src/changes.js`). `snapshotOf` toglie dal piano ripreso ciò che non va portato avanti (`cond`, `copyOfLast`).
 - Condizioni e intolleranze del piano (`doc.cond`) si sommano a quelle dell'anamnesi. Il controllo dei testi segnala frase per frase: «grave» per glutine, lattosio, allergie e scelte alimentari; «da valutare» per le condizioni.
 - Ogni modifica passa da `edit(ops.…)`: le funzioni di `store.js` cambiano una copia del documento, così annulla e ripeti funzionano.
 - Gli id di blocchi e righe (`b…`, `r…`, `o…`) vengono da `uid()` e non hanno significato.
@@ -119,7 +124,8 @@ Le schede di allenamento: da un protocollo (PPL, Upper/Lower, Full Body…) si g
 **Regole**
 
 - La pagina Professionista mostra la scheda «come progettata» (settimana 1). Ciò che scrive il professionista vale per tutte le settimane (puntino verde); le eccezioni di una sola settimana stanno in «Settimane» (puntino arancione). Nei dati: `block.fixed`, `block.sets`, `block.over[w]`. La fedeltà ai fogli originali deve restare a zero differenze.
-- Una scheda nuova nasce «in sospeso» finché non si preme «Salva scheda» (`draft: true`, `persistPlan(p, forceDraft)`).
+- Scelta della scheda (`schede-allenamento/src/Home.jsx`): «Impostazioni iniziali» è un modulo con tutti i parametri (`AutoForm` in `AutoDialog.jsx`: obiettivo, livello, allenamenti a settimana, struttura, volume, durata, attrezzatura, muscoli da privilegiare, addominali, settimane, deload, scala), che partono dall'anamnesi; «Crea la scheda» costruisce la scheda (`planFromAuto`, «Scheda dalle impostazioni»; ricrearla per lo stesso paziente sostituisce la bozza in sospeso). Sotto, «Oppure parti da un protocollo salvato». Non ci sono più le carte «Scheda automatica» e «Protocollo da parametri»; `AutoDialog` resta solo per modificare i protocolli da parametri già salvati. «Salva come protocollo» è un pulsante nella barra della scheda. Test: `ui.train-impostazioni`.
+- Una scheda nuova nasce «in sospeso» finché non si preme «Salva scheda» (`draft: true`, `persistPlan(p, forceDraft)`); una salvata che cambia torna in sospeso sullo stesso file. «Nuova scheda dall'ultima» (`nextCycle` in `schede-allenamento/src/App.jsx`, comando `next` dello Studio) copia l'ultima scheda salvata in un file nuovo (`copyOfLast`, `copyOf`); una seconda pressione riapre la copia in sospeso. Rosso delle modifiche (dal 27/11/2026): «Nuova scheda dall'ultima» salva in `plan.base` la fotografia della scheda di partenza (`changeBase` in `schede-allenamento/src/engine.js`: per ogni settimana e per la pagina Professionista, chiave `P`, blocco → firma di ciò che legge il paziente); `resolveSession` mette `r.chg` (`new`, `changed`, `manual`) su ogni riga. `b.red` true/false dal menu ⋯ della riga («Segna in rosso» / «Togli il rosso»); `plan.showChanges = false` lo nasconde (riga sopra la scheda, `ChangesBar` in `Editor.jsx`). Rosso nell'editor (`.chgw.chg`), nella vista Paziente e nella pagina stampabile (`tr.chg`, legenda) e nel PDF (`redden` in `pdf.js`). Il rosso vecchio non passa alla scheda successiva né ai protocolli (`reId` toglie `red`). Test: `ui.train-rosso`.
 - Il registro carichi (`plan.log`) non si copia in un'altra scheda e un protocollo creato da una scheda non porta il nome del cliente.
 - «Note importanti» (`plan.important`): solo per il professionista, non vanno nel PDF né nei protocolli e non compaiono in modifica protocollo.
 - Con `?embed=1` (dentro lo Studio) cliente, intestazione dei PDF e salvataggio dei file arrivano dal guscio.
@@ -200,3 +206,9 @@ Cosa resta nel browser, cosa va nel programma e come si salva e si ripristina tu
 - Tipi di copia (`kind`): `data` (pazienti e dati personali), `library`, `full`, `patient` (la cartella di un paziente). Il ripristino può «unire» o «sostituire»; «Annulla» è possibile per 48 ore.
 - Il `db` riceve solo `SYNC_KEYS` (libreria e profilo dello studio): **i dati dei pazienti non passano mai dal programma**. Senza `db` o senza accesso (`user`) tutto funziona lo stesso e la finestra «Dati» lo dice.
 - Una chiave nuova va subito in `LIB_KEYS` o in `DATA_KEYS`; nel dubbio è un dato personale.
+
+## Copie protette da password (dal 27/11/2026)
+
+- `studio/src/crypt.js`: `encryptText`, `decryptText`, `isProtected` (WebCrypto, AES-GCM 256, PBKDF2-SHA256 310 000 passaggi, sale e IV casuali a ogni salvataggio). File: `{ studio: 1, protected: 1, kind, alg, kdf, iter, salt, iv, data }`, nome con `-protetta.json`.
+- `studio/src/App.jsx`: `saveHealthFile` (copie «pazienti» e «completa», cartella di un paziente) chiede la password la prima volta (`PasswordSaveDialog` in `studio/src/Data.jsx`) e la tiene in memoria (`pwdRef`) finché la pagina resta aperta; `readFile` riconosce i file protetti e chiede la password (`PasswordOpenDialog`), poi segue il ripristino normale.
+- Test: `test/crypt.test.mjs`, `test/ui.studio.mjs` (E3–E5).

@@ -29,7 +29,7 @@ export function SezAlimentazione({ f }) {
       <Fld label="Abitudini alimentari">
         <Grow multi
           className="inp"
-          rows={3}
+          rows={1}
           value={a.habits}
           onChange={text('habits')}
           placeholder="Pasti al giorno e orari, dove mangia, chi cucina, appetito e fame nervosa, spuntini, bevande…"

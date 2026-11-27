@@ -103,7 +103,8 @@ function resolveRow(db, row, ctx) {
 // ---- calcolo ricorsivo ---------------------------------------------------------
 // Ritorna { byBlock, byRow, byOption, day, warnings }
 export function calcDoc(db, doc, opts) {
-  const mode = (opts && opts.mode) || doc.mode || 'excel';
+  // dal 27/11/2026 i nutrienti usano sempre i grammi prescritti (quelli che legge il paziente); `opts.mode` serve solo ai confronti con l'Excel
+  const mode = (opts && opts.mode) || 'prescribed';
   const res = { byBlock: {}, byRow: {}, byOption: {}, warnings: [], mode };
   const variant = doc.variant || null;
 
@@ -200,16 +201,8 @@ export function calcDoc(db, doc, opts) {
           avg = scale(avg, 1 / usable.length);
         }
         const refN = refRow && res.byRow[refRow.id] ? res.byRow[refRow.id].nutr : zero();
-        const pinRow = b.pinId && rows.find((r) => r.id === b.pinId);
-        const mode2 = b.count || 'avg';
-        contrib =
-          mode2 === 'ref'
-            ? refN
-            : mode2 === 'pin' && pinRow
-              ? res.byRow[pinRow.id].nutr
-              : mode2 === 'none'
-                ? zero()
-                : avg;
+        // nel totale conta sempre la media delle opzioni (scelta di Alessio, 27/11/2026): un vecchio `b.count` salvato non conta più
+        contrib = avg;
         res.byBlock[b.id] = { tot: contrib, contrib, avg, ref: refN };
         break;
       }
@@ -220,21 +213,10 @@ export function calcDoc(db, doc, opts) {
           res.byOption[o.id] = { tot: t };
           return t;
         });
-        const mode2 = b.count || 'first';
-        if (!tots.length) contrib = zero();
-        else if (mode2 === 'first') contrib = tots[0];
-        else if (mode2 === 'avg') {
-          contrib = zero();
-          for (const t of tots) contrib = add(contrib, t);
-          contrib = scale(contrib, 1 / tots.length);
-        } else if (mode2 === 'pin') {
-          const k = Math.max(
-            0,
-            opts2.findIndex((o) => o.id === b.pinId),
-          );
-          contrib = tots[k];
-        } else if (mode2 === 'max') contrib = tots.reduce((a, t) => (t.kcal > a.kcal ? t : a), tots[0]);
-        else contrib = zero();
+        // nel totale conta sempre la media delle opzioni (27/11/2026): un vecchio `b.count` salvato non conta più
+        contrib = zero();
+        for (const t of tots) contrib = add(contrib, t);
+        if (tots.length) contrib = scale(contrib, 1 / tots.length);
         res.byBlock[b.id] = { tot: contrib, contrib };
         break;
       }
@@ -434,7 +416,7 @@ export const ALT_COUNT_NOTE = {
 
 // ---- alternative simili ----------------------------------------------------------
 // Per ogni blocco "alternative" (es. le colazioni) regola le quantità delle opzioni in modo che i valori nutrizionali si avvicinino a quelli
-// dell'opzione di riferimento (la prima/quella scelta, oppure la media se nel totale conta la media).
+// della prima opzione (riferimento fisso dal 27/11/2026).
 // Priorità: 1) calorie (quasi esatte), 2) proteine, 3) carboidrati e grassi (solo un po'). Si muovono le quantità dei singoli alimenti
 // (da 0,5x a 2x), con una piccola penalità per cambiare troppo le ricette. Muta il documento passato (bozza). Ritorna { changed }.
 const W = { kcal: 400, pro: 4, cho: 0.4, fat: 0.4 };
@@ -474,20 +456,9 @@ export function equalizeAlts(db, doc, onlyId) {
   walk(doc.plan, (b) => {
     if (b.type !== 'alts' || (onlyId && b.id !== onlyId) || (b.options || []).length < 2) return;
     const tots = b.options.map((o) => ({ ...zero4(), ...((calc.byOption[o.id] || {}).tot || {}) }));
-    const mode = b.count || 'first';
-    const fixedIdx =
-      mode === 'first'
-        ? 0
-        : mode === 'pin'
-          ? Math.max(
-              0,
-              b.options.findIndex((o) => o.id === b.pinId),
-            )
-          : -1;
-    const T =
-      fixedIdx >= 0
-        ? tots[fixedIdx]
-        : Object.fromEntries(Object.keys(W).map((k) => [k, tots.reduce((s, t) => s + t[k], 0) / tots.length]));
+    // riferimento: sempre la prima opzione (27/11/2026)
+    const fixedIdx = 0;
+    const T = tots[0];
     if (!(T.kcal > 0)) return;
     const sc2 = {
       kcal: T.kcal * T.kcal,
