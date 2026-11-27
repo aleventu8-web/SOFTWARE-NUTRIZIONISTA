@@ -6,6 +6,7 @@ import { ops, emptyRow } from '../store.js';
 import { displayName, parseQty, fmtNum, plural, unitInfo } from '../engine.js';
 import { worst } from '../constraints.js';
 import { wasText } from '../changes.js';
+import { portionMode, eyePortion, eyeConvertible } from '../occhio.js';
 
 const STEPS_G = [1, 5, 10, 25, 50];
 const STEPS_U = [0.25, 0.5, 1];
@@ -187,8 +188,24 @@ function UnitSelect({ row, food, r, onChange }) {
   );
 }
 
+// la porzione a occhio che vedrà il paziente (solo per le righe in grammi: «2 uova» è già una misura a occhio)
+function EyeHint({ r, food }) {
+  if (!food || r.qty == null || !eyeConvertible(r.unit)) return '';
+  const e = eyePortion(food, r.shownGrams != null ? r.shownGrams : r.grams);
+  return e ? (
+    <span className="eye-h" data-eye-hint title="Così nel PDF del paziente">
+      {e.text}
+    </span>
+  ) : (
+    <span className="eye-h none" title="Nessuna misura a occhio per questo alimento: resta in grammi (la aggiungi da Alimenti)">
+      —
+    </span>
+  );
+}
+
 export function RowsTable({ block, exchange }) {
-  const { db, calc, dispatch, view, changes } = useContext(Ctx);
+  const { db, calc, dispatch, view, changes, doc } = useContext(Ctx);
+  const eyeOn = portionMode(doc) !== 'g'; // porzioni a occhio attive: si vedono nella colonna accanto alla quantità
   const rows = block.rows;
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const focusCell = (i, col) => {
@@ -223,12 +240,12 @@ export function RowsTable({ block, exchange }) {
   const [over, setOver] = useState(null);
 
   return (
-    <div className={'rows' + (exchange ? ' exch' : '')}>
+    <div className={'rows' + (exchange ? ' exch' : '') + (eyeOn ? ' eye-on' : '')}>
       <div className="rows-head" aria-hidden="true">
         <span className="c-grip" />
         <span className="c-food">Alimento</span>
         <span className="c-qty">Quantità</span>
-        <span className="c-g">≈ g</span>
+        <span className="c-g">{eyeOn ? 'a occhio' : '≈ g'}</span>
         {view === 'pro' && (
           <>
             <span className="c-n">kcal</span>
@@ -382,7 +399,13 @@ export function RowsTable({ block, exchange }) {
                 }}
               />
             </span>
-            <span className="c-g num">{showG ? `${fmtNum(r.grams, r.grams % 1 ? 1 : 0)} g` : ''}</span>
+            <span className="c-g num">{eyeOn && eyeConvertible(r.unit) ? (
+                <EyeHint r={r} food={food} />
+              ) : showG ? (
+                `${fmtNum(r.grams, r.grams % 1 ? 1 : 0)} g`
+              ) : (
+                ''
+              )}</span>
             {view === 'pro' && (
               <>
                 <span className="c-n num">{r.food && r.grams != null ? fmtNum(n.kcal, 1) : ''}</span>

@@ -3,12 +3,132 @@ import { React, useState, useMemo, useContext } from '../react-shim.js';
 import { Ctx, Ic, Modal } from './common.jsx';
 import { norm } from '../text.js';
 import { fmtNum, uid } from '../engine.js';
+import { eyeMeasures, eyePortion, guessPlural } from '../occhio.js';
 import { REG } from '../registry.js';
 import { saveFile } from '../pdf.js';
 import { LS, lsRaw, lsRawSet, lsSet, sigOf } from '../storage.js';
 import { foodsRev, syncFoods, syncNote } from '../foodsync.js';
 import { todayIso } from '../dates.js';
 import { EMBED } from '../embed.js';
+
+// porzione a occhio dell'alimento: automatica (dalle unità e dalle regole del programma), scelta a mano oppure nessuna
+function EyeEditor({ f, upd, num }) {
+  const auto = eyeMeasures({ ...f, eye: undefined });
+  const ex = (g) => {
+    const e = eyePortion(f, g);
+    return e ? `${fmtNum(g, 0)} g → ${e.text}` : '';
+  };
+  const mode = f.eye === false ? 'none' : f.eye && f.eye.name ? 'custom' : 'auto';
+  const sample = auto[0] ? [auto[0].grams, auto[0].grams * 2].map(ex).filter(Boolean).join(' · ') : '';
+  return (
+    <>
+      <h4>
+        Porzione a occhio <small>per i pazienti che non pesano: compare nel PDF se la attivi nel piano</small>
+      </h4>
+      <div className="fm-eye" data-fm-eye={mode}>
+        {mode === 'auto' &&
+          (auto.length ? (
+            <p>
+              Automatica: {auto.map((m) => `${m.name} ${fmtNum(m.grams, 1)} g`).join(' · ')}
+              {sample && <span className="muted"> (es. {sample})</span>}
+            </p>
+          ) : (
+            <p className="muted">Nessuna misura automatica: nel PDF resta in grammi.</p>
+          ))}
+        {mode === 'none' && <p className="muted">Nessuna: nel PDF resta sempre in grammi.</p>}
+        {mode === 'custom' && (
+          <div className="fm-eye-row">
+            <label className="fld">
+              <span>1 misura</span>
+              <input
+                value={f.eye.name}
+                data-fm-eye-name
+                onChange={(e) =>
+                  upd(f.id, (c) => {
+                    c.eye.name = e.target.value;
+                    c.eye.plural = guessPlural(e.target.value); // il plurale si può poi correggere a mano
+                  })
+                }
+              />
+            </label>
+            <label className="fld">
+              <span>Plurale</span>
+              <input
+                value={f.eye.plural || ''}
+                onChange={(e) =>
+                  upd(f.id, (c) => {
+                    c.eye.plural = e.target.value;
+                  })
+                }
+              />
+            </label>
+            <label className="fld">
+              <span>Grammi</span>
+              <input
+                className="num"
+                inputMode="decimal"
+                data-fm-eye-grams
+                value={f.eye.grams}
+                onChange={(e) =>
+                  upd(f.id, (c) => {
+                    c.eye.grams = e.target.value;
+                  })
+                }
+                onBlur={() =>
+                  upd(f.id, (c) => {
+                    c.eye.grams = num(c.eye.grams);
+                  })
+                }
+              />
+            </label>
+          </div>
+        )}
+        <div className="fm-eye-act">
+          {mode !== 'custom' && (
+            <button
+              className="btn tiny"
+              data-fm-eye-custom
+              onClick={() =>
+                upd(f.id, (c) => {
+                  const a = auto[0];
+                  c.eye = a ? { name: a.name, plural: a.plural, grams: a.grams } : { name: 'porzione', plural: 'porzioni', grams: 100 };
+                })
+              }
+            >
+              Scegli la misura
+            </button>
+          )}
+          {mode !== 'none' && (
+            <button
+              className="btn tiny"
+              data-fm-eye-none
+              onClick={() =>
+                upd(f.id, (c) => {
+                  c.eye = false;
+                })
+              }
+            >
+              Nessuna misura
+            </button>
+          )}
+          {mode !== 'auto' && (
+            <button
+              className="btn tiny"
+              data-fm-eye-auto
+              onClick={() =>
+                upd(f.id, (c) => {
+                  delete c.eye;
+                })
+              }
+            >
+              Torna all'automatica
+            </button>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
 
 export function FoodsManager({ onClose }) {
   const { doc, foods, setFoods, toast } = useContext(Ctx);
@@ -342,6 +462,7 @@ export function FoodsManager({ onClose }) {
               >
                 <Ic n="plus" s={13} /> Aggiungi unità
               </button>
+              <EyeEditor f={f} upd={upd} num={num} />
               <h4>
                 Nome nelle varianti <small>"—" = non previsto nella variante</small>
               </h4>

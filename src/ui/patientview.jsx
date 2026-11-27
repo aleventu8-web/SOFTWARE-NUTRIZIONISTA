@@ -2,6 +2,8 @@
 import { React, useContext } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { PatientDoc } from './patientdoc.jsx';
+import { PortionsSwitch } from './portions.jsx';
+import { portionMode } from '../occhio.js';
 import { ops } from '../store.js';
 import { fmtDate } from '../dates.js';
 
@@ -40,11 +42,14 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
               </span>
             </label>
           )}
-          <label className="switch">
-            <input type="checkbox" checked={withGrams} onChange={(e) => setWithGrams(e.target.checked)} />
-            <span className="sw" />
-            <span>Mostra i grammi accanto alle misure casalinghe</span>
-          </label>
+          <PortionsSwitch card={false} />
+          {portionMode(doc) !== 'eye' && (
+            <label className="switch">
+              <input type="checkbox" checked={withGrams} onChange={(e) => setWithGrams(e.target.checked)} />
+              <span className="sw" />
+              <span>Mostra i grammi accanto alle misure casalinghe</span>
+            </label>
+          )}
           <label className="switch">
             <input
               type="checkbox"

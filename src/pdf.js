@@ -2,6 +2,7 @@
 import { host } from './embed.js';
 import { displayName, qtyText, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE } from './engine.js';
 import { changesOf, RED } from './changes.js';
+import { portionMode, eyeSummary, EYE_NOTE } from './occhio.js';
 import { fmtDate } from './dates.js';
 import { INK, MUTED, ACC, TINT } from './pdftheme.js';
 
@@ -32,7 +33,7 @@ function rowsFor(doc, calc, rows, withGrams, chg) {
         ? { stack: [{ text: name, style: 'rowName', color: red ? RED : undefined }, { text: note, style: 'rowNote' }] }
         : { text: name, style: 'rowName', color: red ? RED : undefined },
       {
-        text: r && food ? clean(qtyText(food, r, withGrams)) : '',
+        text: r && food ? clean(qtyText(food, r, withGrams, portionMode(doc))) : '',
         style: 'rowQty',
         alignment: 'right',
         noWrap: true,
@@ -342,6 +343,21 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
     content.push(tot);
   }
   {
+    // come leggere le porzioni a occhio: solo le misure usate nel piano
+    const eye = eyeSummary(doc, calc);
+    if (eye.legend.length) {
+      content.push({
+        stack: [
+          { text: 'Come misurare le porzioni a occhio', style: 'eyeT' },
+          ...eye.legend.map((x) => ({ text: [{ text: x.name + ': ', bold: true }, clean(x.text)], style: 'eyeP' })),
+          { text: EYE_NOTE, style: 'eyeN' },
+        ],
+        margin: [0, 14, 0, 4],
+        unbreakable: true,
+      });
+    }
+  }
+  {
     const nn = keepHeads(doc.notes.blocks.flatMap(blockNodes));
     if (nn.length) {
       content.push({ text: 'Note', style: 'h2' });
@@ -405,6 +421,9 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       th: { bold: true, fontSize: 9, color: ACC },
       td: { fontSize: 9.5 },
       foot: { fontSize: 7.5, color: MUTED },
+      eyeT: { fontSize: 11, bold: true, color: ACC, margin: [0, 0, 0, 3] },
+      eyeP: { fontSize: 9.5, margin: [0, 0, 0, 1.5] },
+      eyeN: { fontSize: 8.5, italics: true, color: MUTED, margin: [0, 3, 0, 0] },
     },
   };
 }

@@ -43,20 +43,20 @@ Il piano alimentare del paziente: parte da un protocollo (o da un piano già fat
 
 - Avvio e composizione: `src/app.jsx` (scarica `data/foods.json` e `data/protocols.json` in `REG`, compone stato e schermate, espone i comandi per lo Studio).
 - Stato, un hook per argomento, in `src/app/`: `docstate.js` (documento aperto, annulla/ripeti, salvataggio automatico) · `patients.js` (cartelle) · `protocols.js` (libreria dei protocolli) · `weekplan.js` · `exports.js` (PDF e `.json`) · `plans.js` (funzioni pure su piani e protocolli) · `toast.js`.
-- Schermate in `src/ui/`: `topbar`, `home`, `proview` e `summary` (Professionista), `patientview` e `patientdoc` (Paziente), `blocks`, `rows`, `foodsearch`, `notes`, `readyalts`, `importantcard`, `consbanner`, `gridtable`, `dialogs`, `librarymodal`, `tour`. La vista Settimana è in `src/ui/week/`.
-- Calcoli puri in `src/`: `engine.js` (totali sui grammi esatti), `store.js` (operazioni sul documento e reducer annulla/ripeti), `doc.js` (da protocollo a documento), `changes.js` (modifiche in rosso), `notes.js`, `readyalts.js`, `gridtext.js` (tabelle da e per Excel).
+- Schermate in `src/ui/`: `topbar`, `home`, `proview` e `summary` (Professionista), `patientview` e `patientdoc` (Paziente), `portions` (scelta «Porzioni per il paziente»), `blocks`, `rows`, `foodsearch`, `notes`, `readyalts`, `importantcard`, `consbanner`, `gridtable`, `dialogs`, `librarymodal`, `tour`. La vista Settimana è in `src/ui/week/`.
+- Calcoli puri in `src/`: `engine.js` (totali sui grammi esatti), `store.js` (operazioni sul documento e reducer annulla/ripeti), `doc.js` (da protocollo a documento), `changes.js` (modifiche in rosso), `occhio.js` (porzioni a occhio), `notes.js`, `readyalts.js`, `gridtext.js` (tabelle da e per Excel).
 - Piano settimanale, puro, in `src/week/`: `generate.js` (ricottura simulata, riproducibile con lo stesso `seed`), `cost.js`, `model.js`, `portions.js` (porzioni miste), `stats.js`, `ops.js`, `shopping.js` (lista della spesa).
 - Dati di serie: `data/protocols.json` (9 protocolli).
 
 **Dati salvati**
 
 - `sd.doc.v1` piano aperto · `sd.pat.v1` cartelle dei pazienti e relativi piani (`draft: true` per quelli «in sospeso») · `sd.prot.v1` `sd.prot.order.v1` `sd.prot.hidden.v1` protocolli propri, ordine e protocolli di serie nascosti · `sd.notes.v1` note precompilate · `sd.alts.v1` alternative pronte · `sd.wdb.v1` alimenti del piano settimanale · `sd.pat.exported.v1` firma dell'ultima esportazione.
-- Il piano è un oggetto `doc` (`docFromProtocol` in `src/doc.js`): `{ id, title, protocolId, variant, patient, patientId, general[], plan[], notes, protoNotes[], nutriMeals, nutriTotal, week, important, showImportant, cond, base }`. I blocchi (`meal`, `alts`, `foods`, `exchange`, `text`, `table`, `pagebreak`) e i campi sono spiegati nel [README](../README.md).
+- Il piano è un oggetto `doc` (`docFromProtocol` in `src/doc.js`): `{ id, title, protocolId, variant, patient, patientId, general[], plan[], notes, protoNotes[], nutriMeals, nutriTotal, portions, week, important, showImportant, cond, base }`. I blocchi (`meal`, `alts`, `foods`, `exchange`, `text`, `table`, `pagebreak`) e i campi sono spiegati nel [README](../README.md).
 
 **Test**
 
-- Senza browser: `engine.test` (totali contro i valori dell'Excel in `test/xl.json`), `pdf.all`, `week.all`, `week.mix`, `week.pdf`, `shopping.test`, `gridtext.test`.
-- Con browser (`ui.*`): `pasti`, `gruppi-scambio`, `quantita-annulla`, `home-protocolli`, `protocolli-totali`, `menu-file`, `note`, `alternative-pronte`, `alternative-simili`, `modifiche-rosso`, `tabella-celle`, `settimana`, `settimana-proporzioni-db`, `cartelle-pazienti`, `sospeso-copie`, `calorie-paziente`, `pdf-aspetto`, `offline`.
+- Senza browser: `engine.test` (totali contro i valori dell'Excel in `test/xl.json`), `occhio.test`, `pdf.all`, `week.all`, `week.mix`, `week.pdf`, `shopping.test`, `gridtext.test`.
+- Con browser (`ui.*`): `pasti`, `gruppi-scambio`, `quantita-annulla`, `home-protocolli`, `protocolli-totali`, `menu-file`, `note`, `alternative-pronte`, `alternative-simili`, `modifiche-rosso`, `tabella-celle`, `settimana`, `settimana-proporzioni-db`, `cartelle-pazienti`, `sospeso-copie`, `calorie-paziente`, `porzioni-occhio`, `pdf-aspetto`, `offline`.
 
 **Regole**
 
@@ -65,6 +65,7 @@ Il piano alimentare del paziente: parte da un protocollo (o da un piano già fat
 - Totali: alternative e gruppi di scambio contano nel totale del giorno sempre come **media delle opzioni** (`calcDoc` in `src/engine.js`; un vecchio `b.count` salvato non conta più). «Rendi simili» (`equalizeAlts`) sta accanto ai totali del blocco e avvicina le altre opzioni alla **prima**.
 - Alternative pronte: in Libreria «Modifica» apre gli alimenti di una voce nello stesso editor del piano, su un piccolo documento a parte (`EditReadyAlt` in `src/ui/readyalts.jsx`); il piano aperto non cambia.
 - Vista e PDF del paziente: **niente calorie né valori nutrizionali** se il professionista non attiva l'interruttore (`nutriMeals`, `nutriTotal`).
+- Porzioni a occhio (dal 27/11/2026), per chi non pesa: `doc.portions` = assente (solo grammi), `'both'` («80 g ≈ 1 pugno») o `'eye'` («1 pugno»), scelta in «Porzioni per il paziente» nel riepilogo e nella vista Paziente (`src/ui/portions.jsx`). Vale per vista Paziente, PDF del piano e piano settimanale (griglia e PDF); in fondo una legenda spiega solo le misure usate (`eyeSummary`). `src/occhio.js` sceglie per ogni alimento la misura più vicina ai grammi (`eyePortion`): prima la misura scelta a mano in «Alimenti» (`food.eye`, oppure `false` = nessuna), poi le unità dell'alimento (non «porzione» né le rese), poi le regole sul nome e sulla categoria (`BY_NAME`, `BY_CAT`: cucchiai, fette, frutto medio, vasetto, palmo per carne e pesce, pugno per la pasta…; valori da LARN/IEO SmartFood). Arrotonda a ½ fino a 2 e ½, poi a numeri interi; «scarso/abbondante» se lo scarto supera il 12%; le cose che non si dividono (uova, biscotti, frutti) sono intere. Le righe già scritte in unità («2 uova») restano come sono; «1 porzione» si traduce. Gli alimenti senza misura restano in grammi e il riquadro li elenca. Nell'editor la colonna «a occhio» mostra cosa leggerà il paziente. I totali restano sempre sui grammi.
 - In un piano nato da «Nuovo piano dall'ultimo», ciò che è cambiato rispetto al piano di partenza è in rosso (editor, anteprima, PDF; `doc.base`). Dal menu ⋯ della riga: «Togli il rosso» (`row.red = false`) e «Segna in rosso» anche su una riga non cambiata (`row.red = true`, `kind: 'manual'`); vale anche senza base (`changesOf` in `src/changes.js`). `snapshotOf` toglie dal piano ripreso ciò che non va portato avanti (`cond`, `copyOfLast`).
 - Condizioni e intolleranze del piano (`doc.cond`) si sommano a quelle dell'anamnesi. Il controllo dei testi segnala frase per frase: «grave» per glutine, lattosio, allergie e scelte alimentari; «da valutare» per le condizioni.
 - Ogni modifica passa da `edit(ops.…)`: le funzioni di `store.js` cambiano una copia del documento, così annulla e ripeti funzionano.
@@ -79,7 +80,7 @@ Il database degli alimenti (valori per 100 g, misure casalinghe, nome per varian
 - Dati di serie: `data/foods.json` (229 alimenti). Ogni voce: `id`, `name`, `cat`, `per100` (`pro`, `fat`, `cho`, `fib`, `chol`, `kcal`), `labels` (nome per variante: `sl` senza lattosio, `sg` senza glutine, `rf` reflusso, `fm` FODMAP, `ck` chetogenica), `units` (misure casalinghe) e, per le revisioni, `since`, `rev`, `was`. `data/load.mjs` li legge da Node (test e strumenti).
 - Caricamento: `src/registry.js` (`REG`, riempito da `app.jsx` prima del primo disegno).
 - Aggiornamento delle tabelle già salvate: `src/foodsync.js` (`syncFoods`, `foodsRev`, `syncNote`).
-- Interfaccia: `src/ui/foodsmanager.jsx` (cerca, correggi, aggiungi, nascondi; esporta e importa), `src/ui/foodsearch.jsx` (ricerca nelle righe e nelle celle del piano settimanale), `src/ui/week/dbeditor.jsx`.
+- Interfaccia: `src/ui/foodsmanager.jsx` (cerca, correggi, aggiungi, nascondi; esporta e importa; «Porzione a occhio»: automatica, scelta a mano in `food.eye` o nessuna), `src/ui/foodsearch.jsx` (ricerca nelle righe e nelle celle del piano settimanale), `src/ui/week/dbeditor.jsx`.
 - Piano settimanale: `src/week/db.js` (alimenti singoli raccolti per gruppo di scambio).
 
 **Dati salvati**

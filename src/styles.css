@@ -4580,3 +4580,100 @@ input[readonly] {
 .ex-ctl.tight { padding: 0 7px 4px; }
 .b-alts > .block-body > .t-intro { margin-top: 2px; }
 .ex-spread { margin: 2px 0 0; }
+
+/* porzioni a occhio: colonna accanto alla quantità, scelta nel riepilogo e legenda per il paziente */
+.rows.eye-on .rows-head,
+.rows.eye-on .row {
+  grid-template-columns: 24px minmax(190px, 1fr) 156px 104px 54px 44px 44px 44px 68px;
+}
+@media (max-width: 1180px) {
+  .rows.eye-on .rows-head,
+  .rows.eye-on .row {
+    grid-template-columns: 24px minmax(160px, 1fr) 156px 96px 54px 68px;
+  }
+}
+@media (max-width: 900px) {
+  .rows.eye-on .rows-head,
+  .rows.eye-on .row {
+    grid-template-columns: 22px minmax(120px, 1fr) 150px 64px;
+  }
+}
+.eye-h {
+  display: inline-block;
+  font-size: 11.5px;
+  line-height: 1.15;
+  color: var(--acc-2, #0f766e);
+  font-weight: 500;
+  white-space: normal;
+  text-align: right;
+}
+.eye-h.none {
+  color: var(--muted);
+  font-weight: 400;
+}
+.eye-sw {
+  display: grid;
+  gap: 6px;
+}
+.eye-seg {
+  display: flex;
+}
+.eye-seg button,
+.seg.small.eye-seg button {
+  flex: 1 1 auto;
+  padding: 4px 6px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.eye-s,
+.eye-miss {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.35;
+}
+.eye-miss {
+  color: #8a5a12;
+}
+.p-eye {
+  margin: 16px 0 6px;
+  padding: 10px 14px;
+  background: #e3f4f2;
+  border-left: 3px solid #0f766e;
+  font-size: 13px;
+}
+.p-eye > b {
+  display: block;
+  color: #0f766e;
+  margin-bottom: 4px;
+}
+.p-eye ul {
+  margin: 0;
+  padding-left: 18px;
+}
+.p-eye li {
+  margin: 1px 0;
+}
+.p-eye small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-style: italic;
+}
+.fm-eye {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.fm-eye p {
+  margin: 0;
+}
+.fm-eye-row {
+  display: grid;
+  grid-template-columns: 1.4fr 1.4fr 0.8fr;
+  gap: 8px;
+}
+.fm-eye-act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

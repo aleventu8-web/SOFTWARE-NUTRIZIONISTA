@@ -2,6 +2,7 @@
 import { React, useContext } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { ImportantCard } from './importantcard.jsx';
+import { PortionsSwitch } from './portions.jsx';
 import { fmtDate } from '../dates.js';
 import { fmtNum, macroSplit } from '../engine.js';
 import { ops } from '../store.js';
@@ -160,6 +161,7 @@ export function Summary({ doc, calc, withImportant = true }) {
           })}
         </ul>
       </div>
+      {withImportant && <PortionsSwitch />}
       {hard.length > 0 && (
         <div className="sum-card warn">
           <span className="eyebrow">

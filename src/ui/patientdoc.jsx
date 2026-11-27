@@ -4,6 +4,7 @@ import { React } from '../react-shim.js';
 import { changesOf } from '../changes.js';
 import { fmtDate } from '../dates.js';
 import { displayName, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE, qtyText } from '../engine.js';
+import { portionMode, eyeSummary, EYE_NOTE } from '../occhio.js';
 
 function rowForPatient(db, doc, calc, row, withGrams) {
   if (row.hidden) return null;
@@ -11,7 +12,7 @@ function rowForPatient(db, doc, calc, row, withGrams) {
   const food = r && r.food;
   const name = food ? displayName(food, doc.variant).name : (row.label || '').trim();
   if (!name) return null;
-  const q = r && food ? qtyText(food, r, withGrams) : '';
+  const q = r && food ? qtyText(food, r, withGrams, portionMode(doc)) : '';
   return { name, qty: q, note: (row.note || '').trim() };
 }
 
@@ -169,6 +170,7 @@ export function PatientDoc({ doc, db, calc, withGrams, prac }) {
   const chg = changesOf(doc, calc); // in rosso ciò che è nuovo o cambiato rispetto al piano ripreso
   const props = { doc, db, calc, withGrams, chg };
   const has = (list) => list.some((b) => !b.hidden);
+  const eye = eyeSummary(doc, calc); // le misure a occhio usate, spiegate in fondo
   return (
     <article className="paper" aria-label="Anteprima per il paziente">
       <header className="p-head">
@@ -219,6 +221,19 @@ export function PatientDoc({ doc, db, calc, withGrams, prac }) {
         <div className="p-total">
           <b>Totale giornaliero</b>
           <PNut t={calc.day} head />
+        </div>
+      )}
+      {eye.legend.length > 0 && (
+        <div className="p-eye" data-p-eye>
+          <b>Come misurare le porzioni a occhio</b>
+          <ul>
+            {eye.legend.map((x) => (
+              <li key={x.name}>
+                <b>{x.name}:</b> {x.text}
+              </li>
+            ))}
+          </ul>
+          <small>{EYE_NOTE}</small>
         </div>
       )}
       {has(doc.notes.blocks) && (

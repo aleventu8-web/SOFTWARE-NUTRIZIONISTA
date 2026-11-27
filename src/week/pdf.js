@@ -2,6 +2,7 @@
 // Il corpo del testo si adatta (da 9,5 a 5,5 pt) finché tutto sta in una pagina.
 import { clean, PDF_FONT, ensurePdfMake } from '../pdf.js';
 import { DAYS, lineParts } from './lines.js';
+import { lineEye, EYE_NOTE } from '../occhio.js';
 import { INK, MUTED, ACC, TINT } from '../pdftheme.js';
 
 // griglia: linee e fondo un po' diversi da quelli del PDF paziente
@@ -14,8 +15,10 @@ const PAGE = { w: 841.89, h: 595.28 },
 const FS_MIN = 5.5,
   FS_MAX = 10.5;
 
-function buildWeekPdfDef({ doc, week, prac, fs = 8, onPages }) {
+function buildWeekPdfDef({ doc, week, prac, db, fs = 8, onPages }) {
   const pr = prac || {};
+  const eye = lineEye(doc, db); // porzioni a occhio, se attive nel piano
+  const used = new Map();
   const W = PAGE.w - M.l - M.r;
   const meals = (week.meals || []).filter((m) => m.on && week.cells && week.cells[m.id]);
   const first = Math.round(Math.min(78, Math.max(56, W * 0.085)));
@@ -29,9 +32,16 @@ function buildWeekPdfDef({ doc, week, prac, fs = 8, onPages }) {
       const lines = (c && c.lines) || [];
       const stack = lines
         .map((l) => {
-          const p = lineParts(l);
+          const p = lineParts(l, eye);
+          if (eye && l.q != null) {
+            const e = eye.of(l);
+            if (e && e.legend) used.set(e.name, e.legend);
+          }
           const nm = clean(p.name);
-          const q = clean(p.qty).replace(/ /g, NB);
+          // la quantità non va a capo fra numero e unità; una porzione a occhio lunga può andare a capo dopo «≈»
+          const q = clean(p.qty)
+            .replace(/(\d) /g, '$1' + NB)
+            .replace(/ (g|ml)\b/g, NB + '$1');
           if (!nm && !q) return null;
           return {
             text: [{ text: nm }, q ? { text: (nm ? ' ' : '') + q, bold: true, color: ACC } : ''],
@@ -95,6 +105,16 @@ function buildWeekPdfDef({ doc, week, prac, fs = 8, onPages }) {
       },
     },
   ];
+  if (used.size)
+    content.push({
+      text: [
+        { text: 'A occhio: ', bold: true, color: ACC },
+        [...used.entries()].map(([n, t]) => `${n}: ${clean(t)}`).join(' · ') + '. ' + EYE_NOTE,
+      ],
+      fontSize: Math.max(5.5, fs - 0.8),
+      color: MUTED,
+      margin: [0, 5, 0, 0],
+    });
   if (week.legend)
     content.push({
       text: WEEK_LEGEND,

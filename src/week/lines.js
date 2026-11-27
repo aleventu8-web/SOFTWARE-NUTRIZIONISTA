@@ -1,6 +1,7 @@
 // Piano settimanale · giorni e «righe» delle celle (alimento, quantità, unità, testo libero): lettura, etichette, grammi e kcal.
 import { fmtNum, uid } from '../engine.js';
 import { norm } from '../text.js';
+import { eyeConvertible } from '../occhio.js';
 
 export const DAYS = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 
@@ -34,11 +35,14 @@ const sameWord = (n, u) => {
   );
 };
 
-export function lineParts(l) {
+// eye (facoltativo, da lineEye): porzioni a occhio del piano, «Pasta 80 g ≈ 1 pugno» o «Pasta 1 pugno»
+export function lineParts(l, eye) {
   if (l.q == null) return { name: l.n || '', qty: l.t || '' };
   const q = fmtNum(l.q, 2);
   const u = l.u || 'g';
   if (u !== 'g' && u !== 'ml' && sameWord(l.n, u)) return { name: `${q} ${u}`, qty: '' };
+  const e = eye && eyeConvertible(u) ? eye.of(l) : null;
+  if (e) return { name: l.n || '', qty: eye.mode === 'eye' ? e.text : `${q} ${u} ≈ ${e.text}` };
   return { name: l.n || '', qty: `${q} ${u}` };
 }
 

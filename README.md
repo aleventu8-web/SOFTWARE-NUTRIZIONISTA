@@ -83,7 +83,8 @@ All'avvio `boot()` (in `app.jsx`) scarica `data/foods.json` e `data/protocols.js
 ### Il documento
 
 Il piano aperto è un oggetto `doc` (creato da `docFromProtocol` in `doc.js`), con questi campi principali:
-`{ id, title, protocolId, variant, patient: { name, date }, patientId, general[], plan[], notes: { blocks[] }, protoNotes[], nutriMeals, nutriTotal, week }`.
+`{ id, title, protocolId, variant, patient: { name, date }, patientId, general[], plan[], notes: { blocks[] }, protoNotes[], nutriMeals, nutriTotal, portions, week }`.
+`portions` dice come il paziente legge le quantità in grammi: assente = grammi, `'both'` = «80 g ≈ 1 pugno», `'eye'` = «1 pugno» (porzioni a occhio, `occhio.js`).
 `general`, `plan` e `notes.blocks` sono elenchi di blocchi di tipo `meal` (pasto), `alts` (alternative con opzioni), `foods` (righe di alimenti), `exchange` (gruppo di scambio), `text`, `table`, `pagebreak`. Una riga di alimenti è `{ id, foodId, qty, unit }`.
 Ogni modifica passa da `edit(ops.…)` (funzioni di `store.js` che cambiano una copia del documento); il motore (`engine.js`) calcola totali e valori nutrizionali sui grammi esatti.
 
