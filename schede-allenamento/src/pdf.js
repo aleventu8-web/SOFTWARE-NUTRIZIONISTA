@@ -63,6 +63,7 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   const cell = (t, extra) => ({ text: clean(t), style: 'td', alignment: 'center', ...(extra || {}) });
   let nRows = 0;
   for (const r of rs.rows) {
+    const start = body.length; // righe in rosso: modifiche rispetto alla scheda precedente
     if (r.kind === 'text') {
       if (r.vis !== 'client' || (!r.title && !r.body)) continue;
       const parts = [];
@@ -111,6 +112,7 @@ function sessionNode(plan, rs, cv, scale, imgs) {
       }
       nRows += 1 + r.items.length;
     }
+    if (r.chg) for (const row of body.slice(start)) row.forEach(redden);
   }
   const dur = cv.showDuration ? `  ·  circa ${Math.round(rs.minutes + plan.params.warmupMin)} min` : '';
   const title = {
@@ -136,6 +138,15 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   parts.push(tb);
   // una seduta di dimensioni normali non si spezza fra due pagine
   return nRows <= (imgs ? 9 : 16) ? [{ stack: parts, unbreakable: true }] : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
+}
+
+// colora di rosso il testo di una cella (anche dentro le pile di testo)
+export const RED = '#c62828';
+function redden(c) {
+  if (!c || typeof c !== 'object') return;
+  if (c.text !== undefined) c.color = RED;
+  if (Array.isArray(c.stack)) c.stack.forEach(redden);
+  if (Array.isArray(c.columns)) c.columns.forEach(redden);
 }
 
 export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
@@ -164,6 +175,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     layout: { fillColor: () => ACC, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 20, paddingRight: () => 20, paddingTop: () => 18, paddingBottom: () => 16 },
     margin: [0, 0, 0, 14],
   });
+  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)))) content.push({ text: 'In rosso le modifiche rispetto alla scheda precedente.', fontSize: 9, color: RED, margin: [0, 0, 0, 8] });
   if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], '#f1f7f6', ACC));
 
   if (cv.principi && t.principi.length) {

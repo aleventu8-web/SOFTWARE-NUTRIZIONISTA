@@ -1,6 +1,8 @@
 // Fogli di stile: APP_CSS (interfaccia), CS_CSS (scheda cliente), DOC_CSS (documento scaricabile)
 
 export const CS_CSS = `
+.cs tr.chg td,.cs tr.chg td b{color:#c62828}
+.cs-legend{color:#c62828;font-size:12px;margin:4px 0 10px}
 .cs{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c2733;font-size:13px;line-height:1.5;max-width:820px;margin:0 auto}
 .cs h1,.cs h2,.cs h3,.cs h4,.cs p,.cs dl,.cs dd{margin:0}
 .cs-cover{padding:28px 28px 22px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#16978d);color:#fff;margin-bottom:18px}
@@ -539,6 +541,11 @@ ul.pgrid{list-style:none;margin:0;padding:0}
 .setup-card h2 small{font-weight:400;color:var(--mut);font-size:12.5px;margin-left:6px}
 .setup-go{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2)}
 .setup-go .hint{flex:1 1 320px;margin:0}
+/* rosso delle modifiche rispetto alla scheda di partenza */
+.chgw.chg{box-shadow:inset 3px 0 0 #c62828;border-radius:4px}
+.chgw.chg .nm,.chgw.chg .gk,.chgw.chg .cell input,.chgw.chg .tb-title,.chgw.chg .textblock b{color:#c62828}
+.chg-legend{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mut);margin:0 0 10px}
+.chg-legend b{color:#c62828}
 .setup-det{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
 .setup-det summary{cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px;list-style:none}
 .setup-det summary::-webkit-details-marker{display:none}

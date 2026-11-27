@@ -2,6 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';
+import { fmtDate } from './Client.jsx';
 import { extraSession } from './autoplan.js';
 import { useCons, FlagChip, ConsBar } from './cons.jsx';
 import { useLifts, LogPanel, logSummary } from './Lifts.jsx';
@@ -175,6 +176,8 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altre azioni"><Icon n="more" s={16} /></button>}>
             {isBase && !inGroup && <>
               <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica</MenuItem>
+          <MenuItem icon="edit" onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { red: row.chg ? (row.chg === 'manual' ? undefined : false) : block.red === false ? undefined : true } })}>{row.chg ? 'Togli il rosso' : 'Segna in rosso'}</MenuItem>
+              <MenuItem icon="edit" onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { red: row.chg ? (row.chg === 'manual' ? undefined : false) : block.red === false ? undefined : true } })}>{row.chg ? 'Togli il rosso' : 'Segna in rosso'}</MenuItem>
               <MenuItem icon="arrowUp" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: -1 })}>Sposta su</MenuItem>
               <MenuItem icon="arrowDown" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: 1 })}>Sposta giù</MenuItem>
               {idxMenu}
@@ -225,6 +228,7 @@ function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, 
             <MenuItem icon="plus" onClick={addItem}>Aggiungi esercizio</MenuItem>
             <MenuItem icon="split" onClick={() => dispatch({ type: 'group.ungroup', id: block.id })}>Separa in esercizi singoli</MenuItem>
             <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica gruppo</MenuItem>
+            <MenuItem icon="edit" onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { red: row.chg ? (row.chg === 'manual' ? undefined : false) : block.red === false ? undefined : true } })}>{row.chg ? 'Togli il rosso' : 'Segna in rosso'}</MenuItem>
             <MenuItem icon="arrowUp" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: -1 })}>Sposta su</MenuItem>
             <MenuItem icon="arrowDown" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: 1 })}>Sposta giù</MenuItem>
             <MenuSep />
@@ -343,11 +347,13 @@ function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi
             return (
               <React.Fragment key={block.id}>
                 {isBase && <DropZone sessionId={raw.id} index={i} dragId={dragId} dispatch={dispatch} />}
+                <div className={cx('chgw', row.chg && 'chg')} data-chg={row.chg || undefined} data-block-id={block.id} title={row.chg === 'manual' ? 'Segnato in rosso a mano' : row.chg === 'new' ? 'Nuovo rispetto alla scheda di partenza' : row.chg ? 'Cambiato rispetto alla scheda di partenza' : undefined}>
                 {row.kind === 'ex' && <ExRow mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} idxMenu={moveItems} sessionId={raw.id} />}
                 {row.kind === 'group' && <GroupBlock mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} sessionId={raw.id} />}
                 {row.kind === 'text' && (isBase
                   ? <TextRow row={row} block={block} dispatch={dispatch} dragProps={dragFor(block.id)} />
                   : <div className="textblock ro"><b>{row.title || 'Testo libero'}</b>{row.vis !== 'client' && <Chip tone="muscle">solo professionista</Chip>}<span className="sub">{row.body}</span></div>)}
+                </div>
               </React.Fragment>
             );
           })}
@@ -397,6 +403,22 @@ function MatrixView({ plan, allWeeks, weeks, setWeek }) {
           </div>
         </section>
       ))}
+    </div>
+  );
+}
+
+// riga sopra la scheda: quante righe sono in rosso rispetto alla scheda di partenza, con l'interruttore per mostrarle o nasconderle
+function ChangesBar({ plan, rows, dispatch }) {
+  const n = rows.filter((r) => r.chg).length;
+  const off = plan.showChanges === false;
+  const marks = plan.sessions.some((s) => s.blocks.some((b) => b.red === true));
+  if (!plan.base && !marks) return null;
+  return (
+    <div className="chg-legend" data-changes-card>
+      {off
+        ? <span>Il rosso delle modifiche è nascosto (anche nel PDF).</span>
+        : <span><b>{n} {n === 1 ? 'riga in rosso' : 'righe in rosso'}</b>{plan.base && plan.base.at ? ` rispetto alla scheda del ${fmtDate(plan.base.at)}` : ''}: si vedono anche nella vista Paziente e nel PDF. Dal menu ⋯ di una riga puoi togliere o aggiungere il rosso.</span>}
+      <button type="button" className="link small" onClick={() => dispatch({ type: 'plan', patch: { showChanges: off ? undefined : false } })} data-changes-toggle>{off ? 'Mostra il rosso' : 'Nascondi il rosso'}</button>
     </div>
   );
 }
@@ -471,6 +493,7 @@ export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWe
   return (
     <div className="editor-main doc-page" data-view="pro">
       <ConsBar plan={plan} lib={lib} />
+      {!protoEdit && <ChangesBar plan={plan} rows={cur ? cur.sessions.flatMap((s) => s.rows) : []} dispatch={dispatch} />}
       <div className="docmeta" data-tour="e-meta">
         {!protoEdit && plan.protocolName && <span className="from">Protocollo di partenza: {plan.protocolName}{plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''} · visibile solo a te</span>}
         <h1 className="doc-title">Scheda di allenamento</h1>

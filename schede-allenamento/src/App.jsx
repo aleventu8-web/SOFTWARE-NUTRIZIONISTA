@@ -20,6 +20,7 @@ import { LiftsCtx, useLiftsValue } from './Lifts.jsx';
 import {
   resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, applyPlanToProtocol, planFileName, clone, uid, targetsForLevel,
   scrubProtocols, withoutOverrides,
+  changeBase,
 } from './engine.js';
 import { histReducer, sameJson } from './app/history.js';
 import Boundary from './app/Boundary.jsx';
@@ -168,6 +169,9 @@ function App() {
     const pend = plansRef.current.find((x) => x.draft && x.copyOfLast && x.copyOf === src.id);
     if (pend) { openPlan(clone(pend)); if (!quiet) flash('C\'era già una nuova scheda in sospeso partita da questa: l\'ho riaperta'); return; }
     const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; p.copyOf = src.id; delete p.log; // il registro dei carichi resta nel piano di origine
+    // rosso: ciò che cambia rispetto alla scheda di partenza; il rosso vecchio (base e segni a mano) non si porta dietro
+    p.base = changeBase({ ...src, base: null }, lib); delete p.showChanges;
+    for (const sess of p.sessions) for (const b of sess.blocks) delete b.red;
     openPlan(p); persistPlan(p, true); if (!quiet) flash('Nuova scheda creata dall\'ultima salvata');
   };
   const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Scheda duplicata'); };
