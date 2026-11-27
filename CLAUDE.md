@@ -112,6 +112,7 @@ I test che le difendono: `anamnesi-stampa.test`, `constraints.test`, `ui.studio`
 ## Dove mettere le cose nuove
 
 - **Dieta**: schermata o finestra in `src/ui/<nome>.jsx`; stato e azioni in `src/app/<argomento>.js`; calcoli in `src/<nome>.js` o `src/week/`; dati di serie in `data/*.json`.
+- **Misurazioni**: la pagina è `studio/src/Misure.jsx`; finestre e riquadri a sé in `studio/src/misure/`.
 - **Anamnesi**: nuova sezione in `studio/src/anamnesi/Sez<Nome>.jsx`, che riceve l'oggetto `f` del modulo (`a`, `set`, `tog`, `addX`, …) e si aggiunge in `studio/src/Anamnesi.jsx`; costanti in `studio/src/anamnesi/helpers.js`.
 - **Allenamento**: schermate in `schede-allenamento/src/*.jsx`; ciò che riguarda l'app nel suo insieme (storico annulla/ripeti, importazioni, comandi dallo Studio, barra, finestre, guida) in `schede-allenamento/src/app/`.
 - **Guscio**: pagine in `studio/src/Pages.jsx`, dati e copie in `studio/src/data.js`, libreria nel programma in `studio/src/cloud.js`.
@@ -119,4 +120,4 @@ I test che le difendono: `anamnesi-stampa.test`, `constraints.test`, `ui.studio`
 
 ## File ancora lunghi
 
-Candidati per una prossima pulizia, sempre spezzando senza cambiare il comportamento: `studio/src/Misure.jsx` (903 righe), `src/constraints.js` (827), `src/ui/blocks.jsx` (766), `src/misure.js` (666), `schede-allenamento/src/style.js` (654, solo stili), `src/anamSheet.js` (580), `src/engine.js` (574), `studio/src/App.jsx` (568), `schede-allenamento/src/Editor.jsx` (517).
+Candidati per una prossima pulizia, sempre spezzando senza cambiare il comportamento: `src/constraints.js` (827 righe), `src/ui/blocks.jsx` (766), `src/misure.js` (666), `schede-allenamento/src/style.js` (654, solo stili), `src/anamSheet.js` (580), `src/engine.js` (574), `studio/src/App.jsx` (568), `studio/src/Misure.jsx` (554, già alleggerito: le parti staccate sono in `studio/src/misure/`), `schede-allenamento/src/Editor.jsx` (517).
