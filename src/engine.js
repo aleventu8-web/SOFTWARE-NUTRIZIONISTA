@@ -103,7 +103,8 @@ function resolveRow(db, row, ctx) {
 // ---- calcolo ricorsivo ---------------------------------------------------------
 // Ritorna { byBlock, byRow, byOption, day, warnings }
 export function calcDoc(db, doc, opts) {
-  const mode = (opts && opts.mode) || doc.mode || 'excel';
+  // dal 27/11/2026 i nutrienti usano sempre i grammi prescritti (quelli che legge il paziente); `opts.mode` serve solo ai confronti con l'Excel
+  const mode = (opts && opts.mode) || 'prescribed';
   const res = { byBlock: {}, byRow: {}, byOption: {}, warnings: [], mode };
   const variant = doc.variant || null;
 

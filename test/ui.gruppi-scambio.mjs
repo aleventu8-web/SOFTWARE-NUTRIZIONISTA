@@ -61,15 +61,8 @@ ok(a3[2].ref, 'la riga 3 è la nuova riga di riferimento');
 await L.scrollIntoViewIfNeeded();
 await page.evaluate((id) => document.querySelector(`[data-block="${id}"]`).scrollIntoView(), lunch);
 await h.shot('50-lunch.png');
-// modalità "grammi prescritti"
-const kA = await total();
-await page.getByRole('button', { name: 'Grammi prescritti' }).click();
-await page.waitForTimeout(100);
-const kB = await total();
-ok(
-  Math.abs(kB - kA) < 40 && (await page.locator('.summary .seg button.on').innerText()) === 'Grammi prescritti',
-  `modalità grammi prescritti: ${kA} -> ${kB} kcal (differenza dovuta agli arrotondamenti)`,
-);
+// dal 27/11/2026 i nutrienti usano sempre i grammi prescritti: niente più tasto per scegliere
+ok((await page.getByRole('button', { name: 'Grammi prescritti' }).count()) === 0 && (await page.getByRole('button', { name: 'Grammi esatti' }).count()) === 0, 'niente tasto «Grammi esatti / prescritti»');
 console.log('errori console:', h.errors);
 await h.close();
 process.exit(h.fails() ? 1 : 0);

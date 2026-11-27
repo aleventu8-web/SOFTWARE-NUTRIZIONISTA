@@ -59,8 +59,8 @@ function excelRuleDoc(doc) {
 let avgBad = 0;
 for (const p of PROTOCOLS) {
   const doc = docFromProtocol(p);
-  const c = calcDoc(db, doc);
-  const cXl = calcDoc(db, excelRuleDoc(doc));
+  const c = calcDoc(db, doc, { mode: 'excel' }); // confronto con l'Excel: grammi esatti
+  const cXl = calcDoc(db, excelRuleDoc(doc), { mode: 'excel' });
   // le alternative contano nel totale come media delle opzioni
   (function walk(list) {
     for (const b of list || []) {
@@ -150,7 +150,7 @@ function* opts(list) {
 }
 for (const p of PROTOCOLS) {
   const doc = docFromProtocol(p);
-  const c = calcDoc(db, doc);
+  const c = calcDoc(db, doc, { mode: 'excel' }); // confronto con l'Excel: grammi esatti
   const xl = XL[p.id] || {};
   for (const o of opts(doc.plan)) {
     const v = xl[o.id];

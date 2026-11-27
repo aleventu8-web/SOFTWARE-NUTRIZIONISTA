@@ -180,29 +180,6 @@ export function Summary({ doc, calc, withImportant = true }) {
           <WarnList list={soft} />
         </details>
       )}
-      <div className="sum-foot">
-        <div className="seg small" role="group" aria-label="Modalità di calcolo">
-          <button
-            className={calc.mode !== 'prescribed' ? 'on' : ''}
-            onClick={() => dispatch({ type: 'edit', fn: ops.setField(['mode'], 'excel') })}
-            title="Come nell'Excel: i nutrienti usano i grammi esatti dello scambio"
-          >
-            Grammi esatti
-          </button>
-          <button
-            className={calc.mode === 'prescribed' ? 'on' : ''}
-            onClick={() => dispatch({ type: 'edit', fn: ops.setField(['mode'], 'prescribed') })}
-            title="I nutrienti usano i grammi arrotondati che leggerà il paziente"
-          >
-            Grammi prescritti
-          </button>
-        </div>
-        <p>
-          {calc.mode === 'prescribed'
-            ? 'I nutrienti usano i grammi arrotondati che vede il paziente.'
-            : "Come nell'Excel: i nutrienti usano i grammi esatti dello scambio, anche se al paziente si prescrive il valore arrotondato."}
-        </p>
-      </div>
     </aside>
   );
 }
