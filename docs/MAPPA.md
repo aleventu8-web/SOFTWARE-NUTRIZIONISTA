@@ -131,7 +131,7 @@ Il guscio («Studio»): elenco pazienti con ricerca (Ctrl/Cmd+K) e, per ciascuno
 **File** (`studio/src/`)
 
 - Struttura: `App.jsx` (pagine, riquadri delle due parti, copie di sicurezza, salvataggio dei file), `Pages.jsx` (elenco pazienti, `Folder` con le schede, libreria), `Setup.jsx` («Il mio studio»), `Data.jsx` (finestra «Dati»), `Tour.jsx`, `ui.jsx`, `util.js`, `host.js`, `main.jsx`.
-- Schede: `Anamnesi.jsx` (con `anamnesi/`) · `Controllo.jsx` (il colloquio di ogni visita; aprire un controllo scrive la data di oggi e aggiunge la colonna nelle Misurazioni) · `Misure.jsx` (tabella come nel foglio: righe = misure, colonne = date) · `Andamento.jsx`, `Grafici.jsx`, `Fuel.jsx` (grafici, relazione da consegnare, carboidrati nei giorni di allenamento).
+- Schede: `Anamnesi.jsx` (con `anamnesi/`) · `Controllo.jsx` (il colloquio di ogni visita; aprire un controllo scrive la data di oggi e aggiunge la colonna nelle Misurazioni) · `Misure.jsx` (tabella come nel foglio: righe = misure, colonne = date; con `misure/`: `celle.jsx` le celle della tabella, `incolla.jsx` la finestra «Incolla da Excel», `copia.jsx` la copia negli appunti, `Confronto.jsx` il riquadro «Da una visita all’altra») · `Andamento.jsx`, `Grafici.jsx`, `Fuel.jsx` (grafici, relazione da consegnare, carboidrati nei giorni di allenamento).
 - Calcoli puri in `src/`: `misure.js` (righe, variazioni fra visite, tendenza del peso, incolla e copia da Excel) · `track.js` (misure, esami e test fisici nel tempo; unione di file) · `fuel.js` · `measCharts.js` (grafici SVG) · `measPdf.js` (relazione).
 - Archivio: `studio/src/data.js` (`createPatient`, `renamePatient`, `deletePatient`, `readAll`, `reconcile`, `deriveList`, `searchPatients`, `exportPatientFile`).
 
