@@ -5,7 +5,7 @@ import { uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
 import { todayIso, dietPatientNames } from './store.js';
 import { usePatientCons } from './embed.js';
-import { AutoDialog, AutoForm, autoFromCons } from './AutoDialog.jsx';
+import { AutoDialog, AutoForm, autoFromCons, autoLine } from './AutoDialog.jsx';
 import { protocolFromAuto, normAuto } from './autoplan.js';
 import { exerciseFlags } from '../../src/constraints.js';
 
@@ -208,16 +208,15 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
       </section>}
 
       {(!E || ctx) && (
-        <section className="card setup-card" data-tour="h-setup" data-setup>
-          <h2>Impostazioni iniziali <small>tutti i parametri della scheda{patCons && patCons.train ? ' · partono dall\'anamnesi del paziente' : ''}</small></h2>
-          <div className="auto" data-auto>
-            <AutoForm a={auto} setA={setAuto} />
-          </div>
-          <div className="setup-go">
-            <span className="hint small">Il programma costruisce le sedute da questi parametri e tiene conto dei limiti dell’anamnesi. È una proposta: la scheda resta tutta modificabile e poi la puoi salvare come protocollo.</span>
-            <button type="button" className="btn primary" onClick={() => useAuto(auto)} data-auto-create><Icon n="plus" s={14} /> Crea la scheda</button>
-          </div>
-        </section>
+        <details className="setup-det" data-tour="h-setup" data-setup>
+          <summary>
+            <span className="sd-t">Impostazioni iniziali</span>
+            <small className="sd-line" data-setup-line>{autoLine(auto)}{patCons && patCons.train && !touched.current ? ' · dall\'anamnesi' : ''}</small>
+            <button type="button" className="btn primary sm" onClick={(e) => { e.preventDefault(); useAuto(auto); }} data-auto-create><Icon n="plus" s={13} /> Crea la scheda</button>
+          </summary>
+          <AutoForm a={auto} setA={setAuto} />
+          <p className="hint small sd-foot">Il programma costruisce le sedute da questi parametri e tiene conto dei limiti dell’anamnesi. È una proposta: la scheda resta tutta modificabile e poi la puoi salvare come protocollo.</p>
+        </details>
       )}
 
       <section data-tour="h-proto">

@@ -536,14 +536,35 @@ ul.pgrid{list-style:none;margin:0;padding:0}
 .home-search input:focus{outline:0}
 .home-actions{display:flex;gap:8px;flex-wrap:wrap}
 .home-empty{margin:10px 0}
-.setup-card{margin-bottom:16px}
 .setup-card h2 small{font-weight:400;color:var(--mut);font-size:12.5px;margin-left:6px}
 .setup-go{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding-top:12px;border-top:1px solid var(--line2)}
 .setup-go .hint{flex:1 1 320px;margin:0}
 .setup-det{background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 16px;margin-bottom:16px;box-shadow:var(--shadow)}
-.setup-det summary{cursor:pointer;font-weight:600;font-size:14px}
+.setup-det summary{cursor:pointer;font-weight:600;font-size:14px;display:flex;align-items:center;gap:10px;list-style:none}
+.setup-det summary::-webkit-details-marker{display:none}
+.setup-det summary::before{content:'';flex:none;width:7px;height:7px;border-right:2px solid var(--mut);border-bottom:2px solid var(--mut);transform:rotate(-45deg);transition:transform .15s;margin:0 2px}
+.setup-det[open] summary::before{transform:rotate(45deg)}
+.setup-det .sd-t{flex:none}
+.setup-det .sd-line{flex:1 1 auto;min-width:0;font-weight:400;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.setup-det summary .btn{flex:none;margin-left:auto}
+.setup-det .af{margin-top:14px;padding-top:14px;border-top:1px solid var(--line2)}
+.setup-det .sd-foot{margin:10px 0 0}
+.af{display:grid;gap:14px}
+.af-row{display:grid;gap:12px 16px;align-items:start}
+.af-row.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.af-row.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.af .fld>span small{font-weight:400;color:var(--mut)}
+.af .seg{display:flex;width:100%}
+.af .seg button{flex:1 1 0;white-space:nowrap}
+.af .sel{height:36px}
+.af-line{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.af-line .seg{width:auto;flex:none}
+.af .seg button.on{background:var(--pri-l);color:var(--pri-d);box-shadow:inset 0 0 0 1px var(--pri)}
+.af .seg button{min-height:30px}
+@media(max-width:900px){.af-row.c3,.af-row.c4{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.af-row.c3,.af-row.c4{grid-template-columns:1fr}}
 .setup-det summary small{font-weight:400;color:var(--mut);margin-left:6px}
-.setup-det .grid4{margin-top:12px}
+
 /* ---- adattamento a schermi stretti ---- */
 @media (max-width:1100px){
   .layout{grid-template-columns:1fr}

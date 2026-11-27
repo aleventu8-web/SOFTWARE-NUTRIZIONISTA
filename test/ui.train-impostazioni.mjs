@@ -38,6 +38,8 @@ const T = (ms) => page.waitForTimeout(ms);
 
 await page.goto(url);
 await page.waitForSelector('.home');
+ok(!(await page.locator('[data-setup]').evaluate((d) => d.open)) && /×\/sett\./.test(await page.locator('[data-setup-line]').innerText()), 'A0. «Impostazioni iniziali» chiusa di partenza, con il riassunto dei parametri');
+await page.click('[data-setup] summary .sd-t');
 ok((await page.locator('[data-setup] [data-auto-f="goal"]').count()) === 1 && (await page.locator('[data-setup] [data-auto-eq]').count()) >= 6, 'A. «Impostazioni iniziali» ha tutti i parametri (obiettivo, attrezzatura…)');
 ok((await page.locator('[data-auto-open]').count()) === 0 && (await page.locator('[data-auto-proto]').count()) === 0 && !(await page.locator('.home').innerText()).includes('Scheda automatica') && !(await page.locator('.home').innerText()).includes('Protocollo da parametri'), 'B. niente più «Scheda automatica» né «Protocollo da parametri»');
 await page.fill('input[placeholder="es. Rossi"]', 'Rossi');
@@ -52,7 +54,7 @@ ok(P.length === 1 && P[0].draft && P[0].protocolId === 'auto' && P[0].auto.goal 
 await page.click('[data-home]'); await page.waitForSelector('.home');
 await page.fill('input[placeholder="es. Rossi"]', 'Rossi');
 await page.fill('input[placeholder="es. Mario"]', 'Mario');
-await page.click('[data-auto-create]');
+await page.click('[data-auto-create]'); // anche a riquadro chiuso
 await page.waitForSelector('[data-view=pro]'); await T(900);
 P = await plans();
 ok(P.length === 1, `D. creata di nuovo per lo stesso paziente: sempre una sola bozza (${P.length})`);
