@@ -71,6 +71,18 @@ export function sectionOf(food, name) {
 // latte e bevande: nel piano sono in grammi, ma si comprano a volume (1 g ≈ 1 ml: lo scarto è di qualche per cento, irrilevante per la spesa)
 const isLiquid = (food, name) => !!(food && (food.cat === 'Latte e bevande vegetali' || food.cat === 'Bevande')) || /^(latte|bevanda|succo|spremuta)\b/.test(norm(name));
 
+// prodotti che si comprano in confezione e durano più di una settimana (frutta secca e creme, semi, olio, burro, olive, miele, marmellate,
+// zucchero e dolcificanti, spezie, cacao, proteine in polvere, maltodestrine): nella lista solo il nome, «20 g di burro di arachidi» non serve a chi fa la spesa
+const PACK_CAT = new Set(['Frutta secca, semi e creme', 'Dolcificanti, condimenti dolci e spezie', 'Proteine in polvere']);
+const PACK_RE = /^(olio|olive|burro|frutta secca|crema di|mandorl|noci\b|nocciol|pistacc|anacard|arachid|semi\b|tahin|cocco grattugiat|miele|marmellat|confettur|zucchero|dolcificant|eritritolo|stevia|cannella|vaniglia|spezie|sale\b|pepe\b|aceto|cacao|proteine in polvere|whey|maltodestrin|destrosio)/;
+export const isPackaged = (food, name) => {
+  const n = norm(name || (food && food.name) || '');
+  if (/^burro\b/.test(n) || PACK_RE.test(n)) return true;
+  if (!food) return false;
+  if (PACK_CAT.has(food.cat)) return true;
+  return /^(olio|olive|burro|cacao|maltodestrin|destrosio)/.test(norm(food.name || ''));
+};
+
 // ---------------------------------------------------------------- quantità
 export const fmtGrams = (g) => {
   const r = Math.round(g);
@@ -101,7 +113,7 @@ export function shoppingList(week, db, { days } = {}) {
         let it = acc.get(key);
         if (!it) {
           const food = l.f && db && db.byId ? db.byId.get(l.f) : null;
-          it = { key, name, section: sectionOf(food, name), liquid: isLiquid(food, name), grams: 0, plain: 0, allMl: true, approx: 0, notes: [], pieces: new Map(), times: 0, days: new Set() };
+          it = { key, name, section: sectionOf(food, name), liquid: isLiquid(food, name), pack: isPackaged(food, name), grams: 0, plain: 0, allMl: true, approx: 0, notes: [], pieces: new Map(), times: 0, days: new Set() };
           acc.set(key, it);
         }
         it.times++;
@@ -145,6 +157,7 @@ export function shoppingList(week, db, { days } = {}) {
       pieces: one ? { q: one.q, unit: one.q === 1 ? one.one || one.many : one.many || one.one } : null,
       ml: !one && it.grams > 0 && it.allMl,
       liquid: it.liquid,
+      pack: it.pack,
     };
     out.qty = qtyText(out);
     items.push(out);
@@ -154,8 +167,9 @@ export function shoppingList(week, db, { days } = {}) {
   return { days: chosen, sections, count: items.length, totalGrams: items.reduce((sum, i) => sum + (i.grams || 0), 0) };
 }
 
-// «14 uova (≈ 840 g)», «1,2 kg», «1,5 l», «a piacere · ≈ 2,8 kg», oppure vuoto se non c'è alcuna indicazione
+// «14 uova (≈ 840 g)», «1,2 kg», «1,5 l», «a piacere · ≈ 2,8 kg», oppure vuoto se non c'è alcuna indicazione o se il prodotto si compra in confezione
 export function qtyText(it) {
+  if (it.pack) return ''; // in confezione: solo il nome
   if (it.pieces) {
     const p = `${fmtNum(it.pieces.q, 1)} ${it.pieces.unit || ''}`.trim();
     return it.grams > 0 ? `${p} (≈ ${fmtGrams(it.grams)})` : p;

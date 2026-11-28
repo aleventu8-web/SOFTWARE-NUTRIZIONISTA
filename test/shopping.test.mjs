@@ -3,7 +3,7 @@ import { FOODS, PROTOCOLS } from '../data/load.mjs';
 import { makeDB, calcDoc } from '../src/engine.js';
 import { docFromProtocol } from '../src/doc.js';
 import { generateWeek, lineGrams } from '../src/week/index.js';
-import { shoppingList, shoppingText, sectionOf, fmtGrams, fmtMl, qtyText, SECTIONS, daysLabel } from '../src/week/shopping.js';
+import { shoppingList, shoppingText, sectionOf, fmtGrams, fmtMl, qtyText, SECTIONS, daysLabel, isPackaged } from '../src/week/shopping.js';
 import { norm } from '../src/text.js';
 
 const db = makeDB(FOODS);
@@ -47,6 +47,16 @@ eq(find(s1, 'Verdure').qty, 'a piacere · ≈ 1,4 kg', 'righe «a piacere»: la 
 eq(find(s1, 'Tè o infuso').qty, '', 'senza nessuna quantità: solo il nome');
 eq(find(s1, 'Pane').qty, '460 g', 'pezzi e grammi insieme: vale il peso totale (7×60 + 40)');
 ok(s1.count === 6, 'sei voci distinte');
+
+// prodotti in confezione: solo il nome (frutta secca e creme, semi, olio, burro, miele, cacao, proteine in polvere)
+const pk = (n) => { const f = byNameEarly(n); return L({ n, f: f && f.id, q: 20, u: 'g' }); };
+const wp = mkWeek({ m1: days7(() => ['Burro di arachidi', 'Mandorle', 'Semi di chia', 'Olio EVO', 'Burro', 'Miele', 'Cacao amaro', 'Proteine in polvere isolate', 'Avocado', 'Parmigiano Reggiano'].map(pk)) });
+const sp = shoppingList(wp, db);
+eq(['Burro di arachidi', 'Mandorle', 'Semi di chia', 'Olio EVO', 'Burro', 'Miele', 'Cacao amaro', 'Proteine in polvere isolate'].map((n) => find(sp, n).qty), ['', '', '', '', '', '', '', ''], 'in confezione: niente «140 g di burro di arachidi», solo il nome');
+ok(find(sp, 'Avocado').qty === '140 g', `l'avocado (fra i grassi) si compra a peso: ${find(sp, 'Avocado').qty}`);
+ok(!find(sp, 'Parmigiano Reggiano') || find(sp, 'Parmigiano Reggiano').qty === '140 g', 'i formaggi restano a peso');
+ok(!shoppingText(sp).includes('Burro di arachidi:'), 'testo da copiare: la voce in confezione senza quantità');
+eq([isPackaged(null, 'Crema di pistacchio'), isPackaged(null, 'Noci'), isPackaged(null, 'Nocciolata'), isPackaged(null, 'Pollo')], [true, true, true, false], 'alimenti scritti a mano: riconosciuti dal nome');
 
 // latte in grammi (come nel piano) → litri
 const milk = byNameEarly('Latte intero');
