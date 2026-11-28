@@ -120,6 +120,52 @@ try {
   ok(/salvalo come \.docx/.test(e.message), 'un .doc vecchio formato: messaggio chiaro');
 }
 
+// PDF (salvati da Word/Excel con LibreOffice, compresso come fa Word, fatto dal programma)
+for (const f of ['dieta-righe.pdf', 'dieta-righe-compresso.pdf']) {
+  const P = readDiet((await read(f)).sheets[0], FOODS, { patientName: 'Rossi Mario' });
+  ok(
+    P.meals.length === 5 && P.counts.items === 17 && P.counts.ok === 17 && P.meals[0].options.length === 2,
+    `PDF ${f}: 5 pasti, 17 alimenti, «oppure»`,
+  );
+}
+const PT = readDiet((await read('dieta-tabella.pdf')).sheets[0], FOODS);
+ok(
+  PT.meals.length === 3 && PT.counts.items === 9 && PT.counts.ok === 9,
+  'PDF con tabella: le celle vuote non spostano le colonne',
+);
+const PF = readDiet((await read('dieta-fogli.pdf')).sheets[0], FOODS);
+ok(
+  PF.meals.length === 2 && PF.counts.items === 9 && PF.meals[0].options.length === 2,
+  'PDF da Excel: opzioni e grammi',
+);
+const PP = readDiet((await read('dieta-programma.pdf')).sheets[0], FOODS);
+const choices = PP.meals.flatMap((m) => m.options.flatMap((o) => o.parts.filter((x) => x.t === 'choice')));
+ok(
+  PP.meals.length === 5 && PP.meals[0].options.length === 6 && choices.length >= 4 && PP.counts.none === 0,
+  `PDF fatto dal programma: 6 opzioni a colazione, gruppi «scegli una delle seguenti» (${choices.length})`,
+);
+ok(
+  choices.some((c) => /^Carboidrati/.test(c.title)),
+  'il titolo del gruppo resta («Carboidrati (scegli…)»)',
+);
+for (const [bad, re] of [
+  ['%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R /Encrypt 2 0 R >>', /protetto/],
+  [
+    '%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj 2 0 obj << /Type /Pages /Kids [3 0 R] >> endobj 3 0 obj << /Type /Page >> endobj',
+    /scansione/,
+  ],
+]) {
+  try {
+    await readOffice('x.pdf', new TextEncoder().encode(bad));
+    ok(false, 'PDF senza testo / protetto');
+  } catch (e) {
+    ok(
+      re.test(e.message),
+      `PDF ${re.source === 'protetto' ? 'protetto' : 'senza testo (scansione)'}: messaggio chiaro`,
+    );
+  }
+}
+
 // schede
 const E = (s) => {
   const x = parseExLine(s);
@@ -166,6 +212,14 @@ ok(
   'Word: la riga sul riscaldamento resta un testo generale',
 );
 ok(T1.counts.none === 1, 'Word: un esercizio non è in libreria');
+const TP = readTraining((await read('scheda-righe.pdf')).sheets[0], LIB);
+ok(TP.counts.exercises === 8 && TP.sessions.length === 2, 'PDF della scheda in Word: 2 sedute, 8 esercizi');
+const TF = readTraining((await read('scheda-fogli.pdf')).sheets[0], LIB);
+const sq = TF.sessions[0].rows.find((r) => /Squat/.test(r.name || ''));
+ok(
+  TF.counts.ok === 9 && sq && sq.sets === 4 && sq.reps.join('-') === '6-8' && sq.load === '60 kg',
+  'PDF della scheda in Excel: colonne vicine non si fondono (Squat 4 × 6–8, 60 kg)',
+);
 const wb = await read('scheda-fogli.xlsx');
 ok(wb.sheets.length === 2, 'Excel: due fogli');
 const T2 = readTraining(wb.sheets[0], LIB, { patientName: 'Rossi Mario' });
@@ -194,7 +248,10 @@ ok(
   'A1/A2 → superserie',
 );
 ok(plan.planNote.includes('cyclette'), 'il testo generale va nelle note della scheda');
-ok(!JSON.stringify(plan).includes('scheda-righe') && !JSON.stringify(dietDoc(P1, FOODS)).includes('Rossi'), 'privacy: né il nome del file né quello del paziente finiscono nella scheda o nel piano');
+ok(
+  !JSON.stringify(plan).includes('scheda-righe') && !JSON.stringify(dietDoc(P1, FOODS)).includes('Rossi'),
+  'privacy: né il nome del file né quello del paziente finiscono nella scheda o nel piano',
+);
 
 console.log(fails ? `importa: ${fails} controlli falliti` : 'importa: tutto ok');
 process.exit(fails ? 1 : 0);

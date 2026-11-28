@@ -1,4 +1,4 @@
-// «Importa da Word o Excel»: legge una scheda fatta fuori dal programma, mostra sedute ed esercizi riconosciuti (serie,
+// «Importa da PDF, Word o Excel»: legge una scheda fatta fuori dal programma, mostra sedute ed esercizi riconosciuti (serie,
 // ripetizioni, recupero, RIR) e lascia correggere gli abbinamenti con la libreria prima di creare la scheda.
 // Il file non esce dal computer. Gli esercizi che non ci sono diventano esercizi nuovi della libreria personale.
 import React, { useState, useMemo } from 'react';
@@ -64,7 +64,7 @@ export default function ImportDialog({ exercises, patientName, onClose, onCreate
       .join(' · ');
   return (
     <Modal
-      title="Importa una scheda da Word o Excel"
+      title="Importa una scheda (PDF, Word, Excel)"
       wide
       onClose={onClose}
       foot={
@@ -80,14 +80,14 @@ export default function ImportDialog({ exercises, patientName, onClose, onCreate
     >
       {!parsed && (
         <div className="imp-pick">
-          <p className="muted">Carica la scheda come l'hai scritta (Word .docx, Excel .xlsx, testo). Il programma riconosce sedute (Giorno A, Upper…), esercizi, serie × ripetizioni, recupero, RIR/RPE, carico e note; prima di creare la scheda ti mostra cosa ha capito. Il file resta sul tuo computer.</p>
+          <p className="muted">Carica la scheda come ce l'hai: PDF, Word (.docx), Excel (.xlsx) o testo. Il programma riconosce sedute (Giorno A, Upper…), esercizi, serie × ripetizioni, recupero, RIR/RPE, carico e note; prima di creare la scheda ti mostra cosa ha capito. Il file resta sul tuo computer. I PDF scansionati (foto della pagina) non hanno testo da leggere.</p>
           <label className="imp-drop" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); pick(e.dataTransfer.files && e.dataTransfer.files[0]); }}>
             <Icon n="upload" s={18} />
             <span>{busy ? 'Leggo il file…' : 'Trascina qui il file o clicca per sceglierlo'}</span>
             <input type="file" accept={ACCEPT} hidden data-import-file onChange={(e) => { pick(e.target.files && e.target.files[0]); e.target.value = ''; }} />
           </label>
           <details className="imp-paste">
-            <summary>Oppure incolla il testo (anche copiato da un PDF)</summary>
+            <summary>Oppure incolla il testo</summary>
             <textarea value={paste} rows={8} data-import-text placeholder={"GIORNO A\nPanca piana 4x8 rec 2'\nLat machine 3x10-12 rec 90''…"} onChange={(e) => setPaste(e.target.value)} />
             <button type="button" className="btn sm" disabled={!paste.trim()} onClick={() => load('Testo incollato', textSheets(paste))}>Leggi il testo</button>
           </details>

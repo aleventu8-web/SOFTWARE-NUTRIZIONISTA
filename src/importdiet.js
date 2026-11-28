@@ -6,6 +6,7 @@ import { uid } from './engine.js';
 import { norm } from './text.js';
 import { makeMatcher, matchStatus } from './fuzzy.js';
 import { eyeMeasures } from './occhio.js';
+import { alignCells } from './officefile.js';
 
 // ---------- riconoscimento delle righe ----------
 const MEAL_RE =
@@ -16,10 +17,15 @@ const OPT_RE =
 const SKIP_RE =
   /^((piano|schema|programma|regime) (alimentare|nutrizionale|dietetico|dietetica)|dieta\b|paziente\b|nome\b|cognome\b|data\b|sig\.?(ra)?\b|dott\.?(ssa)?\b|totale|kcal totali|calorie totali|fabbisogno)/;
 const NOTES_RE =
-  /^(note|nota|consigli|indicazioni|raccomandazioni|avvertenze|integrazione|integratori|da evitare|alimenti da evitare|cosa evitare|idee)/;
+  /^(note|nota|consigli|indicazioni|raccomandazioni|avvertenze|integrazione|integratori|da evitare|alimenti da evitare|cosa evitare|idee|come misurare|legenda)/;
 // intestazioni dei valori nutrizionali nelle tabelle (si ignorano)
 const NUTRI_CELL =
   /^(kcal|kj|calorie|p|g|c|f|l|pro|prot|proteine|grassi|lipidi|carboidrati|glucidi|cho|fat|fibre|fibra|zuccheri)\.?$/i;
+// titoli di gruppi dentro un pasto che non sono opzioni
+const BLOCK_RE =
+  /(scegli|condiment|verdur|contorn|carboidrat|protein|grassi|bevand|^frutta\b|spuntin|alternativ|a scelta|pasti principali)/;
+const CHOICE_RE =
+  /scegli (una|uno|tra|fra)|a scelta|uno (dei|tra|fra) (seguenti|questi)|una (delle|tra) (seguenti|queste)|in alternativa tra/;
 const NUMW = {
   un: 1,
   uno: 1,
@@ -37,7 +43,7 @@ const NUMW = {
   dieci: 10,
 };
 const MEAS_WORD =
-  'cucchiai\\w*|cucchiain\\w*|tazz\\w*|bicchier\\w*|vasett\\w*|fettin\\w*|fett\\w*|panin\\w*|frutt[oi]\\b|uov[ao]|album\\w*|manciat\\w*|scatolett\\w*|misurin\\w*|porzion\\w*|pugn[oi]|palm[oi]|bustin\\w*|confezion\\w*|barrett\\w*|pezz[oi]|noc[ei]\\b|mandorl\\w*|nocciol\\w*|biscott\\w*|gallett\\w*|cracker\\w*|grissin\\w*|quadratin\\w*|ciotol\\w*|piatt[oi]|mestol\\w*|vaschett\\w*|spicch\\w*|cubett\\w*|banan[ae]|mel[ae]\\b|kiwi|pacchett\\w*|tortill\\w*|piadin\\w*|wasa|frisell\\w*|tarall\\w*|datter\\w*|castagn\\w*|oliv[ae]\\b|bottigli\\w*|lattin\\w*|brioche|cornett\\w*|pancake';
+  'cucchiai\\w*|cucchiain\\w*|tazz\\w*|bicchier\\w*|vasett\\w*|fettin\\w*|fett\\w*|panin\\w*|frutt[oi]\\b|uov[ao]|album\\w*|manciat\\w*|scatolett\\w*|misurin\\w*|porzion\\w*|pugn[oi]|palm[oi]|bustin\\w*|confezion\\w*|barrett\\w*|pezz[oi]|noc[ei]\\b|mandorl\\w*|nocciol\\w*|biscott\\w*|gallett\\w*|cracker\\w*|grissin\\w*|quadratin\\w*|ciotol\\w*|piatt[oi]|mestol\\w*|vaschett\\w*|spicch\\w*|cubett\\w*|banan[ae]|mel[ae]\\b|kiwi|pacchett\\w*|tortill\\w*|piadin\\w*|wasa|frisell\\w*|tarall\\w*|datter\\w*|castagn\\w*|oliv[ae]\\b|bottigli\\w*|lattin\\w*|brioche|cornett\\w*|pancake|burger|patat\\w*|filett\\w*|mozzarell\\w*';
 const NUM = '(\\d+(?:[.,]\\d+)?|½|¼|¾|\\d\\/\\d|un[oa]?|mezz[oa]|due|tre|quattro|cinque|sei|sette|otto|nove|dieci)';
 const toNum = (s) => {
   s = String(s).toLowerCase();
@@ -75,11 +81,15 @@ export function parseAmount(text) {
   }
   // misure: «2 cucchiai», «1 vasetto», «mezza banana», «n. 4», «x 2»
   const re = new RegExp(
-    '(?:^|\\s|\\()' + NUM + '\\s+(' + MEAS_WORD + ')(?:\\s+(medi[oae]?|grand[ei]|piccol[oiae]|colm[oi]|ras[oi]))?',
+    '(?:^|\\s|\\()' +
+      NUM +
+      '\\s+(' +
+      MEAS_WORD +
+      ')(?:\\s+(medi[oae]?|grand[ei]|piccol[oiae]|colm[oi]|ras[oi]|scars[oiae]|abbondant[ei]))?(\\s+e\\s+(?:½|mezz[oa]))?(?:\\s+(scars[oiae]|abbondant[ei]))?',
     'i',
   );
   if ((m = t.match(re))) {
-    out.count = toNum(m[1]);
+    out.count = toNum(m[1]) + (m[4] ? 0.5 : 0); // «1 palmo e ½», «2 cucchiai e mezzo»
     out.word = m[2].toLowerCase();
     t = t.replace(m[0], ' ' + (m[0].startsWith('(') ? '(' : '') + m[2] + ' ');
     // la parola della misura resta solo se è il nome dell'alimento («2 uova», «1 banana»); «2 cucchiai di» sparisce
@@ -349,8 +359,10 @@ export function readDiet(sheet, foods, { patientName } = {}) {
     opt = null,
     day = '',
     inNotes = false,
-    started = false;
+    started = false,
+    choice = null; // gruppo «scegli una delle seguenti» aperto: gli alimenti che seguono sono alternative
   const newMeal = (title) => {
+    choice = null;
     const key = norm(title);
     // nei piani settimanali lo stesso pasto torna ogni giorno: diventa un'opzione per giorno
     meal = day ? meals.find((m) => m.key === key) : null;
@@ -364,6 +376,7 @@ export function readDiet(sheet, foods, { patientName } = {}) {
   };
   const newOption = (title) => {
     if (!meal) return;
+    choice = null;
     if (opt && !opt.parts.length && !opt.title) {
       opt.title = title || '';
       return;
@@ -374,6 +387,7 @@ export function readDiet(sheet, foods, { patientName } = {}) {
   const pushText = (text, kind = 'p') => {
     const t = clean(text);
     if (!t) return;
+    choice = null;
     if (inNotes || !meal) (meal ? notes : general).push({ kind, text: t });
     else opt.parts.push({ t: 'text', text: t });
   };
@@ -384,9 +398,10 @@ export function readDiet(sheet, foods, { patientName } = {}) {
     const groups = alts.map((a) => splitItems(a).map((p) => item(p, matcher)));
     const all = groups.flat();
     const good = all.filter((x) => hasAmount(x.amount) || x.status === 'ok');
-    const short = all.every((x) => wordCount(x.name) <= 7);
+    const short = all.every((x) => wordCount(x.name) <= 7 || (x.status === 'ok' && wordCount(x.name) <= 14));
     if (!force && !(short && good.length === all.length && all.length)) return false;
-    if (groups.length > 1 && groups.every((g) => g.length === 1))
+    if (choice) choice.items.push(...groups.flat());
+    else if (groups.length > 1 && groups.every((g) => g.length === 1))
       opt.parts.push({ t: 'choice', items: groups.map((g) => g[0]) });
     else {
       const items = groups.flat();
@@ -448,6 +463,27 @@ export function readDiet(sheet, foods, { patientName } = {}) {
       return;
     }
     const heading = info.level > 0 || (info.bold && wordCount(text) <= 6) || (isCaps(text) && wordCount(text) <= 5);
+    if (
+      heading &&
+      meal &&
+      !inNotes &&
+      !NOTES_RE.test(n) &&
+      wordCount(text) <= 6 &&
+      !hasAmount(parseAmount(text)) &&
+      !BLOCK_RE.test(n)
+    ) {
+      // titolo in grassetto dentro un pasto («Yogurt con frutta», «Opzione salata»): un'opzione del pasto
+      newOption(nice(text).replace(/^[A-H]\s+(?=\S)/, ''));
+      return;
+    }
+    // «Carboidrati (scegli una delle seguenti opzioni)», «A scelta tra:»: gli alimenti sotto sono alternative fra loro
+    if (meal && !inNotes && CHOICE_RE.test(n) && wordCount(text) <= 12) {
+      // in cima al pasto, prima delle opzioni, è solo l'introduzione alle opzioni
+      if (/^scegli (tra|fra) le seguenti opzioni/.test(n) && meal.options.length === 1 && !opt.parts.length) return;
+      choice = { t: 'choice', title: nice(text).replace(/:$/, ''), items: [] };
+      opt.parts.push(choice);
+      return;
+    }
     if (heading) {
       if (meal && NOTES_RE.test(n)) inNotes = true;
       if (inNotes || !meal) (meal ? notes : general).push({ kind: 'h3', text: nice(text) });
@@ -467,16 +503,20 @@ export function readDiet(sheet, foods, { patientName } = {}) {
     if (meal && !inNotes) {
       const body = stripBullet(text);
       if (wordCount(body) <= 14 && foodLine(body)) return;
+      if (choice && wordCount(body) <= 24 && hasAmount(parseAmount(body)) && foodLine(body, true)) return; // nome lungo dentro un gruppo a scelta
     }
     pushText(stripBullet(text), info.list ? 'li' : 'p');
   };
 
   // ---- tabelle: intestazioni riconosciute, settimane (giorni in colonna o in riga)
   const lines = sheet.lines || [];
-  let cols = null;
+  let cols = null,
+    headXs = null;
   for (let i = 0; i < lines.length; i++) {
     const L = lines[i];
-    const cells = (L.cells || []).map((c) => String(c == null ? '' : c));
+    const cells = (cols && headXs && L.xs ? alignCells(L, headXs) : L.cells || []).map((c) =>
+      String(c == null ? '' : c),
+    );
     const filled = cells.map((c, j) => [c.trim(), j]).filter(([c]) => c);
     if (!filled.length) {
       if (L.table == null) cols = null;
@@ -495,6 +535,7 @@ export function readDiet(sheet, foods, { patientName } = {}) {
     const hc = headerCols(cells);
     if (hc) {
       cols = hc;
+      headXs = L.xs || null; // PDF: posizione delle colonne
       continue;
     }
     const days = cells.map((c, j) => (isDay(c) ? [nice(c), j] : null)).filter(Boolean);
@@ -636,7 +677,7 @@ function partsToBlocks(parts, foods) {
       out.push({
         id: uid('b'),
         type: 'exchange',
-        title: 'Scegli una delle seguenti opzioni',
+        title: p.title || 'Scegli una delle seguenti opzioni',
         rule: 'free',
         count: 'avg',
         refId: rows[0].id,

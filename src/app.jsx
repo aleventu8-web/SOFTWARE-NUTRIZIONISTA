@@ -55,7 +55,7 @@ function App() {
   const [showFoods, setShowFoods] = useState(false);
   const [showPrac, setShowPrac] = useState(false);
   const [showIO, setShowIO] = useState(false);
-  const [importFor, setImportFor] = useState(null); // «Importa da Word o Excel»: { name, date } del paziente
+  const [importFor, setImportFor] = useState(null); // «Importa da PDF, Word o Excel»: { name, date } del paziente
   const [toastMsg, toast] = useToast();
   // preferenze e dati propri del professionista
   const [customNotes, setCustomNotes] = useStored(LS.notes, (a) => (Array.isArray(a) ? a : []));

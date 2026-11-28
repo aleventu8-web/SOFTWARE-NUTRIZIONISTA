@@ -383,10 +383,10 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume,
                   className="btn tiny"
                   data-import-diet
                   disabled={!canStart}
-                  title={canStart ? 'Crea il piano da una dieta già scritta in Word, Excel o testo' : 'Scrivi prima il paziente'}
+                  title={canStart ? 'Crea il piano da una dieta già scritta: PDF, Word, Excel o testo' : 'Scrivi prima il paziente'}
                   onClick={() => h.importDiet(nm, date)}
                 >
-                  <Ic n="upload" s={13} /> Importa da Word o Excel
+                  <Ic n="upload" s={13} /> Importa da PDF, Word o Excel
                 </button>
               )}
               <div className="home-search">

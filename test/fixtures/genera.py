@@ -1,6 +1,9 @@
 # Genera i file di prova per l'importazione di diete e schede da Word ed Excel (persone inventate: «Rossi Mario»).
 # uso: python3 -I test/fixtures/genera.py   (servono python-docx e openpyxl)
 import os
+import subprocess
+import tempfile
+import shutil
 from docx import Document
 from openpyxl import Workbook
 from openpyxl.styles import Font
@@ -117,6 +120,7 @@ for r in [
     ('Verdure', 200, 40, 2, 0, 6),
 ]:
     ws.append(list(r))
+ws.column_dimensions['A'].width = 30
 wb.save(os.path.join(D, 'dieta-fogli.xlsx'))
 
 # 5. scheda in Excel come quelle di Alessio: due fogli (Parte 1, Parte 2), giorni A/B, colonne Esercizio/Serie/Ripetizioni/Peso/Pausa/Appunto
@@ -148,6 +152,14 @@ ws2 = wb.create_sheet('Parte 2')
 ws2.append(['GIORNO A'])
 ws2.append(['Esercizio', 'Serie', 'Ripetizioni', 'Peso', 'Pausa', 'Appunto'])
 ws2.append(['Leg press', 4, 12, '', "2'", ''])
+for w in (ws, ws2):
+    w.column_dimensions['A'].width = 32
+    for c in 'BCDE':
+        w.column_dimensions[c].width = 12
+    w.column_dimensions['F'].width = 28
+    w.sheet_properties.pageSetUpPr.fitToPage = True
+    w.page_setup.fitToWidth = 1
+    w.page_setup.fitToHeight = 0
 wb.save(os.path.join(D, 'scheda-fogli.xlsx'))
 
 # 6. scheda in Word a righe: «4x8 rec 2'», superserie A1/A2, tempo in secondi
@@ -165,4 +177,15 @@ d.add_paragraph("Affondi con manubri 3x10 per gamba rec 90\"")
 d.add_paragraph("Plank 3x30'' rec 60''")
 d.add_paragraph("Esercizio inventato della palestra 3x10")
 d.save(os.path.join(D, 'scheda-righe.docx'))
+# 7. PDF: gli stessi file salvati in PDF con LibreOffice (come «Salva come PDF» di Word ed Excel)
+tmp = tempfile.mkdtemp()
+src = ['dieta-righe.docx', 'dieta-tabella.docx', 'dieta-fogli.xlsx', 'scheda-righe.docx', 'scheda-fogli.xlsx']
+subprocess.run(['soffice', '--headless', '--convert-to', 'pdf', '--outdir', tmp] + [os.path.join(D, f) for f in src], check=True, capture_output=True)
+for f in src:
+    shutil.copy(os.path.join(tmp, f.rsplit('.', 1)[0] + '.pdf'), D)
+shutil.rmtree(tmp)
+# lo stesso PDF con i «flussi di oggetti» (come li salva Word): serve qpdf
+if shutil.which('qpdf'):
+    subprocess.run(['qpdf', '--object-streams=generate', os.path.join(D, 'dieta-righe.pdf'), os.path.join(D, 'dieta-righe-compresso.pdf')], check=True)
+# dieta-programma.pdf è un PDF del piano fatto dal programma stesso («Solo a occhio», Dott. Prova): copiato da test/out/occhio-piano.pdf
 print('ok')

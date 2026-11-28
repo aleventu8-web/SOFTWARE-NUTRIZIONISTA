@@ -1,4 +1,4 @@
-// «Importa da Word o Excel»: legge una dieta fatta fuori dal programma, mostra cosa ha capito (pasti, opzioni, alimenti
+// «Importa da PDF, Word o Excel»: legge una dieta fatta fuori dal programma, mostra cosa ha capito (pasti, opzioni, alimenti
 // con la quantità) e lascia correggere gli abbinamenti prima di creare il piano. Il file non esce dal computer.
 import { React, useState, useMemo } from '../react-shim.js';
 import { Modal, Ic } from './common.jsx';
@@ -81,7 +81,7 @@ export function ImportDietDialog({ foods, patientName, onClose, onCreate }) {
   };
   return (
     <Modal
-      title="Importa una dieta da Word o Excel"
+      title="Importa una dieta (PDF, Word, Excel)"
       wide
       onClose={onClose}
       foot={
@@ -110,9 +110,10 @@ export function ImportDietDialog({ foods, patientName, onClose, onCreate }) {
       {!parsed && (
         <div className="imp-pick">
           <p className="muted">
-            Carica la dieta come l'hai scritta (Word .docx, Excel .xlsx, testo). Il programma riconosce pasti,
-            alternative («oppure»), alimenti e quantità; prima di creare il piano ti mostra cosa ha capito. Il file
-            resta sul tuo computer.
+            Carica la dieta come ce l'hai: PDF, Word (.docx), Excel (.xlsx) o testo. Il programma riconosce pasti,
+            alternative («oppure», «scegli una delle seguenti»), alimenti e quantità; prima di creare il piano ti mostra
+            cosa ha capito. Il file resta sul tuo computer. I PDF scansionati (foto della pagina) non hanno testo da
+            leggere.
           </p>
           <label
             className="imp-drop"
@@ -136,7 +137,7 @@ export function ImportDietDialog({ foods, patientName, onClose, onCreate }) {
             />
           </label>
           <details className="imp-paste">
-            <summary>Oppure incolla il testo (anche copiato da un PDF)</summary>
+            <summary>Oppure incolla il testo</summary>
             <textarea
               value={paste}
               data-import-text

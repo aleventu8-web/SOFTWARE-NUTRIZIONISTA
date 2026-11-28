@@ -18,12 +18,12 @@ await page.click('[data-home]');
 ok(await page.locator('[data-import-diet]').isDisabled(), 'A. «Importa da Word o Excel» chiede prima il paziente');
 await page.fill('[data-visit-name]', 'Verdi Anna');
 await page.click('[data-import-diet]');
-await page.setInputFiles('[data-import-file]', FX('dieta-righe.docx'));
+await page.setInputFiles('[data-import-file]', FX('dieta-righe.pdf'));
 await page.waitForSelector('[data-import-review]');
 const counts = await page.locator('[data-import-counts]').innerText();
 ok(
   /5 pasti · 17 alimenti: 17 riconosciuti/.test(counts),
-  `B. dal Word: 5 pasti e 17 alimenti riconosciuti («${counts}»)`,
+  `B. dal PDF: 5 pasti e 17 alimenti riconosciuti («${counts}»)`,
 );
 ok(
   (await page.locator('.imp-opt h4').allInnerTexts()).join('|').includes('Opzione B'),
@@ -78,7 +78,7 @@ ok(
 );
 const tot = await page.locator('.summary .sum-kcal b').first().innerText();
 ok(parseInt(tot.replace(/\./g, ''), 10) > 1000, `C8. totale del giorno calcolato (${tot} kcal)`);
-ok(/importato da «dieta-righe\.docx»/.test(toast), 'C9. avviso «importato da …»');
+ok(/importato da «dieta-righe\.pdf»/.test(toast), 'C9. avviso «importato da …»');
 
 // testo incollato con una riga sconosciuta: resta come testo da collegare
 await page.click('[data-home]');
@@ -191,6 +191,13 @@ await tp.waitForSelector('.home');
 await tp.fill('input[placeholder="es. Rossi"]', 'Neri');
 await tp.fill('input[placeholder="es. Mario"]', 'Sara');
 await tp.click('[data-import-office]');
+await tp.setInputFiles('[data-import-file]', FX('scheda-righe.pdf'));
+await tp.waitForSelector('[data-import-review]');
+ok2(
+  /2 sedute · 8 esercizi/.test(await tp.locator('[data-import-counts]').innerText()),
+  'F7. anche dal PDF: 2 sedute e 8 esercizi',
+);
+await tp.click('.modal button:has-text("Scegli un altro file")');
 await tp.click('.imp-paste summary');
 await tp.fill(
   '[data-import-text]',

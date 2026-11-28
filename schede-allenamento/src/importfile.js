@@ -4,6 +4,7 @@
 // Gli esercizi che non sono in libreria diventano esercizi nuovi della libreria personale (muscoli da completare).
 import { norm } from '../../src/text.js';
 import { makeMatcher, matchStatus } from '../../src/fuzzy.js';
+import { alignCells } from '../../src/officefile.js';
 import { parseRange, parseRest, uid, clone, newPlanFromProtocol } from './engine.js';
 
 const SESSION_RE =
@@ -222,13 +223,15 @@ export function readTraining(sheet, exercises, { patientName } = {}) {
     if (cur && wc(s) <= 6 && !/[.!?]$/.test(s) && matchStatus(matcher.match(s, 2)) === 'ok') return addEx({ ...x, name: x.name || s }, s);
     text(s);
   };
+  let headXs = null;
   for (const L of sheet.lines || []) {
-    const cells = (L.cells || []).map((c) => clean(c));
+    const cells = (cols && headXs && L.xs ? alignCells(L, headXs) : L.cells || []).map((c) => clean(c));
     const filled = cells.filter(Boolean);
     if (!filled.length) continue;
     const hc = headerCols(cells);
     if (hc) {
       cols = hc;
+      headXs = L.xs || null; // PDF: posizione delle colonne
       started = true;
       continue;
     }

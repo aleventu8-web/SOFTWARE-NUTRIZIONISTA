@@ -1,7 +1,9 @@
-// Lettura di file Word (.docx), Excel (.xlsx) e testo (.txt, .csv) per importare diete e schede fatte fuori dal programma.
+// Lettura di file PDF (src/pdftext.js), Word (.docx), Excel (.xlsx) e testo (.txt, .csv) per importare diete e schede fatte fuori dal programma.
 // Tutto avviene nel browser: il file non esce dal computer. Restituisce un formato unico, «righe con celle», che leggono
 // src/importdiet.js e schede-allenamento/src/importfile.js. Nessuna libreria esterna: zip, XML e testo sono letti qui.
 // Unica dipendenza dell'ambiente: DecompressionStream('deflate-raw') (browser recenti e Node 18+).
+
+import { readPdf } from './pdftext.js';
 
 // ---------- zip ----------
 const u16 = (b, p) => b[p] | (b[p + 1] << 8);
@@ -25,7 +27,7 @@ export async function unzip(bytes, want) {
       break;
     }
   }
-  if (e < 0) throw new Error('Il file non è un documento Word o Excel valido.');
+  if (e < 0) throw new Error('Il file non è un documento Word o Excel valido (se è un PDF, deve finire con .pdf).');
   const n = u16(b, e + 10);
   let p = u32(b, e + 16);
   const out = {};
@@ -279,8 +281,44 @@ function splitCsv(line, sep) {
   return out;
 }
 
+// ---------- tabelle dei PDF ----------
+// nei PDF le celle vuote non esistono: ogni cella si rimette sotto la colonna d'intestazione più vicina (posizione orizzontale)
+export function alignCells(line, headerXs) {
+  if (!line || !line.xs || !headerXs || !headerXs.length) return line.cells;
+  const col = (x) => {
+    let best = 0;
+    headerXs.forEach((hx, j) => {
+      if (hx <= x + 6) best = j;
+    });
+    return best;
+  };
+  if (line.pieces) {
+    // pezzo per pezzo: due colonne vicine (un numero allineato a destra e il testo dopo) non si fondono
+    const out = headerXs.map(() => ''),
+      last = headerXs.map(() => null);
+    for (const p of [...line.pieces].sort((a, b) => a.x - b.x)) {
+      const j = col(p.x);
+      const prev = last[j];
+      if (prev && p.x - prev.x1 > p.s * 0.18 && !/\s$/.test(out[j]) && !/^\s/.test(p.t)) out[j] += ' ';
+      out[j] += p.t;
+      last[j] = p;
+    }
+    return out.map((c) => c.replace(/\s+/g, ' ').trim());
+  }
+  const out = headerXs.map(() => '');
+  line.cells.forEach((c, i) => {
+    const x = line.xs[i];
+    let best = 0;
+    headerXs.forEach((hx, j) => {
+      if (hx <= x + 6 && (headerXs[best] > x + 6 || hx >= headerXs[best])) best = j;
+    });
+    out[best] = out[best] ? out[best] + ' ' + c : c;
+  });
+  return out;
+}
+
 // ---------- ingresso ----------
-export const ACCEPT = '.docx,.xlsx,.xlsm,.csv,.txt';
+export const ACCEPT = '.pdf,.docx,.xlsx,.xlsm,.csv,.txt';
 // legge un file (nome + contenuto) e restituisce { kind, sheets: [{ name, lines: [{ cells, level?, bold?, list?, table? }] }] }
 export async function readOffice(name, bytes) {
   const ext = (/\.(\w+)$/.exec(name || '') || [])[1];
@@ -289,7 +327,7 @@ export async function readOffice(name, bytes) {
     throw new Error(
       `I file .${e} (vecchio formato) non si possono leggere: aprilo in ${e === 'doc' ? 'Word' : 'Excel'} e salvalo come .${e}x.`,
     );
-  if (e === 'pdf') throw new Error('I PDF non si importano: copia il testo dal PDF e incollalo nel riquadro.');
+  if (e === 'pdf') return { kind: 'pdf', sheets: readPdf(bytes) };
   if (e === 'docx' || e === 'xlsx' || e === 'xlsm') {
     const files = await unzip(bytes, (n) => /^(word\/(document|styles)\.xml|xl\/.*\.xml|xl\/_rels\/.*)$/.test(n));
     if (files['word/document.xml']) return { kind: 'docx', sheets: await readDocx(files) };

@@ -163,7 +163,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
           {!E && <button type="button" className="btn" onClick={onExercises} data-tour="h-exlib"><Icon n="book" s={14} /> Esercizi</button>}
           {!E && <button type="button" className="btn" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFile(f); e.target.value = ''; }} />
-          {(!E || ctx) && <button type="button" className="btn" data-import-office onClick={() => onImportOffice && onImportOffice(who())} title="Crea la scheda da una scheda già scritta in Word, Excel o testo"><Icon n="upload" s={14} /> Importa da Word o Excel</button>}
+          {(!E || ctx) && <button type="button" className="btn" data-import-office onClick={() => onImportOffice && onImportOffice(who())} title="Crea la scheda da una scheda già scritta: PDF, Word, Excel o testo"><Icon n="upload" s={14} /> Importa da PDF, Word o Excel</button>}
           {(!E || ctx) && <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}><Icon n="upload" s={14} /> Importa scheda (.json)</button>}
         </div>
       </header>
