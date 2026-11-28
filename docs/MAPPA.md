@@ -131,6 +131,9 @@ Le schede di allenamento: da un protocollo (PPL, Upper/Lower, Full Body…) si g
 - «Note importanti» (`plan.important`): solo per il professionista, non vanno nel PDF né nei protocolli e non compaiono in modifica protocollo.
 - Con `?embed=1` (dentro lo Studio) cliente, intestazione dei PDF e salvataggio dei file arrivano dal guscio.
 
+- Tipo di esercizio «Cardio» (dal 28/11/2026, `CARDIO` e `profilesOf` in `schede-allenamento/src/engine.js`): le «ripetizioni» del tipo sono i **minuti** (20/25/30, deload 15), niente recupero né RIR; l'intensità («pendenza 10%, 5,5 km/h») è `b.intensity`, scritta sotto il nome nell'editor e mostrata al paziente (vista, PDF, testo). Gli esercizi della categoria `cardio` nascono con questo tipo e 1 serie. Non conta nelle serie della seduta né nel volume per muscolo; conta nei minuti. Le schede e i protocolli di prima non hanno il tipo salvato: c'è comunque (`profilesOf`) e si salva nella scheda solo quando lo si modifica in «Tipi di esercizio». Colonne pronte da `rowCells`. Test: `train-cardio.test`, `ui.train-struttura`.
+- «Parte generale» (scheda e dieta, dal 28/11/2026): in entrambe un riquadro che si apre e si chiude (chiuso di default, a destra di cosa è fatto), sotto il piano o le sedute. Dentro, la scheda è impaginata come la dieta: titoli in grassetto e riquadri bianchi di testo che si allungano (`TextCommit grow`, `.gp-b.dietlike`); nella dieta `GeneralCard` in `src/ui/proview.jsx` contiene i blocchi di sempre.
+
 ## 5. Cartelle paziente
 
 Il guscio («Studio»): elenco pazienti con ricerca (Ctrl/Cmd+K) e, per ciascuno, una cartella con sei schede: **Anamnesi**, **Controllo**, **Misurazioni**, **Dieta**, **Allenamento**, **Andamento**.

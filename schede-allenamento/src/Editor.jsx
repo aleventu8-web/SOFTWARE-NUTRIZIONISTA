@@ -10,12 +10,12 @@ import { GeneralPart } from './Sidebar.jsx';
 import { EMBED } from './embed.js';
 import { getEntry } from '../../src/lifts.js';
 import {
-  fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList, overrideWeeks,
+  fmtRange, fmtRest, fmtRir, fmtDur, profilesOf, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList, overrideWeeks,
   MUSCLE_LABEL, newExBlock, newGroup, newTextBlock, weekVolume,
 } from './engine.js';
 
-const TIERS = ['Principale', 'Secondario', 'Isolamento', 'Core'];
-export const defaultSetsFor = (role) => (String(role).startsWith('pri') ? 3 : role === 'core' ? 1 : 2);
+const TIERS = ['Principale', 'Secondario', 'Isolamento', 'Core', 'Cardio'];
+export const defaultSetsFor = (role) => (String(role).startsWith('pri') ? 3 : role === 'core' || role === 'cardio' ? 1 : 2);
 
 // settimane di carico che usano la prima (0) o la seconda (1) serie di esercizi, es. "1–3" e "4–6"
 export function weekRangeText(params, variant) {
@@ -30,11 +30,12 @@ export function weekRangeText(params, variant) {
 const weekTag = (w) => (w === 'D' ? 'deload' : 'S' + w);
 
 function TypeSelect({ plan, value, onChange }) {
-  const other = plan.profiles.filter((p) => !TIERS.includes(p.tier));
+  const profiles = profilesOf(plan);
+  const other = profiles.filter((p) => !TIERS.includes(p.tier));
   return (
     <select className="rolesel" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Tipo di esercizio" title="Tipo di esercizio: decide come cambiano ripetizioni, recuperi e sforzo da una settimana all'altra">
       {TIERS.map((t) => {
-        const ps = plan.profiles.filter((p) => p.tier === t);
+        const ps = profiles.filter((p) => p.tier === t);
         return ps.length ? <optgroup key={t} label={t}>{ps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup> : null;
       })}
       {other.length ? <optgroup label="Altro">{other.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup> : null}
@@ -126,7 +127,7 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   const pickV2 = () => openPicker({ title: `Esercizio dalle settimane ${range2}`, current: v2 || row.exId, onPick: (exId) => dispatch({ type: 'block.variant', ...ids, exId }) });
   const cons = useCons();
   const flags = cons && row.name ? cons.flagsOf(row) : [];
-  const typeName = (plan.profiles.find((p) => p.id === row.role) || {}).name || '';
+  const typeName = (profilesOf(plan).find((p) => p.id === row.role) || {}).name || '';
   const exw = isBase && !inGroup ? overrideWeeks(block) : [];
   const variantBadge = !isBase && !row.exOv && target.exId2 ? (info.variant === 1 ? 'B' : 'A') : null;
   return (
@@ -145,12 +146,15 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
                   ? <TypeSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', ...ids, patch: { role: v } })} />
                   : typeName && <Chip tone="type" title="Tipo di esercizio: si cambia nella pagina Professionista">{typeName}</Chip>}
                 {row.p.map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}
+                {row.cardio && !inGroup && (isBase
+                  ? <TextCommit multiline={false} className="int-in" data-intensity value={block.intensity || ''} placeholder="Intensità: es. pendenza 10%, 5,5 km/h" aria-label="Intensità del cardio" title="Come la legge il paziente, sotto il nome dell'esercizio (vale per tutte le settimane)" onCommit={(v) => dispatch({ type: 'block.set', id: block.id, patch: { intensity: v.trim() || undefined } })} />
+                  : row.intensity && <Chip tone="type" title="Intensità: si cambia nella pagina Professionista">{row.intensity}</Chip>)}
                 {isBase && v2 && <Chip tone="var" onClick={pickV2} title={`Dalle settimane ${range2} l'esercizio cambia: clic per sceglierne un altro`}>sett. {range2}: {v2Name}</Chip>}
                 {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? `Esercizio previsto per le settimane ${weekRangeText(plan.params, 1)}` : `Esercizio previsto per le settimane ${weekRangeText(plan.params, 0)} (e per il deload)`}>sett. {weekRangeText(plan.params, variantBadge === 'B' ? 1 : 0)}</Chip>}
                 {!isBase && row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
                 {row.uni && <Chip tone="uni">monolaterale</Chip>}
                 {exw.length > 0 && <Chip tone="ovc" title={`Ci sono modifiche fatte solo in alcune settimane (${exw.map((x) => weekTag(x.w)).join(', ')}): le trovi nella schermata «Settimane»`}>modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
-                {lifts && sessionId && row.name && !isBase && <Chip tone="logchip" on={!!logged || openLog} onClick={() => setOpenLog((o) => !o)} title="Registra i kg e le ripetizioni svolti, serie per serie"><span data-log-btn style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon n="dumbbell" s={11} /> {logged ? logSummary(logged) : 'Carichi'}</span></Chip>}
+                {lifts && sessionId && row.name && !isBase && !row.cardio && <Chip tone="logchip" on={!!logged || openLog} onClick={() => setOpenLog((o) => !o)} title="Registra i kg e le ripetizioni svolti, serie per serie"><span data-log-btn style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon n="dumbbell" s={11} /> {logged ? logSummary(logged) : 'Carichi'}</span></Chip>}
                 {!isBase && row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
               </div>
             </div>
@@ -162,11 +166,17 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
               title={ovOf('sets') ? `Modificato solo in ${weekLabel} (progressione: ${row.gen.sets})` : isBase ? 'Serie di partenza: nelle altre settimane la progressione le aumenta o le riduce' : 'Numero di serie'} />
           )}
         </div>
+        {row.cardio && !inGroup ? <>
+        <div className="c-reps" data-l="Durata"><Cell w={76} label="Durata in minuti" text={fmtDur(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtDur(row.gen.reps), isBase ? 'Durata in minuti: segue il tipo «Cardio»; se la scrivi tu vale per tutte le settimane' : 'Durata in minuti')} /></div>
+        <div className="c-rest" data-l="Recupero"><span className="dash" title="Il cardio non ha recupero">—</span></div>
+        <div className="c-rir" data-l={scale}><span className="dash" title="Per il cardio l'intensità si scrive sotto il nome">—</span></div>
+        </> : <>
         <div className="c-reps" data-l="Reps"><Cell w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtRange(row.gen.reps), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : 'Range di ripetizioni')} /></div>
         <div className="c-rest" data-l="Recupero">
           {inGroup ? <span className="dash">—</span> : <Cell w={84} label="Recupero" text={fmtRest(row.rest)} ov={ovOf('rest')} fx={fxOf('rest')} parse={parseRest} onCommit={(v) => put('rest', v)} onReset={() => reset('rest')} title={tip('rest', fmtRest(row.gen.rest), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : 'Recupero tra le serie')} />}
         </div>
         <div className="c-rir" data-l={scale}><Cell w={64} label={scale} text={fmtRir(row.rir, scale)} ov={ovOf('rir')} fx={fxOf('rir')} parse={(s) => parseRir(s, scale)} onCommit={(v) => put('rir', v)} onReset={() => reset('rir')} title={tip('rir', fmtRir(row.gen.rir, scale), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)')} /></div>
+        </>}
         <div className="c-act">
           {(isBase || !itemId) && (
             <button type="button" className={cx('iconbtn', noteOn && 'has')} onClick={() => setOpenNote((o) => !o)} aria-expanded={openNote} aria-label="Note" title={isBase ? 'Note per il paziente e appunti privati' : 'Nota per il paziente solo di questa settimana'}>
@@ -176,7 +186,6 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altre azioni"><Icon n="more" s={16} /></button>}>
             {isBase && !inGroup && <>
               <MenuItem icon="copy" onClick={() => dispatch({ type: 'block.dup', id: block.id })}>Duplica</MenuItem>
-          <MenuItem icon="edit" onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { red: row.chg ? (row.chg === 'manual' ? undefined : false) : block.red === false ? undefined : true } })}>{row.chg ? 'Togli il rosso' : 'Segna in rosso'}</MenuItem>
               <MenuItem icon="edit" onClick={() => dispatch({ type: 'block.set', id: block.id, patch: { red: row.chg ? (row.chg === 'manual' ? undefined : false) : block.red === false ? undefined : true } })}>{row.chg ? 'Togli il rosso' : 'Segna in rosso'}</MenuItem>
               <MenuItem icon="arrowUp" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: -1 })}>Sposta su</MenuItem>
               <MenuItem icon="arrowDown" onClick={() => dispatch({ type: 'block.step', id: block.id, dir: 1 })}>Sposta giù</MenuItem>
@@ -209,7 +218,7 @@ function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, 
   const resetRest = () => dispatch(isBase ? { type: 'block.fixed', id: block.id, field: 'rest', value: null } : { type: 'block.over', id: block.id, w, field: 'rest', value: null });
   const defRole = (plan.profiles.find((p) => p.id === 'iso1015') || plan.profiles.find((p) => p.tier === 'Isolamento') || plan.profiles[0]).id;
   const addItem = () => openPicker({ title: 'Aggiungi esercizio al gruppo', onPick: (exId) => dispatch({ type: 'group.item.add', id: block.id, exId, role: defRole }) });
-  const typeName = (plan.profiles.find((p) => p.id === row.role) || {}).name || '';
+  const typeName = (profilesOf(plan).find((p) => p.id === row.role) || {}).name || '';
   const exw = isBase ? overrideWeeks(block) : [];
   return (
     <div className="group">
@@ -287,7 +296,7 @@ function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi
     title: `Aggiungi esercizio a ${rs.name}`,
     onPick: (exId, scope, ex) => {
       const e = ex || lib.get(exId);
-      const role = (e && e.role && plan.profiles.some((p) => p.id === e.role)) ? e.role : (plan.profiles.find((p) => p.id === 'sec812') || plan.profiles[0]).id;
+      const role = (e && e.role && plan.profiles.some((p) => p.id === e.role)) ? e.role : e && e.cat === 'cardio' ? 'cardio' : (plan.profiles.find((p) => p.id === 'sec812') || plan.profiles[0]).id;
       dispatch({ type: 'block.add', sessionId: raw.id, block: newExBlock(exId, lib, role, defaultSetsFor(role)) });
     },
   });
@@ -386,7 +395,7 @@ function MatrixView({ plan, allWeeks, weeks, setWeek }) {
                         const r = aw.sessions[si].rows[ri];
                         const ov = Object.keys(r.ov).length > 0 || (r.kind === 'group' && r.items.some((i) => Object.keys(i.ov).length > 0 || i.exOv));
                         const diff = r.kind === 'ex' && r.name !== r0.name;
-                        const txt = r.kind === 'ex' ? `${r.sets}×${fmtRange(r.reps)} · ${fmtRir(r.rir, plan.params.scale)}` : `${r.sets}× ${r.items.map((i) => fmtRange(i.reps)).join(' / ')}`;
+                        const txt = r.kind === 'ex' ? (r.cardio ? `${r.sets > 1 ? r.sets + '× ' : ''}${fmtDur(r.reps)}` : `${r.sets}×${fmtRange(r.reps)} · ${fmtRir(r.rir, plan.params.scale)}`) : `${r.sets}× ${r.items.map((i) => fmtRange(i.reps)).join(' / ')}`;
                         return (
                           <td key={weeks[wi]} className={cx('mx-c', ov && 'ov', weeks[wi] === 'D' && 'dl')}>
                             <button type="button" className="mxbtn" onClick={() => setWeek(weeks[wi])} title={r.kind === 'ex' ? r.name : ''}>

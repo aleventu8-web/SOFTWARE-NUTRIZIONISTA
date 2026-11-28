@@ -1,6 +1,6 @@
 // PDF della scheda per il cliente (pdfmake). Stessa logica della vista Cliente: niente appunti privati, contenuti scelti dal coach.
 import { proOf } from './embed.js';
-import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
+import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
 import { legendFor, whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks } from './Client.jsx';
 import { images, jpegOf } from './eximg.js';
 
@@ -74,12 +74,12 @@ function sessionNode(plan, rs, cv, scale, imgs) {
     } else if (r.kind === 'ex') {
       const row = [
         cell(r.label, { color: MUTED, bold: true }),
-        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...note(r.noteClient)]),
+        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...(r.intensity ? [{ text: clean(r.intensity), style: 'exNote', color: ACC }] : []), ...note(r.noteClient)]),
         cell(String(r.sets)),
-        cell(fmtRange(r.reps)),
+        cell(rowCells(r, scale).reps),
       ];
-      if (showRest) row.push(cell(fmtRest(r.rest)));
-      if (showRir) row.push(cell(fmtRir(r.rir, scale)));
+      if (showRest) row.push(cell(rowCells(r, scale).rest));
+      if (showRir) row.push(cell(rowCells(r, scale).rir));
       body.push(row);
       nRows++;
     } else {

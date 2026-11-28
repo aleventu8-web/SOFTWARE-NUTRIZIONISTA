@@ -1,6 +1,6 @@
 // Vista «Professionista»: titolo e paziente, parte generale, piano alimentare, note finali e riepilogo.
 // Dal contesto legge piano, database, calcoli e `edit`; le props portano ciò che dipende dalla schermata.
-import { React, useContext } from '../react-shim.js';
+import { React, useContext, useState } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { BlockList } from './blocks.jsx';
 import { Summary } from './summary.jsx';
@@ -22,6 +22,40 @@ function Section({ title, desc, right, children, id, dim, tour }) {
         <div className="sec-right">{right}</div>
       </header>
       {children}
+    </section>
+  );
+}
+
+// «Parte generale» in un riquadro che si apre e si chiude, come nelle schede di allenamento: chiusa, mostra di cosa è fatta e lascia il piano subito sotto.
+function GeneralCard({ blocks, editProto, children }) {
+  const [open, setOpen] = useState(false);
+  const heads = [];
+  let tables = 0;
+  let texts = 0;
+  for (const b of blocks || []) {
+    if (b.type === 'table') tables++;
+    else if (b.type === 'text' && /^h/.test(b.kind || '') && (b.text || '').trim()) heads.push(b.text.trim().replace(/[:.]+$/, ''));
+    else if (b.type === 'text') texts++;
+  }
+  const short = (t) => (t.length > 34 ? t.slice(0, 33).trimEnd() + '…' : t);
+  const bits = heads.slice(0, 3).map(short);
+  if (heads.length > 3) bits.push(`altri ${heads.length - 3} titoli`);
+  if (!heads.length && texts) bits.push(texts === 1 ? '1 testo' : `${texts} testi`);
+  if (tables) bits.push(tables === 1 ? '1 tabella' : `${tables} tabelle`);
+  return (
+    <section className={'gp' + (open ? ' open' : '')} id="sec-general" data-gp>
+      <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+        <span className="gp-t">
+          <h2>Parte generale</h2>
+          <span className="sub">
+            Introduzione e indicazioni valide per tutto il piano. Compare all'inizio del PDF
+            {editProto ? ' (si salva nel protocollo)' : ''}.
+          </span>
+        </span>
+        <span className="gp-s">{open ? 'Chiudi' : bits.join(' · ') || 'Vuota'}</span>
+        <Ic n={open ? 'down' : 'chev'} s={16} />
+      </button>
+      {open && <div className="gp-b">{children}</div>}
     </section>
   );
 }
@@ -105,13 +139,9 @@ export function ProView({
             </div>
           )}
         </div>
-        <Section
-          id="sec-general"
-          title="Parte generale"
-          desc="Introduzione e indicazioni valide per tutto il piano. Compare all'inizio del PDF."
-        >
+        <GeneralCard blocks={doc.general} editProto={editProto}>
           <BlockList containerId="general" blocks={doc.general} scope="general" emptyHint="Nessun testo iniziale." />
-        </Section>
+        </GeneralCard>
         <Section
           id="sec-plan"
           tour="w-plan"

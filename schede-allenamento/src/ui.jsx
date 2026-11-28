@@ -116,14 +116,22 @@ export const Seg = ({ value, onChange, options, small, label }) => (
 );
 
 // testo con salvataggio all'uscita dal campo (così l'annulla/ripeti ha passi sensati)
-export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline = true, className = '', ...r }) {
+// grow: il riquadro di testo si allunga con il testo (come nella dieta), senza barra di scorrimento
+export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline = true, className = '', grow = false, ...r }) {
   const [v, setV] = useState(value || '');
   const [f, setF] = useState(false);
+  const ref = useRef(null);
   useEffect(() => { if (!f) setV(value || ''); }, [value, f]);
+  useEffect(() => {
+    const el = ref.current;
+    if (!grow || !multiline || !el) return;
+    el.style.height = 'auto';
+    el.style.height = el.scrollHeight + 2 + 'px';
+  }, [v, grow, multiline]);
   const El = multiline ? 'textarea' : 'input';
   return (
     <El
-      className={'inp ' + className} value={v} rows={multiline ? rows : undefined} placeholder={placeholder}
+      ref={ref} className={'inp ' + className + (grow && multiline ? ' grow' : '')} value={v} rows={multiline ? (grow ? 1 : rows) : undefined} placeholder={placeholder}
       onFocus={() => setF(true)} onChange={(e) => setV(e.target.value)}
       onBlur={() => { setF(false); if (v !== (value || '')) onCommit(v); }}
       onKeyDown={!multiline ? (e) => { if (e.key === 'Enter') e.target.blur(); } : undefined}

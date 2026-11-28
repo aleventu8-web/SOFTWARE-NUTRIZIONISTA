@@ -95,7 +95,20 @@ export function weekInfo(params, w) {
 // ---------- libreria ----------
 export function libMap(exercises) { const m = new Map(); for (const e of exercises) m.set(e.id, e); return m; }
 export const exIdAt = (b, info) => (info.variant === 1 && b.exId2) ? b.exId2 : b.exId;
-export function getProfile(plan, id) { return plan.profiles.find((p) => p.id === id) || plan.profiles[0]; }
+// Cardio (camminata, tapis roulant, bike, ellittica…): le «ripetizioni» del tipo sono i MINUTI; niente recupero né RIR.
+// Le schede e i protocolli fatti prima non hanno questo tipo: c'è comunque (profilesOf) e si salva nella scheda solo quando lo modifichi.
+const cw = (m) => ({ reps: [m, m], rest: [0, 0], rir: [0, 0], sets: 0 });
+export const CARDIO = { id: 'cardio', tier: 'Cardio', name: 'Cardio (minuti)', waves: [cw(20), cw(25), cw(30), cw(20), cw(25), cw(30), cw(15)] };
+export const profilesOf = (plan) => (plan.profiles.some((p) => p.id === 'cardio') ? plan.profiles : [...plan.profiles, CARDIO]);
+export function getProfile(plan, id) { return profilesOf(plan).find((p) => p.id === id) || plan.profiles[0]; }
+export const isCardioRole = (plan, role) => getProfile(plan, role).tier === 'Cardio';
+// durata del cardio: «30 min», «20–30 min»
+export const fmtDur = (r) => `${fmtRange(r)} min`;
+// cosa si legge nelle colonne Ripetizioni, Recupero e RIR di una riga (per il cardio: durata, e trattini)
+export function rowCells(r, scale = 'RIR') {
+  if (r.cardio) return { reps: fmtDur(r.reps), rest: '—', rir: '—' };
+  return { reps: fmtRange(r.reps), rest: fmtRest(r.rest), rir: fmtRir(r.rir, scale) };
+}
 const waveOf = (plan, role, info) => { const p = getProfile(plan, role); return p.waves[info.deload ? 6 : info.idx] || p.waves[0]; };
 
 // specializzazioni: nel/i gruppo/i scelto/i, il PRIMO esercizio del gruppo in ogni seduta riceve +extra serie
@@ -142,13 +155,14 @@ export function resolveEx(plan, b, w, info, lib, spec, label) {
   const gen = { sets: genSets, reps: fx.reps || wave.reps, rest: fx.rest || wave.rest, rir: fx.rir || wave.rir };
   const ov = {};
   const pick = (k) => { if (o[k] !== undefined && o[k] !== null) { ov[k] = true; return o[k]; } return gen[k]; };
+  const cardio = isCardioRole(plan, b.role);
   const parts = [];
   if (b.noteClient) parts.push({ k: 'static', text: b.noteClient });
   if (b.weekNote && b.weekNote[w]) parts.push({ k: 'week', text: b.weekNote[w] });
   if (!(o.autoOff)) parts.push(...autoNotes(ex, spec ? spec.note.get(b.id) : null));
   return {
     kind: 'ex', blockId: b.id, label, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: b.role, uni: ex ? ex.uni : false,
-    sets: pick('sets'), reps: pick('reps'), rest: pick('rest'), rir: pick('rir'),
+    sets: pick('sets'), reps: pick('reps'), rest: pick('rest'), rir: pick('rir'), cardio, intensity: cardio ? b.intensity || '' : '',
     ov, gen, genName: ex ? ex.name : '', exOv: !!o.exId, variant: info.variant, fx: fixedKeys(b.fixed),
     noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: b.noteCoach || '',
     spec: ex ? ex.spec : null, p: ex ? ex.p : [], s: ex ? ex.s : [], autoOff: !!o.autoOff,
@@ -208,14 +222,14 @@ export function resolveSession(plan, s, w, lib) {
     return r;
   });
   const out = { id: s.id, name: s.name, note: s.note || '', noteCoach: s.noteCoach || '', rows };
-  out.sets = rows.reduce((a, r) => a + (r.kind === 'ex' ? r.sets : r.kind === 'group' ? r.sets * r.items.length : 0), 0);
+  out.sets = rows.reduce((a, r) => a + (r.kind === 'ex' ? (r.cardio ? 0 : r.sets) : r.kind === 'group' ? r.sets * r.items.length : 0), 0);
   out.minutes = sessionMinutes(rows, plan.params);
   return out;
 }
 
 // ciò che il paziente legge di una riga: se cambia, la riga è «cambiata»
 function rowSig(r) {
-  if (r.kind === 'ex') return JSON.stringify([r.name, r.sets, r.reps, r.rest, r.rir, r.noteClient]);
+  if (r.kind === 'ex') return JSON.stringify([r.name, r.sets, r.reps, r.rest, r.rir, r.noteClient, ...(r.intensity ? [r.intensity] : [])]);
   if (r.kind === 'group') return JSON.stringify([r.sets, r.rest, r.noteClient, r.items.map((it) => [it.name, it.reps, it.rir, it.noteClient])]);
   return JSON.stringify([r.title, r.body, r.vis]);
 }
@@ -260,7 +274,7 @@ export function weekVolume(week, lib, params) {
       for (const q of e.s) if (!e.p.includes(q)) vol[q].frac += n * secW;
     };
     for (const r of s.rows) {
-      if (r.kind === 'ex') add(r, r.sets);
+      if (r.kind === 'ex' && !r.cardio) add(r, r.sets);
       else if (r.kind === 'group') for (const it of r.items) add(it, r.sets);
     }
     for (const k of Object.keys(sv)) vol[k].freq++;
@@ -281,7 +295,8 @@ const avg = (r) => (r[0] + r[1]) / 2;
 export function sessionMinutes(rows, params) {
   let sec = 0;
   for (const r of rows) {
-    if (r.kind === 'ex') sec += r.sets * (avg(r.reps) * params.secPerRep + avg(r.rest)) + params.setupSec;
+    if (r.kind === 'ex' && r.cardio) sec += r.sets * avg(r.reps) * 60 + params.setupSec;
+    else if (r.kind === 'ex') sec += r.sets * (avg(r.reps) * params.secPerRep + avg(r.rest)) + params.setupSec;
     else if (r.kind === 'group') {
       const per = r.items.reduce((a, it) => a + avg(it.reps) * params.secPerRep + 10, 0);
       sec += r.sets * (per + avg(r.rest)) + params.setupSec * r.items.length;
@@ -364,7 +379,8 @@ export function findItem(block, itemId) { return block.items ? block.items.find(
 
 export function newExBlock(exId, lib, role, sets = 3) {
   const e = lib.get(exId);
-  return { id: uid('b'), type: 'ex', exId, role: role || (e && e.role) || 'sec812', sets, noteClient: '', noteCoach: '', over: {}, weekNote: {} };
+  const r = role || (e && e.role) || (e && e.cat === 'cardio' ? 'cardio' : 'sec812');
+  return { id: uid('b'), type: 'ex', exId, role: r, sets: r === 'cardio' ? 1 : sets, noteClient: '', noteCoach: '', over: {}, weekNote: {} };
 }
 export function newGroup(kind, lib, exIds) {
   const n = kind === 'superset' ? 2 : kind === 'triset' ? 3 : 4;
@@ -454,9 +470,9 @@ export function reduce(plan, a) {
     case 'group.ungroup': { const f = findBlock(p, a.id); if (!f || f.block.type !== 'group') return p;
       const exs = f.block.items.map((it) => ({ id: uid('b'), type: 'ex', exId: it.exId, exId2: it.exId2, role: it.role, sets: f.block.sets, noteClient: it.noteClient || '', noteCoach: it.noteCoach || '', over: {}, weekNote: {} }));
       f.session.blocks.splice(f.bi, 1, ...exs); return p; }
-    case 'profile.wave': { const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.waves[a.week][a.field] = a.value; return p; }
-    case 'profile.add': { const src = p.profiles.find((x) => x.id === a.from) || p.profiles[0]; const np = { ...clone(src), id: uid('prof'), name: a.name || `${src.name} (copia)` }; p.profiles.push(np); return p; }
-    case 'profile.rename': { const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.name = a.name; return p; }
+    case 'profile.wave': { if (a.id === 'cardio' && !p.profiles.some((x) => x.id === 'cardio')) p.profiles.push(clone(CARDIO)); const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.waves[a.week][a.field] = a.value; return p; }
+    case 'profile.add': { const src = profilesOf(p).find((x) => x.id === a.from) || p.profiles[0]; const np = { ...clone(src), id: uid('prof'), name: a.name || `${src.name} (copia)` }; p.profiles.push(np); return p; }
+    case 'profile.rename': { if (a.id === 'cardio' && !p.profiles.some((x) => x.id === 'cardio')) p.profiles.push(clone(CARDIO)); const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.name = a.name; return p; }
     case 'profile.del': { const used = JSON.stringify(p.sessions).includes(`"role":"${a.id}"`); if (used || p.profiles.length <= 1) return p; p.profiles = p.profiles.filter((x) => x.id !== a.id); return p; }
     case 'regen': { // ripristina tutte le eccezioni numeriche (torna ai valori del motore); a.fixed = toglie anche i valori «per tutte le settimane»
       const clean = (o) => { if (!o) return; if (o.over) { for (const w of Object.keys(o.over)) { for (const k of ['sets', 'reps', 'rest', 'rir']) delete o.over[w][k]; if (!Object.keys(o.over[w]).length) delete o.over[w]; } } if (a.fixed) delete o.fixed; };

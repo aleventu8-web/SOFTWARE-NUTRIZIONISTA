@@ -4,7 +4,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon, Cell, Chip, Seg, TextCommit, Modal, fmtNum, cx } from './ui.jsx';
 import {
   MUSCLES, SPEC_GROUPS, SPEC_LABEL, LEVELS, weekList, weekInfo, weekVolume, volumeStatus, volOf,
-  fmtRange, fmtRest, fmtRir, parseRange, parseRest, parseRir, countOverrides, countFixed,
+  fmtRange, fmtRest, fmtRir, profilesOf, parseRange, parseRest, parseRir, countOverrides, countFixed,
 } from './engine.js';
 
 const STATUS_LABEL = { ok: 'in range', low: 'sotto', zero: 'assente', high: 'sopra', none: '' };
@@ -208,8 +208,10 @@ function AdvancedSection({ plan, dispatch, openProfiles, confirm }) {
 }
 
 export function ProfilesModal({ plan, dispatch, onClose }) {
+  const profiles = profilesOf(plan); // con il tipo «Cardio» anche nelle schede fatte prima che esistesse
   const [sel, setSel] = useState(plan.profiles[0].id);
-  const prof = plan.profiles.find((x) => x.id === sel) || plan.profiles[0];
+  const prof = profiles.find((x) => x.id === sel) || plan.profiles[0];
+  const cardio = prof.tier === 'Cardio';
   const used = JSON.stringify(plan.sessions).includes(`"role":"${prof.id}"`);
   const prevLen = useRef(plan.profiles.length);
   useEffect(() => {
@@ -223,7 +225,7 @@ export function ProfilesModal({ plan, dispatch, onClose }) {
     <Modal title="Tipi di esercizio e progressione" onClose={onClose} wide>
       <p className="hint">Ogni colonna è una settimana. Se la scheda ha più di 6 settimane di carico il ciclo ricomincia da S1; il deload usa l’ultima colonna. I valori modificati si applicano a tutti gli esercizi di questo tipo, tranne a quelli che hai scritto a mano.</p>
       <div className="prof-top">
-        <select className="sel" value={prof.id} onChange={(e) => setSel(e.target.value)} aria-label="Tipo">{plan.profiles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+        <select className="sel" value={prof.id} onChange={(e) => setSel(e.target.value)} aria-label="Tipo">{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <TextCommit multiline={false} className="prof-name" value={prof.name} onCommit={(t) => t.trim() && dispatch({ type: 'profile.rename', id: prof.id, name: t.trim() })} aria-label="Nome del tipo" />
         <button type="button" className="btn sm" onClick={() => dispatch({ type: 'profile.add', from: prof.id })}><Icon n="copy" s={13} /> Duplica</button>
         <button type="button" className="btn sm danger" disabled={used || plan.profiles.length <= 1} title={used ? 'Il tipo è usato da almeno un esercizio' : 'Elimina tipo'} onClick={() => { const next = plan.profiles.find((x) => x.id !== prof.id).id; dispatch({ type: 'profile.del', id: prof.id }); setSel(next); }}><Icon n="trash" s={13} /> Elimina</button>
@@ -232,9 +234,9 @@ export function ProfilesModal({ plan, dispatch, onClose }) {
         <table className="mx prof">
           <thead><tr><th /> {heads.map((h) => <th key={h}>{h}</th>)}</tr></thead>
           <tbody>
-            <tr><th>Ripetizioni</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`Reps ${heads[i]}`} text={fmtRange(wv.reps)} parse={parseRange} onCommit={(v) => wave(i, 'reps', v)} /></td>)}</tr>
-            <tr><th>Recupero</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`Recupero ${heads[i]}`} text={fmtRest(wv.rest)} parse={parseRest} onCommit={(v) => wave(i, 'rest', v)} /></td>)}</tr>
-            <tr><th>{scale}</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`${scale} ${heads[i]}`} text={fmtRir(wv.rir, scale)} parse={(s) => parseRir(s, scale)} onCommit={(v) => wave(i, 'rir', v)} /></td>)}</tr>
+            <tr><th>{cardio ? 'Minuti' : 'Ripetizioni'}</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`${cardio ? 'Minuti' : 'Reps'} ${heads[i]}`} text={fmtRange(wv.reps)} parse={parseRange} onCommit={(v) => wave(i, 'reps', v)} /></td>)}</tr>
+            {!cardio && <><tr><th>Recupero</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`Recupero ${heads[i]}`} text={fmtRest(wv.rest)} parse={parseRest} onCommit={(v) => wave(i, 'rest', v)} /></td>)}</tr>
+            <tr><th>{scale}</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`${scale} ${heads[i]}`} text={fmtRir(wv.rir, scale)} parse={(s) => parseRir(s, scale)} onCommit={(v) => wave(i, 'rir', v)} /></td>)}</tr></>}
             <tr><th>Δ serie</th>{prof.waves.map((wv, i) => <td key={i}><Cell w={74} label={`Delta serie ${heads[i]}`} text={String(wv.sets || 0)} parse={(s) => { const n = parseInt(s, 10); return n >= -5 && n <= 5 ? n : null; }} onCommit={(v) => wave(i, 'sets', v)} /></td>)}</tr>
           </tbody>
         </table>
@@ -272,7 +274,7 @@ function TextsBody({ plan, dispatch, protoEdit }) {
   const addArr = (key, item) => dispatch({ type: 'text', patch: { [key]: [...t[key], item] } });
   const delArr = (key, i) => dispatch({ type: 'text', patch: { [key]: t[key].filter((_, j) => j !== i) } });
   return (
-    <div className="gp-b">
+    <div className="gp-b dietlike">
       {!protoEdit && (
         <section className="psec">
           <h5>Note di questa scheda</h5>
@@ -286,7 +288,7 @@ function TextsBody({ plan, dispatch, protoEdit }) {
         {t.principi.map((x, i) => (
           <div className="tcard" key={i}>
             <div className="trow"><TextCommit multiline={false} className="ico" value={x.icon} onCommit={(v) => setArr('principi', i, { icon: v })} aria-label="Icona" /><TextCommit multiline={false} value={x.title} onCommit={(v) => setArr('principi', i, { title: v })} aria-label="Titolo" /><button type="button" className="iconbtn" onClick={() => delArr('principi', i)} aria-label="Rimuovi"><Icon n="trash" s={14} /></button></div>
-            <TextCommit rows={2} value={x.body} onCommit={(v) => setArr('principi', i, { body: v })} />
+            <TextCommit grow value={x.body} onCommit={(v) => setArr('principi', i, { body: v })} />
           </div>
         ))}
         <button type="button" className="btn sm" onClick={() => addArr('principi', { icon: '•', title: 'Nuovo principio', body: '' })}><Icon n="plus" s={12} /> Aggiungi</button>
@@ -297,7 +299,7 @@ function TextsBody({ plan, dispatch, protoEdit }) {
         {t.riscaldamento.map((x, i) => (
           <div className="tcard" key={i}>
             <div className="trow"><TextCommit multiline={false} className="tm" value={x.time} onCommit={(v) => setArr('riscaldamento', i, { time: v })} aria-label="Durata" /><TextCommit multiline={false} value={x.title} onCommit={(v) => setArr('riscaldamento', i, { title: v })} aria-label="Titolo" /><button type="button" className="iconbtn" onClick={() => delArr('riscaldamento', i)} aria-label="Rimuovi"><Icon n="trash" s={14} /></button></div>
-            <TextCommit rows={2} value={x.body} onCommit={(v) => setArr('riscaldamento', i, { body: v })} />
+            <TextCommit grow value={x.body} onCommit={(v) => setArr('riscaldamento', i, { body: v })} />
           </div>
         ))}
         <button type="button" className="btn sm" onClick={() => addArr('riscaldamento', { time: '5 min', title: 'Nuova fase', body: '' })}><Icon n="plus" s={12} /> Aggiungi</button>
@@ -305,7 +307,7 @@ function TextsBody({ plan, dispatch, protoEdit }) {
 
       <section className="psec">
         <h5>Come progredire</h5>
-        <TextCommit rows={8} value={t.progressione} onCommit={(v) => dispatch({ type: 'text', patch: { progressione: v } })} />
+        <TextCommit grow className="gp-text" value={t.progressione} onCommit={(v) => dispatch({ type: 'text', patch: { progressione: v } })} />
       </section>
 
       <section className="psec">
@@ -313,7 +315,7 @@ function TextsBody({ plan, dispatch, protoEdit }) {
         {t.legenda.map((x, i) => (
           <div className="tcard" key={i}>
             <div className="trow"><TextCommit multiline={false} className="tm" value={x.k} onCommit={(v) => setArr('legenda', i, { k: v })} aria-label="Sigla" /><span className="sp" /><button type="button" className="iconbtn" onClick={() => delArr('legenda', i)} aria-label="Rimuovi"><Icon n="trash" s={14} /></button></div>
-            <TextCommit rows={2} value={x.v} onCommit={(v) => setArr('legenda', i, { v })} />
+            <TextCommit grow value={x.v} onCommit={(v) => setArr('legenda', i, { v })} />
           </div>
         ))}
         <button type="button" className="btn sm" onClick={() => addArr('legenda', { k: 'SIGLA', v: '' })}><Icon n="plus" s={12} /> Aggiungi</button>

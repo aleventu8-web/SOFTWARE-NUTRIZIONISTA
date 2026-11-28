@@ -43,6 +43,8 @@ export const CS_CSS = `
 .cs-t tr.g-h td{background:#eef7f6;border-bottom:0}
 .cs-t tr.g-i td.ex{padding-left:14px}
 .cs-t .nt{font-size:11.5px;color:#6a7886;font-weight:400;margin-top:2px}
+.cs-t .int{font-size:12px;color:var(--pri);font-weight:600;margin-top:2px}
+.meta .int-in{width:auto;min-width:230px;max-width:340px;padding:3px 9px;font-size:12px;border-radius:999px;background:#f3f8f7}
 .cs-t tr.tx td{text-align:left;background:#faf8f2;font-size:12px}
 .cs-t tr{break-inside:avoid}
 .cs-t .exw{display:flex;align-items:flex-start;gap:9px}
@@ -496,6 +498,23 @@ label.btn{cursor:pointer}
 .gp-s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
 .gp-b{padding:4px 14px 14px;border-top:1px solid var(--line2)}
 .gp-b .psec:first-child{border-top:0}
+/* parte generale impaginata come la dieta: titoli in grassetto e riquadri di testo bianchi che si allungano con il testo */
+.inp.grow{resize:none;overflow:hidden;line-height:1.5}
+.gp-b.dietlike{padding:6px 12px 14px}
+.gp-b.dietlike .psec{border-top:0;margin-top:16px;padding-top:0}
+.gp-b.dietlike .psec>h5{font-size:15px;font-weight:700;color:var(--ink);margin:0 0 8px;padding:0 2px;text-transform:none;letter-spacing:0}
+.gp-b.dietlike .tcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px 8px;margin-bottom:8px;gap:0;transition:border-color .15s,box-shadow .15s}
+.gp-b.dietlike .tcard:hover,.gp-b.dietlike .tcard:focus-within{border-color:#bcd9d5;box-shadow:var(--shadow)}
+.gp-b.dietlike .tcard .inp,.gp-b.dietlike .gp-text{border-color:transparent;background:transparent;box-shadow:none;padding:5px 7px}
+.gp-b.dietlike .gp-text{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.gp-b.dietlike .tcard .inp:hover{background:#f4f6f7}
+.gp-b.dietlike .tcard .inp:focus,.gp-b.dietlike .gp-text:focus{background:#fff;border-color:var(--pri)}
+.gp-b.dietlike .trow>.inp:not(.ico):not(.tm){font-weight:600;font-size:14.5px}
+.gp-b.dietlike .trow .ico,.gp-b.dietlike .trow .tm{background:#f1f5f4;flex:none}
+.gp-b.dietlike .trow .iconbtn{opacity:0;transition:opacity .12s}
+.gp-b.dietlike .tcard:hover .iconbtn,.gp-b.dietlike .tcard:focus-within .iconbtn{opacity:1}
+.gp-b.dietlike .btn.sm{background:none;border-color:transparent;color:var(--pri)}
+.gp-b.dietlike .btn.sm:hover{background:#eef6f5}
 .proto-banner{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;padding:9px 18px;background:#fff7e8;border-bottom:1px solid #f2d9a6;font-size:13px}
 .proto-banner span{color:#7c4a03}
 

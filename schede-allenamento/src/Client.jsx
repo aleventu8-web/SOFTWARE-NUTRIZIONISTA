@@ -1,7 +1,7 @@
 // Vista Paziente: la scheda pulita come la riceve la persona (nessun appunto privato). Qui anche il testo da copiare (WhatsApp) e la pagina stampabile; il PDF vero e proprio è in pdf.js.
 import React, { useMemo, useState } from 'react';
 import { Icon, cx } from './ui.jsx';
-import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
+import { weekList, fmtRange, fmtRest, fmtRir, fmtDur, rowCells, planFileName } from './engine.js';
 import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
 import { images, blobUrlOf, useExImages } from './eximg.js';
@@ -85,14 +85,14 @@ function coverHtml(plan, cv, hasChg) {
 function sessionHtml(plan, rs, cv, N, ctx) {
   const scale = plan.params.scale;
   const head = `<tr><th class="n">#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
-  const note = (r) => (cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '');
+  const note = (r) => (r.intensity ? `<div class="int">${esc(r.intensity)}</div>` : '') + (cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '');
   const body = rs.rows.map((r) => {
     if (r.kind === 'text') {
       if (r.vis !== 'client' || (!r.title && !r.body)) return '';
       return `<tr class="tx${r.chg ? ' chg' : ''}"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`;
     }
     if (r.kind === 'ex') {
-      return `<tr class="ex-r${r.chg ? ' chg' : ''}"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${fmtRange(r.reps)}</td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? `<td>${fmtRir(r.rir, scale)}</td>` : ''}</tr>`;
+      return `<tr class="ex-r${r.chg ? ' chg' : ''}"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${rowCells(r, scale).reps}</td>${cv.showRest ? `<td>${rowCells(r, scale).rest}</td>` : ''}${cv.showRir ? `<td>${rowCells(r, scale).rir}</td>` : ''}</tr>`;
     }
     const gnote = cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '';
     const c = r.chg ? ' chg' : '';
@@ -145,11 +145,11 @@ export function clientText(plan, allWeeks, weekKey) {
   L.push(w.deload ? '_Settimana di scarico (deload)_' : `_Settimana ${w.n}_`);
   if (w.note) L.push(w.note);
   if (plan.planNote) L.push('', plan.planNote);
-  const eff = (r, withSets) => [
+  const eff = (r, withSets) => (r.cardio ? [`${r.sets > 1 ? r.sets + ' × ' : ''}${fmtDur(r.reps)}`, r.intensity || null].filter(Boolean).join(' · ') : [
     withSets ? `${r.sets} × ${fmtRange(r.reps)}` : fmtRange(r.reps),
     cv.showRest && r.rest && withSets ? `rec. ${fmtRest(r.rest)}` : null,
     cv.showRir ? `${scale} ${fmtRir(r.rir, scale)}` : null,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(' · '));
   for (const s of w.sessions) {
     L.push('', `*${s.name}*`);
     if (s.note) L.push(s.note);

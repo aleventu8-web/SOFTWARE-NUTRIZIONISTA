@@ -6,6 +6,7 @@ try {
   await page.click('button:has-text("Ho capito")', { timeout: 1500 });
 } catch {}
 // una tabella nuova (2×2, prima riga intestazione) nella parte generale
+await page.locator('#sec-general .gp-h').click(); // la parte generale è chiusa di default (come nelle schede di allenamento)
 await page.locator('#sec-general [title="Aggiungi blocco"]').first().click();
 await page.locator('button:has-text("Tabella")').first().click();
 const T = page.locator('[data-grid-table]').first();

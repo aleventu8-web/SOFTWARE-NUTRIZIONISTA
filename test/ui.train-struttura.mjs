@@ -61,6 +61,7 @@ ok((await page.locator('.doc-title').innerText()).includes('Scheda di allenament
 ok((await page.locator('.gp').count()) === 1 && (await page.locator('.gp-b').count()) === 0, 'I. «Parte generale» chiusa di default');
 await page.locator('.gp-h').click();
 ok((await page.locator('.gp-b').innerText()).includes('Principi'), 'L. «Parte generale» si apre con i testi');
+ok((await page.locator('.gp-b.dietlike .tcard').count()) >= 3 && (await page.locator('.gp-b .inp.grow').count()) >= 3, 'L2. «Parte generale» impaginata come la dieta: riquadri di testo che si allungano');
 await page.locator('.gp-h').click();
 ok((await page.locator('.side .tabs').count()) === 0 && (await page.locator('.side-sec[data-sec=volume]').count()) === 1 && (await page.locator('.side-sec[data-sec=prog]').count()) === 1 && (await page.locator('.side-sec[data-sec=adv]').count()) === 1, 'M. colonna laterale senza schede: Volume, Progressione, Avanzate');
 ok((await page.locator('.adv-b').count()) === 0, 'N. «Avanzate» è chiuso');
@@ -76,6 +77,22 @@ ok((await row0().locator('.c-reps .cell.fx').count()) === 1, 'P. puntino verde s
 await T(700);
 const b0 = (await plans())[0].sessions[0].blocks[0];
 ok(JSON.stringify((b0.fixed || {}).reps) === '[12,15]' && !((b0.over || {})['1'] || {}).reps, 'Q. salvate come valore per tutte le settimane (non come eccezione)');
+// cardio: tapis roulant con tipo Cardio, durata in minuti, niente recupero né RIR, intensità per il paziente
+await page.locator('[data-tour="e-add"]').first().click();
+await page.locator('.mi:has-text("Esercizio")').first().click();
+await page.getByLabel('Cerca esercizio').fill('camminata su tapis roulant inclinato');
+await page.keyboard.press('Enter'); await T(400);
+const rowC = page.locator('[data-view=pro] .sess').first().locator('.row').last();
+ok((await rowC.locator('.rolesel').inputValue()) === 'cardio' && (await rowC.locator('.c-reps input').inputValue()) === '20 min' && (await rowC.locator('.c-rest .dash').count()) === 1 && (await rowC.locator('.c-rir .dash').count()) === 1, 'AC1. cardio: tipo Cardio, durata «20 min», niente recupero né RIR');
+const dur = rowC.locator('.c-reps input');
+await dur.click(); await dur.fill('30'); await dur.press('Enter');
+await rowC.locator('[data-intensity]').fill('pendenza 10%, 5,5 km/h'); await rowC.locator('[data-intensity]').press('Enter'); await T(900);
+const bc = (await plans())[0].sessions[0].blocks.at(-1);
+ok(bc.role === 'cardio' && bc.sets === 1 && JSON.stringify(bc.fixed.reps) === '[30,30]' && bc.intensity === 'pendenza 10%, 5,5 km/h', 'AC2. salvati 30 minuti per tutte le settimane e l’intensità');
+await page.locator('.seg button:has-text("Paziente")').click(); await T(500);
+const cv = await page.locator('.cs-t').first().innerText();
+ok(cv.includes('30 min') && cv.includes('pendenza 10%, 5,5 km/h'), 'AC3. vista Paziente: «30 min» e l’intensità sotto il nome');
+await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
 const sets = row0().locator('.c-sets input');
 const s0 = Number(await sets.inputValue());
 await sets.click(); await sets.fill(String(s0 + 1)); await sets.press('Enter'); await T(500);
