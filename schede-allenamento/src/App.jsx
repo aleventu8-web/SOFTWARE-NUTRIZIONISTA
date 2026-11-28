@@ -16,6 +16,8 @@ import { store, saveFile, copyText, todayIso, sigOf } from './store.js';
 import { EMBED, host, studioPro, usePatientCons } from './embed.js';
 import { ConsCtx, useConsValue } from './cons.jsx';
 import { planFromAuto } from './autoplan.js';
+import ImportDialog from './ImportDialog.jsx';
+import { trainingPlan } from './importfile.js';
 import { LiftsCtx, useLiftsValue } from './Lifts.jsx';
 import {
   resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, applyPlanToProtocol, planFileName, clone, uid, targetsForLevel,
@@ -160,6 +162,18 @@ function App() {
     if (setup.deload) p.params.deload = setup.deload === 'si';
     if (setup.scale) p.params.scale = setup.scale;
     openPlan(p); persistPlan(p, true);
+  };
+  // scheda da un file Word/Excel/testo (importfile.js): parte dalla «Scheda vuota»; gli esercizi che non ci sono entrano nella libreria personale
+  const [importWho, setImportWho] = useState(null);
+  const createImported = (parsed, fileName) => {
+    const who = importWho || { surname: '', name: '', date: todayIso() };
+    setImportWho(null);
+    leaveProto();
+    const base = DEFAULT_PROTOCOLS.find((x) => x.id === 'blank') || DEFAULT_PROTOCOLS[0];
+    const { plan: p, added } = trainingPlan(parsed, { base, who, text: { ...COVER, pro: studioPro() || COVER.pro }, lib });
+    if (added.length) setCustom(added.reduce((c, e) => addEx(c, e), custom));
+    openPlan(p); persistPlan(p, true);
+    flash(`Scheda importata da «${fileName}»` + (added.length ? `: ${added.length} ${added.length === 1 ? 'esercizio nuovo aggiunto' : 'esercizi nuovi aggiunti'} alla libreria (completa i muscoli in «Esercizi»)` : ''));
   };
   const openSaved = (id) => { const p = plansRef.current.find((x) => x.id === id); if (p) { leaveProto(); openPlan(clone(p)); } };
   // «Nuova scheda dall'ultima»: un file nuovo copiato dalla scheda indicata; se ne esiste già una copia in sospeso da quella, si riapre
@@ -320,7 +334,7 @@ function App() {
     <div className="app">
       {!plan ? (
         <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} libList={exercises} plans={plans}
-          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour(tourKeyNow())}
+          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} onImportOffice={setImportWho} confirm={confirm} onGuide={() => setTour(tourKeyNow())}
           onExercises={() => setShowEx(true)} plansDirty={sigOf(plans) !== plansSig} onExportFolders={exportFolders} onImportFolders={importFolders}
           onEditProtocol={startProtoEdit} onExportProtocols={exportProtocols} onImportProtocols={importProtocols}
           embed={EMBED ? { patient: ctxPatient } : null} />
@@ -354,6 +368,7 @@ function App() {
 
       {picker && plan && <Picker spec={picker} exercises={exercises} profiles={plan.profiles} onClose={() => setPicker(null)} onAdd={addExercise} onUpdate={updateExercise} />}
       {showEx && <ExerciseManager base={LIBRARY} custom={custom} setCustom={setCustom} exportedSig={exSig} setExportedSig={setExSig} plans={plans} profiles={plan ? plan.profiles : PROFILES} onClose={() => { setShowEx(false); const h = host(); if (h && h.event) h.event('train', 'exercises-closed'); }} flash={flash} onGuide={() => setTour('exercises')} />}
+      {importWho && <ImportDialog exercises={exercises} patientName={`${importWho.surname} ${importWho.name}`.trim()} onClose={() => setImportWho(null)} onCreate={createImported} />}
       {profilesOpen && plan && <ProfilesModal plan={plan} dispatch={dispatch} onClose={() => setProfilesOpen(false)} />}
       {saveProto !== null && <SaveProtocolDialog name={saveProto} setName={setSaveProto} onClose={() => setSaveProto(null)} onSubmit={submitSaveProto} />}
       {confirmDlg && <ConfirmDialog dlg={confirmDlg} onClose={() => setConfirmDlg(null)} />}

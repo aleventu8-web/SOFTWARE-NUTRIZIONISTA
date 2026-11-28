@@ -28,7 +28,7 @@ Tre programmi a file singolo (HTML con stile e codice dentro, compilati con esbu
 - Il paziente è riconosciuto **dal nome** (cognome e nome, senza maiuscole né accenti). Rinominare nel guscio aggiorna cartella dieta e schede.
 - **Solo il guscio ha `window.claude`** (permessi `downloads`, `db`, `user` quando gira come artifact di Claude). Tutti i file (PDF, Excel, copie) si salvano da `saveFile` del guscio; fuori da Claude è un normale download del browser.
 - I PDF di dieta, anamnesi e relazione li costruisce la **dieta** (pdfmake) e li restituisce al guscio come file. L'Excel dell'anamnesi lo costruisce il guscio con `src/anamSheet.js`.
-- **Moduli condivisi**: alcuni file di `src/` sono usati anche dagli altri due programmi con percorsi relativi (`../../src/…`). Il guscio importa `constraints`, `track`, `misure`, `anamSheet`, `energy`, `checkup`, `body`, `fuel`, `measCharts`, `zip`; l'allenamento importa `constraints`, `lifts`, `variants`. Sono moduli puri: cambiarne uno cambia tutti i programmi che lo usano, quindi dopo averli toccati si rilancia l'intera suite. La dieta non importa mai da `studio/` né da `schede-allenamento/`.
+- **Moduli condivisi**: alcuni file di `src/` sono usati anche dagli altri due programmi con percorsi relativi (`../../src/…`). Il guscio importa `constraints`, `track`, `misure`, `anamSheet`, `energy`, `checkup`, `body`, `fuel`, `measCharts`, `zip`; l'allenamento importa `constraints`, `lifts`, `variants`, `officefile`, `fuzzy`, `text`. Sono moduli puri: cambiarne uno cambia tutti i programmi che lo usano, quindi dopo averli toccati si rilancia l'intera suite. La dieta non importa mai da `studio/` né da `schede-allenamento/`.
 
 ## Comandi
 

@@ -86,6 +86,26 @@ export const TOUR_CSS = `
 .tour-foot .sp{flex:1}
 `;
 export const APP_CSS = TOUR_CSS + `
+.imp-pick{display:grid;gap:12px}.imp-pick p{margin:0}
+.imp-drop{display:flex;align-items:center;justify-content:center;gap:10px;padding:28px 16px;border:2px dashed var(--line,#e3e3e3);border-radius:12px;cursor:pointer;color:var(--muted,#667);font-weight:500}
+.imp-drop:hover{border-color:var(--pri,#0f766e);color:var(--pri,#0f766e)}
+.imp-paste summary{cursor:pointer;font-size:13px;color:var(--muted,#667)}
+.imp-paste textarea{width:100%;box-sizing:border-box;margin:8px 0;font:inherit;font-size:13px;padding:8px;border:1px solid var(--line,#e3e3e3);border-radius:8px}
+.imp-err{color:#b42318;margin:0}
+.imp-sum{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding-bottom:10px;border-bottom:1px solid var(--line,#e3e3e3);font-size:13px}
+.imp-n.ok{color:#0f766e}.imp-n.check{color:#b45309}.imp-n.none{color:#b42318}
+.imp-meal h3{margin:14px 0 4px;font-size:15px}
+.imp-items{list-style:none;margin:0;padding:0}
+.imp-it{display:grid;grid-template-columns:10px minmax(180px,1.2fr) minmax(200px,1fr) 190px;gap:10px;align-items:center;padding:3px 4px;font-size:13px;border-radius:6px}
+.imp-it.check,.imp-it.none{background:#fff8eb}
+.imp-dot{width:9px;height:9px;border-radius:50%;background:#0f766e}
+.imp-it.check .imp-dot{background:#d97706}.imp-it.none .imp-dot{background:#dc2626}
+.imp-raw{color:var(--muted,#667);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imp-exin{width:100%;box-sizing:border-box;font-size:13px}
+.imp-q{text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.imp-text{margin:2px 0;font-size:12.5px;color:var(--muted,#667);font-style:italic}
+.imp-foot{margin-top:14px;font-size:12.5px}
+
 :root{
   --bg:#f4f6f8;--card:#fff;--ink:#18222d;--mut:#5b6a79;--line:#dbe2e9;--line2:#edf1f5;
   --pri:#0f766e;--pri-d:#0b5c56;--pri-l:#e3f4f2;

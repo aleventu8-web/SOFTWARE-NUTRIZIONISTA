@@ -37,6 +37,18 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     const nd = startVisit(planFromProtocol(p), name, date);
     openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
   };
+  // piano importato da Word o Excel (src/importdiet.js): nasce in sospeso nella cartella del paziente, come uno da protocollo
+  const startFromImport = (d, name, date, file) => {
+    const nd = startVisit({ ...d, id: uid('d') }, name, date);
+    const n = { v: 0 };
+    const walk = (b) => {
+      (b.rows || []).forEach((r) => !r.foodId && r.label && n.v++);
+      (b.children || []).forEach(walk);
+      (b.options || []).forEach((o) => o.children.forEach(walk));
+    };
+    nd.plan.forEach(walk);
+    openPlan(nd, `Piano di ${nd.patient.name} importato da «${file}»` + (n.v ? `: ${n.v} righe da collegare a un alimento` : ''));
+  };
   // «Nuovo piano dall'ultimo»: un file nuovo, copia dell'ultimo piano salvato; in rosso ciò che cambia rispetto a quello.
   // Il rosso messo a mano nel piano di partenza non si porta dietro. Se c'è già una copia in sospeso dallo stesso piano, si riapre quella.
   const continueFrom = (pz, date, quiet) => {
@@ -190,6 +202,7 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     savedAt,
     settle,
     startFromProtocol,
+    startFromImport,
     continueFrom,
     openSaved,
     delPlan,
