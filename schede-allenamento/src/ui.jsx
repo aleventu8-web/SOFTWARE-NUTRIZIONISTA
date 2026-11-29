@@ -1,5 +1,5 @@
 // Pezzi di interfaccia condivisi: icone, menu, finestra (Modal), pulsanti a scelta, celle di testo e di numero, avviso.
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 
 const P = {
   plus: 'M12 5v14|M5 12h14',
@@ -62,7 +62,17 @@ export const Icon = ({ n, s = 16, ...r }) => {
 
 export function Menu({ trigger, children, align = 'right' }) {
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState(align);
   const ref = useRef(null);
+  // se il menu uscirebbe dallo schermo (barra andata a capo, telefono) si apre dall'altro lato
+  useLayoutEffect(() => {
+    if (!open) { setSide(align); return; }
+    const m = ref.current && ref.current.querySelector('.menu');
+    if (!m) return;
+    const r = m.getBoundingClientRect();
+    if (r.left < 4 && side === 'right') setSide('left');
+    else if (r.right > window.innerWidth - 4 && side === 'left') setSide('right');
+  }, [open, side, align]);
   useEffect(() => {
     if (!open) return undefined;
     const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -73,7 +83,7 @@ export function Menu({ trigger, children, align = 'right' }) {
   return (
     <div className="menu-wrap" ref={ref}>
       {React.cloneElement(trigger, { onClick: (e) => { e.stopPropagation(); setOpen((o) => !o); }, 'aria-haspopup': 'menu', 'aria-expanded': open })}
-      {open && <div className={'menu ' + align} role="menu" onClick={() => setOpen(false)}>{children}</div>}
+      {open && <div className={'menu ' + side} role="menu" onClick={() => setOpen(false)}>{children}</div>}
     </div>
   );
 }

@@ -26,11 +26,11 @@ export const TOURS = {
   editor: [
     { title: 'Ecco la tua scheda', body: 'Sulla pagina «Professionista» progetti la scheda, come nella dieta: sedute, esercizi, serie, ripetizioni. Le settimane si calcolano da sole. Facciamo un giro veloce.' },
     { sel: '[data-tour="e-view"]', title: 'Tre viste', body: 'Professionista: dove lavori. Paziente: la scheda pulita, come la riceve la persona. Settimane: tutte le settimane affiancate, per vederle e correggerne una sola.' },
-    { sel: '[data-tour="e-gen"]', title: 'Parte generale', body: 'Introduzione, riscaldamento, come progredire e legenda: compaiono all\'inizio del PDF. Si aprono con un clic.' },
+    { sel: '[data-tour="e-gen"]', title: 'Parte generale', body: 'Testi liberi all\'inizio del PDF, scritti come in un documento: titoli, sottotitoli, paragrafi, elenchi e note. Ogni titolo si comprime con un clic.' },
     { sel: '[data-tour="e-ex"]', title: 'Esercizi e serie', body: 'Qui vedi i valori della settimana 1. Serie, ripetizioni, recupero e RIR che scrivi tu valgono per tutte le settimane (puntino verde: un clic e tornano a seguire il tipo di esercizio). Con il menu di ogni riga sostituisci, duplichi, sposti, fai una superserie o scegli un esercizio diverso per le ultime settimane.' },
     { sel: '[data-tour="e-add"]', title: 'Aggiungere esercizi', body: 'Da qui inserisci un esercizio, una superserie, triserie o circuito, oppure un blocco di testo libero (riscaldamento, mobilità, regole). Puoi anche trascinare le righe per riordinarle.' },
     { sel: '[data-tour="e-side"]', title: 'Volume, progressione, avanzate', body: 'Volume: serie per muscolo, solo avvisi mai blocchi. Progressione: settimane, deload, scala RIR/RPE e livello. Avanzate (chiuso di solito): tipi di esercizio, specializzazioni, fasce, durata.' },
-    { sel: '[data-tour="e-pdf"]', title: 'PDF per il paziente', body: 'Scarica la scheda in PDF, senza appunti privati. Il file si chiama «SCHEDA - COGNOME NOME - AAAA MM». La scheda si salva da sola nella cartella del paziente.' },
+    { sel: '[data-tour="e-pdf"]', title: 'PDF per il paziente', body: 'Scarica la scheda in PDF, senza appunti privati. Il file si chiama «SCHEDA - COGNOME NOME - AAAA MM». Con la freccia accanto scarichi una settimana sola: il nome finisce con «- SETTIMANA 1». La scheda si salva da sola nella cartella del paziente.' },
     { sel: '[data-tour="e-undo"]', title: 'Annulla e ripeti', body: 'Ogni modifica si può annullare (Ctrl+Z) e ripetere (Ctrl+Maiusc+Z). Se sbagli, niente paura.' },
   ],
   weeks: [
@@ -52,7 +52,7 @@ TOURS.exercises = [
 ];
 TOURS.client = [
   { title: 'Vista paziente', body: 'Qui prepari ciò che riceve la persona: pulita, senza appunti privati.' },
-  { sel: '.client-opts', title: 'Cosa mostrare', body: 'Scegli i contenuti (principi, riscaldamento, progressione, legenda), le colonne della tabella (anche le immagini degli esercizi, se le hai aggiunte) e le settimane da includere. L\'anteprima a destra si aggiorna subito.' },
+  { sel: '.client-opts', title: 'Cosa mostrare', body: 'Scegli se includere la parte generale, le colonne della tabella (anche le immagini degli esercizi, se le hai aggiunte) e le settimane da includere. L\'anteprima a destra si aggiorna subito.' },
   { sel: '[data-tour="c-pdf"]', title: 'Scarica il PDF', body: 'Crea il PDF pronto da consegnare. Con «Copia testo» ottieni invece la scheda formattata per WhatsApp.' },
 ];
 // nel programma unico le modifiche alla libreria restano da sole nel programma: il testo cambia

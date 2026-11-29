@@ -60,8 +60,26 @@ ok(['Professionista', 'Paziente', 'Settimane', 'PDF paziente'].every((w) => top.
 ok((await page.locator('.doc-title').innerText()).includes('Scheda di allenamento') && (await page.locator('.pat').count()) === 1, 'H. documento con titolo, paziente e data');
 ok((await page.locator('.gp').count()) === 1 && (await page.locator('.gp-b').count()) === 0, 'I. «Parte generale» chiusa di default');
 await page.locator('.gp-h').click();
-ok((await page.locator('.gp-b').innerText()).includes('Principi'), 'L. «Parte generale» si apre con i testi');
-ok((await page.locator('.gp-b.dietlike .tcard').count()) >= 3 && (await page.locator('.gp-b .inp.grow').count()) >= 3, 'L2. «Parte generale» impaginata come la dieta: riquadri di testo che si allungano');
+ok((await page.locator('.gb .gb-in').first().inputValue()).includes('Principi'), 'L. «Parte generale» si apre con i testi');
+const nH2 = await page.locator('.gb[data-kind=h2]').count();
+ok((await page.locator('.gp-b .tcard').count()) === 0 && nH2 >= 4 && (await page.locator('.gb[data-kind=h3]').count()) >= 3 && (await page.locator('.gb[data-kind=p]').count()) >= 3, 'L2. «Parte generale» scritta come la dieta: titoli, sottotitoli e paragrafi, senza riquadri (' + nH2 + ' titoli)');
+await page.click('[data-gen-foldall]'); await T(200);
+ok((await page.locator('.gb').count()) === nH2 && (await page.locator('.gb-more').count()) === nH2, 'L3. «Comprimi tutto»: restano solo i titoli, con quanti testi nascondono');
+await page.locator('.gb[data-kind=h2] .gb-fold').first().click(); await T(200);
+ok((await page.locator('.gb').count()) > nH2 && (await page.locator('.gb[data-kind=h2] .gb-more').count()) === nH2 - 1, 'L4. un clic sul titolo lo riapre');
+await page.click('[data-gen-openall]'); await T(200);
+const nGb = await page.locator('.gb').count();
+await page.click('[data-gen-add=note]'); await T(200);
+await page.keyboard.type('Porta sempre una borraccia'); await page.locator('.gp-b h5').first().click(); await T(200);
+await page.click('[data-gen-add=p]'); await T(200);
+await page.keyboard.type('Riservato di prova'); await page.locator('.gp-b h5').first().click(); await T(200);
+await page.locator('.gb').last().hover(); await page.locator('.gb').last().locator('[data-gb-hide]').click(); await T(200);
+ok((await page.locator('.gb').count()) === nGb + 2 && (await page.locator('.gb.is-hidden').count()) === 1 && (await page.locator('.gb-priv').innerText()).includes('solo professionista'), 'L5. si aggiungono una nota e un paragrafo «solo professionista»');
+await page.locator('.gb[data-kind=note]').hover(); await page.locator('.gb[data-kind=note] [aria-label="Sposta su"]').click(); await T(200);
+ok((await page.locator('.gb').nth(nGb - 1).getAttribute('data-kind')) === 'note', 'L6. i blocchi si spostano su e giù');
+await page.locator('.gb[data-kind=note] .gb-kind').selectOption('p'); await T(200);
+await page.locator('.gb').nth(nGb - 1).locator('.gb-kind').selectOption('note'); await T(200);
+ok((await page.locator('.gb[data-kind=note]').count()) === 1, 'L7. il tipo di testo si cambia dal menu del blocco');
 await page.locator('.gp-h').click();
 ok((await page.locator('.side .tabs').count()) === 0 && (await page.locator('.side-sec[data-sec=volume]').count()) === 1 && (await page.locator('.side-sec[data-sec=prog]').count()) === 1 && (await page.locator('.side-sec[data-sec=adv]').count()) === 1, 'M. colonna laterale senza schede: Volume, Progressione, Avanzate');
 ok((await page.locator('.adv-b').count()) === 0, 'N. «Avanzate» è chiuso');
@@ -121,6 +139,18 @@ ok((await page.locator('.client-opts').innerText()).includes('Vista paziente') &
 await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
 const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-topbar-pdf]')]);
 ok(/^SCHEDA - VERDI ANNA/.test(dl.suggestedFilename()) && /\.pdf$/.test(dl.suggestedFilename()), 'AE. PDF dalla barra in alto: ' + dl.suggestedFilename());
+const pdfAll = path.join(out, 'train-parte-generale.pdf');
+await dl.saveAs(pdfAll);
+const txtAll = execFileSync('pdftotext', ['-layout', pdfAll, '-'], { encoding: 'utf8' });
+ok(/PRINCIPI DELL'ALLENAMENTO/.test(txtAll) && /borraccia/.test(txtAll) && !/Riservato di prova/.test(txtAll) && /Settimana 1/.test(txtAll) && /Settimana 2/.test(txtAll), 'AE2. PDF: parte generale a blocchi, senza il testo «solo professionista», con tutte le settimane');
+await page.click('[data-pdf-weeks]'); await T(200);
+const [dlW] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('.menu .mi:has-text("Solo settimana 2")').click()]);
+ok(/^SCHEDA - VERDI ANNA - \d{4} \d{2} - SETTIMANA 2\.pdf$/.test(dlW.suggestedFilename()), 'AE3. PDF di una settimana sola, col numero nel nome: ' + dlW.suggestedFilename());
+const pdfW = path.join(out, 'train-settimana-2.pdf');
+await dlW.saveAs(pdfW);
+const txtW = execFileSync('pdftotext', ['-layout', pdfW, '-'], { encoding: 'utf8' });
+ok(/Settimana 2/.test(txtW) && !/Settimana 1\b/.test(txtW) && !/Settimana 3/.test(txtW) && /borraccia/.test(txtW), 'AE4. dentro c\'è solo la settimana 2 (con la parte generale)');
+ok(JSON.parse(JSON.stringify((await plans())[0].clientView)).weeks === 'all', 'AE5. la scelta resta quella della scheda: il PDF normale è ancora di tutte le settimane');
 
 // ---------- 6. modifica di un protocollo (salvataggio esplicito)
 await page.click('[data-home]'); await page.waitForSelector('.home');

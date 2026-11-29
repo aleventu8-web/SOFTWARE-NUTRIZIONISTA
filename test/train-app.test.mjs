@@ -72,7 +72,7 @@ const fileFolders = JSON.stringify({ app: 'schede-allenamento', kind: 'plans', v
 const r1 = mergeFoldersFile(fileFolders, [A, B]);
 ok(r1.merged.length === 3 && r1.added === 1, 'cartelle: si aggiunge solo la scheda che non c\'era (id nuovo)');
 ok(r1.merged[0] === A && r1.merged[1] === B, 'cartelle: le schede già presenti restano com\'erano');
-ok(r1.merged[2].id === C.id && r1.merged[2].clientView.showRest === false && r1.merged[2].clientView.principi === true, 'cartelle: la vista del paziente si completa con i valori di partenza');
+ok(r1.merged[2].id === C.id && r1.merged[2].clientView.showRest === false && r1.merged[2].clientView.general === true, 'cartelle: la vista del paziente si completa con i valori di partenza');
 ok(mergeFoldersFile(JSON.stringify([A]), [A]).added === 0, 'cartelle: anche un elenco semplice; nessuna novità = 0 aggiunte');
 ok(throws(() => mergeFoldersFile('{', [])) && throws(() => mergeFoldersFile('{"plans":[]}', [])) && throws(() => mergeFoldersFile('{"plans":[{"id":"x"}]}', [])) && throws(() => mergeFoldersFile('null', [])), 'cartelle: file non valido lancia un errore');
 

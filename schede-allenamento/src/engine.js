@@ -4,6 +4,7 @@
 // + regole (specializzazioni, deload, varianti di blocco) + eccezioni manuali per cella (block.over).
 
 import { setEntry, setDate } from '../../src/lifts.js';
+import { normText, fitScale } from './general.js';
 
 export const NDASH = '–';
 
@@ -42,7 +43,7 @@ export const DEFAULT_PARAMS = {
   spec: [],
 };
 // cosa si vede nella scheda del paziente di una scheda nuova (poi lo cambia il professionista)
-export const DEFAULT_CLIENT_VIEW = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true };
+export const DEFAULT_CLIENT_VIEW = { general: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true };
 
 let _n = 0;
 export const uid = (p = 'x') => p + Math.random().toString(36).slice(2, 7) + (++_n).toString(36);
@@ -314,6 +315,13 @@ function reId(blocks) {
     return nb;
   });
 }
+// parte generale di una scheda nuova: i testi del protocollo se li ha, altrimenti quelli di partenza (in blocchi, vedi general.js)
+function startText(own, def, scale) {
+  const base = normText(clone(def || {}), null, scale);
+  base.blocks = fitScale(base.blocks, scale);
+  if (!own) return base;
+  return { ...base, ...normText(clone(own), null, scale), pro: clone((def && def.pro) || base.pro || { name: '', role: '', web: '' }) };
+}
 export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
   const v = protocol.variants.find((x) => x.id === variantId) || protocol.variants[0];
   const params = { ...clone(DEFAULT_PARAMS), ...clone(protocol.params || {}) };
@@ -326,7 +334,7 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     sessions: v.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) })),
     weekNotes: clone(v.weekNotes || protocol.weekNotes || {}),
     // testi generali: quelli del protocollo, se li ha (modificati con «Modifica»); il professionista è sempre quello attuale
-    text: protocol.text ? { ...clone(defaultText), ...clone(protocol.text), pro: clone(defaultText.pro) } : clone(defaultText),
+    text: startText(protocol.text, defaultText, params.scale),
     planNote: '', planNoteCoach: '', important: '',
     clientView: { ...DEFAULT_CLIENT_VIEW },
   };
@@ -343,7 +351,7 @@ export function scrubProtocols(list) {
   return changed ? out : list;
 }
 // testi generali da tenere in un protocollo: mai l'intestazione del professionista (arriva dallo studio)
-const textOf = (plan) => { const t = clone(plan.text || {}); delete t.pro; return t; };
+const textOf = (plan) => { const t = normText(clone(plan.text || {}), plan.clientView, plan.params && plan.params.scale); delete t.pro; return t; };
 export function planToProtocol(plan, name) {
   const sessions = plan.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) }));
   const params = clone(plan.params); params.spec = [];
@@ -405,7 +413,7 @@ export function reduce(plan, a) {
     case 'level': { p.params.level = a.level; p.params.targets = targetsForLevel(a.level); return p; }
     case 'spec': { p.params.spec = a.spec; return p; }
     case 'weekNote': { p.weekNotes = p.weekNotes || {}; if (a.text) p.weekNotes[a.w] = a.text; else delete p.weekNotes[a.w]; return p; }
-    case 'text': { p.text = { ...p.text, ...a.patch }; return p; }
+    case 'text': { p.text = { ...normText(p.text, p.clientView, p.params.scale), ...a.patch }; return p; }
     case 'cv': { p.clientView = { ...p.clientView, ...a.patch }; return p; }
     case 'session.add': { const s = { id: uid('s'), name: a.name || `SEDUTA ${p.sessions.length + 1}`, blocks: [], note: '', noteCoach: '' }; p.sessions.splice(a.index === undefined ? p.sessions.length : a.index, 0, s); return p; }
     case 'session.addFull': { p.sessions.push(a.session); return p; }
@@ -527,9 +535,11 @@ export function countFixed(plan) {
   return n;
 }
 
-// nome file coerente col software dieta: "SCHEDA - COGNOME NOME - AAAA MM"
-export function planFileName(plan) {
+// nome file coerente col software dieta: "SCHEDA - COGNOME NOME - AAAA MM";
+// con una settimana sola (`week` = '1', '2'… o 'D') si aggiunge " - SETTIMANA 1" o " - DELOAD"
+export const weekSuffix = (week) => (!week || week === 'all' ? '' : week === 'D' ? ' - DELOAD' : ` - SETTIMANA ${week}`);
+export function planFileName(plan, week) {
   const who = `${plan.client.surname || ''} ${plan.client.name || ''}`.trim().toUpperCase() || 'COGNOME NOME';
   const d = (plan.date || '').slice(0, 7).replace('-', ' ');
-  return `SCHEDA - ${who} - ${d}`;
+  return `SCHEDA - ${who} - ${d}${weekSuffix(week)}`;
 }

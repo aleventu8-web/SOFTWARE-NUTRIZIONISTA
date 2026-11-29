@@ -6,7 +6,7 @@ import { fmtDate } from './Client.jsx';
 import { extraSession } from './autoplan.js';
 import { useCons, FlagChip, ConsBar } from './cons.jsx';
 import { useLifts, LogPanel, logSummary } from './Lifts.jsx';
-import { GeneralPart } from './Sidebar.jsx';
+import { GeneralPart } from './General.jsx';
 import { EMBED } from './embed.js';
 import { getEntry } from '../../src/lifts.js';
 import {

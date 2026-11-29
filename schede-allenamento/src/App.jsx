@@ -249,12 +249,15 @@ function App() {
     else setFallback({ title: 'Copia la scheda (.json)', text: data, hint: 'Incolla il testo in un file con estensione .json: potrai reimportarlo dalla pagina di scelta del protocollo.' });
   };
   const failMsg = (r) => (r.reason === 'declined' ? 'Salvataggio annullato' : r.reason === 'rate_limited' ? 'C\'è già una richiesta di salvataggio aperta: attendi un momento e riprova' : 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai');
-  const exportPdf = async () => {
+  // `week` = una settimana sola ('1', '2'… o 'D') o 'all'; senza, vale la scelta della vista Paziente («Settimane incluse»)
+  const exportPdf = async (week) => {
+    const w = typeof week === 'string' ? week : plan.clientView.weeks || 'all';
+    const p = w === plan.clientView.weeks ? plan : { ...plan, clientView: { ...plan.clientView, weeks: w } };
     setBusy(true);
     try {
-      const blob = await makePlanPdfBlob({ plan, allWeeks });
-      const r = await saveFile(planFileName(plan) + '.pdf', blob);
-      flash(r.ok ? 'PDF per il paziente pronto' : failMsg(r));
+      const blob = await makePlanPdfBlob({ plan: p, allWeeks });
+      const r = await saveFile(planFileName(plan, w) + '.pdf', blob);
+      flash(r.ok ? (w === 'all' ? 'PDF per il paziente pronto' : `PDF ${w === 'D' ? 'del deload' : 'della settimana ' + w} pronto`) : failMsg(r));
     } catch (e) { flash('Operazione non riuscita: ' + ((e && e.message) || 'errore')); }
     setBusy(false);
   };
@@ -275,7 +278,7 @@ function App() {
   };
   const saveHtml = async () => {
     const html = clientDocHtml(plan, allWeeks);
-    const r = await saveFile(planFileName(plan) + '.html', html);
+    const r = await saveFile(planFileName(plan, plan.clientView.weeks) + '.html', html);
     if (r.ok) flash('Scheda scaricata: aprila e usa Stampa → Salva come PDF');
     else if (r.reason === 'declined') flash('Download annullato');
     else setFallback({ title: 'Copia la scheda (HTML)', text: html, hint: 'Incolla il codice in un file .html e aprilo nel browser: poi Stampa → Salva come PDF.' });

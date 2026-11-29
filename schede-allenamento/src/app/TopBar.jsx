@@ -3,7 +3,7 @@
 import React from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Seg } from '../ui.jsx';
 import { EMBED } from '../embed.js';
-import { planFileName } from '../engine.js';
+import { planFileName, weekList } from '../engine.js';
 
 export default function TopBar({
   plan, protoEdit, protoDirty, isDraft, savedAt, busy, view, setView, canUndo, canRedo,
@@ -35,7 +35,14 @@ export default function TopBar({
           <button type="button" className="btn" onClick={closeProtoEdit} data-close-proto>Chiudi</button>
         </>
         : <>
-          <button type="button" className="btn primary" disabled={busy} onClick={exportPdf} data-tour="e-pdf" data-topbar-pdf title="PDF per il paziente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF paziente'}</button>
+          <span className="split" data-tour="e-pdf">
+            <button type="button" className="btn primary" disabled={busy} onClick={() => exportPdf()} data-topbar-pdf title="PDF per il paziente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF paziente'}</button>
+            <Menu trigger={<button type="button" className="btn primary split-arrow" disabled={busy} aria-label="PDF di una settimana sola" title="PDF di una settimana sola" data-pdf-weeks><Icon n="down" s={14} /></button>}>
+              <MenuItem icon="download" onClick={() => exportPdf('all')}>Tutta la scheda ({weekList(plan.params).length} sett.)</MenuItem>
+              <MenuSep />
+              {weekList(plan.params).map((w) => <MenuItem key={w} icon="file" onClick={() => exportPdf(w)}>{w === 'D' ? 'Solo deload' : `Solo settimana ${w}`}</MenuItem>)}
+            </Menu>
+          </span>
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altro" data-more><Icon n="more" s={18} /></button>}>
             <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
             <MenuSep />

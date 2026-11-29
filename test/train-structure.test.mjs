@@ -89,12 +89,12 @@ ok(JSON.stringify(weeks.map((w) => resolveWeek(stripped, w, lib))) === plain, '�
 // ---------- modifica di un protocollo
 let edit = newPlanFromProtocol(prot, prot.variants[0].id, { surname: '', name: '', date: '2026-10-01' }, TXT);
 edit = reduce(edit, { type: 'block.sets', id: edit.sessions[si].blocks[bi].id, w: '1', sets: 5 });
-edit = reduce(edit, { type: 'text', patch: { progressione: 'Testo del protocollo' } });
+edit = reduce(edit, { type: 'text', patch: { blocks: [{ id: 'g1', kind: 'p', text: 'Testo del protocollo' }] } });
 const saved = applyPlanToProtocol(prot, prot.variants[0].id, edit);
 ok(saved.id === prot.id && saved.name === prot.name, 'il protocollo modificato resta lo stesso (id e nome)');
 const back = newPlanFromProtocol(saved, saved.variants[0].id, { surname: 'Bianchi', name: 'Anna', date: '2026-11-01' }, { ...TXT, pro: { name: 'Altro studio' } });
 ok(rowOf(back, '1', si, bi).sets === rowOf(edit, '1', si, bi).sets, 'una scheda nuova riparte dalle serie modificate');
-ok(back.text.progressione === 'Testo del protocollo', 'e dai testi modificati');
+ok(back.text.blocks.length === 1 && back.text.blocks[0].text === 'Testo del protocollo', 'e dai testi modificati');
 ok(back.text.pro.name === 'Altro studio' && !('pro' in saved.text), 'ma il professionista è sempre quello attuale e non viene salvato nel protocollo');
 ok(back.client.surname === 'Bianchi' && !JSON.stringify(saved).includes('Rossi'), 'nessun nome di paziente nel protocollo');
 if (prot.variants.length > 1) {
@@ -104,7 +104,7 @@ if (prot.variants.length > 1) {
 }
 ok(prot.variants[0].sessions[si].blocks[bi].sets === blk.sets, 'il protocollo di partenza non viene toccato (copia)');
 const asNew = planToProtocol(plan0, 'Mio');
-ok(asNew.text && !('pro' in asNew.text) && asNew.text.principi.length === 1, '«Salva come protocollo» porta i testi, senza il professionista');
+ok(asNew.text && !('pro' in asNew.text) && asNew.text.blocks.some((b) => b.kind === 'h3' && b.text === 'P') && !('principi' in asNew.text), '«Salva come protocollo» porta i testi, senza il professionista');
 
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto a posto');
 process.exit(bad ? 1 : 0);

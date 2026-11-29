@@ -5,6 +5,7 @@ import { weekList, fmtRange, fmtRest, fmtRir, fmtDur, rowCells, planFileName } f
 import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
 import { images, blobUrlOf, useExImages } from './eximg.js';
+import { genForClient } from './general.js';
 
 // ---------- utilità ----------
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -29,9 +30,13 @@ export function coachOnlyStats(plan) {
   return { notes, blocks };
 }
 
-export function legendFor(plan) {
-  const rpe = plan.params.scale === 'RPE';
-  return plan.text.legenda.map((x) => (rpe && x.k === 'RIR' ? { k: 'RPE', v: 'Sforzo percepito su scala 1–10: RPE 8 = ti restano circa 2 ripetizioni prima del cedimento.' } : x));
+// un blocco della parte generale in HTML
+function genHtml(b) {
+  if (b.kind === 'h2') return `<h2>${esc(b.text)}</h2>`;
+  if (b.kind === 'h3') return `<h3>${esc(b.text)}</h3>`;
+  if (b.kind === 'ul') return `<ul>${b.text.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+  if (b.kind === 'note') return `<div class="cs-note">${nl(b.text)}</div>`;
+  return `<p>${nl(b.text)}</p>`;
 }
 
 // ---------- immagini degli esercizi nella scheda ----------
@@ -69,16 +74,13 @@ function exCell(ctx, exId, name, noteHtml) {
 // c'è almeno una riga in rosso nelle settimane scelte? (la legenda compare solo allora)
 export const anyChg = (weeks) => weeks.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)));
 function coverHtml(plan, cv, hasChg) {
-  const t = plan.text; const who = whoOf(plan);
+  const who = whoOf(plan);
   const out = [];
   out.push(`<header class="cs-cover"><div class="cs-kicker">Scheda di allenamento</div><h1>${esc(who ? who.toUpperCase() : 'NOME COGNOME')}</h1><div class="cs-meta">${esc(fmtDate(plan.date))} · ${esc(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + esc(plan.variant) : ''}</div></header>`);
   if (hasChg) out.push('<p class="cs-legend">In rosso le modifiche rispetto alla scheda precedente.</p>');
   if (plan.planNote) out.push(`<p class="cs-plannote">${nl(plan.planNote)}</p>`);
-  if (cv.principi && t.principi.length) out.push(`<section class="cs-sec"><h2>Principi dell'allenamento</h2><div class="cs-cards">${t.principi.map((x) => `<div class="cs-card"><div class="cs-ico">${esc(x.icon)}</div><h4>${esc(x.title)}</h4><p>${nl(x.body)}</p></div>`).join('')}</div></section>`);
-  if (cv.riscaldamento && t.riscaldamento.length) out.push(`<section class="cs-sec"><h2>Riscaldamento</h2><ol class="cs-wu">${t.riscaldamento.map((x) => `<li><span class="cs-time">${esc(x.time)}</span><div><b>${esc(x.title)}</b><p>${nl(x.body)}</p></div></li>`).join('')}</ol></section>`);
-  if (cv.progressione && t.progressione) out.push(`<section class="cs-sec"><h2>Come progredire</h2><p class="cs-prog">${nl(t.progressione)}</p></section>`);
-  const leg = legendFor(plan);
-  if (cv.legenda && leg.length) out.push(`<section class="cs-sec"><h2>Legenda</h2><dl class="cs-leg">${leg.map((x) => `<div><dt>${esc(x.k)}</dt><dd>${nl(x.v)}</dd></div>`).join('')}</dl></section>`);
+  const gen = genForClient(plan);
+  if (gen.length) out.push(`<section class="cs-gen">${gen.map(genHtml).join('')}</section>`);
   return out.join('');
 }
 
@@ -130,7 +132,7 @@ export function clientDocHtml(plan, allWeeks) {
     out.ctx.used.forEach((id) => { dict[id] = images.src(id); });
     script = `<script>var XI=${JSON.stringify(dict)};Array.prototype.forEach.call(document.querySelectorAll('img[data-x]'),function(i){var s=XI[i.getAttribute('data-x')];if(s)i.src=s;});</script>`;
   }
-  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(planFileName(plan))}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CS_CSS}${DOC_CSS}</style></head><body><div class="cs-bar"><button type="button" onclick="window.print()">Stampa / Salva come PDF</button><span>Nella finestra di stampa scegli «Salva come PDF» e disattiva intestazioni e piè di pagina.</span></div><main class="cs">${sheet}</main>${script}</body></html>`;
+  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(planFileName(plan, plan.clientView.weeks))}</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet"><style>${CS_CSS}${DOC_CSS}</style></head><body><div class="cs-bar"><button type="button" onclick="window.print()">Stampa / Salva come PDF</button><span>Nella finestra di stampa scegli «Salva come PDF» e disattiva intestazioni e piè di pagina.</span></div><main class="cs">${sheet}</main>${script}</body></html>`;
 }
 
 // ---------- testo per messaggistica ----------
@@ -173,9 +175,7 @@ export function clientText(plan, allWeeks, weekKey) {
 }
 
 // ---------- vista paziente (anteprima + opzioni) ----------
-const OPT = [
-  ['principi', 'Principi dell\'allenamento'], ['riscaldamento', 'Riscaldamento'], ['progressione', 'Come progredire'], ['legenda', 'Legenda'],
-];
+const OPT = [['general', 'Parte generale (testi iniziali)']];
 const COLS = [['showRest', 'Recuperi'], ['showRir', 'RIR / RPE'], ['showNotes', 'Note sugli esercizi'], ['showDuration', 'Durata stimata della seduta']];
 
 export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml, onCopyText, busy, week }) {
@@ -189,7 +189,7 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
   const twSafe = weeks.includes(tw) ? tw : weeks[0];
   const set = (patch) => dispatch({ type: 'cv', patch });
   const chk = ([k, l]) => (
-    <label key={k} className="chk"><input type="checkbox" checked={!!cv[k]} onChange={(e) => set({ [k]: e.target.checked })} /> {l}</label>
+    <label key={k} className="chk"><input type="checkbox" checked={k === 'general' ? cv.general !== false : !!cv[k]} onChange={(e) => set({ [k]: e.target.checked })} /> {l}</label>
   );
   return (
     <div className="client-wrap">
@@ -230,7 +230,7 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
           <section className="psec">
             <h5>Consegna</h5>
             <div className="btn-col">
-              <button type="button" className="btn primary" disabled={busy} onClick={onPdf} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'Scarica PDF per il paziente'}</button>
+              <button type="button" className="btn primary" disabled={busy} onClick={() => onPdf()} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : cv.weeks && cv.weeks !== 'all' && weeks.includes(cv.weeks) ? `Scarica PDF · ${cv.weeks === 'D' ? 'solo deload' : 'solo settimana ' + cv.weeks}` : 'Scarica PDF per il paziente'}</button>
               <div className="inl-row">
                 <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label="Settimana da copiare">
                   {weeks.map((w) => <option key={w} value={w}>{w === 'D' ? 'Deload' : `Settimana ${w}`}</option>)}
