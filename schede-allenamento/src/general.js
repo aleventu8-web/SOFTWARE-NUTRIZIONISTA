@@ -82,31 +82,8 @@ export function fitScale(blocks, scale) {
   return blocks.map((b) => (b.kind === 'ul' ? { ...b, text: str(b.text).split('\n').map((l) => (/^RIR\b/.test(l.trim()) ? RPE_LINE : l)).join('\n') } : b));
 }
 
-// cosa si nasconde quando si comprime un titolo: un titolo nasconde fino al titolo seguente,
-// un sottotitolo fino al sottotitolo o titolo seguente. `folded` = Set di id compressi. Ritorna la lista degli id nascosti.
-export function hiddenByFold(blocks, folded) {
-  const hid = new Set();
-  let h2 = false;
-  let h3 = false;
-  for (const b of blocks) {
-    if (b.kind === 'h2') { h3 = false; h2 = folded.has(b.id); continue; }
-    if (b.kind === 'h3') { if (h2) { hid.add(b.id); continue; } h3 = folded.has(b.id); continue; }
-    if (h2 || h3) hid.add(b.id);
-  }
-  return hid;
-}
-
-// quanti blocchi ci sono sotto un titolo (per l'etichetta «3 testi» quando è compresso)
-export function countUnder(blocks, i) {
-  const k = blocks[i].kind;
-  let n = 0;
-  for (let j = i + 1; j < blocks.length; j++) {
-    const kj = blocks[j].kind;
-    if (kj === 'h2' || (k === 'h3' && kj === 'h3')) break;
-    n++;
-  }
-  return n;
-}
+// comprimere i titoli: le stesse regole della dieta (src/docfold.js)
+export { hiddenByFold, countUnder } from '../../src/docfold.js';
 
 // riassunto per l'intestazione chiusa della «Parte generale»: i primi titoli, o quanti testi
 export function genSummary(blocks) {

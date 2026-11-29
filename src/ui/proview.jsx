@@ -3,6 +3,7 @@
 import { React, useContext, useState } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { BlockList } from './blocks.jsx';
+import { GeneralDoc } from './general.jsx';
 import { Summary } from './summary.jsx';
 import { ConsBanner, CondPanel } from './consbanner.jsx';
 import { ops } from '../store.js';
@@ -140,7 +141,7 @@ export function ProView({
           )}
         </div>
         <GeneralCard blocks={doc.general} editProto={editProto}>
-          <BlockList containerId="general" blocks={doc.general} scope="general" emptyHint="Nessun testo iniziale." />
+          <GeneralDoc blocks={doc.general} />
         </GeneralCard>
         <Section
           id="sec-plan"

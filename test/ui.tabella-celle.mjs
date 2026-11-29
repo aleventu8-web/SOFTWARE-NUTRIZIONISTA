@@ -7,8 +7,12 @@ try {
 } catch {}
 // una tabella nuova (2×2, prima riga intestazione) nella parte generale
 await page.locator('#sec-general .gp-h').click(); // la parte generale è chiusa di default (come nelle schede di allenamento)
-await page.locator('#sec-general [title="Aggiungi blocco"]').first().click();
-await page.locator('button:has-text("Tabella")').first().click();
+await page.locator('#sec-general [data-gen-add=table]').click();
+// la tabella nuova va in fondo alla parte generale: la porto in cima con «Sposta su», così è la prima del piano
+const gen = () => page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')).general);
+await page.waitForTimeout(700);
+const tid = (await gen()).filter((b) => b.type === 'table').at(-1).id;
+for (let k = 0; k < 40 && (await page.locator('#sec-general .gb').first().getAttribute('data-gb')) !== tid; k++) await page.locator(`[data-gb="${tid}"] [aria-label="Sposta su"]`).click();
 const T = page.locator('[data-grid-table]').first();
 await T.waitFor();
 const cell = (r, c) => T.locator(`[data-tc="${r}:${c}"]`);

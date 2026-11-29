@@ -4730,3 +4730,184 @@ input[readonly] {
   padding: 6px 12px 14px;
   border-top: 1px solid var(--line-2, var(--line));
 }
+
+/* Parte generale scritta come un documento (src/ui/general.jsx), stesso sistema della scheda di allenamento */
+.dgen {
+  display: grid;
+  gap: 0;
+}
+.dgen .gen-top {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 4px 0 6px;
+}
+.dgen .gen-top h5 {
+  margin: 0;
+  flex: 1;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0 2px;
+}
+.dgen .gb {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  border-radius: 8px;
+  padding: 1px 2px;
+}
+.dgen .gb:hover,
+.dgen .gb:focus-within {
+  background: rgba(28, 38, 41, 0.035);
+}
+.dgen .gb-fold {
+  flex: none;
+  width: 24px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0;
+  cursor: pointer;
+}
+.dgen .gb-fold:hover {
+  background: rgba(28, 38, 41, 0.07);
+  color: var(--ink);
+}
+.dgen .gb-fold.sp {
+  pointer-events: none;
+}
+.dgen .gb-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+.dgen .gb .gb-in {
+  border: 1px solid transparent;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px 6px;
+  border-radius: 6px;
+  width: 100%;
+  line-height: 1.45;
+  color: var(--ink);
+}
+.dgen .gb .gb-in:hover {
+  border-color: var(--line);
+}
+.dgen .gb .gb-in:focus {
+  background: var(--surface);
+  border-color: var(--focus);
+  outline: none;
+}
+.dgen .gb.k-h2 {
+  margin-top: 12px;
+}
+.dgen .gb .t-h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.dgen .gb.k-h3 {
+  margin-top: 6px;
+}
+.dgen .gb .t-h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+.dgen .gb .t-p,
+.dgen .gb .t-ul {
+  font-size: 13.5px;
+}
+.dgen .gb .t-ul {
+  border-left: 2px dotted #b9c1c3;
+  border-radius: 0 6px 6px 0;
+  padding-left: 10px;
+}
+.dgen .gb .t-note {
+  background: rgba(15, 118, 110, 0.07);
+  border-left: 3px solid var(--acc);
+  border-radius: 6px;
+  font-size: 13.5px;
+}
+.dgen .gb.k-table .gb-main {
+  padding: 4px 0;
+}
+.dgen .gt-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.dgen .gb-pb {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 6px 7px;
+  border-top: 1px dashed var(--line);
+  margin-top: 8px;
+}
+.dgen .gb-more {
+  font-size: 11.5px;
+  color: var(--muted);
+  padding: 0 7px 4px;
+}
+.dgen .gb-priv {
+  font-size: 11.5px;
+  color: var(--warn);
+  padding: 0 7px 4px;
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.dgen .gb.is-hidden .gb-in,
+.dgen .gb.is-hidden [data-grid-table] {
+  opacity: 0.6;
+}
+.dgen .gb-tools {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 0;
+  opacity: 0;
+  transition: opacity 0.12s;
+  padding-top: 2px;
+}
+.dgen .gb:hover .gb-tools,
+.dgen .gb:focus-within .gb-tools {
+  opacity: 1;
+}
+.dgen .gb-tools .icon-btn.on {
+  color: var(--warn);
+}
+.dgen .gb-kind {
+  font-size: 12px;
+  padding: 3px 4px;
+  margin-right: 2px;
+}
+.dgen .gen-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+@media (hover: none) {
+  .dgen .gb-tools {
+    opacity: 1;
+  }
+}
+@media (max-width: 640px) {
+  .dgen .gb {
+    flex-wrap: wrap;
+  }
+  .dgen .gb-tools {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
