@@ -23,7 +23,7 @@ import { CosaCambia } from './anamnesi/CosaCambia.jsx';
 
 const REVIEW_DAYS = 365; // oltre un anno: da riverificare con il paziente
 
-export function Anamnesi({ p, onSave, onNew, onOpenPlan, onAnamPdf, onMeas, onExport, onOpenMeas }) {
+export function Anamnesi({ p, onSave, onNew, onOpenPlan, onAnamPdf, onMeas, onExport, onOpenMeas, studios, onAddStudio }) {
   const [a, setA] = useState(() => normAnam(p.anam));
   const [saved, setSaved] = useState(0);
   const [busy, setBusy] = useState(false);
@@ -157,7 +157,7 @@ export function Anamnesi({ p, onSave, onNew, onOpenPlan, onAnamPdf, onMeas, onEx
 
       </div>
       <div className="an-main">
-        <SezAnagrafica f={f} p={p} snap={snap} onOpenMeas={onOpenMeas} />
+        <SezAnagrafica f={f} p={p} snap={snap} onOpenMeas={onOpenMeas} studios={studios} onAddStudio={onAddStudio} />
         <SezObiettivi f={f} />
         <SezAlimentazione f={f} />
         <SezSalute f={f} />

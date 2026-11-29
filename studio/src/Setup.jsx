@@ -1,6 +1,7 @@
-// Primo avvio e «Il mio studio»: nome, qualifica, studio e contatti che compaiono in tutti i PDF (dieta e allenamento).
+// Primo avvio: nome, qualifica, studio e contatti che compaiono in tutti i PDF (dieta e allenamento); anteprima dell'intestazione.
+// Dopo il primo avvio gli stessi dati (e gli studi in cui lavori) si cambiano nella pagina «Profilo».
 import React, { useState } from 'react';
-import { Ic, Switch, Modal } from './ui.jsx';
+import { Ic, Switch } from './ui.jsx';
 import { clean } from './util.js';
 
 export const Brand = ({ s = 30 }) => (
@@ -23,6 +24,7 @@ export function PdfPreview({ prac }) {
         <div className="pp-name">{name ? name.toUpperCase() : 'IL TUO NOME'}</div>
         <div className="pp-sub">{sub || 'qualifica · contatti'}</div>
         {clean(prac.studio) && <div className="pp-studio">{clean(prac.studio)}</div>}
+        {prac.pdfAlbo !== false && clean(prac.albo) && <div className="pp-studio" data-pp-albo>{clean(prac.albo)}</div>}
         <div className="pp-rule" />
         <div className="pp-doc">Piano alimentare · Rossi Mario</div>
         <div className="pp-lines"><i /><i /><i style={{ width: '70%' }} /></div>
@@ -87,26 +89,5 @@ export function Setup({ initial, cloudPossible, onDone, onSkip }) {
         <div className="setup-side"><PdfPreview prac={prac} /></div>
       </form>
     </div>
-  );
-}
-
-// «Il mio studio» dal menu
-export function PracDialog({ prac, onSave, onClose }) {
-  const [v, setV] = useState(prac);
-  return (
-    <Modal
-      title="Il mio studio"
-      onClose={onClose}
-      wide
-      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" onClick={() => { onSave(v); onClose(); }}>Salva</button></>}
-    >
-      <div className="pdlg">
-        <div>
-          <p className="para">Questi dati compaiono nell’intestazione e nel piè di pagina di tutti i PDF. Valgono sia per le diete sia per le schede e si aggiornano subito anche nei documenti ancora da scaricare.</p>
-          <ProfileForm value={v} onChange={setV} autoFocus />
-        </div>
-        <PdfPreview prac={v} />
-      </div>
-    </Modal>
   );
 }

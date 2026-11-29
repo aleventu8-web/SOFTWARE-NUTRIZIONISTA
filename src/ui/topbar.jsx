@@ -180,7 +180,7 @@ export function TopBar({
               { sep: true },
               {
                 icon: 'file',
-                label: EMBED ? 'Il mio studio (intestazione dei PDF)…' : 'Intestazione del documento…',
+                label: EMBED ? 'Profilo (intestazione dei PDF)…' : 'Intestazione del documento…',
                 onClick: () => setShowPrac(true),
               },
               ...(resetLocal

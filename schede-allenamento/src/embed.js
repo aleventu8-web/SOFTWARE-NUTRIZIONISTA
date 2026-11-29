@@ -24,7 +24,8 @@ const str = (x) => (typeof x === 'string' ? x.trim() : '');
 export const studioPro = () => {
   const p = readPrac();
   if (!p) return null;
-  return { name: str(p.name), role: [str(p.title), str(p.studio)].filter(Boolean).join(' · '), web: str(p.contact) };
+  const albo = p.pdfAlbo === false ? '' : str(p.albo); // iscrizione all'albo (Profilo), se va mostrata nei PDF
+  return { name: str(p.name), role: [str(p.title), str(p.studio), albo].filter(Boolean).join(' · '), web: str(p.contact) };
 };
 // professionista da mostrare nel documento: quello del programma unico; da solo, quello scritto nella scheda
 export const proOf = (plan) => studioPro() || (plan && plan.text && plan.text.pro) || { name: '', role: '', web: '' };

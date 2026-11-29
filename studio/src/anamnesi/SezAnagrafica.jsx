@@ -1,17 +1,19 @@
-// Sezione «Anagrafica»: sesso, nascita, contatti, residenza, studio e «come ci ha trovato». Peso e altezza arrivano dalle Misurazioni.
+// Sezione «Anagrafica»: sesso, nascita, contatti, residenza, studio, «come ci ha trovato» e chi l'ha consigliato.
+// Peso e altezza arrivano dalle Misurazioni. Gli studi sono quelli scritti nel Profilo (più «Online» e quelli già usati).
 import React, { useState } from 'react';
-import { STUDIOS, SOURCES } from '../../../src/constraints.js';
-import { fmtDay, smartCase } from '../util.js';
+import { SOURCES } from '../../../src/constraints.js';
+import { fmtDay, smartCase, normName } from '../util.js';
 import { Pill, Sec, Drop, Fld } from './fields.jsx';
 import { SEXES, ageOf, bmiOf } from './helpers.js';
 
-export function SezAnagrafica({ f, p, snap, onOpenMeas }) {
+export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudio }) {
   const { a, set, tog, addX, dropX, one, text, flush } = f;
   const { pRow, height: hNow, kg: kgNow } = snap;
   const age = ageOf(a.born);
   const bmi = bmiOf(hNow, kgNow);
-  // voci aggiunte da te (studi, «come ci ha trovato»): restano nell'elenco per tutti i pazienti
+  // voci aggiunte da te in «come ci ha trovato»: restano nell'elenco per tutti i pazienti (un nuovo studio va invece nel Profilo)
   const [mine, setMine] = useState(() => { try { const o = JSON.parse(localStorage.getItem('anam.custom.v1') || '{}') || {}; return { studios: Array.isArray(o.studios) ? o.studios : [], sources: Array.isArray(o.sources) ? o.sources : [] }; } catch (e) { return { studios: [], sources: [] }; } });
+  const known = (t) => studios.some((x) => normName(x) === normName(t));
   const addMine = (k, t) => {
     const v = String(t).trim().slice(0, 60);
     if (!v) return;
@@ -69,7 +71,7 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas }) {
           <input className="inp" inputMode="numeric" maxLength={5} value={a.cap} onChange={(e) => set({ cap: e.target.value.replace(/\D/g, '') })} placeholder="20015" autoComplete="off" data-f="cap" />
         </Fld>
         <Fld label="Città">
-          <input className="inp" value={a.city} onChange={text('city')} onBlur={() => a.city && a.city !== smartCase(a.city) && set({ city: smartCase(a.city) })} placeholder="es. Parabiago" autoComplete="off" data-f="city" />
+          <input className="inp" value={a.city} onChange={text('city')} onBlur={() => a.city && a.city !== smartCase(a.city) && set({ city: smartCase(a.city) })} placeholder="es. Milano" autoComplete="off" data-f="city" />
         </Fld>
         <Fld label="Provincia">
           <input className="inp" maxLength={2} value={a.prov} onChange={(e) => set({ prov: e.target.value.toUpperCase().replace(/[^A-Z]/g, '') })} placeholder="MI" autoComplete="off" data-f="prov" />
@@ -77,12 +79,15 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas }) {
       </div>
       <div className="grid2" style={{ alignItems: 'start' }}>
         <Fld label="Studio" hint="(dove viene seguito)">
-          <Drop items={[...STUDIOS, ...mine.studios.filter((x) => !STUDIOS.includes(x))].map((x) => ({ id: x, label: x }))} value={a.studio} onPick={(id) => one('studio', id)} dk="studio" label="Studio" empty="Scegli o scrivi un nuovo studio" others={a.studio && !STUDIOS.includes(a.studio) && !mine.studios.includes(a.studio) ? [a.studio] : []} onAddOther={(t) => { addMine('studios', t); set({ studio: t.slice(0, 60) }); }} onDropOther={() => set({ studio: '' })} />
+          <Drop items={studios.map((x) => ({ id: x, label: x }))} value={known(a.studio) ? studios.find((x) => normName(x) === normName(a.studio)) : a.studio} onPick={(id) => one('studio', id)} dk="studio" label="Studio" empty="Scegli o scrivi un nuovo studio" others={a.studio && !known(a.studio) ? [a.studio] : []} onAddOther={(t) => { if (onAddStudio) onAddStudio(t.slice(0, 60)); set({ studio: t.slice(0, 60) }); }} onDropOther={() => set({ studio: '' })} />
         </Fld>
         <Fld label="Come ci ha trovato">
           <Drop multi items={[...SOURCES.map(([id, l]) => ({ id, label: l })), ...mine.sources.map((x) => ({ id: 'x:' + x, label: x }))]} value={[...a.source, ...a.sourceX.filter((x) => mine.sources.includes(x)).map((x) => 'x:' + x)]} onPick={(id) => (id.startsWith('x:') ? (a.sourceX.includes(id.slice(2)) ? dropX('sourceX', id.slice(2)) : addX('sourceX', id.slice(2))) : tog('source', id))} dk="source" label="Come ci ha trovato" empty="Scegli o scrivi una nuova voce" others={a.sourceX.filter((x) => !mine.sources.includes(x))} onAddOther={(t) => { addMine('sources', t); addX('sourceX', t); }} onDropOther={(t) => dropX('sourceX', t)} />
         </Fld>
       </div>
+      <Fld label="Consigliato da" hint="(paziente, medico, palestra…: per il Marketing, non va nel PDF)">
+        <input className="inp" value={a.ref} onChange={text('ref')} maxLength={80} placeholder="es. il medico di famiglia" autoComplete="off" data-f="ref" />
+      </Fld>
     </Sec>
   );
 }

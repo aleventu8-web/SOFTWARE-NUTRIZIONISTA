@@ -2,7 +2,7 @@
 
 Per ogni argomento: **File**, **Dati salvati**, **Test** e **Regole** (privacy comprese). Il quadro d'insieme (cartelle, comandi, pubblicazione, elenco completo delle chiavi) è in [CLAUDE.md](../CLAUDE.md). I percorsi partono dalla radice del repository.
 
-1. [Anamnesi](#1-anamnesi) · 2. [Dieta](#2-dieta) · 3. [Alimenti](#3-alimenti) · 4. [Allenamento](#4-allenamento) · 5. [Cartelle paziente](#5-cartelle-paziente) · 6. [PDF e file](#6-pdf-e-file) · 7. [Libreria e copie di sicurezza](#7-libreria-e-copie-di-sicurezza)
+1. [Anamnesi](#1-anamnesi) · 2. [Dieta](#2-dieta) · 3. [Alimenti](#3-alimenti) · 4. [Allenamento](#4-allenamento) · 5. [Cartelle paziente](#5-cartelle-paziente) · 6. [PDF e file](#6-pdf-e-file) · 7. [Libreria e copie di sicurezza](#7-libreria-e-copie-di-sicurezza) · 8. [Menu, Profilo, Marketing e Fatturato](#8-menu-profilo-marketing-e-fatturato-dal-29112026)
 
 ## 1. Anamnesi
 
@@ -216,3 +216,28 @@ Cosa resta nel browser, cosa va nel programma e come si salva e si ripristina tu
 - `studio/src/crypt.js`: `encryptText`, `decryptText`, `isProtected` (WebCrypto, AES-GCM 256, PBKDF2-SHA256 310 000 passaggi, sale e IV casuali a ogni salvataggio). File: `{ studio: 1, protected: 1, kind, alg, kdf, iter, salt, iv, data }`, nome con `-protetta.json`.
 - `studio/src/App.jsx`: `saveHealthFile` (copie «pazienti» e «completa», cartella di un paziente) chiede la password la prima volta (`PasswordSaveDialog` in `studio/src/Data.jsx`) e la tiene in memoria (`pwdRef`) finché la pagina resta aperta; `readFile` riconosce i file protetti e chiede la password (`PasswordOpenDialog`), poi segue il ripristino normale.
 - Test: `test/crypt.test.mjs`, `test/ui.studio.mjs` (E3–E5).
+
+## 8. Menu, Profilo, Marketing e Fatturato (dal 29/11/2026)
+
+Il menu si apre cliccando il nome «Software Coach» in alto a sinistra (`studio/src/AppMenu.jsx`, `SECTIONS`): Profilo, Pazienti, Libreria, Marketing, Fatturato, poi Dati e Guida. Sotto il nome si legge la sezione in cui sei. Le pagine sono `page.name` = `profile`, `home`, `lib`, `mkt`, `fatt` in `studio/src/App.jsx`.
+
+**Profilo** (`studio/src/Profilo.jsx`)
+
+- Dati in `studio.prac.v1` (`readPrac`, `writePrac`, `normStudios` in `studio/src/data.js`): `name`, `title`, `studio`, `contact` (intestazione dei PDF, come prima), `albo` + `pdfAlbo` (iscrizione all'albo nei PDF: la aggiungono `studioPrac` in `src/embed.js` e `studioPro` in `schede-allenamento/src/embed.js`), `piva`, `pec` (solo per il professionista), `studios` (`[{ id, name, addr, city, note }]`), `online` («Online» tra gli studi).
+- Si salva da sola mentre scrivi. Rinominare uno studio aggiorna le anamnesi che lo usavano (`renameStudio`). Gli studi già scritti nelle anamnesi (prima del Profilo, o in `anam.custom.v1`) vengono proposti con un clic.
+- Nel codice non c'è più nessun nome di studio: `STUDIOS` in `src/constraints.js` è diventato `ONLINE`. L'elenco degli studi dell'anamnesi viene da `studiosOf` (`studio/src/marketing.js`): Profilo, «Online», studi già usati. Uno studio nuovo scritto nell'anamnesi entra nel Profilo (`addStudio` in `App.jsx`).
+
+**Marketing** (`studio/src/Marketing.jsx`, calcoli in `studio/src/marketing.js`)
+
+- Dati dell'anamnesi: `studio`, `source`/`sourceX` («come ci ha trovato»; di serie anche MioDottore, Sito web, Palestra o centro sportivo), `ref` («Consigliato da»: solo nell'Excel, mai nel PDF), `promo` (data del consenso alle comunicazioni promozionali, sezione Consensi). Visite = giorni distinti di misurazioni/controlli, piani e schede (`mktRow`).
+- `mktStats`: pazienti del periodo (prima visita), attivi (ultimi 90 giorni), tornati (≥ 2 visite), consenso, da classificare, canali, studi, incrocio studio × canale, nuovi per mese, chi consiglia. Se nel Fatturato c'è la spesa «Pubblicità e marketing» dell'anno: costo per nuovo paziente.
+- Tabella «Classifica i pazienti»: `setMkt` in `studio/src/data.js` scrive nell'anamnesi con `anam.mktAt` e **senza** toccare `anam.updated` (l'anamnesi resta «da compilare» se non lo era). Nelle copie unite vince l'anamnesi con la data più recente fra `updated` e `mktAt` (`newerAnam`). «Copia i contatti con consenso» copia «Cognome Nome: telefono» solo di chi ha `promo` e un telefono.
+
+**Fatturato** (`studio/src/Fatturato.jsx`, calcoli in `studio/src/fatturato.js`)
+
+- Dati in `studio.fatt.v1` (**dato personale**: `DATA_KEYS`, mai `SYNC_KEYS` né libreria): `{ v: 1, years: { AAAA: { m: [12 importi | null], extra: [{ id, d, t, v, k }], spese: [...] } }, tax }`. `normFatt` accetta file vecchi o rovinati.
+- `calcYear`: incassi → integrativo (4%, compreso negli incassi se `incl4`; minimo `integrMin`) → reddito forfettario (`coeff` 78%) → soggettivo (15%, minimo `soggMin`) e maternità (`mat`) → se `deduct` si sottraggono dal reddito → imposta sostitutiva (`rate`, 5% che con `start` passa da solo al 15% dal sesto anno, `rateFor`) → netto = incassi − tasse e contributi + extra − spese; al mese ÷ 12; quota da accantonare. `projectYear` per l'anno in corso. Valori di serie: ENPAB 2026 (15%, minimo 1.309 €; 4%, minimo 106 €; maternità 103,29 €). Con `incl4: false, deduct: false, soggMin: 0, integrMin: 0` il conto è quello di un foglio fatto a mano (provato in `test/fatturato.test.mjs`).
+- Soglie: forfettario 85.000 € (misuratore, con la proiezione), compensi sportivi esenti fino a 15.000 € (contributi INPS sopra 5.000 €, non calcolati).
+- Grafici in `studio/src/minicharts.jsx` (linee per anno con mirino, colonne, barre, misuratore, riquadri): colori delle serie in ordine fisso (`SERIES`), testi sempre nei colori del testo, ogni valore leggibile anche nella tabella.
+
+**Test**: `fatturato.test`, `marketing.test` (senza browser), `ui.menu-profilo` (menu, profilo, anamnesi, marketing, fatturato, privacy: fatturato fuori dalla copia della libreria, «Consigliato da» fuori dal PDF).

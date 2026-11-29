@@ -1,9 +1,15 @@
-// Programma principale: una sola barra, un solo elenco di pazienti, una cartella per paziente con dieta e allenamento.
-// Le due parti (dieta, allenamento) girano in riquadri e ricevono comandi da qui; i dati stanno in localStorage.
+// Programma principale: una sola barra con il menu (Profilo, Pazienti, Libreria, Marketing, Fatturato), un solo elenco di pazienti,
+// una cartella per paziente con dieta e allenamento. Le due parti (dieta, allenamento) girano in riquadri e ricevono comandi da qui;
+// i dati stanno in localStorage.
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, ToastHost, toast, Confirm, cx } from './ui.jsx';
-import { Brand, Setup, PracDialog } from './Setup.jsx';
+import { Brand, Setup } from './Setup.jsx';
 import { Home, Folder, Library, PatientDialog } from './Pages.jsx';
+import { AppMenu } from './AppMenu.jsx';
+import { Profilo } from './Profilo.jsx';
+import { Marketing } from './Marketing.jsx';
+import { Fatturato } from './Fatturato.jsx';
+import { studiosOf } from './marketing.js';
 import { DataDialog, RestoreDialog, ConflictDialog, PasswordSaveDialog, PasswordOpenDialog } from './Data.jsx';
 import { encryptText, decryptText, isProtected, cryptoReady } from './crypt.js';
 import Tour, { tourSeen } from './Tour.jsx';
@@ -12,7 +18,7 @@ import {
   K, DATA_KEYS, SYNC_KEYS, LIB_KEYS, reconcile, deriveList, searchPatients, splitName, createPatient, updatePatientFields,
   renamePatient, deletePatient, deleteDietPlan, deleteTrainPlan, exportPatientFile, buildBackup, markBackup, readBackupInfo,
   sigOfKeys, parseAnyFile, applyBackup, applyPatientFile, applyLegacy, undoRestore, readPrac, writePrac, legacyPrac, emptyPrac,
-  readSettings, writeSettings,
+  readSettings, writeSettings, readFatt, writeFatt, setMkt, renameStudio, readCustom, normStudios,
 } from './data.js';
 import { startCloud, syncNow, getCloud, onCloud, resolveConflict } from './cloud.js';
 import { saveFile, saveMessage } from './host.js';
@@ -87,9 +93,10 @@ export default function App() {
   const [boot, setBoot] = useState('loading'); // loading | conflict | ready
   const [gen, setGen] = useState(0); // cambia quando i riquadri vanno ricaricati
   const [tick, setTick] = useState(0);
-  const [page, setPage] = useState({ name: 'home' }); // home | folder{id} | lib | app{app, id?, lib?, intent}
+  const [page, setPage] = useState({ name: 'home' }); // home | folder{id} | lib | app{app, id?, lib?, intent} | profile | mkt | fatt
   const [q, setQ] = useState('');
   const [prac, setPrac] = useState(() => readPrac());
+  const [fatt, setFatt] = useState(() => readFatt());
   const [setupDone, setSetupDone] = useState(() => lsRaw(K.setup) === '1');
   const configured = setupDone || !!(prac && clean(prac.name)); // il nome è già scritto (anche arrivato dal programma su un altro dispositivo)
   const [cloud, setCloud] = useState(getCloud());
@@ -169,7 +176,7 @@ export default function App() {
     const el = pageRef.current.name === 'home' ? homeInput.current : topInput.current;
     if (el) { el.focus(); el.select && el.select(); }
   }, []);
-  const openSettings = useCallback(() => setDlg({ t: 'prac' }), []);
+  const openSettings = useCallback(() => { go({ name: 'profile' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // anamnesi in PDF (solo i campi compilati): la crea la parte «dieta» (ha già il PDF e l'intestazione dello studio), la salva questa pagina
   const anamPdf = useCallback(async (args) => {
     try {
@@ -248,6 +255,7 @@ export default function App() {
       if (DATA_KEYS.includes(k)) bump();
       if (SYNC_KEYS.includes(k)) scheduleSync();
       if (k === K.prac) setPrac(readPrac());
+      if (k === K.fatt) setFatt(readFatt());
     };
     const hide = () => { if (document.visibilityState === 'hidden') scheduleSync.now(); };
     window.addEventListener('storage', on);
@@ -398,14 +406,27 @@ export default function App() {
   };
 
   // ---------- profilo, copie di sicurezza, file ----------
-  const savePrac = (v) => {
+  // profilo: si salva da solo mentre scrivi (pagina «Profilo»)
+  const saveProfile = (v) => {
     writePrac(v);
     lsRawSet(K.setup, '1');
     setSetupDone(true);
     setPrac(readPrac());
     afterOwnWrite();
-    toast('Intestazione salvata');
   };
+  // nuovo studio scritto nell'anamnesi di un paziente: entra anche nel Profilo
+  const addStudio = (name) => {
+    const cur = readPrac() || emptyPrac();
+    const studios = normStudios([...(cur.studios || []), { name }]);
+    if (studios.length === (cur.studios || []).length) return;
+    writePrac({ ...cur, studios });
+    setPrac(readPrac());
+    afterOwnWrite();
+    toast(`«${clean(name)}» aggiunto ai tuoi studi (Profilo)`);
+  };
+  const doRenameStudio = (a, b) => { const n = renameStudio(a, b); if (n) afterOwnWrite(); return n; };
+  const doSetMkt = (id, patch) => { setMkt(id, patch); afterOwnWrite(); };
+  const saveFatt = (f) => { writeFatt(f); setFatt(readFatt()); setTick((t) => t + 1); };
   const finishSetup = async (v, cloudOn) => {
     writePrac(v);
     writeSettings({ cloud: cloudOn });
@@ -465,13 +486,14 @@ export default function App() {
     remountApps();
     setTick((t) => t + 1);
     setPrac(readPrac());
+    setFatt(readFatt());
     scheduleSync.now();
     toast(msg, canUndo ? { action: { label: 'Annulla', run: doUndo } } : undefined);
   };
   const doUndo = async () => {
     await unloadApps();
     const ok = undoRestore();
-    if (ok) { setUndo(null); setTick((t) => t + 1); setPrac(readPrac()); scheduleSync.now(); toast('Ripristino annullato'); }
+    if (ok) { setUndo(null); setTick((t) => t + 1); setPrac(readPrac()); setFatt(readFatt()); scheduleSync.now(); toast('Ripristino annullato'); }
     remountApps();
   };
   // (ri)collega la libreria al programma: se nel programma c'è una libreria più recente viene scaricata qui
@@ -496,7 +518,7 @@ export default function App() {
   };
 
   // ---------- guida ----------
-  const pageTour = page.name === 'home' ? 'home' : page.name === 'folder' ? 'folder' : page.name === 'lib' ? 'lib' : null;
+  const pageTour = ['home', 'folder', 'lib', 'profile', 'mkt', 'fatt'].includes(page.name) ? page.name : null;
   useEffect(() => {
     if (boot !== 'ready' || !configured || !pageTour || tour || dlg || tourSeen(pageTour)) return undefined;
     const t = setTimeout(() => setTour(pageTour), 700);
@@ -518,17 +540,15 @@ export default function App() {
   const stageShow = page.name === 'app' ? page.app : null;
   const inApp = page.name === 'app';
   const crumb = inApp ? (page.lib ? LIB_APP[page.lib][1] : APP_NAME[page.app]) : '';
+  // sezione del menu in cui sei (anche dentro una cartella o un piano)
+  const section = page.name === 'lib' || (inApp && page.lib) ? 'lib' : ['profile', 'mkt', 'fatt'].includes(page.name) ? page.name : 'home';
+  const custom = readCustom();
+  const studioNames = studiosOf(prac, lst.map((p) => ({ studio: clean(p.anam && p.anam.studio) })), custom.studios).map((x) => x.name);
 
   return (
     <div className="shell" data-page-name={page.name}>
       <header className="sbar">
-        <button type="button" className="brand" onClick={() => go({ name: 'home' })} aria-label="Software Coach: torna all’elenco dei pazienti">
-          <Brand s={28} /><span className="brand-t"><b>Software Coach</b>{prac && clean(prac.studio) ? <small>{clean(prac.studio)}</small> : null}</span>
-        </button>
-        <nav className="snav" aria-label="Sezioni">
-          <button type="button" className={cx('nav-b', (page.name === 'home' || page.name === 'folder' || (inApp && !page.lib)) && 'on')} onClick={() => go({ name: 'home' })} data-nav="pazienti"><Ic n="users" s={16} /><span>Pazienti</span></button>
-          <button type="button" className={cx('nav-b', (page.name === 'lib' || (inApp && page.lib)) && 'on')} onClick={() => go({ name: 'lib' })} data-tour="nav-lib" data-nav="libreria"><Ic n="book" s={16} /><span>Libreria</span></button>
-        </nav>
+        <AppMenu section={section} warnData={warnData} onGo={(id) => go({ name: id })} onData={() => setDlg({ t: 'data' })} onGuide={guide} />
         {cur && (page.name === 'folder' || (inApp && !page.lib)) && (
           <div className="pjump" role="group" aria-label={`Passa a: ${cur.full}`}>
             {[['anam', 'Anamnesi', 'user'], ['diet', 'Dieta', 'leaf'], ['train', 'Allenamento', 'dumbbell']].map(([k, l, ic]) => (
@@ -549,10 +569,10 @@ export default function App() {
         <button type="button" className="btn ghost nav-data" onClick={() => setDlg({ t: 'data' })} data-tour="nav-data" data-nav="dati" title="Dati e copie di sicurezza">
           <Ic n="shield" s={15} /><span className="hide-s">Dati</span>{(warnData || cloud.status === 'conflict' || (cloud.status === 'error' && readSettings().cloud)) && <i className="dotw" aria-label="Attenzione" />}
         </button>
-        <Menu trigger={<button type="button" className="me" data-tour="nav-me" data-nav="studio" aria-label="Il mio studio"><Avatar text={prac && clean(prac.name) ? initials(prac.name.replace(/^(dott\.?ssa|dott\.?|dr\.?|prof\.?)\s+/i, '')) : ''} size={30} /></button>}>
+        <Menu trigger={<button type="button" className="me" data-tour="nav-me" data-nav="studio" aria-label="Il tuo profilo"><Avatar text={prac && clean(prac.name) ? initials(prac.name.replace(/^(dott\.?ssa|dott\.?|dr\.?|prof\.?)\s+/i, '')) : ''} size={30} /></button>}>
           <div className="menu-head"><b>{prac && clean(prac.name) ? prac.name : 'Nome non impostato'}</b><small>{[prac && prac.title, prac && prac.studio].filter(Boolean).join(' · ') || 'Aggiungi qualifica e studio'}</small></div>
           <MenuSep />
-          <MenuItem icon="edit" onClick={() => setDlg({ t: 'prac' })}>Il mio studio (intestazione dei PDF)…</MenuItem>
+          <MenuItem icon="user" onClick={() => go({ name: 'profile' })}>Profilo: dati, intestazione dei PDF e studi</MenuItem>
           <MenuItem icon="shield" onClick={() => setDlg({ t: 'data' })}>Dati e copie di sicurezza…</MenuItem>
           <MenuItem icon="info" onClick={() => { if (page.name !== 'home') go({ name: 'home' }).then(() => setTimeout(() => setTour('home'), 150)); else setTour('home'); }}>Rivedi la guida iniziale</MenuItem>
         </Menu>
@@ -562,7 +582,7 @@ export default function App() {
         <div className="banner" role="status">
           <Ic n="alert" s={15} />
           {noName
-            ? <span>Non hai ancora scritto il tuo nome: i PDF non avranno l’intestazione. <button type="button" className="link" onClick={() => setDlg({ t: 'prac' })}>Scrivilo ora</button></span>
+            ? <span>Non hai ancora scritto il tuo nome: i PDF non avranno l’intestazione. <button type="button" className="link" onClick={() => go({ name: 'profile' })}>Scrivilo ora</button></span>
             : <span>Hai modifiche ai pazienti non ancora salvate in un file{lastBackup.data ? ` (ultima copia ${new Date(lastBackup.data.at).toLocaleDateString('it-IT')})` : ''}. <button type="button" className="link" onClick={() => doSave('data')}>Salva una copia ora</button></span>}
           <button type="button" className="iconbtn" onClick={() => setHideBanner(true)} aria-label="Nascondi"><Ic n="x" s={14} /></button>
         </div>
@@ -577,13 +597,16 @@ export default function App() {
             onAnamPdf={anamPdf}
             onMeasReport={measReportPdf}
             onExportSheet={exportAnamSheet}
-            onMeas={(meas) => { updatePatientFields(cur.id, { meas }); afterOwnWrite(); }} />
+            onMeas={(meas) => { updatePatientFields(cur.id, { meas }); afterOwnWrite(); }}
+            studios={studioNames} onAddStudio={addStudio} />
         : <main className="page"><p className="empty">Paziente non trovato. <button type="button" className="link" onClick={() => go({ name: 'home' })}>Torna all’elenco</button></p></main>)}
       {page.name === 'lib' && <Library onOpen={openLib} />}
+      {page.name === 'profile' && <Profilo key={'pr' + gen} prac={prac || emptyPrac()} list={lst} custom={custom} onSave={saveProfile} onRenameStudio={doRenameStudio} onOpenMkt={() => go({ name: 'mkt' })} onAsk={setAsk} />}
+      {page.name === 'mkt' && <Marketing list={lst} prac={prac || emptyPrac()} fatt={fatt} custom={custom} onSetMkt={doSetMkt} onOpen={openFolder} onOpenProfile={() => go({ name: 'profile' })} />}
+      {page.name === 'fatt' && <Fatturato fatt={fatt} onChange={saveFatt} onAsk={setAsk} />}
       <Stage show={stageShow} mounted={mounted} gen={gen} frames={frames} label={crumb} />
 
       <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) readFile(f); e.target.value = ''; }} />
-      {dlg && dlg.t === 'prac' && <PracDialog prac={prac || emptyPrac()} onSave={savePrac} onClose={() => setDlg(null)} />}
       {dlg && dlg.t === 'new' && <PatientDialog title="Nuovo paziente" yes="Crea cartella" initial={dlg.initial} onSave={doCreate} onClose={() => setDlg(null)} onDuplicate={(v) => lst.some((p) => p.key === normName(joinName(v.surname, v.first)))} />}
       {dlg && dlg.t === 'edit' && <PatientDialog title="Modifica dati" yes="Salva" initial={{ surname: dlg.p.surname, first: dlg.p.first, contact: dlg.p.contact || '' }} onSave={(v) => doEdit(dlg.p, v)} onClose={() => setDlg(null)} />}
       {dlg && dlg.t === 'data' && (

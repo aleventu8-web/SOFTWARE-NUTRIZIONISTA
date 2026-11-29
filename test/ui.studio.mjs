@@ -154,7 +154,7 @@ const copiaLib = JSON.parse(fs.readFileSync(await scarica(() => page.click('[dat
 const testoLib = JSON.stringify(copiaLib);
 ok(copiaLib.kind === 'library' && JSON.stringify(copiaLib.data['sd.prot.hidden.v1']).includes('med-1300'), 'E1. copia della libreria: contiene gli elementi della libreria');
 ok(
-  !['studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1', 'studio.prac.v1'].some((k) => k in copiaLib.data) &&
+  !['studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1', 'studio.prac.v1', 'studio.fatt.v1'].some((k) => k in copiaLib.data) &&
     !/Rossi|impiegata|prova@email|RISERVATA-ZZ|IMPORTANTE-ZZ/.test(testoLib),
   'E2. PRIVACY: la copia della libreria non contiene pazienti, anamnesi, piani né note personali',
 );

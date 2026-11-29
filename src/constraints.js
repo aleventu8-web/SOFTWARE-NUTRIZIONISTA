@@ -189,8 +189,11 @@ export const emptyAnam = () => ({
   cert: '',
   // anagrafica
   cf: '', phone: '', email: '', addr: '', cap: '', city: '', prov: '',
-  studio: '', // sede in cui viene seguito
+  studio: '', // studio (sede) in cui viene seguito: uno di quelli scritti nel Profilo, oppure «Online»
   source: [], sourceX: [], // come ci ha trovato (marketing)
+  ref: '', // chi l'ha consigliato (marketing; solo nel foglio Excel, mai nel PDF del paziente)
+  promo: '', // data del consenso a ricevere comunicazioni promozionali (WhatsApp, email)
+  mktAt: 0, // ultima modifica fatta dalla pagina Marketing (non segna l'anamnesi come compilata)
   // dati e obiettivi
   sex: '',
   born: '',
@@ -235,7 +238,7 @@ export const emptyAnam = () => ({
   note: '',
   important: '', // note importanti aggiuntive (cella in alto a destra della pagina): riservate, non vanno nei PDF
 });
-const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp', 'important'];
+const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'ref', 'promo', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp', 'important'];
 // obiettivi del paziente (elenco dell'anamnesi, usato anche dal PDF e dal foglio Excel)
 export const GOALS = [
   ['dimagrimento', 'Dimagrimento'],
@@ -248,9 +251,10 @@ export const GOALS = [
   ['gravidanza', 'Gravidanza / post-partum'],
   ['altro', 'Altro'],
 ];
-export const STUDIOS = ['Parabiago', 'Corsico', 'Pogliano Milanese', 'Online'];
+// visite a distanza: sempre tra gli studi che si possono scegliere (gli studi veri li scrive ognuno nel Profilo)
+export const ONLINE = 'Online';
 // come ci ha trovato il paziente (le altre risposte si scrivono a mano)
-export const SOURCES = [['google', 'Google'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['medico', 'Consigliato da un medico'], ['passaparola', 'Passaparola'], ['doctolib', 'Doctolib']];
+export const SOURCES = [['google', 'Google'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['medico', 'Consigliato da un medico'], ['passaparola', 'Passaparola'], ['doctolib', 'Doctolib'], ['miodottore', 'MioDottore'], ['sito', 'Sito web'], ['palestra', 'Palestra o centro sportivo']];
 const SOURCE_BY = Object.fromEntries(SOURCES.map(([k]) => [k, 1]));
 const oneOf = (x, list) => (list.some(([k]) => k === x) ? x : '');
 const scale10 = (x) => {
@@ -284,6 +288,7 @@ export function normAnam(a) {
     day: Object.fromEntries(MEALS.map(([k]) => [k, str(a.day && a.day[k])])),
     en: normEnergy(a.en),
     updated: Number(a.updated) || 0,
+    mktAt: Number(a.mktAt) || 0,
     diets: diets0,
     allergies: all0,
     choices: strArr(a.choices, CHOICE_BY),

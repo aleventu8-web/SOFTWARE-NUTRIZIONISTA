@@ -1,6 +1,8 @@
 // Dati del programma: quali chiavi sono «libreria» (restano nel programma) e quali «dati» (pazienti e dati personali: restano
 // sul dispositivo e nei file di copia), anagrafica unica dei pazienti, cartelle, copie di sicurezza.
 import { mergeMeas } from '../../src/track.js';
+import { normAnam } from '../../src/constraints.js';
+import { normFatt, FATT_KEY } from './fatturato.js';
 import {
   normName, clean, joinName, smartCase, uid, readJSON, writeJSON, lsRaw, lsRawSet, lsDel, isEmptyRaw, sigStr, tsOf, todayStamp,
 } from './util.js';
@@ -19,12 +21,13 @@ export const LIB_KEYS = [
 ];
 // DATI: pazienti e dati personali. Restano solo sul dispositivo e nei file di copia: mai nel programma.
 // Sono personali anche le note precompilate e le alternative pronte: lavoro del professionista, non del programma (passando il programma a un'altra persona non restano).
-export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1'];
+// Personale anche il fatturato (incassi, spese, impostazioni fiscali): solo dispositivo e copie protette, mai nel programma.
+export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1', FATT_KEY];
 // Profilo professionale: sta nei dati (file di copia) e, come impostazione, anche con la libreria nello spazio privato dell'utente
 export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
 
 export const K = {
-  prac: 'studio.prac.v1', // {name, title, studio, contact}
+  prac: 'studio.prac.v1', // profilo: {name, title, studio, contact, albo, pdfAlbo, piva, pec, studios:[{id,name,addr,city,note}], online}
   pats: 'studio.patients.v1', // anagrafica pazienti
   settings: 'studio.settings.v1', // {cloud:boolean}
   setup: 'studio.setup.v1', // avvio iniziale fatto o saltato
@@ -35,6 +38,8 @@ export const K = {
   diet: 'sd.pat.v1',
   train: 'schede.v1.plans',
   legacyPrac: 'sd.prac.v1',
+  fatt: FATT_KEY, // fatturato: incassi del mese, extra, spese, impostazioni fiscali
+  custom: 'anam.custom.v1', // voci aggiunte a mano nell'anamnesi («come ci ha trovato», vecchi studi)
 };
 
 const arr = (x) => (Array.isArray(x) ? x : []);
@@ -53,14 +58,33 @@ export function splitName(full) {
 }
 
 // ---- profilo professionale ----
-export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '' });
+// name, title, studio, contact: intestazione dei PDF (le leggono anche dieta e allenamento); albo: iscrizione all'albo, nei PDF se pdfAlbo;
+// piva, pec: solo per il professionista; studios: gli studi (sedi) in cui lavora, scelti nell'anamnesi di ogni paziente; online: visite a distanza
+export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '', albo: '', pdfAlbo: true, piva: '', pec: '', studios: [], online: true });
+const str60 = (x, n = 60) => clean(x).slice(0, n);
+export const normStudios = (a) => {
+  const out = [];
+  const seen = new Set();
+  for (const x of Array.isArray(a) ? a : []) {
+    if (!x || typeof x !== 'object') continue;
+    const name = str60(x.name);
+    const k = normName(name);
+    if (!name || seen.has(k)) continue;
+    seen.add(k);
+    out.push({ id: typeof x.id === 'string' && x.id ? x.id : uid('st'), name, addr: str60(x.addr, 120), city: str60(x.city), note: str60(x.note, 160) });
+  }
+  return out.slice(0, 20);
+};
 export const readPrac = () => {
   const p = readJSON(K.prac, null);
-  return p && typeof p === 'object' ? { ...emptyPrac(), ...p } : null;
+  if (!p || typeof p !== 'object') return null;
+  return { ...emptyPrac(), ...p, studios: normStudios(p.studios), pdfAlbo: p.pdfAlbo !== false, online: p.online !== false };
 };
 export const writePrac = (p) =>
   writeJSON(K.prac, {
     name: clean(p.name), title: clean(p.title), studio: clean(p.studio), contact: clean(p.contact),
+    albo: str60(p.albo, 120), pdfAlbo: p.pdfAlbo !== false, piva: str60(p.piva, 20), pec: str60(p.pec, 80),
+    studios: normStudios(p.studios), online: p.online !== false,
   });
 // intestazione vecchia della parte dieta (se c'è già il nome scritto dall'utente, lo propone al primo avvio)
 export const legacyPrac = () => {
@@ -171,6 +195,47 @@ export function updatePatientFields(id, patch) {
   writeJSON(K.pats, reg.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p)));
 }
 
+// Marketing: studio, «come ci ha trovato», chi l'ha consigliato, consenso alle comunicazioni promozionali.
+// Stanno nell'anamnesi ma non la segnano come compilata (non tocca «updated»: i controlli clinici restano da fare).
+const MKT_FIELDS = ['studio', 'source', 'sourceX', 'ref', 'promo'];
+export function setMkt(id, patch) {
+  const { reg } = readAll();
+  const p = reg.find((x) => x.id === id);
+  if (!p) return false;
+  const a = normAnam(p.anam);
+  const clean1 = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => MKT_FIELDS.includes(k)));
+  const next = normAnam({ ...a, ...clean1, mktAt: Date.now() });
+  updatePatientFields(id, { anam: next });
+  return true;
+}
+// studio rinominato nel Profilo: si aggiorna in tutte le anamnesi che lo usavano (e nell'elenco delle voci scritte a mano)
+export function renameStudio(from, to) {
+  const a0 = normName(from);
+  const b = clean(to);
+  if (!a0 || !b || a0 === normName(b)) return 0;
+  const { reg } = readAll();
+  let n = 0;
+  const now = Date.now();
+  const out = reg.map((p) => {
+    if (!p.anam || normName(p.anam.studio) !== a0) return p;
+    n++;
+    return { ...p, anam: { ...p.anam, studio: b, mktAt: now }, updatedAt: now };
+  });
+  if (n) writeJSON(K.pats, out);
+  const c = readJSON(K.custom, null);
+  if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0)) writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
+  return n;
+}
+// voci scritte a mano nell'anamnesi (studi di prima del Profilo, «come ci ha trovato» aggiunti da te)
+export const readCustom = () => {
+  const o = readJSON(K.custom, {}) || {};
+  return { studios: Array.isArray(o.studios) ? o.studios.filter((x) => typeof x === 'string') : [], sources: Array.isArray(o.sources) ? o.sources.filter((x) => typeof x === 'string') : [] };
+};
+
+// ---- fatturato (dati personali del professionista) ----
+export const readFatt = () => normFatt(readJSON(K.fatt, null));
+export const writeFatt = (f) => writeJSON(K.fatt, normFatt(f));
+
 // cambia cognome e nome ovunque: anagrafica, cartella dieta (anche dentro ogni piano), schede di allenamento
 export function renamePatient(id, { surname, first }) {
   const { reg, diet, train } = readAll();
@@ -239,7 +304,9 @@ export function mergeTrain(cur, inc) {
   return [...cur, ...inc.filter(isTrainPlan).filter((p) => !have.has(p.id))];
 }
 // anamnesi: vince la più recente (non quella «già presente»), perché è un dato clinico che si aggiorna nel tempo
-const newerAnam = (a, b) => (a && b ? ((Number(b.updated) || 0) > (Number(a.updated) || 0) ? b : a) : a || b);
+// (conta anche l'ultima modifica fatta dalla pagina Marketing: studio, «come ci ha trovato», consenso)
+const anamAt = (x) => Math.max(Number(x && x.updated) || 0, Number(x && x.mktAt) || 0);
+const newerAnam = (a, b) => (a && b ? (anamAt(b) > anamAt(a) ? b : a) : a || b);
 export function mergeReg(cur, inc) {
   const out = [...cur];
   inc.filter((p) => p && p.id && (p.surname || p.first)).forEach((p) => {

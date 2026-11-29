@@ -187,7 +187,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet }) {
+export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
   const [tab, setTab] = useState(tab0 === 'diet' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'anam');
   const [notes, setNotes] = useState(p.notes || '');
@@ -253,7 +253,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
       </nav>
 
       {tab === 'anam' ? (
-        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onAnamPdf={onAnamPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} />
+        <Anamnesi key={p.id} p={p} onSave={onAnam} onNew={onNew} onOpenPlan={onOpenPlan} onAnamPdf={onAnamPdf} onMeas={onMeas} onExport={onExportSheet} onOpenMeas={() => setTab('meas')} studios={studios} onAddStudio={onAddStudio} />
       ) : tab === 'check' ? (
         <Controllo key={p.id} p={p} onSave={onMeas} />
       ) : tab === 'meas' ? (

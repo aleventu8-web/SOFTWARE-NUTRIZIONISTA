@@ -74,6 +74,7 @@ export function anamSections({ a, sex, age, height, kg, internal = false }) {
   f('Residenza', [a.addr, [a.cap, a.city].filter(Boolean).join(' ') + (a.prov ? ` (${a.prov})` : '')].filter((x) => x && x.trim()).join(', '));
   f('Studio', a.studio);
   f('Come ci ha trovato', [...a.source.map((x) => (SOURCES.find(([k]) => k === x) || [0, x])[1]), ...a.sourceX]);
+  if (internal) f('Consigliato da', a.ref); // può contenere il nome di un'altra persona: solo nel file del professionista
   f('Sesso', sex === 'F' ? 'Donna' : sex === 'M' ? 'Uomo' : '');
   f('Data di nascita', dmy(a.born) + (age != null ? ` (${age} anni)` : ''));
   f('Altezza (cm)', height != null ? String(height).replace('.', ',') : '');
@@ -127,6 +128,7 @@ export function anamSections({ a, sex, age, height, kg, internal = false }) {
   sec('Consensi');
   f('Informativa privacy consegnata', dmy(a.privacy));
   f('Consenso dati sulla salute', dmy(a.consent));
+  f('Consenso comunicazioni promozionali', dmy(a.promo));
   if (internal) {
     f('Note riservate', a.note);
     f('Note importanti', a.important);
