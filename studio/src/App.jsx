@@ -368,14 +368,14 @@ export default function App() {
     title: `Eliminare ${p.full}?`, danger: true, yes: 'Elimina definitivamente',
     body: (
       <>
-        <p className="para">Verranno eliminati dal dispositivo l’anagrafica, {p.dPlans.length} {p.dPlans.length === 1 ? 'piano alimentare' : 'piani alimentari'} e {p.tPlans.length} {p.tPlans.length === 1 ? 'scheda' : 'schede'}. L’operazione non si può annullare.</p>
+        <p className="para">Verranno eliminati dal dispositivo l’anagrafica, {p.dPlans.length} {p.dPlans.length === 1 ? 'piano alimentare' : 'piani alimentari'} e {p.tPlans.length} {p.tPlans.length === 1 ? 'programma di allenamento' : 'programmi di allenamento'}. L’operazione non si può annullare.</p>
         <p className="hint">Se vuoi conservarli, chiudi questa finestra e usa prima «Salva la cartella in un file».</p>
       </>
     ),
     onYes: async () => { await closeOpenPlans(); deletePatient(p.id); setPage({ name: 'home' }); afterOwnWrite(); toast('Paziente eliminato'); },
   });
   const doDeletePlan = (p, app, id) => setAsk({
-    title: app === 'diet' ? 'Eliminare il piano alimentare?' : 'Eliminare la scheda?', danger: true, yes: 'Elimina',
+    title: app === 'diet' ? 'Eliminare il piano alimentare?' : 'Eliminare il programma di allenamento?', danger: true, yes: 'Elimina',
     body: 'Il piano sarà rimosso dalla cartella di ' + p.full + '. L’operazione non si può annullare.',
     onYes: async () => {
       await closeOpenPlans();

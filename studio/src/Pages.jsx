@@ -1,4 +1,5 @@
 // Schermate del programma principale: elenco pazienti con ricerca, cartella del paziente, libreria.
+import { programSummary, phaseAt, phaseInText, fmtDay as fmtShortDay } from '../../src/phases.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
@@ -14,6 +15,18 @@ import { fmtDay, agoText, daysAgo, initials, clean, smartCase } from './util.js'
 const DUE_DAYS = 42; // «da ricontrollare»: nessun piano da più di 6 settimane
 
 const dietWhen = (p) => (p.dPlans[0] ? fmtDay(p.dPlans[0].date || p.dPlans[0].savedAt) : '');
+// riga di un programma di allenamento nella cartella: variante, quante schede e quale è in corso oggi (src/phases.js)
+function trainExtra(pl) {
+  const variant = pl.variant && pl.variant !== 'Base' ? pl.variant : '';
+  if (!pl.params) return variant;
+  const sum = programSummary(pl);
+  const today = new Date().toISOString().slice(0, 10);
+  const now = phaseAt(pl, today);
+  const ph = now ? sum.list.find((x) => x.w === now) : null;
+  const when = ph ? `ora ${phaseInText(ph)}, fino al ${fmtShort(ph.end)}` : sum.end && today > sum.end ? 'concluso' : '';
+  return [variant, sum.text.split(' · ')[0], when].filter(Boolean).join(' · ');
+}
+const fmtShort = (d) => fmtShortDay(d, false);
 const trainWhen = (p) => (p.tPlans[0] ? fmtDay(p.tPlans[0].date) : '');
 const isDue = (p) => p.last > 0 && daysAgo(p.last) >= DUE_DAYS;
 
@@ -67,12 +80,12 @@ function Row({ p, sel, onOpen, onNew }) {
       </div>
       <div className="pr-chips">
         <span className={cx('pchip', !p.dPlans.length && 'off')} title="Piani alimentari"><Ic n="leaf" s={13} /> {p.dPlans.length ? <>{p.dPlans.length} · {dietWhen(p)}</> : '—'}</span>
-        <span className={cx('pchip', !p.tPlans.length && 'off')} title="Schede di allenamento"><Ic n="dumbbell" s={13} /> {p.tPlans.length ? <>{p.tPlans.length} · {trainWhen(p)}</> : '—'}</span>
+        <span className={cx('pchip', !p.tPlans.length && 'off')} title="Programmi di allenamento"><Ic n="dumbbell" s={13} /> {p.tPlans.length ? <>{p.tPlans.length} · {trainWhen(p)}</> : '—'}</span>
         <span className={cx('pchip', !hasAnam(p.anam) && 'off')} title={hasAnam(p.anam) ? 'Anamnesi compilata' : 'Anamnesi da compilare'} data-anam-chip={hasAnam(p.anam) ? 'ok' : 'todo'}><Ic n="clipboard" s={13} /> {hasAnam(p.anam) ? 'Anamnesi' : '—'}</span>
       </div>
       <div className="pr-act" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="btn sm" onClick={() => onNew(p.id, 'diet')} title="Nuovo piano alimentare per questo paziente"><Ic n="plus" s={13} /> Dieta</button>
-        <button type="button" className="btn sm" onClick={() => onNew(p.id, 'train')} title="Nuova scheda di allenamento per questo paziente"><Ic n="plus" s={13} /> Scheda</button>
+        <button type="button" className="btn sm" onClick={() => onNew(p.id, 'train')} title="Nuovo programma di allenamento per questo paziente"><Ic n="plus" s={13} /> Allenamento</button>
       </div>
     </div>
   );
@@ -212,7 +225,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
     app: 'diet', id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', draft: !!pl.draft, copy: !!(pl.doc && pl.doc.copyOfLast), extra: pl.kcal ? `${pl.kcal} kcal` : '',
     flag: cons.checked && pl.doc && docDrift(pl.doc, cons) ? 'Aprilo e premi «Applica al piano» per adeguarlo all’anamnesi' : '',
   }));
-  const tRows = p.tPlans.map((pl) => ({ app: 'train', id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Scheda', draft: !!pl.draft, copy: !!pl.copyOfLast, extra: pl.variant && pl.variant !== 'Base' ? pl.variant : '' }));
+  const tRows = p.tPlans.map((pl) => ({ app: 'train', id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Programma', draft: !!pl.draft, copy: !!pl.copyOfLast, extra: trainExtra(pl) }));
   return (
     <main className="page folder" data-page="folder">
       <button type="button" className="back" onClick={onBack}><Ic n="left" s={15} /> Pazienti</button>
@@ -275,7 +288,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
       <div className="quick" data-tour="f-new">
         {tab === 'diet'
           ? <button type="button" className="btn primary big" onClick={() => onNew('diet')} data-new-diet><Ic n="leaf" s={16} /> Nuova dieta</button>
-          : <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuova scheda di allenamento</button>}
+          : <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuovo programma di allenamento</button>}
       </div>
 
       <div className="plans-grid" data-tour="f-lists">
@@ -285,9 +298,9 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
             onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Nuovo piano dall’ultimo"
             onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} tourId="diet" />
         ) : (
-          <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessuna scheda di allenamento ancora."
-            rows={tRows} onNew={() => onNew('train')} newLabel="Nuova scheda"
-            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Nuova scheda dall’ultima"
+          <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessun programma di allenamento ancora."
+            rows={tRows} onNew={() => onNew('train')} newLabel="Nuovo programma"
+            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Nuovo programma dall’ultimo"
             onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
         )}
       </div>
@@ -306,7 +319,7 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
 // ---------------- libreria ----------------
 const TILES = [
   { id: 'diet-prot', icon: 'leaf', t: 'Protocolli di dieta', d: 'I punti di partenza dei piani alimentari: modifica, duplica, riordina o aggiungi i tuoi.' },
-  { id: 'train-prot', icon: 'dumbbell', t: 'Protocolli di allenamento', d: 'Le schede di base (sedute, esercizi, serie, ripetizioni): modifica, rinomina, riordina o aggiungi i tuoi.' },
+  { id: 'train-prot', icon: 'dumbbell', t: 'Protocolli di allenamento', d: 'I programmi di base (schede, sedute, esercizi, serie, ripetizioni): modifica, rinomina, riordina o aggiungi i tuoi.' },
   { id: 'foods', icon: 'book', t: 'Alimenti', d: 'Il database con valori per 100 g e misure casalinghe: cerca, correggi, aggiungi alimenti.' },
   { id: 'notes', icon: 'clipboard', t: 'Note precompilate', d: 'Le note sotto le diete (consigli, indicazioni): le tue, personali, da inserire nei piani. Restano sul tuo dispositivo e nelle copie dei dati.' },
   { id: 'alts', icon: 'copy', t: 'Alternative pronte', d: 'Colazioni, spuntini… da inserire nel piano con un clic. Personali: restano sul tuo dispositivo e nelle copie dei dati.' },

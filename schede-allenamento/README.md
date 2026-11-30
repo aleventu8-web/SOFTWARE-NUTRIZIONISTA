@@ -1,6 +1,6 @@
 # Schede di allenamento (prototipo)
 
-Versione web del modo di costruire le schede di allenamento (file Excel «SCHEDA»): si sceglie un protocollo (PPL, Upper/Lower, Full Body…), si generano le settimane da profili di progressione e regole, si modifica tutto a mano con le eccezioni sempre visibili, si controllano volumi per muscolo, frequenza e durata e si consegna la scheda al cliente (vista cliente, file stampabile per il PDF, testo per WhatsApp).
+Versione web del modo di costruire le schede di allenamento (file Excel «SCHEDA»): si sceglie un protocollo (PPL, Upper/Lower, Full Body…), si genera un programma diviso in schede (Scheda 1, 2… e scarico, ognuna con la sua durata in settimane o mesi; oppure settimana per settimana) da profili di progressione e regole, si modifica tutto a mano con le eccezioni sempre visibili, si controllano volumi per muscolo, frequenza e durata e si consegna al cliente il programma intero o una scheda alla volta (vista cliente, PDF, file stampabile, testo per WhatsApp).
 
 Stato: prototipo per uso personale. I dati restano nel browser (salvataggio automatico) e si esportano in `.json`. Funziona da solo, e si usa anche insieme al software dieta dentro «Software Coach» (vedi il README nella cartella principale): in quel caso (`?embed=1`) il cliente, l'intestazione dei PDF e il salvataggio dei file arrivano dal programma unico.
 

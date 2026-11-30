@@ -1,7 +1,7 @@
 // PDF della scheda per il cliente (pdfmake). Stessa logica della vista Cliente: niente appunti privati, contenuti scelti dal coach.
 import { proOf } from './embed.js';
 import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
-import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks } from './Client.jsx';
+import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf } from './Client.jsx';
 import { images, jpegOf } from './eximg.js';
 import { genForClient } from './general.js';
 
@@ -179,7 +179,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
       widths: ['*'],
       body: [[{
         stack: [
-          { text: 'SCHEDA DI ALLENAMENTO', fontSize: 8, color: '#d7efec', characterSpacing: 1.8, bold: true },
+          { text: kickerOf(plan, chosen).toUpperCase(), fontSize: 8, color: '#d7efec', characterSpacing: 1.8, bold: true },
           { text: clean(who ? who.toUpperCase() : 'NOME COGNOME'), fontSize: 24, bold: true, color: '#ffffff', margin: [0, 5, 0, 3], lineHeight: 1.15 },
           { text: meta, fontSize: 9.5, color: '#e8f6f4' },
         ],
@@ -188,14 +188,15 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     layout: { fillColor: () => ACC, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 20, paddingRight: () => 20, paddingTop: () => 18, paddingBottom: () => 16 },
     margin: [0, 0, 0, 14],
   });
-  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)))) content.push({ text: 'In rosso le modifiche rispetto alla scheda precedente.', fontSize: 9, color: RED, margin: [0, 0, 0, 8] });
+  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)))) content.push({ text: 'In rosso le modifiche rispetto al programma precedente.', fontSize: 9, color: RED, margin: [0, 0, 0, 8] });
   if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], '#f1f7f6', ACC));
 
   genPdf(genForClient(plan)).forEach((n) => content.push(n));
 
   chosen.forEach((w, i) => {
-    const title = w.deload ? 'Settimana di scarico (deload)' : `Settimana ${w.n}`;
-    content.push({ text: title, style: 'wk', pageBreak: 'before', margin: [0, 0, 0, 4] });
+    const sub = phaseSub(w, cv);
+    content.push({ text: clean(w.label), style: 'wk', pageBreak: 'before', margin: [0, 0, 0, sub ? 1 : 4] });
+    if (sub) content.push({ text: clean(sub), fontSize: 9, color: MUTED, margin: [0, 0, 0, 4] });
     content.push({ canvas: [{ type: 'line', x1: 0, y1: 1, x2: 507, y2: 1, lineWidth: 1.6, lineColor: ACC }], margin: [0, 0, 0, 8] });
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
     w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));

@@ -8,8 +8,8 @@ import { makeGraph } from '../../src/variants.js';
 const BLANK = {
   id: 'blank',
   name: 'Scheda vuota',
-  desc: 'Parti da zero: aggiungi sedute, esercizi e blocchi di testo',
-  params: { weeks: 4, deload: true },
+  desc: 'Parti da zero: una scheda sola, a cui aggiungi sedute, esercizi e blocchi di testo (e, se servono, altre schede)',
+  params: { weeks: 1, deload: false },
   profiles: protocolsData.profiles,
   variants: [{ id: 'base', label: 'Base', sessions: [{ id: 's0', name: 'SEDUTA 1', blocks: [], note: '', noteCoach: '' }], weekNotes: {} }],
 };

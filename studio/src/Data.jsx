@@ -107,9 +107,9 @@ export function RestoreDialog({ parsed, name, current, onApply, onClose }) {
   } else if (t === 'diet-folders') {
     body = <p className="para">Il file «{name}» contiene {plural(parsed.patients.length, 'cartella', 'cartelle')} di piani alimentari del vecchio programma. Verranno aggiunte ai pazienti: quello che c’è già non viene toccato.</p>;
   } else if (t === 'train-folders') {
-    body = <p className="para">Il file «{name}» contiene {plural(parsed.plans.length, 'scheda', 'schede')} di allenamento del vecchio programma. Verranno aggiunte ai pazienti: quello che c’è già non viene toccato.</p>;
+    body = <p className="para">Il file «{name}» contiene {plural(parsed.plans.length, 'programma', 'programmi')} di allenamento del vecchio programma. Verranno aggiunti ai pazienti: quello che c’è già non viene toccato.</p>;
   } else if (t === 'single-plan') {
-    body = <p className="para">Questo file è una <b>singola scheda di allenamento</b>. Per importarla apri la cartella del paziente, premi «Nuova scheda» e usa «Importa scheda (.json)».</p>;
+    body = <p className="para">Questo file è un <b>singolo programma di allenamento</b>. Per importarlo apri la cartella del paziente, premi «Nuovo programma» e usa «Importa programma (.json)».</p>;
     canApply = false;
   } else {
     body = <p className="para">Questo file non è riconosciuto. Servono una copia di sicurezza o una cartella salvate da questo programma (file .json).</p>;

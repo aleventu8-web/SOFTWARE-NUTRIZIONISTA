@@ -1,4 +1,4 @@
-// Allenamento: rosso delle modifiche. «Nuova scheda da questa» confronta con la scheda di partenza; «Togli il rosso» / «Segna in rosso»; legenda e righe rosse nella vista Paziente; il rosso vecchio non passa alla scheda successiva.
+// Allenamento: rosso delle modifiche. «Nuovo programma da questo» confronta con la scheda di partenza; «Togli il rosso» / «Segna in rosso»; legenda e righe rosse nella vista Paziente; il rosso vecchio non passa alla scheda successiva.
 import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';
@@ -44,9 +44,9 @@ await page.locator('ul.pgrid > li.pcard[data-proto]').nth(2).locator('button:has
 await page.waitForSelector('[data-view=pro]'); await T(900);
 ok((await page.locator('[data-changes-card]').count()) === 0 && (await page.locator('.chgw.chg').count()) === 0, 'A. scheda nuova da protocollo: niente rosso');
 await page.click('[data-settle]'); await T(600);
-// «Nuova scheda da questa»
+// «Nuovo programma da questo»
 await page.click('[data-home]'); await page.waitForSelector('.home');
-await page.locator('[data-tour="h-recenti"] button:has-text("Nuova scheda da questa")').first().click();
+await page.locator('[data-tour="h-recenti"] button:has-text("Nuovo programma da questo")').first().click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
 ok((await page.locator('.chgw.chg').count()) === 0 && (await page.locator('[data-changes-card]').innerText()).includes('0 righe in rosso'), 'B. nuova scheda dall\'ultima: all\'inizio niente in rosso');
 const row0 = () => page.locator('[data-view=pro] .chgw').first();
@@ -74,7 +74,7 @@ ok((await page.locator('.chgw.chg').count()) === 1, 'H. «Mostra il rosso» lo r
 // salvo e riparto: il rosso vecchio non passa
 await page.click('[data-settle]'); await T(600);
 await page.click('[data-home]'); await page.waitForSelector('.home');
-await page.locator('[data-tour="h-recenti"] button:has-text("Nuova scheda da questa")').first().click();
+await page.locator('[data-tour="h-recenti"] button:has-text("Nuovo programma da questo")').first().click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
 const P = await plans();
 ok(P.length === 3 && (await page.locator('.chgw.chg').count()) === 0 && (await page.locator('[data-view=pro] .chgw').first().locator('.c-reps input').inputValue()).includes('4'), 'I. scheda successiva: parte dall\'ultima salvata (4-6) senza il rosso vecchio');

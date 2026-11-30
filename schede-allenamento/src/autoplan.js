@@ -4,6 +4,7 @@
 // Principio: il programma propone, il professionista decide. Il risultato è una scheda normale, tutta modificabile.
 // Le regole sono punti di partenza indicativi (serie per muscolo a settimana dal livello; frequenza dalla struttura) e NON sono
 // un protocollo clinico. L'attrezzatura è dedotta dal NOME dell'esercizio: è una stima.
+import { normDur, sameDur, DEF_DUR } from '../../src/phases.js';
 import { MUSCLES, LEVELS, DEFAULT_PARAMS, targetsForLevel, uid, clone, newExBlock, newPlanFromProtocol, sessionMinutes } from './engine.js';
 
 // ============================================================== catalogo dei parametri
@@ -44,7 +45,7 @@ export const EQUIP_PRESETS = {
 export const DURATIONS = [30, 45, 60, 75, 90];
 export const DEFAULT_AUTO = {
   goal: 'ipertrofia', level: 'intermedio', days: 3, split: 'auto', minutes: 60, volume: 'medio',
-  equip: EQUIP_PRESETS.palestra, priority: [], core: true, weeks: 6, deload: true, scale: 'RIR',
+  equip: EQUIP_PRESETS.palestra, priority: [], core: true, weeks: 6, deload: true, scale: 'RIR', dur: { n: 4, u: 'w' },
 };
 
 // normalizza qualunque cosa (file vecchi, campi mancanti) in parametri validi
@@ -61,7 +62,8 @@ export function normAuto(a) {
   if (!x.equip.length) x.equip = EQUIP_PRESETS.palestra;
   x.priority = Array.isArray(x.priority) ? x.priority.filter((m) => MUSCLES.some((q) => q.id === m)).slice(0, 3) : [];
   x.core = x.core !== false;
-  x.weeks = Math.min(8, Math.max(3, parseInt(x.weeks, 10) || 6));
+  x.weeks = Math.min(12, Math.max(1, parseInt(x.weeks, 10) || 6)); // quante schede
+  x.dur = normDur(x.dur, DEF_DUR); // quanto dura ognuna
   x.deload = x.deload !== false;
   x.scale = x.scale === 'RPE' ? 'RPE' : 'RIR';
   return x;
@@ -266,6 +268,7 @@ export function planFromAuto({ base, auto, who, text, libList, flagsOf }) {
   p.params.targets = targetsForLevel(a.level);
   p.params.weeks = a.weeks;
   p.params.deload = a.deload;
+  p.params.dur = sameDur(a.dur, DEF_DUR) ? undefined : { ...a.dur };
   p.params.scale = a.scale;
   p.params.spec = [];
   p.weekNotes = { 1: goalNote(a.goal), D: 'Settimana di scarico: stessi carichi dell’ultima settimana ma con meno serie e lontano dal cedimento.' };
@@ -303,7 +306,7 @@ export function protocolFromAuto({ base, auto, name, libList, id }) {
   const a = normAuto(auto);
   const { sessions, structure } = buildSessions(libList, a, { profiles: base.profiles });
   const params = clone(base.params || {});
-  params.level = a.level; params.targets = targetsForLevel(a.level); params.weeks = a.weeks; params.deload = a.deload; params.scale = a.scale;
+  params.level = a.level; params.targets = targetsForLevel(a.level); params.weeks = a.weeks; params.deload = a.deload; params.scale = a.scale; params.dur = sameDur(a.dur, DEF_DUR) ? undefined : { ...a.dur };
   return {
     id: id || uid('prot'), name, desc: describeAuto(a, structure), auto: a,
     params, profiles: clone(base.profiles), weekNotes: {},

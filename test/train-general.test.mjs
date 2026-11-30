@@ -2,7 +2,7 @@
 // I testi della vecchia struttura (principi, riscaldamento, come progredire, legenda) diventano blocchi con lo stesso contenuto.
 import fs from 'node:fs';
 import { normText, legacyToBlocks, genBlocks, genForClient, fitScale, hiddenByFold, countUnder, genSummary, newGen } from '../schede-allenamento/src/general.js';
-import { reduce, newPlanFromProtocol, planToProtocol, planFileName, weekSuffix, DEFAULT_CLIENT_VIEW } from '../schede-allenamento/src/engine.js';
+import { reduce, newPlanFromProtocol, planToProtocol, planFileName, DEFAULT_CLIENT_VIEW } from '../schede-allenamento/src/engine.js';
 
 let bad = 0;
 const ok = (c, msg) => {
@@ -75,9 +75,8 @@ ok(ids(hiddenByFold(doc, new Set(['t1', 't2']))) === 's1 p1 s2 p2 p3' && hiddenB
 ok(countUnder(doc, 0) === 4 && countUnder(doc, 1) === 1 && countUnder(doc, 5) === 1, 'E4. quanti testi ci sono sotto un titolo');
 ok(genSummary(cover.blocks).startsWith("Principi dell'allenamento · Riscaldamento") && genSummary([]) === '', 'E5. riassunto della parte generale chiusa: i titoli');
 
-// ---------- F. nome del PDF di una settimana sola
-ok(planFileName(plan) === 'SCHEDA - ROSSI MARIO - 2026 11' && planFileName(plan, 'all') === 'SCHEDA - ROSSI MARIO - 2026 11', 'F1. tutta la scheda: nome di sempre');
-ok(planFileName(plan, '1') === 'SCHEDA - ROSSI MARIO - 2026 11 - SETTIMANA 1' && weekSuffix('D') === ' - DELOAD', 'F2. una settimana sola: il numero della settimana nel nome (o «DELOAD»)');
+// ---------- F. nome del PDF di una scheda sola (i dettagli in train-schede.test)
+ok(planFileName(plan) === 'ALLENAMENTO - ROSSI MARIO - 2026 11' && planFileName(plan, '1') === 'ALLENAMENTO - ROSSI MARIO - 2026 11 - SCHEDA 1', 'F1. una scheda sola: il numero nel nome del file');
 
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto a posto');
 process.exit(bad ? 1 : 0);

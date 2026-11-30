@@ -1,4 +1,4 @@
-// Editor della scheda, usato da due pagine: «Professionista» (la scheda come progettata) e «Settimane» (eccezioni di una sola settimana e carichi). Sedute, esercizi, superserie, circuiti e blocchi di testo.
+// Editor del programma di allenamento, usato da due pagine: «Professionista» (il programma come progettato, valori per tutte le schede) e «Schede» (eccezioni di una sola scheda e carichi). Sedute, esercizi, superserie, circuiti e blocchi di testo.
 import React, { useState, useMemo } from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';
@@ -9,6 +9,8 @@ import { useLifts, LogPanel, logSummary } from './Lifts.jsx';
 import { GeneralPart } from './General.jsx';
 import { EMBED } from './embed.js';
 import { getEntry } from '../../src/lifts.js';
+import { isWeekly, phaseOf, phaseInText, logKey as phaseLogKey, logWeeks, phaseList, fmtSpan } from '../../src/phases.js';
+import { ProgramCard, PhaseHead } from './Program.jsx';
 import {
   fmtRange, fmtRest, fmtRir, fmtDur, profilesOf, parseRange, parseRest, parseRir, sameRange, weekInfo, weekList, overrideWeeks,
   MUSCLE_LABEL, newExBlock, newGroup, newTextBlock, weekVolume,
@@ -17,7 +19,7 @@ import {
 const TIERS = ['Principale', 'Secondario', 'Isolamento', 'Core', 'Cardio'];
 export const defaultSetsFor = (role) => (String(role).startsWith('pri') ? 3 : role === 'core' || role === 'cardio' ? 1 : 2);
 
-// settimane di carico che usano la prima (0) o la seconda (1) serie di esercizi, es. "1–3" e "4–6"
+// schede che usano la prima (0) o la seconda (1) serie di esercizi, es. "1–3" e "4–6"
 export function weekRangeText(params, variant) {
   const ns = [];
   for (let n = 1; n <= params.weeks; n++) if (weekInfo(params, String(n)).variant === variant) ns.push(n);
@@ -27,13 +29,22 @@ export function weekRangeText(params, variant) {
   out.push(a === b ? String(a) : `${a}–${b}`);
   return out.join(', ');
 }
-const weekTag = (w) => (w === 'D' ? 'deload' : 'S' + w);
+const addD = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+const durShort = (d) => (d ? (d.u === 'm' ? `${d.n} ${d.n === 1 ? 'mese' : 'mesi'}` : `${d.n} sett.`) : '');
+const weekTag = (w) => (w === 'D' ? 'scarico' : 'S' + w);
+// parole dei testi: «scheda/schede» o, per i programmi settimana per settimana, «settimana/settimane» (src/phases.js)
+export const words = (plan) => {
+  const wk = isWeekly(plan.params);
+  return { one: wk ? 'settimana' : 'scheda', all: wk ? 'settimane' : 'schede', abbr: wk ? 'sett.' : 'schede', page: wk ? 'Settimane' : 'Schede' };
+};
+// settimana dei carichi dentro la scheda aperta (una scheda di 8 settimane ha 8 sedute per ogni giorno di allenamento)
+export const LogWeekCtx = React.createContext(null);
 
 function TypeSelect({ plan, value, onChange }) {
   const profiles = profilesOf(plan);
   const other = profiles.filter((p) => !TIERS.includes(p.tier));
   return (
-    <select className="rolesel" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Tipo di esercizio" title="Tipo di esercizio: decide come cambiano ripetizioni, recuperi e sforzo da una settimana all'altra">
+    <select className="rolesel" value={value} onChange={(e) => onChange(e.target.value)} aria-label="Tipo di esercizio" title="Tipo di esercizio: decide come cambiano ripetizioni, recuperi e sforzo da una scheda all'altra">
       {TIERS.map((t) => {
         const ps = profiles.filter((p) => p.tier === t);
         return ps.length ? <optgroup key={t} label={t}>{ps.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</optgroup> : null;
@@ -43,7 +54,7 @@ function TypeSelect({ plan, value, onChange }) {
   );
 }
 
-function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel }) {
+function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel, W }) {
   const target = itemId ? block.items.find((i) => i.id === itemId) : block;
   if (mode === 'week') {
     const wn = (target.weekNote && target.weekNote[w]) || '';
@@ -56,7 +67,7 @@ function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel }) {
         </div>
         {(target.noteClient || target.noteCoach) && (
           <div className="nfield">
-            <label>Note valide per tutte le settimane</label>
+            <label>Note valide per tutte le {W.all}</label>
             <p className="hint small">{target.noteClient && <>Per il paziente: {target.noteClient}<br /></>}{target.noteCoach && <><Icon n="lock" s={11} /> Privata: {target.noteCoach}<br /></>}Si cambiano nella pagina Professionista.</p>
           </div>
         )}
@@ -74,7 +85,7 @@ function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel }) {
   return (
     <div className="notes">
       <div className="nfield">
-        <label>Nota per il paziente <span className="sub">(in tutte le settimane)</span></label>
+        <label>Nota per il paziente <span className="sub">(in tutte le {W.all})</span></label>
         <TextCommit value={target.noteClient} rows={2} placeholder="Es. indicazioni tecniche, regole generali…" onCommit={(t) => dispatch({ type: 'block.set', id: block.id, itemId, patch: { noteClient: t } })} />
       </div>
       <div className="nfield coach">
@@ -85,7 +96,7 @@ function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel }) {
   );
 }
 
-// riga di un esercizio. mode 'base' = pagina Professionista (valori per tutte le settimane); 'week' = una settimana (modifiche solo di quella settimana)
+// riga di un esercizio. mode 'base' = pagina Professionista (valori per tutte le schede); 'week' = una scheda (modifiche solo di quella scheda)
 function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu, sessionId, planned }) {
   const isBase = mode === 'base';
   const [openNote, setOpenNote] = useState(false);
@@ -93,10 +104,13 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   const lifts = useLifts();
   const target = itemId ? block.items.find((i) => i.id === itemId) : block;
   const logKey = (itemId ? `${block.id}:${itemId}` : block.id) + (row.exId ? `@${row.exId}` : ''); // con l'esercizio: se in seguito lo cambi, quanto scritto resta all'esercizio svolto
-  const logged = !isBase && lifts && sessionId ? getEntry(plan.log, w, sessionId, logKey) : null;
+  const lw = React.useContext(LogWeekCtx); // settimana dei carichi scelta nella scheda aperta
+  const logW = lw ? lw.key : w;
+  const logged = !isBase && lifts && sessionId ? getEntry(plan.log, logW, sessionId, logKey) : null;
   const scale = plan.params.scale;
   const info = weekInfo(plan.params, w);
-  const weekLabel = info.label;
+  const weekLabel = phaseOf(plan, w).label;
+  const W = words(plan);
   const ids = { id: block.id, itemId };
   const blockLen = plan.params.blockLen || 3;
   const canV2 = isBase && plan.params.weeks > blockLen;
@@ -104,7 +118,7 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   const v2Name = v2 ? ((lib.get(v2) || {}).name || '(non in libreria)') : '';
   const range2 = weekRangeText(plan.params, 1);
 
-  // modifica di un valore: nella pagina Professionista vale per tutte le settimane, in «Settimane» solo per quella settimana
+  // modifica di un valore: nella pagina Professionista vale per tutte le schede, in «Schede» solo per quella scheda
   const put = (field, val) => {
     if (isBase) { dispatch({ type: 'block.fixed', ...ids, field, value: val }); return; }
     const gen = row.gen[field];
@@ -115,7 +129,7 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   const putSets = (v) => (isBase ? dispatch({ type: 'block.sets', id: block.id, sets: v - (row.gen.sets - block.sets) }) : put('sets', v));
   const ovOf = (f) => !isBase && !!row.ov[f];
   const fxOf = (f) => isBase && !!(row.fx && row.fx[f]);
-  const tip = (f, gen, what) => (ovOf(f) ? `Modificato solo in ${weekLabel} (progressione: ${gen})` : fxOf(f) ? 'Scritto da te: vale per tutte le settimane' : what);
+  const tip = (f, gen, what) => (ovOf(f) ? `Modificato solo in ${weekLabel} (progressione: ${gen})` : fxOf(f) ? `Scritto da te: vale per tutte le ${W.all}` : what);
 
   const hl = hi && (row.p.includes(hi) || row.s.includes(hi));
   const dim = hi && !hl;
@@ -123,8 +137,8 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   const coachOnly = isBase && !!target.noteCoach && !target.noteClient;
   const pickEx = () => openPicker(isBase
     ? { title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, onPick: (exId) => dispatch({ type: 'block.exchange', ...ids, exId, w: '1', scope: 'block' }) }
-    : { title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, scopeInfo: { label: weekLabel, variant: info.variant, deload: info.deload, range: weekRangeText(plan.params, info.variant) }, onPick: (exId, scope) => dispatch({ type: 'block.exchange', ...ids, exId, w, scope }) });
-  const pickV2 = () => openPicker({ title: `Esercizio dalle settimane ${range2}`, current: v2 || row.exId, onPick: (exId) => dispatch({ type: 'block.variant', ...ids, exId }) });
+    : { title: inGroup ? 'Scegli esercizio' : 'Sostituisci esercizio', current: row.exId, scopeInfo: { label: weekLabel, all: W.all, variant: info.variant, deload: info.deload, range: weekRangeText(plan.params, info.variant) }, onPick: (exId, scope) => dispatch({ type: 'block.exchange', ...ids, exId, w, scope }) });
+  const pickV2 = () => openPicker({ title: `Esercizio delle ${W.all} ${range2}`, current: v2 || row.exId, onPick: (exId) => dispatch({ type: 'block.variant', ...ids, exId }) });
   const cons = useCons();
   const flags = cons && row.name ? cons.flagsOf(row) : [];
   const typeName = (profilesOf(plan).find((p) => p.id === row.role) || {}).name || '';
@@ -147,13 +161,13 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
                   : typeName && <Chip tone="type" title="Tipo di esercizio: si cambia nella pagina Professionista">{typeName}</Chip>}
                 {row.p.map((m) => <Chip key={m} tone="muscle">{MUSCLE_LABEL[m]}</Chip>)}
                 {row.cardio && !inGroup && (isBase
-                  ? <TextCommit multiline={false} className="int-in" data-intensity value={block.intensity || ''} placeholder="Intensità: es. pendenza 10%, 5,5 km/h" aria-label="Intensità del cardio" title="Come la legge il paziente, sotto il nome dell'esercizio (vale per tutte le settimane)" onCommit={(v) => dispatch({ type: 'block.set', id: block.id, patch: { intensity: v.trim() || undefined } })} />
+                  ? <TextCommit multiline={false} className="int-in" data-intensity value={block.intensity || ''} placeholder="Intensità: es. pendenza 10%, 5,5 km/h" aria-label="Intensità del cardio" title={`Come la legge il paziente, sotto il nome dell'esercizio (vale per tutte le ${W.all})`} onCommit={(v) => dispatch({ type: 'block.set', id: block.id, patch: { intensity: v.trim() || undefined } })} />
                   : row.intensity && <Chip tone="type" title="Intensità: si cambia nella pagina Professionista">{row.intensity}</Chip>)}
-                {isBase && v2 && <Chip tone="var" onClick={pickV2} title={`Dalle settimane ${range2} l'esercizio cambia: clic per sceglierne un altro`}>sett. {range2}: {v2Name}</Chip>}
-                {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? `Esercizio previsto per le settimane ${weekRangeText(plan.params, 1)}` : `Esercizio previsto per le settimane ${weekRangeText(plan.params, 0)} (e per il deload)`}>sett. {weekRangeText(plan.params, variantBadge === 'B' ? 1 : 0)}</Chip>}
-                {!isBase && row.exOv && <Chip tone="ovc" title="Esercizio diverso solo in questa settimana">solo {weekLabel}</Chip>}
+                {isBase && v2 && <Chip tone="var" onClick={pickV2} title={`Nelle ${W.all} ${range2} l'esercizio cambia: clic per sceglierne un altro`}>{W.abbr} {range2}: {v2Name}</Chip>}
+                {variantBadge && <Chip tone="var" title={variantBadge === 'B' ? `Esercizio previsto per le ${W.all} ${weekRangeText(plan.params, 1)}` : `Esercizio previsto per le ${W.all} ${weekRangeText(plan.params, 0)} (e per lo scarico)`}>{W.abbr} {weekRangeText(plan.params, variantBadge === 'B' ? 1 : 0)}</Chip>}
+                {!isBase && row.exOv && <Chip tone="ovc" title={`Esercizio diverso solo in questa ${W.one}`}>solo {weekLabel}</Chip>}
                 {row.uni && <Chip tone="uni">monolaterale</Chip>}
-                {exw.length > 0 && <Chip tone="ovc" title={`Ci sono modifiche fatte solo in alcune settimane (${exw.map((x) => weekTag(x.w)).join(', ')}): le trovi nella schermata «Settimane»`}>modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
+                {exw.length > 0 && <Chip tone="ovc" title={`Ci sono modifiche fatte solo in alcune ${W.all} (${exw.map((x) => weekTag(x.w)).join(', ')}): le trovi nella pagina «${W.page}»`}>modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
                 {lifts && sessionId && row.name && !isBase && !row.cardio && <Chip tone="logchip" on={!!logged || openLog} onClick={() => setOpenLog((o) => !o)} title="Registra i kg e le ripetizioni svolti, serie per serie"><span data-log-btn style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}><Icon n="dumbbell" s={11} /> {logged ? logSummary(logged) : 'Carichi'}</span></Chip>}
                 {!isBase && row.spec && row.noteParts.some((p) => p.k === 'spec') && <Chip tone="spec">specializzazione</Chip>}
               </div>
@@ -163,23 +177,23 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
         <div className="c-sets" data-l="Serie">
           {inGroup ? <span className="dash">—</span> : (
             <Cell w={48} label="Serie" text={String(row.sets)} ov={ovOf('sets')} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 30 ? n : null; }} onCommit={putSets} onReset={() => reset('sets')} inputMode="numeric"
-              title={ovOf('sets') ? `Modificato solo in ${weekLabel} (progressione: ${row.gen.sets})` : isBase ? 'Serie di partenza: nelle altre settimane la progressione le aumenta o le riduce' : 'Numero di serie'} />
+              title={ovOf('sets') ? `Modificato solo in ${weekLabel} (progressione: ${row.gen.sets})` : isBase ? `Serie di partenza: nelle altre ${W.all} la progressione le aumenta o le riduce` : 'Numero di serie'} />
           )}
         </div>
         {row.cardio && !inGroup ? <>
-        <div className="c-reps" data-l="Durata"><Cell w={76} label="Durata in minuti" text={fmtDur(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtDur(row.gen.reps), isBase ? 'Durata in minuti: segue il tipo «Cardio»; se la scrivi tu vale per tutte le settimane' : 'Durata in minuti')} /></div>
+        <div className="c-reps" data-l="Durata"><Cell w={76} label="Durata in minuti" text={fmtDur(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtDur(row.gen.reps), isBase ? `Durata in minuti: segue il tipo «Cardio»; se la scrivi tu vale per tutte le ${W.all}` : 'Durata in minuti')} /></div>
         <div className="c-rest" data-l="Recupero"><span className="dash" title="Il cardio non ha recupero">—</span></div>
         <div className="c-rir" data-l={scale}><span className="dash" title="Per il cardio l'intensità si scrive sotto il nome">—</span></div>
         </> : <>
-        <div className="c-reps" data-l="Reps"><Cell w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtRange(row.gen.reps), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : 'Range di ripetizioni')} /></div>
+        <div className="c-reps" data-l="Reps"><Cell w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtRange(row.gen.reps), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : 'Range di ripetizioni')} /></div>
         <div className="c-rest" data-l="Recupero">
-          {inGroup ? <span className="dash">—</span> : <Cell w={84} label="Recupero" text={fmtRest(row.rest)} ov={ovOf('rest')} fx={fxOf('rest')} parse={parseRest} onCommit={(v) => put('rest', v)} onReset={() => reset('rest')} title={tip('rest', fmtRest(row.gen.rest), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : 'Recupero tra le serie')} />}
+          {inGroup ? <span className="dash">—</span> : <Cell w={84} label="Recupero" text={fmtRest(row.rest)} ov={ovOf('rest')} fx={fxOf('rest')} parse={parseRest} onCommit={(v) => put('rest', v)} onReset={() => reset('rest')} title={tip('rest', fmtRest(row.gen.rest), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : 'Recupero tra le serie')} />}
         </div>
-        <div className="c-rir" data-l={scale}><Cell w={64} label={scale} text={fmtRir(row.rir, scale)} ov={ovOf('rir')} fx={fxOf('rir')} parse={(s) => parseRir(s, scale)} onCommit={(v) => put('rir', v)} onReset={() => reset('rir')} title={tip('rir', fmtRir(row.gen.rir, scale), isBase ? 'Segue il tipo di esercizio; se lo scrivi tu vale per tutte le settimane' : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)')} /></div>
+        <div className="c-rir" data-l={scale}><Cell w={64} label={scale} text={fmtRir(row.rir, scale)} ov={ovOf('rir')} fx={fxOf('rir')} parse={(s) => parseRir(s, scale)} onCommit={(v) => put('rir', v)} onReset={() => reset('rir')} title={tip('rir', fmtRir(row.gen.rir, scale), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)')} /></div>
         </>}
         <div className="c-act">
           {(isBase || !itemId) && (
-            <button type="button" className={cx('iconbtn', noteOn && 'has')} onClick={() => setOpenNote((o) => !o)} aria-expanded={openNote} aria-label="Note" title={isBase ? 'Note per il paziente e appunti privati' : 'Nota per il paziente solo di questa settimana'}>
+            <button type="button" className={cx('iconbtn', noteOn && 'has')} onClick={() => setOpenNote((o) => !o)} aria-expanded={openNote} aria-label="Note" title={isBase ? 'Note per il paziente e appunti privati' : `Nota per il paziente solo di questa ${W.one}`}>
               <Icon n={coachOnly ? 'lock' : 'note'} s={15} />{noteOn && <i className={cx('dot', coachOnly && 'coach')} />}
             </button>
           )}
@@ -194,15 +208,15 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
               <MenuSep />
             </>}
             <MenuItem icon="search" onClick={pickEx}>Sostituisci esercizio…</MenuItem>
-            {canV2 && <MenuItem icon="edit" onClick={pickV2}>{v2 ? `Cambia l'esercizio delle sett. ${range2}…` : `Esercizio diverso nelle sett. ${range2}…`}</MenuItem>}
-            {canV2 && v2 && <MenuItem icon="reset" onClick={() => dispatch({ type: 'block.variant', ...ids, exId: '' })}>Stesso esercizio in tutte le settimane</MenuItem>}
+            {canV2 && <MenuItem icon="edit" onClick={pickV2}>{v2 ? `Cambia l'esercizio delle ${W.all} ${range2}…` : `Esercizio diverso nelle ${W.all} ${range2}…`}</MenuItem>}
+            {canV2 && v2 && <MenuItem icon="reset" onClick={() => dispatch({ type: 'block.variant', ...ids, exId: '' })}>{`Stesso esercizio in tutte le ${W.all}`}</MenuItem>}
             {isBase && inGroup && groupMenu}
             {isBase && !inGroup && <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'block.del', id: block.id })}>Elimina</MenuItem>}
           </Menu>
         </div>
       </div>
-      {openNote && <NotesEditor mode={mode} row={row} block={block} itemId={itemId} w={w} dispatch={dispatch} weekLabel={weekLabel} />}
-      {openLog && sessionId && <LogPanel plan={plan} w={w} sid={sessionId} k={logKey} row={row} planned={planned !== undefined ? planned : row.sets} dispatch={dispatch} weekLabel={weekLabel} />}
+      {openNote && <NotesEditor mode={mode} row={row} block={block} itemId={itemId} w={w} dispatch={dispatch} weekLabel={weekLabel} W={W} />}
+      {openLog && sessionId && <LogPanel plan={plan} w={logW} sid={sessionId} k={logKey} row={row} planned={planned !== undefined ? planned : row.sets} dispatch={dispatch} weekLabel={lw ? lw.label : weekLabel} />}
     </div>
   );
 }
@@ -230,7 +244,7 @@ function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, 
         {isBase
           ? <TypeSelect plan={plan} value={row.role} onChange={(v) => dispatch({ type: 'block.set', id: block.id, patch: { role: v } })} />
           : typeName && <Chip tone="type" title="Tipo di esercizio: si cambia nella pagina Professionista">{typeName}</Chip>}
-        {exw.length > 0 && <Chip tone="ovc" title="Ci sono modifiche fatte solo in alcune settimane: le trovi nella schermata «Settimane»">modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
+        {exw.length > 0 && <Chip tone="ovc" title={`Ci sono modifiche fatte solo in alcune ${words(plan).all}: le trovi nella pagina «${words(plan).page}»`}>modificato in {exw.map((x) => weekTag(x.w)).join(', ')}</Chip>}
         <span className="sp" />
         {isBase && (
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni gruppo"><Icon n="more" s={16} /></button>}>
@@ -373,17 +387,18 @@ function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi
   );
 }
 
-// ---------- panoramica: tutte le settimane di tutti gli esercizi ----------
+// ---------- panoramica: tutte le schede di tutti gli esercizi ----------
 function MatrixView({ plan, allWeeks, weeks, setWeek }) {
+  const W = words(plan);
   return (
     <div className="matrix" data-tour="w-map">
-      <p className="hint">Serie × ripetizioni · {plan.params.scale} di ogni esercizio, settimana per settimana. Il puntino arancione indica una modifica fatta solo in quella settimana; il nome in corsivo un esercizio diverso da quello della sett. 1. Clic su una cella per aprire la settimana e modificarla.</p>
+      <p className="hint">Serie × ripetizioni · {plan.params.scale} di ogni esercizio, {W.one} per {W.one}. Il puntino arancione indica una modifica fatta solo in quella {W.one}; il nome in corsivo un esercizio diverso da quello della {W.one} 1. Clic su una cella per aprire la {W.one} e modificarla.</p>
       {plan.sessions.map((s, si) => (
         <section className="sess" key={s.id}>
           <header className="sess-h"><b className="sess-title">{s.name}</b></header>
           <div className="mx-scroll">
             <table className="mx">
-              <thead><tr><th>Esercizio</th>{weeks.map((w) => <th key={w}><button type="button" className="linkbtn" onClick={() => setWeek(w)}>{w === 'D' ? 'Deload' : 'S' + w}</button></th>)}</tr></thead>
+              <thead><tr><th>Esercizio</th>{weeks.map((w) => <th key={w}><button type="button" className="linkbtn" onClick={() => setWeek(w)} title={phaseOf(plan, w).label}>{w === 'D' ? 'Scarico' : 'S' + w}</button></th>)}</tr></thead>
               <tbody>
                 {allWeeks[0].sessions[si].rows.map((r0, ri) => {
                   if (r0.kind === 'text') return null;
@@ -434,6 +449,16 @@ function ChangesBar({ plan, rows, dispatch }) {
 
 export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWeeks, baseWeek, openPicker, confirm, hi, setHi, protoEdit }) {
   const isBase = mode === 'base';
+  const W = words(plan);
+  const weekly = isWeekly(plan.params);
+  // registro carichi: in una scheda di più settimane si sceglie la settimana (la 1 usa la chiave della scheda)
+  const [logWk, setLogWk] = useState(1);
+  const curW = !isBase && week !== 'MAP' ? week : '1';
+  const nLogWk = logWeeks(plan, curW);
+  const phStart = (phaseList(plan).find((x) => x.w === curW) || {}).start || '';
+  const logDates = Array.from({ length: nLogWk }, (_, i) => (phStart ? fmtSpan(addD(phStart, i * 7), addD(phStart, i * 7 + 6)) : ''));
+  const lk = Math.min(logWk, nLogWk);
+  const logCtx = useMemo(() => (nLogWk > 1 ? { key: phaseLogKey(curW, lk), label: `${phaseOf(plan, curW).label} · settimana ${lk}` } : null), [nLogWk, curW, lk, plan]);
   const weeks = weekList(plan.params);
   const isMap = !isBase && week === 'MAP';
   const wIdx = Math.max(0, weeks.indexOf(week));
@@ -469,28 +494,40 @@ export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWe
     return (
       <div className="editor-main" data-view="weeks">
         <ConsBar plan={plan} lib={lib} />
-        <nav className="weekbar" data-tour="w-weeks" aria-label="Settimane della scheda">
-          <button type="button" className={cx('wk', 'map', isMap && 'on')} onClick={() => setWeek('MAP')} data-wk-map><b><Icon n="grid" s={14} /> Panoramica</b><small>tutte le settimane</small></button>
+        <nav className="weekbar" data-tour="w-weeks" aria-label={`${W.page} del programma`}>
+          <button type="button" className={cx('wk', 'map', isMap && 'on')} onClick={() => setWeek('MAP')} data-wk-map><b><Icon n="grid" s={14} /> Panoramica</b><small>tutte le {W.all}</small></button>
           {weeks.map((x, i) => (
-            <button type="button" key={x} className={cx('wk', week === x && 'on', x === 'D' && 'dl')} onClick={() => setWeek(x)} aria-current={week === x ? 'true' : undefined}>
-              <b>{x === 'D' ? 'Deload' : 'Sett. ' + x}</b><small>{allWeeks[i].sessions.reduce((a, s) => a + s.sets, 0)} serie</small>
+            <button type="button" key={x} className={cx('wk', week === x && 'on', x === 'D' && 'dl')} onClick={() => setWeek(x)} aria-current={week === x ? 'true' : undefined} data-wk={x}>
+              <b>{allWeeks[i].label}</b><small>{weekly ? '' : durShort(allWeeks[i].dur) + ' · '}{allWeeks[i].sessions.reduce((a, s) => a + s.sets, 0)} serie</small>
             </button>
           ))}
+          <button type="button" className="wk add" onClick={() => { dispatch({ type: 'phase.add' }); setWeek(String(Math.min(24, (Number(plan.params.weeks) || 1) + 1))); }} disabled={(Number(plan.params.weeks) || 1) >= 24} title={weekly ? 'Aggiungi una settimana in fondo (prima dello scarico)' : 'Aggiungi una scheda in fondo (prima dello scarico), con la stessa durata dell’ultima'} data-wk-add>
+            <b><Icon n="plus" s={13} /> {weekly ? 'Settimana' : 'Scheda'}</b><small>aggiungi</small>
+          </button>
         </nav>
         {isMap ? <MatrixView plan={plan} allWeeks={allWeeks} weeks={weeks} setWeek={setWeek} /> : (
           <>
-            <p className="wkhint" data-tour="w-hint">Qui cambi <b>solo {info.label.toLowerCase()}</b>: i valori modificati hanno il puntino arancione e un clic sul puntino li riporta a quelli della progressione. Per cambiare la scheda in tutte le settimane usa «Professionista».</p>
+            <PhaseHead plan={plan} w={week} dispatch={dispatch} confirm={confirm} protoEdit={protoEdit} />
+            <p className="wkhint" data-tour="w-hint">Qui cambi <b>solo {phaseInText(phaseOf(plan, week))}</b>: i valori modificati hanno il puntino arancione e un clic sul puntino li riporta a quelli della progressione. Per cambiare tutte le {W.all} usa «Professionista».</p>
             <div className="weeknote">
-              <label><b>{info.label}</b> · nota della settimana per il paziente <span className="sub">(compare sotto il titolo della settimana nella scheda)</span></label>
-              <TextCommit rows={2} value={(plan.weekNotes && plan.weekNotes[week]) || ''} placeholder={info.deload ? 'Es. Settimana di scarico: stessi carichi, meno serie, lontano dal cedimento.' : 'Es. Ciclo di accumulo: lavora con 3 ripetizioni in riserva…'} onCommit={(t) => dispatch({ type: 'weekNote', w: week, text: t })} />
+              <label><b>{phaseOf(plan, week).label}</b> · nota per il paziente <span className="sub">(compare sotto il titolo della {W.one} nel PDF)</span></label>
+              <TextCommit rows={2} value={(plan.weekNotes && plan.weekNotes[week]) || ''} placeholder={info.deload ? 'Es. Scarico: stessi carichi, meno serie, lontano dal cedimento.' : 'Es. In questa scheda lavora con 3 ripetizioni in riserva e avvicinati a 1 nelle ultime settimane…'} onCommit={(t) => dispatch({ type: 'weekNote', w: week, text: t })} />
             </div>
             <div className="sessnav" data-tour="w-sess" aria-label="Vai alla seduta">
               {plan.sessions.map(pill)}
               <span className="sp" />
+              {!protoEdit && nLogWk > 1 && (
+                <label className="logwk" title="I carichi si registrano settimana per settimana: scegli quale stai scrivendo" data-log-week>
+                  <Icon n="dumbbell" s={13} /> Carichi della
+                  <select className="sel mini" value={Math.min(logWk, nLogWk)} onChange={(e) => setLogWk(Number(e.target.value))} aria-label="Settimana dei carichi">
+                    {Array.from({ length: nLogWk }, (_, i) => <option key={i} value={i + 1}>settimana {i + 1}{logDates[i] ? ` (${logDates[i]})` : ''}</option>)}
+                  </select>
+                </label>
+              )}
               <button type="button" className="link" onClick={toggleAll}>{anyCollapsed ? 'Espandi tutte' : 'Comprimi tutte'}</button>
             </div>
             {hibar}
-            {sessions}
+            <LogWeekCtx.Provider value={logCtx}>{sessions}</LogWeekCtx.Provider>
             {plan.sessions.length === 0 && <div className="empty big">Nessuna seduta: aggiungila dalla pagina Professionista.</div>}
           </>
         )}
@@ -505,7 +542,7 @@ export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWe
       {!protoEdit && <ChangesBar plan={plan} rows={cur ? cur.sessions.flatMap((s) => s.rows) : []} dispatch={dispatch} />}
       <div className="docmeta" data-tour="e-meta">
         {!protoEdit && plan.protocolName && <span className="from">Protocollo di partenza: {plan.protocolName}{plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''} · visibile solo a te</span>}
-        <h1 className="doc-title">Scheda di allenamento</h1>
+        <h1 className="doc-title">Programma di allenamento</h1>
         {!protoEdit && (
           <div className="pat">
             <label>
@@ -519,17 +556,18 @@ export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWe
             </label>
             <label>
               <span>Data</span>
-              <input type="date" value={plan.date || ''} aria-label="Data della scheda" onChange={(e) => e.target.value && dispatch({ type: 'plan', patch: { date: e.target.value } })} />
+              <input type="date" value={plan.date || ''} aria-label="Data del programma" onChange={(e) => e.target.value && dispatch({ type: 'plan', patch: { date: e.target.value } })} />
             </label>
           </div>
         )}
       </div>
+      <ProgramCard plan={plan} dispatch={dispatch} confirm={confirm} protoEdit={protoEdit} />
       <GeneralPart plan={plan} dispatch={dispatch} protoEdit={protoEdit} />
       <section className="section" data-tour="e-sessions">
         <div className="sec-head">
           <div>
             <h2>Sedute</h2>
-            <p>Esercizi, serie, ripetizioni, recuperi e {plan.params.scale}. Vedi i valori della settimana 1; le altre settimane si calcolano dal tipo di ogni esercizio (le trovi in «Settimane»). Ciò che scrivi tu in ripetizioni, recupero e {plan.params.scale} vale per tutte le settimane (puntino verde).</p>
+            <p>Esercizi, serie, ripetizioni, recuperi e {plan.params.scale}. Vedi i valori di {phaseInText(phaseOf(plan, '1'))}; le altre {W.all} si calcolano dal tipo di ogni esercizio (le trovi in «{W.page}»). Ciò che scrivi tu in ripetizioni, recupero e {plan.params.scale} vale per tutte le {W.all} (puntino verde).</p>
           </div>
           <div className="sec-right">
             <button type="button" className="btn tiny" onClick={toggleAll}>{anyCollapsed ? 'Espandi tutte' : 'Comprimi tutte'}</button>

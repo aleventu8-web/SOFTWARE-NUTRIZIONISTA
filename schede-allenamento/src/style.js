@@ -22,6 +22,7 @@ export const CS_CSS = `
 .cs-gen .cs-note{padding:10px 14px;background:#f1f7f6;border-left:3px solid #0f766e;border-radius:6px;margin:4px 0 10px;font-size:12.5px}
 .cs-week{margin-top:28px}
 .cs-wk{font-size:18px;font-weight:700;margin-bottom:6px;padding-bottom:6px;border-bottom:2px solid #0f766e}
+.cs-wdur{margin:-2px 0 10px;font-size:12px;color:#5b6b78}
 .cs-wnote{margin:8px 0 12px;padding:10px 12px;background:#fff7e8;border-left:3px solid #e8a317;border-radius:6px;font-size:12.5px}
 .cs-sess{margin:14px 0 18px;break-inside:avoid}
 .cs-sess h3{font-size:14px;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -495,6 +496,40 @@ label.btn{cursor:pointer}
 .gp-t h2{margin:0;font-size:18px;font-weight:600}
 .gp-s{font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42%}
 .gp-b{padding:4px 14px 14px;border-top:1px solid var(--line2)}
+.prog-b{display:grid;gap:10px}
+.prog-top{display:flex;flex-wrap:wrap;gap:12px 22px;align-items:flex-end;padding-top:8px}
+.prog-f{display:grid;gap:4px}
+.prog-f .lbl{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--mut)}
+.prog-f .inp[type=date]{height:34px}
+.dur{display:inline-flex;gap:4px;align-items:center}
+.dur .dur-n{width:58px;height:32px;padding:4px 6px;text-align:center}
+.dur .dur-u{height:32px;padding:2px 6px;font-size:13px}
+.dur.own .dur-n,.dur.own .dur-u{border-color:#9fd3cb;background:#f4fbfa}
+.prog-list{display:grid;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+.prog-r{display:grid;grid-template-columns:32px minmax(120px,1.3fr) auto minmax(150px,1fr) 34px;gap:10px;align-items:center;padding:6px 10px;border-top:1px solid var(--line2)}
+.prog-r:first-child{border-top:0}
+.prog-r.dl{background:#f7f5fd}
+.prog-r.now{background:#f1f8f7}
+.prog-k{width:26px;height:26px;border-radius:50%;background:#e6f3f1;color:var(--pri);font-weight:700;font-size:13px;display:inline-flex;align-items:center;justify-content:center}
+.prog-r.dl .prog-k{background:#ece8fb;color:#6b5bb8}
+.prog-name.inp{height:32px}
+.prog-d{font-size:12.5px;color:var(--mut);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.prog-now{font-size:11px;font-weight:600;color:#fff;background:var(--pri);border-radius:20px;padding:1px 8px}
+.prog-dur1,.ph-dur1{font-size:13px;color:var(--mut)}
+.prog-x{display:flex;justify-content:flex-end}
+.prog-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.prog-add .prog-pdf{margin-left:auto;font-size:13px}
+@media(max-width:720px){.prog-r{grid-template-columns:28px minmax(0,1fr) 34px;grid-template-areas:"k n x" "k u u" "k d d"}.prog-r>.prog-k{grid-area:k}.prog-r>.prog-name{grid-area:n}.prog-r>.dur,.prog-r>.prog-dur1{grid-area:u}.prog-r>.prog-d{grid-area:d}.prog-r>.prog-x{grid-area:x}.prog-add .prog-pdf{margin-left:0}}
+.ph-head{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:4px 0 8px;padding:10px 12px;background:#fff;border:1px solid var(--line);border-radius:12px}
+.ph-head.dl{background:#faf8ff}
+.ph-head .ph-name.inp{font-size:17px;font-weight:700;height:36px;max-width:280px;border-color:transparent;background:transparent}
+.ph-head .ph-name.inp:hover{border-color:var(--line2)}
+.ph-head .ph-name.inp:focus{background:#fff;border-color:var(--pri)}
+.ph-head .ph-dates{font-size:13px;color:var(--mut)}
+.ph-head .sp{flex:1}
+.weekbar .wk.add{border-style:dashed;color:var(--pri)}
+.logwk{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.logwk .sel.mini{height:30px}
 .gp-b .psec:first-child{border-top:0}
 /* parte generale impaginata come la dieta: titoli in grassetto e riquadri di testo bianchi che si allungano con il testo */
 .inp.grow{resize:none;overflow:hidden;line-height:1.5}

@@ -5,18 +5,18 @@ import { lsRaw, lsRawSet } from './util.js';
 
 export const TOURS = {
   home: [
-    { title: 'Benvenuto in Software Coach', body: 'Un unico programma per diete e schede di allenamento: ogni paziente ha una sola cartella con tutto dentro. Una breve guida in 6 passi; puoi saltarla e rivederla quando vuoi dal pulsante «Guida».' },
+    { title: 'Benvenuto in Software Coach', body: 'Un unico programma per diete e allenamento: ogni paziente ha una sola cartella con tutto dentro. Una breve guida in 6 passi; puoi saltarla e rivederla quando vuoi dal pulsante «Guida».' },
     { sel: '[data-tour="search"]', title: 'Cerca o crea un paziente', body: 'Scrivi cognome o nome (anche solo le prime lettere). Se la persona non c’è, ti propongo di crearla. Da qualsiasi schermata, Ctrl+K (o Cmd+K su Mac) porta qui.' },
-    { sel: '[data-tour="plist"]', title: 'Una cartella per paziente', body: 'Clicca un paziente per aprire la sua cartella con piani alimentari e schede. I pulsanti «Dieta» e «Scheda» a destra creano subito un nuovo piano. «Da ricontrollare» segnala chi non vedi da più di 6 settimane.' },
+    { sel: '[data-tour="plist"]', title: 'Una cartella per paziente', body: 'Clicca un paziente per aprire la sua cartella con piani alimentari e programmi di allenamento. I pulsanti «Dieta» e «Allenamento» a destra creano subito un nuovo piano. «Da ricontrollare» segnala chi non vedi da più di 6 settimane.' },
     { sel: '[data-tour="nav-menu"]', title: 'Il menu', body: 'Clicca il nome del programma per aprire il menu: Profilo (i tuoi dati e i tuoi studi), Pazienti, Libreria (protocolli, alimenti, esercizi), Marketing (da dove arrivano i pazienti) e Fatturato (incassi, tasse e netto).' },
     { sel: '[data-tour="nav-data"]', title: 'Dati e copie di sicurezza', body: 'I pazienti restano sul tuo dispositivo, non nel programma: da qui salvi una copia in un file e ripristini. Ti avviso quando ci sono modifiche non ancora salvate.' },
     { sel: '[data-tour="nav-me"]', title: 'Il tuo profilo', body: 'Nome, qualifica, albo e contatti compaiono in tutti i PDF; nel Profilo scrivi anche gli studi in cui lavori, che poi scegli nell’anamnesi di ogni paziente.' },
   ],
   folder: [
-    { title: 'La cartella del paziente', body: 'Qui trovi tutto di una persona: dati, anamnesi, piani alimentari e schede di allenamento. Una guida in 5 passi.' },
-    { sel: '[data-tour="f-new"]', title: 'Nuovo piano', body: '«Nuova dieta» e «Nuova scheda» aprono la scelta del protocollo per questo paziente, senza riscrivere il nome. Per i controlli usa «Riparti dall’ultimo piano»: copia l’ultimo e lo aggiorni.' },
+    { title: 'La cartella del paziente', body: 'Qui trovi tutto di una persona: dati, anamnesi, piani alimentari e programmi di allenamento. Una guida in 5 passi.' },
+    { sel: '[data-tour="f-new"]', title: 'Nuovo piano', body: '«Nuova dieta» e «Nuovo programma» aprono la scelta del protocollo per questo paziente, senza riscrivere il nome. Per i controlli usa «Riparti dall’ultimo piano»: copia l’ultimo e lo aggiorni.' },
     { sel: '[data-tour="f-anam"]', title: 'Anamnesi e andamento', body: 'Nell’anamnesi scrivi una volta sola intolleranze, allergie, scelte alimentari, condizioni e zone con dolore: dieta e schede le rispettano da sole (ogni nuova dieta parte già «senza lattosio» se serve, gli esercizi a rischio sono segnalati). Il quadro d’insieme a destra mostra indici, composizione corporea, fabbisogno e macro con i grafici, e «Scarica il foglio Excel» crea un file con tutti i dati, le percentuali, le formule e i grafici. Dall’anamnesi puoi anche scaricare l’anamnesi compilata in PDF, da consegnare al paziente. In «Andamento» registri a ogni controllo peso, misure, pliche, esami del sangue, test fisici e il colloquio di controllo e vedi i grafici nel tempo; sotto trovi un punto di partenza per i carboidrati nei giorni di allenamento (propone il programma, decidi tu). Sono dati sanitari: restano su questo dispositivo e non finiscono nei PDF di dieta e schede.' },
-    { sel: '[data-tour="f-lists"]', title: 'Piani e schede salvati', body: 'Si salvano da soli. Clicca una riga per riaprirla e continuare a lavorarci; dal menu a tre puntini si elimina.' },
+    { sel: '[data-tour="f-lists"]', title: 'Piani e programmi salvati', body: 'Si salvano da soli. Clicca una riga per riaprirla e continuare a lavorarci; dal menu a tre puntini si elimina.' },
     { sel: '[data-tour="f-notes"]', title: 'Note private', body: 'Appunti solo per te (non finiscono mai nei PDF). Dal pulsante «Modifica dati» cambi nome, cognome e contatto in un solo punto: si aggiorna ovunque.' },
   ],
   profile: [

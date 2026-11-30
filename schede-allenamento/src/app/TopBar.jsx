@@ -1,16 +1,19 @@
-// Barra in alto dell'editor: titolo della scheda, salvataggio, annulla/ripeti, scelta della vista, PDF e menu «Altro».
+// Barra in alto dell'editor: titolo del programma, salvataggio, annulla/ripeti, scelta della vista, PDF e menu «Altro».
 // Mostra soltanto: lo stato (scheda, bozza, modifica di un protocollo) e le azioni arrivano da App.jsx.
 import React from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Seg } from '../ui.jsx';
 import { EMBED } from '../embed.js';
-import { planFileName, weekList } from '../engine.js';
+import { planFileName } from '../engine.js';
+import { phaseList, onlyText, isWeekly } from '../../../src/phases.js';
 
 export default function TopBar({
   plan, protoEdit, protoDirty, isDraft, savedAt, busy, view, setView, canUndo, canRedo,
   goHome, closeProtoEdit, saveProtoEdit, onSettle, onExercises, onGuide, onUndo, onRedo, exportPdf, exportJson, dupPlan, onSaveAsProtocol,
 }) {
   const patientName = plan && !protoEdit ? `${plan.client.surname} ${plan.client.name}`.trim() : '';
-  const views = protoEdit ? [{ v: 'pro', l: 'Professionista' }, { v: 'weeks', l: 'Settimane' }] : [{ v: 'pro', l: 'Professionista' }, { v: 'patient', l: 'Paziente' }, { v: 'weeks', l: 'Settimane' }];
+  const page = plan && isWeekly(plan.params) ? 'Settimane' : 'Schede';
+  const views = protoEdit ? [{ v: 'pro', l: 'Professionista' }, { v: 'weeks', l: page }] : [{ v: 'pro', l: 'Professionista' }, { v: 'patient', l: 'Paziente' }, { v: 'weeks', l: page }];
+  const phases = plan ? phaseList(plan) : [];
   return (
     <header className="topbar">
       {!EMBED && <button type="button" className="btn ghost" onClick={protoEdit ? closeProtoEdit : goHome} data-home><Icon n="left" s={14} /> Home</button>}
@@ -18,9 +21,9 @@ export default function TopBar({
       <button type="button" className="btn ghost" onClick={onExercises} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
       <span className="sp" />
       {!EMBED && <button type="button" className="btn ghost" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>}
-      {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso{plan.copyOfLast ? " · nuova scheda dall'ultima" : ''}</span>}
-      {isDraft && <button type="button" className="btn" onClick={onSettle} data-settle title="Segna la scheda come salvata"><Icon n="save" s={14} /> Salva scheda</button>}
-      {!protoEdit && <button type="button" className="btn ghost" onClick={onSaveAsProtocol} data-save-as-proto title="La scheda diventa un protocollo della tua libreria, riusabile per altri pazienti (senza dati del paziente)"><Icon n="copy" s={14} /> Salva come protocollo</button>}
+      {isDraft && <span className="saved draft" data-draft title="Il programma resta in lavorazione nella cartella del paziente finché non lo salvi">In sospeso{plan.copyOfLast ? " · nuovo programma dall'ultimo" : ''}</span>}
+      {isDraft && <button type="button" className="btn" onClick={onSettle} data-settle title="Segna il programma come salvato"><Icon n="save" s={14} /> Salva programma</button>}
+      {!protoEdit && <button type="button" className="btn ghost" onClick={onSaveAsProtocol} data-save-as-proto title="Il programma diventa un protocollo della tua libreria, riusabile per altri pazienti (senza dati del paziente)"><Icon n="copy" s={14} /> Salva come protocollo</button>}
       <span className="saved" aria-live="polite" data-saved title={protoEdit ? 'Le modifiche a un protocollo valgono solo se le salvi' : 'Il salvataggio è automatico'}>
         {protoEdit
           ? (protoDirty ? 'Modifiche non salvate' : savedAt ? `Protocollo salvato · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : 'Nessuna modifica')
@@ -37,16 +40,16 @@ export default function TopBar({
         : <>
           <span className="split" data-tour="e-pdf">
             <button type="button" className="btn primary" disabled={busy} onClick={() => exportPdf()} data-topbar-pdf title="PDF per il paziente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF paziente'}</button>
-            <Menu trigger={<button type="button" className="btn primary split-arrow" disabled={busy} aria-label="PDF di una settimana sola" title="PDF di una settimana sola" data-pdf-weeks><Icon n="down" s={14} /></button>}>
-              <MenuItem icon="download" onClick={() => exportPdf('all')}>Tutta la scheda ({weekList(plan.params).length} sett.)</MenuItem>
+            <Menu trigger={<button type="button" className="btn primary split-arrow" disabled={busy} aria-label={`PDF di una ${page === 'Schede' ? 'scheda' : 'settimana'} sola`} title={`PDF di una ${page === 'Schede' ? 'scheda' : 'settimana'} sola`} data-pdf-weeks><Icon n="down" s={14} /></button>}>
+              <MenuItem icon="download" onClick={() => exportPdf('all')}>Tutto il programma ({phases.length} {page.toLowerCase()})</MenuItem>
               <MenuSep />
-              {weekList(plan.params).map((w) => <MenuItem key={w} icon="file" onClick={() => exportPdf(w)}>{w === 'D' ? 'Solo deload' : `Solo settimana ${w}`}</MenuItem>)}
+              {phases.map((ph) => <MenuItem key={ph.w} icon="file" onClick={() => exportPdf(ph.w)}>{onlyText(ph)}</MenuItem>)}
             </Menu>
           </span>
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altro" data-more><Icon n="more" s={18} /></button>}>
-            <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
+            <MenuItem icon="copy" onClick={dupPlan}>Duplica questo programma</MenuItem>
             <MenuSep />
-            <MenuItem icon="download" onClick={exportJson}>Esporta scheda (.json)</MenuItem>
+            <MenuItem icon="download" onClick={exportJson}>Esporta programma (.json)</MenuItem>
           </Menu>
         </>}
     </header>

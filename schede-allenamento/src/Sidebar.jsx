@@ -1,5 +1,6 @@
 // Colonna a destra dell'editor: note importanti, volume per muscolo, progressione e impostazioni avanzate. Qui anche i profili di progressione (ProfilesModal); la parte generale è in General.jsx.
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { phaseOf, phaseInText, programSummary, isWeekly } from '../../src/phases.js';
 import { Icon, Cell, Chip, Seg, TextCommit, Modal, fmtNum, cx } from './ui.jsx';
 import {
   MUSCLES, SPEC_GROUPS, SPEC_LABEL, LEVELS, weekList, weekInfo, weekVolume, volumeStatus, volOf,
@@ -27,7 +28,7 @@ function ImportantSection({ plan, dispatch }) {
     <section className={cx('side-sec imp-sec', filled && 'filled')} data-sec="important" data-important>
       <h4><Icon n="lock" s={13} /> Note importanti</h4>
       <TextCommit rows={2} value={plan.important} placeholder="es. infortunio da non caricare, da rivedere dopo 4 settimane…" onCommit={(v) => dispatch({ type: 'plan', patch: { important: v } })} data-important-text />
-      <p className="hint small">Solo per te: restano nella scheda e non compaiono nel PDF. Per una nota che il paziente deve leggere usa «Nota per il paziente».</p>
+      <p className="hint small">Solo per te: restano nel programma e non compaiono nel PDF. Per una nota che il paziente deve leggere usa «Nota per il paziente».</p>
     </section>
   );
 }
@@ -50,14 +51,14 @@ function VolumeSection({ plan, lib, allWeeks, baseWeek, week, hi, setHi, mode })
   return (
     <section className="side-sec" data-sec="volume">
       <div className="ph">
-        <h4>Volume per muscolo <small>{mode === 'base' ? 'sett. 1' : (week === 'MAP' ? 'sett. 1' : info.label)}</small></h4>
+        <h4>Volume per muscolo <small>{phaseInText(phaseOf(plan, mode === 'base' || week === 'MAP' ? '1' : w))}</small></h4>
       </div>
       <div className="kpis">
         <div><b>{total}</b><span>serie a settimana</span></div>
         <div><b>{cur.sessions.length}</b><span>sedute</span></div>
         <div><b>≈{Math.round(avgMin)}′</b><span>per seduta</span></div>
       </div>
-      {info.deload ? <div className="callout info"><Icon n="info" s={14} /> Deload: il volume cala di proposito, quindi le fasce non vengono segnalate.</div> : (low + high > 0 && <div className="callout warn"><Icon n="alert" s={14} /> {low > 0 && `${low} muscol${low === 1 ? 'o' : 'i'} sotto fascia`}{low > 0 && high > 0 && ' · '}{high > 0 && `${high} sopra fascia`}</div>)}
+      {info.deload ? <div className="callout info"><Icon n="info" s={14} /> Scarico: il volume cala di proposito, quindi le fasce non vengono segnalate.</div> : (low + high > 0 && <div className="callout warn"><Icon n="alert" s={14} /> {low > 0 && `${low} muscol${low === 1 ? 'o' : 'i'} sotto fascia`}{low > 0 && high > 0 && ' · '}{high > 0 && `${high} sopra fascia`}</div>)}
       <ul className="vlist">
         {rows.map((m) => {
           const t = plan.params.targets[m.id];
@@ -80,11 +81,11 @@ function VolumeSection({ plan, lib, allWeeks, baseWeek, week, hi, setHi, mode })
         })}
       </ul>
       <p className="hint small">La fascia chiara è l’intervallo indicativo per il livello scelto: sono solo avvisi, non bloccano nulla.</p>
-      <h5>Serie totali per settimana</h5>
-      <div className="spark" role="img" aria-label="Serie totali per settimana">
+      <h5>Serie a settimana, {isWeekly(plan.params) ? 'settimana per settimana' : 'scheda per scheda'}</h5>
+      <div className="spark" role="img" aria-label="Serie a settimana in ogni scheda">
         {weeks.map((wk, i) => (
-          <div key={wk} className={cx('sb', wk === w && mode !== 'base' && 'on', wk === 'D' && 'dl')} title={`${wk === 'D' ? 'Deload' : 'Sett. ' + wk}: ${totals[i]} serie`}>
-            <div className="sbar"><i style={{ height: (totals[i] / maxT) * 100 + '%' }} /></div><span>{wk === 'D' ? 'S' : wk}</span><em>{totals[i]}</em>
+          <div key={wk} className={cx('sb', wk === w && mode !== 'base' && 'on', wk === 'D' && 'dl')} title={`${phaseOf(plan, wk).label}: ${totals[i]} serie a settimana`}>
+            <div className="sbar"><i style={{ height: (totals[i] / maxT) * 100 + '%' }} /></div><span>{wk === 'D' ? 'Sc' : wk}</span><em>{totals[i]}</em>
           </div>
         ))}
       </div>
@@ -101,9 +102,7 @@ function ProgressionSection({ plan, dispatch }) {
   return (
     <section className="side-sec" data-sec="prog">
       <h4>Progressione</h4>
-      <p className="hint small">Le settimane si calcolano da sole in base al tipo di ogni esercizio: le vedi tutte in «Settimane».</p>
-      <Field label="Settimane di carico"><Seg small label="Settimane" value={p.weeks} onChange={(v) => dispatch({ type: 'param', key: 'weeks', value: v })} options={[3, 4, 5, 6, 7, 8].map((n) => ({ v: n, l: String(n) }))} /></Field>
-      <Field label="Deload finale"><label className="chk"><input type="checkbox" checked={p.deload} onChange={(e) => dispatch({ type: 'param', key: 'deload', value: e.target.checked })} /> includi settimana di scarico</label></Field>
+      <p className="hint small" data-prog-hint>{programSummary(plan).text}. Numero di {isWeekly(p) ? 'settimane' : 'schede'}, durate e scarico si cambiano nel riquadro «{isWeekly(p) ? 'Settimane del programma' : 'Schede e durata'}» della pagina Professionista; i valori di ogni {isWeekly(p) ? 'settimana' : 'scheda'} li vedi in «{isWeekly(p) ? 'Settimane' : 'Schede'}».</p>
       <Field label="Scala di sforzo"><Seg small label="Scala" value={p.scale} onChange={(v) => dispatch({ type: 'param', key: 'scale', value: v })} options={[{ v: 'RIR', l: 'RIR' }, { v: 'RPE', l: 'RPE' }]} /></Field>
       <p className="hint small">{p.scale === 'RPE' ? 'RPE = 10 − RIR: RPE 8 equivale a 2 ripetizioni in riserva.' : 'RIR = ripetizioni in riserva prima del cedimento.'} Cambiare scala non modifica i dati, solo come sono mostrati.</p>
       <Field className="stack" label="Livello del paziente" hint="Serve per le fasce di volume consigliate."><select className="sel" value={p.level} onChange={(e) => dispatch({ type: 'level', level: e.target.value })}>{Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v.label} · {v.range[0]}–{v.range[1]} serie/sett.</option>)}</select></Field>
@@ -135,25 +134,25 @@ function AdvancedSection({ plan, dispatch, openProfiles, confirm }) {
         <div className="adv-b">
           <div className="psec">
             <h5>Tipi di esercizio</h5>
-            <p className="hint small">Ogni esercizio ha un «tipo» (Principale, Secondario, Isolamento, Core) che decide come cambiano ripetizioni, recuperi e {p.scale} da una settimana all’altra. Qui li modifichi.</p>
+            <p className="hint small">Ogni esercizio ha un «tipo» (Principale, Secondario, Isolamento, Core) che decide come cambiano ripetizioni, recuperi e {p.scale} da una {isWeekly(p) ? 'settimana' : 'scheda'} all’altra. Qui li modifichi.</p>
             <button type="button" className="btn" onClick={openProfiles}><Icon n="sliders" s={14} /> Modifica i tipi ({plan.profiles.length})</button>
           </div>
 
           <div className="psec">
             <h5>Valori scritti a mano</h5>
             <p className="hint small">
-              <b>{fx}</b> valori «per tutte le settimane» (celle con il puntino verde nella pagina Professionista) · <b>{ov}</b> modifiche di una sola settimana (puntino arancione in «Settimane»).
+              <b>{fx}</b> valori «per tutte le {isWeekly(p) ? 'settimane' : 'schede'}» (celle con il puntino verde nella pagina Professionista) · <b>{ov}</b> modifiche di una sola {isWeekly(p) ? 'settimana' : 'scheda'} (puntino arancione in «{isWeekly(p) ? 'Settimane' : 'Schede'}»).
             </p>
             <div className="btn-col">
-              {ov > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: 'Annullare le modifiche di una sola settimana?', body: `Le ${ov} modifiche (serie, ripetizioni, recuperi, ${p.scale}) saranno rimosse e le settimane tornano a essere calcolate dalla progressione.`, yes: 'Annulla le modifiche', onYes: () => dispatch({ type: 'regen' }) })}>Annulla le {ov} modifiche di settimana</button>}
-              {fx > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: 'Tornare ai valori dei tipi di esercizio?', body: `I ${fx} valori scritti a mano «per tutte le settimane» (ripetizioni, recuperi, ${p.scale}) saranno rimossi: tornano quelli del tipo di ogni esercizio.`, yes: 'Ripristina', onYes: () => dispatch({ type: 'regen', fixed: true }) })}>Ripristina i {fx} valori per tutte le settimane</button>}
+              {ov > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: `Annullare le modifiche di una sola ${isWeekly(p) ? 'settimana' : 'scheda'}?`, body: `Le ${ov} modifiche (serie, ripetizioni, recuperi, ${p.scale}) saranno rimosse e le ${isWeekly(p) ? 'settimane' : 'schede'} tornano a essere calcolate dalla progressione.`, yes: 'Annulla le modifiche', onYes: () => dispatch({ type: 'regen' }) })}>Annulla le {ov} modifiche di una sola {isWeekly(p) ? 'settimana' : 'scheda'}</button>}
+              {fx > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: 'Tornare ai valori dei tipi di esercizio?', body: `I ${fx} valori scritti a mano «per tutte le ${isWeekly(p) ? 'settimane' : 'schede'}» (ripetizioni, recuperi, ${p.scale}) saranno rimossi: tornano quelli del tipo di ogni esercizio.`, yes: 'Ripristina', onYes: () => dispatch({ type: 'regen', fixed: true }) })}>Ripristina i {fx} valori scritti a mano</button>}
             </div>
           </div>
 
           <div className="psec">
-            <h5>Mesociclo</h5>
-            {p.deload && <Field label="Serie nel deload" hint="rispetto alla sett. 1"><Seg small label="Deload" value={p.deloadFactor} onChange={(v) => dispatch({ type: 'param', key: 'deloadFactor', value: v })} options={[{ v: 0.5, l: '50%' }, { v: 0.67, l: '67%' }, { v: 0.75, l: '75%' }]} /></Field>}
-            <Field label="Cambio esercizi" hint="varianti del blocco 2 ogni…"><Seg small label="Blocco" value={p.blockLen} onChange={(v) => dispatch({ type: 'param', key: 'blockLen', value: v })} options={[2, 3, 4].map((n) => ({ v: n, l: n + ' sett.' }))} /></Field>
+            <h5>Scarico e cambio esercizi</h5>
+            {p.deload && <Field label="Serie nello scarico" hint={`rispetto a ${phaseInText(phaseOf(plan, '1'))}`}><Seg small label="Scarico" value={p.deloadFactor} onChange={(v) => dispatch({ type: 'param', key: 'deloadFactor', value: v })} options={[{ v: 0.5, l: '50%' }, { v: 0.67, l: '67%' }, { v: 0.75, l: '75%' }]} /></Field>}
+            <Field label="Cambio esercizi" hint={`varianti del gruppo 2 ogni… (${isWeekly(p) ? 'settimane' : 'schede'})`}><Seg small label="Blocco" value={p.blockLen} onChange={(v) => dispatch({ type: 'param', key: 'blockLen', value: v })} options={[2, 3, 4].map((n) => ({ v: n, l: String(n) }))} /></Field>
           </div>
 
           <div className="psec">
@@ -179,7 +178,7 @@ function AdvancedSection({ plan, dispatch, openProfiles, confirm }) {
 
           <div className="psec">
             <h5>Specializzazioni</h5>
-            <p className="hint small">Nelle settimane scelte, il primo esercizio del gruppo in ogni seduta riceve serie in più e gli esercizi del gruppo ricevono la nota «Specializzazione…». Per una priorità fissa spunta tutte le settimane.</p>
+            <p className="hint small">Nelle {isWeekly(p) ? 'settimane scelte' : 'schede scelte'}, il primo esercizio del gruppo in ogni seduta riceve serie in più e gli esercizi del gruppo ricevono la nota «Specializzazione…». Per una priorità fissa spuntale tutte.</p>
             <div className="spec">
               {loadWeeks.map((wn) => {
                 const r = specFor(wn);
@@ -187,7 +186,7 @@ function AdvancedSection({ plan, dispatch, openProfiles, confirm }) {
                   <div key={wn} className="specrow">
                     <b>S{wn}</b>
                     <div className="chips">{SPEC_GROUPS.map((g) => <Chip key={g} tone="sel" on={r.groups.includes(g)} onClick={() => setSpec(wn, { groups: r.groups.includes(g) ? r.groups.filter((x) => x !== g) : [...r.groups, g] })}>{SPEC_LABEL[g]}</Chip>)}</div>
-                    {r.groups.length > 0 && <select className="sel mini" value={r.extra} onChange={(e) => setSpec(wn, { extra: Number(e.target.value) })} aria-label={`Serie in più nella settimana ${wn}`}>{[1, 2, 3].map((n) => <option key={n} value={n}>+{n}</option>)}</select>}
+                    {r.groups.length > 0 && <select className="sel mini" value={r.extra} onChange={(e) => setSpec(wn, { extra: Number(e.target.value) })} aria-label={`Serie in più in ${phaseOf(plan, String(wn)).label}`}>{[1, 2, 3].map((n) => <option key={n} value={n}>+{n}</option>)}</select>}
                   </div>
                 );
               })}
@@ -218,11 +217,12 @@ export function ProfilesModal({ plan, dispatch, onClose }) {
     prevLen.current = plan.profiles.length;
   }, [plan.profiles.length]);
   const scale = plan.params.scale;
-  const heads = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Deload'];
+  const heads = ['1', '2', '3', '4', '5', '6', 'Scarico'];
+  const ww = isWeekly(plan.params) ? 'settimana' : 'scheda';
   const wave = (i, field, value) => dispatch({ type: 'profile.wave', id: prof.id, week: i, field, value });
   return (
     <Modal title="Tipi di esercizio e progressione" onClose={onClose} wide>
-      <p className="hint">Ogni colonna è una settimana. Se la scheda ha più di 6 settimane di carico il ciclo ricomincia da S1; il deload usa l’ultima colonna. I valori modificati si applicano a tutti gli esercizi di questo tipo, tranne a quelli che hai scritto a mano.</p>
+      <p className="hint">Ogni colonna è una {ww} del programma (1 = {ww} 1). Con più di 6 {ww === 'scheda' ? 'schede' : 'settimane'} il ciclo ricomincia dalla colonna 1; lo scarico usa l’ultima colonna. I valori modificati si applicano a tutti gli esercizi di questo tipo, tranne a quelli che hai scritto a mano.</p>
       <div className="prof-top">
         <select className="sel" value={prof.id} onChange={(e) => setSel(e.target.value)} aria-label="Tipo">{profiles.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
         <TextCommit multiline={false} className="prof-name" value={prof.name} onCommit={(t) => t.trim() && dispatch({ type: 'profile.rename', id: prof.id, name: t.trim() })} aria-label="Nome del tipo" />
@@ -240,7 +240,7 @@ export function ProfilesModal({ plan, dispatch, onClose }) {
           </tbody>
         </table>
       </div>
-      <p className="hint small">Δ serie si somma alle serie di base dell’esercizio (nel deload le serie sono invece ridotte in percentuale, vedi Avanzate).</p>
+      <p className="hint small">Δ serie si somma alle serie di base dell’esercizio (nello scarico le serie sono invece ridotte in percentuale, vedi Avanzate).</p>
     </Modal>
   );
 }

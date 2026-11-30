@@ -1,6 +1,7 @@
 // Schede di allenamento: schermata principale. Tiene lo stato (protocolli, schede, esercizi), il salvataggio automatico, le esportazioni e sceglie tra Home, editor e vista paziente.
 // I pezzi che non dipendono dallo stato stanno in app/: storico annulla/ripeti, importazione file, comandi per lo Studio, guida, barra in alto, finestre di dialogo.
 import React, { useState, useReducer, useMemo, useEffect, useRef } from 'react';
+import { phaseOf } from '../../src/phases.js';
 import { Toast } from './ui.jsx';
 import Editor from './Editor.jsx';
 import { SidePanel, ProfilesModal } from './Sidebar.jsx';
@@ -69,7 +70,7 @@ function App() {
   const setProtoEdit = (v) => { protoRef.current = v; setProtoEditState(v); };
   const protoDirty = !!(protoEdit && plan && protoBase.current && !sameJson(plan, protoBase.current));
 
-  const [view, setView] = useState('pro'); // 'pro' = Professionista, 'patient' = Paziente, 'weeks' = Settimane
+  const [view, setView] = useState('pro'); // 'pro' = Professionista, 'patient' = Paziente, 'weeks' = Schede
   const [week, setWeek] = useState('MAP');
   const [hi, setHi] = useState(null);
   const [picker, setPicker] = useState(null);
@@ -100,7 +101,7 @@ function App() {
     if (!plan) return;
     const p = { ...plan }; delete p.draft;
     const next = plansRef.current.some((x) => x.id === p.id) ? plansRef.current.map((x) => (x.id === p.id ? p : x)) : [p, ...plansRef.current];
-    plansRef.current = next; setPlans(next); store.set('plans', next); setSavedAt(new Date()); flash('Scheda salvata');
+    plansRef.current = next; setPlans(next); store.set('plans', next); setSavedAt(new Date()); flash('Programma salvato');
   };
   const persistNow = () => { if (planRef.current && !protoRef.current) persistPlan(planRef.current); };
   useEffect(() => {
@@ -147,14 +148,14 @@ function App() {
       const pendA = (who.surname || who.name) && plansRef.current.find((x) => x.draft && x.protocolId === 'auto' && !x.copyOfLast && sw(x.client || {}));
       if (pendA) p.id = pendA.id;
       openPlan(p); persistPlan(p, true);
-      flash(p.autoNotes && p.autoNotes.length ? p.autoNotes[0] : 'Scheda creata dalle impostazioni: modificala come vuoi, poi «Salva come protocollo» la rende riusabile');
+      flash(p.autoNotes && p.autoNotes.length ? p.autoNotes[0] : 'Programma creato dalle impostazioni: modificalo come vuoi, poi «Salva come protocollo» lo rende riusabile');
       return;
     }
     const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
     // una scheda «in sospeso» dello stesso protocollo e paziente non si duplica: si riapre (le copie nascono solo da «Nuova scheda dall'ultima»)
     const sameWho = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
     const pend = plansRef.current.find((x) => x.draft && !x.copyOfLast && x.protocolId === p.protocolId && x.variant === p.variant && sameWho(x.client || {}));
-    if (pend && (who.surname || who.name)) { openPlan(clone(pend)); flash('Hai già una scheda in sospeso di questo tipo: l\'ho riaperta'); return; }
+    if (pend && (who.surname || who.name)) { openPlan(clone(pend)); flash('Hai già un programma in sospeso di questo tipo: l\'ho riaperto'); return; }
     if (setup.level) { p.params.level = setup.level; p.params.targets = targetsForLevel(setup.level); }
     if (setup.weeks) p.params.weeks = Number(setup.weeks);
     if (setup.deload) p.params.deload = setup.deload === 'si';
@@ -167,14 +168,14 @@ function App() {
     const src = plansRef.current.find((x) => x.id === id); if (!src) return;
     leaveProto();
     const pend = plansRef.current.find((x) => x.draft && x.copyOfLast && x.copyOf === src.id);
-    if (pend) { openPlan(clone(pend)); if (!quiet) flash('C\'era già una nuova scheda in sospeso partita da questa: l\'ho riaperta'); return; }
+    if (pend) { openPlan(clone(pend)); if (!quiet) flash('C\'era già un nuovo programma in sospeso partito da questo: l\'ho riaperto'); return; }
     const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; p.copyOf = src.id; delete p.log; // il registro dei carichi resta nel piano di origine
     // rosso: ciò che cambia rispetto alla scheda di partenza; il rosso vecchio (base e segni a mano) non si porta dietro
     p.base = changeBase({ ...src, base: null }, lib); delete p.showChanges;
     for (const sess of p.sessions) for (const b of sess.blocks) delete b.red;
-    openPlan(p); persistPlan(p, true); if (!quiet) flash('Nuova scheda creata dall\'ultima salvata');
+    openPlan(p); persistPlan(p, true); if (!quiet) flash('Nuovo programma creato dall\'ultimo salvato');
   };
-  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Scheda duplicata'); };
+  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Programma duplicato'); };
   const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
   const goHome = () => { persistNow(); leaveProto(); hdispatch({ type: 'close' }); };
 
@@ -230,7 +231,7 @@ function App() {
         if (kind === 'protocols') { importProtocols(file); return; }
         const p = planFromFile(j, EMBED && ctxPatient ? ctxPatient : null, COVER);
         leaveProto();
-        openPlan(p); flash('Scheda importata');
+        openPlan(p); flash('Programma importato');
       } catch (e) { flash('File non valido: serve un .json esportato da questo programma'); }
     };
     r.readAsText(file);
@@ -244,12 +245,12 @@ function App() {
   const exportJson = async () => {
     const data = JSON.stringify(plan, null, 2);
     const r = await saveFile(planFileName(plan) + '.json', data);
-    if (r.ok) flash('Scheda esportata (.json)');
+    if (r.ok) flash('Programma esportato (.json)');
     else if (r.reason === 'declined') flash('Esportazione annullata');
-    else setFallback({ title: 'Copia la scheda (.json)', text: data, hint: 'Incolla il testo in un file con estensione .json: potrai reimportarlo dalla pagina di scelta del protocollo.' });
+    else setFallback({ title: 'Copia il programma (.json)', text: data, hint: 'Incolla il testo in un file con estensione .json: potrai reimportarlo dalla pagina di scelta del protocollo.' });
   };
   const failMsg = (r) => (r.reason === 'declined' ? 'Salvataggio annullato' : r.reason === 'rate_limited' ? 'C\'è già una richiesta di salvataggio aperta: attendi un momento e riprova' : 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai');
-  // `week` = una settimana sola ('1', '2'… o 'D') o 'all'; senza, vale la scelta della vista Paziente («Settimane incluse»)
+  // `week` = una scheda sola ('1', '2'… o 'D') o 'all'; senza, vale la scelta della vista Paziente («Schede incluse»)
   const exportPdf = async (week) => {
     const w = typeof week === 'string' ? week : plan.clientView.weeks || 'all';
     const p = w === plan.clientView.weeks ? plan : { ...plan, clientView: { ...plan.clientView, weeks: w } };
@@ -257,7 +258,7 @@ function App() {
     try {
       const blob = await makePlanPdfBlob({ plan: p, allWeeks });
       const r = await saveFile(planFileName(plan, w) + '.pdf', blob);
-      flash(r.ok ? (w === 'all' ? 'PDF per il paziente pronto' : `PDF ${w === 'D' ? 'del deload' : 'della settimana ' + w} pronto`) : failMsg(r));
+      flash(r.ok ? (w === 'all' ? 'PDF per il paziente pronto' : `PDF pronto: ${phaseOf(plan, w).label}`) : failMsg(r));
     } catch (e) { flash('Operazione non riuscita: ' + ((e && e.message) || 'errore')); }
     setBusy(false);
   };
@@ -271,17 +272,17 @@ function App() {
       try {
         const { merged, added } = mergeFoldersFile(String(r.result), plansRef.current);
         plansRef.current = merged; setPlans(merged); store.set('plans', merged); setPlansSig(sigOf(merged));
-        flash(`Importate ${added} schede`);
-      } catch (e) { flash('File non valido: serve un file di schede esportato da questo programma'); }
+        flash(`Importati ${added} programmi`);
+      } catch (e) { flash('File non valido: serve un file di programmi di allenamento esportato da qui'); }
     };
     r.readAsText(file);
   };
   const saveHtml = async () => {
     const html = clientDocHtml(plan, allWeeks);
     const r = await saveFile(planFileName(plan, plan.clientView.weeks) + '.html', html);
-    if (r.ok) flash('Scheda scaricata: aprila e usa Stampa → Salva come PDF');
+    if (r.ok) flash('Pagina scaricata: aprila e usa Stampa → Salva come PDF');
     else if (r.reason === 'declined') flash('Download annullato');
-    else setFallback({ title: 'Copia la scheda (HTML)', text: html, hint: 'Incolla il codice in un file .html e aprilo nel browser: poi Stampa → Salva come PDF.' });
+    else setFallback({ title: 'Copia la pagina (HTML)', text: html, hint: 'Incolla il codice in un file .html e aprilo nel browser: poi Stampa → Salva come PDF.' });
   };
   const copyClient = async (wk) => {
     const text = clientText(plan, allWeeks, wk);
@@ -340,7 +341,7 @@ function App() {
           {protoEdit && (
             <div className="proto-banner" role="status" data-proto-banner>
               <b>Stai modificando un tuo protocollo</b>
-              <span>«{protoEdit.name}». Le modifiche valgono solo se le salvi con «Salva protocollo»: le schede già create non cambiano.</span>
+              <span>«{protoEdit.name}». Le modifiche valgono solo se le salvi con «Salva protocollo»: i programmi già creati non cambiano.</span>
             </div>
           )}
 

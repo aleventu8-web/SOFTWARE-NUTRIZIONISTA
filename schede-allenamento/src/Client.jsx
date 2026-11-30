@@ -6,6 +6,7 @@ import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
 import { images, blobUrlOf, useExImages } from './eximg.js';
 import { genForClient } from './general.js';
+import { phaseList, phaseOf, onlyText, isWeekly, fmtPhaseDur, fmtDay } from '../../src/phases.js';
 
 // ---------- utilità ----------
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -50,6 +51,14 @@ export function exIdsOf(chosenWeeks) {
   }
   return ids;
 }
+// sotto il titolo di una scheda, se il professionista lo sceglie: «8 settimane · dal 1 dic 2026 al 25 gen 2027»
+export function phaseSub(wk, cv) {
+  if (!cv || !cv.showPhaseDur || !wk.dur) return '';
+  const d = fmtPhaseDur(wk.dur);
+  return wk.start ? `${d} · dal ${fmtDay(wk.start)} al ${fmtDay(wk.end)}` : d;
+}
+// titolo e sottotitolo della copertina: una scheda sola o tutto il programma
+export const kickerOf = (plan, chosen) => (chosen.length === 1 && weekList(plan.params).length > 1 ? 'Scheda di allenamento' : 'Programma di allenamento');
 export function chosenWeeks(plan, allWeeks) {
   const cv = plan.clientView;
   const weeks = weekList(plan.params);
@@ -73,11 +82,11 @@ function exCell(ctx, exId, name, noteHtml) {
 // ---------- scheda del paziente (HTML) ----------
 // c'è almeno una riga in rosso nelle settimane scelte? (la legenda compare solo allora)
 export const anyChg = (weeks) => weeks.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)));
-function coverHtml(plan, cv, hasChg) {
+function coverHtml(plan, cv, hasChg, kicker) {
   const who = whoOf(plan);
   const out = [];
-  out.push(`<header class="cs-cover"><div class="cs-kicker">Scheda di allenamento</div><h1>${esc(who ? who.toUpperCase() : 'NOME COGNOME')}</h1><div class="cs-meta">${esc(fmtDate(plan.date))} · ${esc(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + esc(plan.variant) : ''}</div></header>`);
-  if (hasChg) out.push('<p class="cs-legend">In rosso le modifiche rispetto alla scheda precedente.</p>');
+  out.push(`<header class="cs-cover"><div class="cs-kicker">${esc(kicker)}</div><h1>${esc(who ? who.toUpperCase() : 'NOME COGNOME')}</h1><div class="cs-meta">${esc(fmtDate(plan.date))} · ${esc(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + esc(plan.variant) : ''}</div></header>`);
+  if (hasChg) out.push('<p class="cs-legend">In rosso le modifiche rispetto al programma precedente.</p>');
   if (plan.planNote) out.push(`<p class="cs-plannote">${nl(plan.planNote)}</p>`);
   const gen = genForClient(plan);
   if (gen.length) out.push(`<section class="cs-gen">${gen.map(genHtml).join('')}</section>`);
@@ -108,8 +117,8 @@ function sessionHtml(plan, rs, cv, N, ctx) {
 
 function weekHtml(plan, wk, cv, ctx) {
   const N = 4 + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
-  const title = wk.deload ? 'Settimana di scarico (deload)' : `Settimana ${wk.n}`;
-  return `<section class="cs-week"><h2 class="cs-wk">${esc(title)}</h2>${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N, ctx)).join('')}</section>`;
+  const sub = phaseSub(wk, cv);
+  return `<section class="cs-week"><h2 class="cs-wk">${esc(wk.label)}</h2>${sub ? `<p class="cs-wdur">${esc(sub)}</p>` : ''}${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N, ctx)).join('')}</section>`;
 }
 
 export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
@@ -120,7 +129,7 @@ export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
   const t = plan.text;
   const pro = proOf(plan);
   const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(pro.name)}</b><span>${esc(pro.role)}</span><span>${esc(pro.web)}</span></div></footer>`;
-  return coverHtml(plan, cv, anyChg(chosen)) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + foot;
+  return coverHtml(plan, cv, anyChg(chosen), kickerOf(plan, chosen)) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + foot;
 }
 
 export function clientDocHtml(plan, allWeeks) {
@@ -144,7 +153,8 @@ export function clientText(plan, allWeeks, weekKey) {
   const who = whoOf(plan);
   const L = [];
   L.push(`*SCHEDA DI ALLENAMENTO*${who ? ' — ' + who.toUpperCase() : ''}`);
-  L.push(w.deload ? '_Settimana di scarico (deload)_' : `_Settimana ${w.n}_`);
+  const sub = phaseSub(w, cv);
+  L.push(`_${w.label}${sub ? ' · ' + sub : ''}_`);
   if (w.note) L.push(w.note);
   if (plan.planNote) L.push('', plan.planNote);
   const eff = (r, withSets) => (r.cardio ? [`${r.sets > 1 ? r.sets + ' × ' : ''}${fmtDur(r.reps)}`, r.intensity || null].filter(Boolean).join(' · ') : [
@@ -175,12 +185,14 @@ export function clientText(plan, allWeeks, weekKey) {
 }
 
 // ---------- vista paziente (anteprima + opzioni) ----------
-const OPT = [['general', 'Parte generale (testi iniziali)']];
+const OPT = [['general', 'Parte generale (testi iniziali)'], ['showPhaseDur', 'Durata e date di ogni scheda']];
 const COLS = [['showRest', 'Recuperi'], ['showRir', 'RIR / RPE'], ['showNotes', 'Note sugli esercizi'], ['showDuration', 'Durata stimata della seduta']];
 
 export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml, onCopyText, busy, week }) {
   const cv = plan.clientView;
   const weeks = weekList(plan.params);
+  const phases = phaseList(plan);
+  const page = isWeekly(plan.params) ? 'Settimane' : 'Schede';
   const im = useExImages();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const html = useMemo(() => clientSheetHtml(plan, allWeeks, 'blob'), [plan, allWeeks, im.rev]);
@@ -196,7 +208,7 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
       <aside className="client-opts">
         <div className="panel">
           <div className="ph"><h4>Vista paziente</h4></div>
-          <p className="hint small">È la scheda che riceve il paziente: pulita, senza appunti privati. Cambia cosa mostrare e scarica o copia il risultato.</p>
+          <p className="hint small">È ciò che riceve il paziente: pulito, senza appunti privati. Cambia cosa mostrare e scarica o copia il risultato.</p>
 
           <section className="psec">
             <h5>Contenuto</h5>
@@ -215,25 +227,25 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
             {im.count === 0 && im.canShow && <p className="hint small">Dal «Database esercizi» puoi aggiungere le immagini: qui compariranno accanto ai nomi.</p>}
           </section>
           <section className="psec">
-            <h5>Settimane incluse</h5>
-            <select className="sel" value={cv.weeks === 'all' || weeks.includes(cv.weeks) ? cv.weeks : 'all'} onChange={(e) => set({ weeks: e.target.value })} aria-label="Settimane incluse">
-              <option value="all">Tutta la scheda ({weeks.length} sett.)</option>
-              {weeks.map((w) => <option key={w} value={w}>{w === 'D' ? 'Solo deload' : `Solo settimana ${w}`}</option>)}
+            <h5>{page} incluse</h5>
+            <select className="sel" value={cv.weeks === 'all' || weeks.includes(cv.weeks) ? cv.weeks : 'all'} onChange={(e) => set({ weeks: e.target.value })} aria-label={`${page} incluse`}>
+              <option value="all">Tutto il programma ({weeks.length} {page.toLowerCase()})</option>
+              {phases.map((ph) => <option key={ph.w} value={ph.w}>{onlyText(ph)}</option>)}
             </select>
           </section>
 
           <div className={cx('callout', (hidden.notes + hidden.blocks) ? 'info' : 'ok')}>
             <Icon n="lock" s={14} />
-            <span>{(hidden.notes + hidden.blocks) === 0 ? 'Nessun appunto privato nella scheda.' : <>Nascosti al paziente: <b>{hidden.notes}</b> appunt{hidden.notes === 1 ? 'o privato' : 'i privati'}{hidden.blocks > 0 && <> · <b>{hidden.blocks}</b> blocc{hidden.blocks === 1 ? 'o' : 'hi'} «solo professionista»</>}.</>}</span>
+            <span>{(hidden.notes + hidden.blocks) === 0 ? 'Nessun appunto privato nel programma.' : <>Nascosti al paziente: <b>{hidden.notes}</b> appunt{hidden.notes === 1 ? 'o privato' : 'i privati'}{hidden.blocks > 0 && <> · <b>{hidden.blocks}</b> blocc{hidden.blocks === 1 ? 'o' : 'hi'} «solo professionista»</>}.</>}</span>
           </div>
 
           <section className="psec">
             <h5>Consegna</h5>
             <div className="btn-col">
-              <button type="button" className="btn primary" disabled={busy} onClick={() => onPdf()} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : cv.weeks && cv.weeks !== 'all' && weeks.includes(cv.weeks) ? `Scarica PDF · ${cv.weeks === 'D' ? 'solo deload' : 'solo settimana ' + cv.weeks}` : 'Scarica PDF per il paziente'}</button>
+              <button type="button" className="btn primary" disabled={busy} onClick={() => onPdf()} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : cv.weeks && cv.weeks !== 'all' && weeks.includes(cv.weeks) ? `Scarica PDF · ${onlyText(phaseOf(plan, cv.weeks)).replace(/^Solo/, 'solo')}` : 'Scarica PDF per il paziente'}</button>
               <div className="inl-row">
-                <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label="Settimana da copiare">
-                  {weeks.map((w) => <option key={w} value={w}>{w === 'D' ? 'Deload' : `Settimana ${w}`}</option>)}
+                <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label={`${page === 'Schede' ? 'Scheda' : 'Settimana'} da copiare`}>
+                  {phases.map((ph) => <option key={ph.w} value={ph.w}>{ph.label}</option>)}
                 </select>
                 <button type="button" className="btn" onClick={() => onCopyText(twSafe)}><Icon n="copy" s={14} /> Copia testo</button>
               </div>

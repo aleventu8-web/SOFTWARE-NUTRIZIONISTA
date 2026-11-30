@@ -127,7 +127,7 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
           )}
           {scopeInfo && !scopeInfo.deload && (
             <div className="scope" role="radiogroup" aria-label="Dove applicare la sostituzione">
-              <label className="chk"><input type="radio" name="scope" checked={scope === 'block'} onChange={() => setScope('block')} /> {scopeInfo.range ? `In tutte le settimane ${scopeInfo.range}${scopeInfo.variant === 1 ? '' : ' (e nel deload)'}` : (scopeInfo.variant === 1 ? 'Per tutto il 2° gruppo di settimane' : 'Per tutto il 1° gruppo di settimane (e il deload)')}</label>
+              <label className="chk"><input type="radio" name="scope" checked={scope === 'block'} onChange={() => setScope('block')} /> {scopeInfo.range ? `In tutte le ${scopeInfo.all || 'schede'} ${scopeInfo.range}${scopeInfo.variant === 1 ? '' : ' (e nello scarico)'}` : (scopeInfo.variant === 1 ? `Per tutto il 2° gruppo di ${scopeInfo.all || 'schede'}` : `Per tutto il 1° gruppo di ${scopeInfo.all || 'schede'} (e lo scarico)`)}</label>
               <label className="chk"><input type="radio" name="scope" checked={scope === 'week'} onChange={() => setScope('week')} /> Solo {scopeInfo.label}</label>
             </div>
           )}

@@ -1,5 +1,6 @@
 // Pagina di scelta: paziente e data, impostazioni iniziali facoltative, protocolli (di serie e propri), cartelle dei pazienti con le loro schede, esportazione e importazione.
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { programSummary } from '../../src/phases.js';
 import { Icon, Menu, MenuItem, Seg, Chip } from './ui.jsx';
 import { uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
@@ -52,6 +53,7 @@ function ProtocolCard({ p, vid, setVid, canUse, showUse, onUse, onEdit, onRename
       {p.desc && <p className="pc-d">{p.desc}</p>}
       <div className="pc-s">{v.sessions.map((s) => <Chip key={s.id} tone="muscle">{s.name}</Chip>)}</div>
       <div className="pc-m">{v.sessions.length} sedut{v.sessions.length === 1 ? 'a' : 'e'} · {nEx} esercizi/gruppi</div>
+      <div className="pc-m" data-pc-phases>{programSummary({ params: p.params || {} }).text}</div>
       {p.variants.length > 1 && <div className="pc-v"><Seg small label="Variante" value={v.id} onChange={setVid} options={p.variants.map((x) => ({ v: x.id, l: x.label }))} /></div>}
       <div className="pc-act">
         {showUse && <button type="button" className="btn primary sm" disabled={!canUse} onClick={onUse}>Usa questo protocollo</button>}
@@ -152,22 +154,22 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
     <div className="home">
       <header className="home-h">
         <div>
-          <h1>{E ? (ctx ? 'Nuova scheda di allenamento' : 'Protocolli di allenamento') : 'Schede di allenamento'}</h1>
+          <h1>{E ? (ctx ? 'Nuovo programma di allenamento' : 'Protocolli di allenamento') : 'Programmi di allenamento'}</h1>
           <p>{E
             ? (ctx
-              ? 'Imposta i parametri e crea la scheda, oppure parti da un protocollo salvato: la scheda si salva da sola nella cartella del paziente.'
+              ? 'Imposta i parametri e crea il programma, oppure parti da un protocollo salvato: il programma si salva da solo nella cartella del paziente.'
               : 'Modifica, duplica, riordina o aggiungi i protocolli: restano nella tua libreria e li ritrovi per ogni paziente.')
-            : 'Scrivi il paziente e la data, poi scegli il protocollo. Ogni scheda si salva da sola: ai controlli usa «Nuova scheda dall\'ultima».'}</p>
+            : 'Scrivi il paziente e la data, poi scegli il protocollo. Ogni programma si salva da solo: ai controlli usa «Nuovo programma dall\'ultimo».'}</p>
         </div>
         <div className="home-actions">
           {!E && <button type="button" className="btn" onClick={onExercises} data-tour="h-exlib"><Icon n="book" s={14} /> Esercizi</button>}
           {!E && <button type="button" className="btn" onClick={onGuide}><Icon n="info" s={14} /> Guida</button>}
           <input ref={fileRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFile(f); e.target.value = ''; }} />
-          {(!E || ctx) && <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}><Icon n="upload" s={14} /> Importa scheda (.json)</button>}
+          {(!E || ctx) && <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()}><Icon n="upload" s={14} /> Importa programma (.json)</button>}
         </div>
       </header>
 
-      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>Le schede restano solo in questo browser</b> (nessun server): esporta spesso le cartelle in un file e tienilo in una cartella protetta. Per l’archivio completo dei pazienti usa il programma unico «Software Coach».</span></div>}
+      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>I programmi restano solo in questo browser</b> (nessun server): esporta spesso le cartelle in un file e tienilo in una cartella protetta. Per l’archivio completo dei pazienti usa il programma unico «Software Coach».</span></div>}
 
       {E && ctx && (
         <section className="card visit-ctx" data-tour="h-cliente">
@@ -176,15 +178,15 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
               <span className="avatar" aria-hidden="true">{initials(ctx.surname, ctx.name)}</span>
               <div>
                 <b>{`${ctx.surname} ${ctx.name}`.trim()}</b>
-                <span className="muted">{mine.length ? `${mine.length} ${mine.length === 1 ? 'scheda' : 'schede'} già in cartella` : 'Prima scheda di allenamento'}</span>
+                <span className="muted">{mine.length ? `${mine.length} ${mine.length === 1 ? 'programma' : 'programmi'} già in cartella` : 'Primo programma di allenamento'}</span>
               </div>
             </div>
-            <label className="fld visit-date"><span>Data della scheda</span><input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+            <label className="fld visit-date"><span>Data del programma</span><input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
           </div>
           {lastPlan && (
             <div className="visit-found">
-              <span>Controllo di routine? Parti dalla scheda del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e la aggiorni.</span>
-              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Nuova scheda dall'ultima</button>
+              <span>Controllo di routine? Parti dal programma del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e lo aggiorni.</span>
+              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Nuovo programma dall'ultimo</button>
             </div>
           )}
         </section>
@@ -203,7 +205,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
         <div className="grid3">
           <label className="fld"><span>Cognome</span><input className="inp" value={surname} onChange={(e) => setSurname(e.target.value)} placeholder="es. Rossi" autoComplete="off" /></label>
           <label className="fld"><span>Nome</span><input className="inp" value={name} onChange={(e) => setName(e.target.value)} placeholder="es. Mario" autoComplete="off" /></label>
-          <label className="fld"><span>Data della scheda</span><input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
+          <label className="fld"><span>Data del programma</span><input className="inp" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></label>
         </div>
       </section>}
 
@@ -212,10 +214,10 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
           <summary>
             <span className="sd-t">Impostazioni iniziali</span>
             <small className="sd-line" data-setup-line>{autoLine(auto)}{patCons && patCons.train && !touched.current ? ' · dall\'anamnesi' : ''}</small>
-            <button type="button" className="btn primary sm" onClick={(e) => { e.preventDefault(); useAuto(auto); }} data-auto-create><Icon n="plus" s={13} /> Crea la scheda</button>
+            <button type="button" className="btn primary sm" onClick={(e) => { e.preventDefault(); useAuto(auto); }} data-auto-create><Icon n="plus" s={13} /> Crea il programma</button>
           </summary>
           <AutoForm a={auto} setA={setAuto} />
-          <p className="hint small sd-foot">Il programma costruisce le sedute da questi parametri e tiene conto dei limiti dell’anamnesi. È una proposta: la scheda resta tutta modificabile e poi la puoi salvare come protocollo.</p>
+          <p className="hint small sd-foot">Il programma costruisce le sedute da questi parametri e tiene conto dei limiti dell’anamnesi. È una proposta: il programma resta tutto modificabile e poi lo puoi salvare come protocollo.</p>
         </details>
       )}
 
@@ -248,30 +250,30 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
 
       {!E && <section className="card" data-tour="h-recenti">
         <div className="sec-row">
-          <h2>Cartelle pazienti <small>{groups.length ? '«Nuova scheda dall\'ultima» parte dall\'ultima salvata' : 'le schede create compaiono qui'}</small></h2>
+          <h2>Cartelle pazienti <small>{groups.length ? '«Nuovo programma da questo» parte dall\'ultimo salvato' : 'i programmi creati compaiono qui'}</small></h2>
           <div className="fm-io">
-            <button type="button" className="btn sm" onClick={onExportFolders} disabled={!plans.length} title="Salva tutte le schede di tutti i pazienti in un file .json"><Icon n="download" s={13} /> Esporta tutto</button>
+            <button type="button" className="btn sm" onClick={onExportFolders} disabled={!plans.length} title="Salva tutti i programmi di tutti i pazienti in un file .json"><Icon n="download" s={13} /> Esporta tutto</button>
             <input ref={foldersRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFolders(f); e.target.value = ''; }} />
-            <button type="button" className="btn sm" onClick={() => foldersRef.current && foldersRef.current.click()} title="Aggiunge le schede di un file esportato: quelle già presenti non vengono toccate"><Icon n="upload" s={13} /> Importa</button>
+            <button type="button" className="btn sm" onClick={() => foldersRef.current && foldersRef.current.click()} title="Aggiunge i programmi di un file esportato: quelli già presenti non vengono toccati"><Icon n="upload" s={13} /> Importa</button>
           </div>
         </div>
         {plans.length > 0 && (plansDirty
-          ? <p className="fm-dirty"><Icon n="alert" s={13} /> Schede non ancora esportate: i dati stanno solo in questo browser, salvale in un file.</p>
-          : <p className="fm-ok">Tutte le schede sono state esportate.</p>)}
-        {groups.length === 0 && <p className="empty">Ancora nessuna scheda salvata. Scrivi il paziente e scegli un protocollo.</p>}
+          ? <p className="fm-dirty"><Icon n="alert" s={13} /> Programmi non ancora esportati: i dati stanno solo in questo browser, salvali in un file.</p>
+          : <p className="fm-ok">Tutti i programmi sono stati esportati.</p>)}
+        {groups.length === 0 && <p className="empty">Ancora nessun programma salvato. Scrivi il paziente e scegli un protocollo.</p>}
         <div className="folders">
           {groups.slice(0, 12).map(({ k, list: pl }) => {
             const [sn, nm] = k.split('|');
             return (
               <div className="folder" key={k}>
-                <div className="fo-h"><Icon n="user" s={16} /><b>{(sn + ' ' + nm).trim() || 'SENZA NOME'}</b><span className="sub">{pl.length} sched{pl.length === 1 ? 'a' : 'e'}</span></div>
+                <div className="fo-h"><Icon n="user" s={16} /><b>{(sn + ' ' + nm).trim() || 'SENZA NOME'}</b><span className="sub">{pl.length} programm{pl.length === 1 ? 'a' : 'i'}</span></div>
                 <ul>
                   {pl.slice(0, 4).map((p, i) => (
                     <li key={p.id}>
-                      <button type="button" className="fo-open" onClick={() => onOpen(p.id)} title="Apri la scheda"><b>{fmtDate(p.date)}</b><span>{p.protocolName}{p.variant && p.variant !== 'Base' ? ' · ' + p.variant : ''}</span></button>
-                      {p.id === (pl.find((x) => !x.draft) || pl.find((x) => !x.copyOfLast) || pl[0]).id && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea la scheda successiva partendo da questa"><Icon n="reset" s={13} /> Nuova scheda da questa</button>}
-                      <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni scheda"><Icon n="more" s={16} /></button>}>
-                        <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare la scheda?', body: `La scheda del ${fmtDate(p.date)} sarà rimossa da questo browser.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina scheda</MenuItem>
+                      <button type="button" className="fo-open" onClick={() => onOpen(p.id)} title="Apri il programma"><b>{fmtDate(p.date)}</b><span>{p.protocolName}{p.variant && p.variant !== 'Base' ? ' · ' + p.variant : ''}</span></button>
+                      {p.id === (pl.find((x) => !x.draft) || pl.find((x) => !x.copyOfLast) || pl[0]).id && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea il programma successivo partendo da questo"><Icon n="reset" s={13} /> Nuovo programma da questo</button>}
+                      <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni programma"><Icon n="more" s={16} /></button>}>
+                        <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare il programma?', body: `Il programma del ${fmtDate(p.date)} sarà rimosso da questo browser.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina programma</MenuItem>
                       </Menu>
                     </li>
                   ))}

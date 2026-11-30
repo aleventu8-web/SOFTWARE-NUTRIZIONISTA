@@ -13,7 +13,7 @@ export function GeneralPart({ plan, dispatch, protoEdit }) {
   return (
     <section className={cx('gp', open && 'open')} data-tour="e-gen" data-gp>
       <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="gp-t"><h2>Parte generale</h2><span className="sub">Introduzione e indicazioni valide per tutta la scheda. Compare all’inizio del PDF{protoEdit ? ' (si salva nel protocollo)' : ''}.</span></span>
+        <span className="gp-t"><h2>Parte generale</h2><span className="sub">Introduzione e indicazioni valide per tutto il programma. Compare all’inizio del PDF{protoEdit ? ' (si salva nel protocollo)' : ''}.</span></span>
         <span className="gp-s">{open ? 'Chiudi' : (sum || 'Vuota')}</span>
         <Icon n={open ? 'down' : 'right'} s={16} />
       </button>
@@ -81,7 +81,7 @@ function GenEditor({ blocks, onChange }) {
           <button type="button" className="btn sm" onClick={() => setFolded(new Set())} data-gen-openall><Icon n="down" s={12} /> Espandi tutto</button>
         </>}
       </div>
-      {!blocks.length && <p className="hint small">Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima delle settimane.</p>}
+      {!blocks.length && <p className="hint small">Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima delle schede.</p>}
       {blocks.map((b, i) => {
         if (hid.has(b.id)) return null;
         const head = b.kind === 'h2' || b.kind === 'h3';

@@ -150,8 +150,8 @@ export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline =
   );
 }
 
-// cella numerica/testuale con parsing; "ov" = modificato a mano solo in una settimana (puntino arancione),
-// "fx" = scritto a mano per tutte le settimane, al posto del tipo di esercizio (puntino verde)
+// cella numerica/testuale con parsing; "ov" = modificato a mano solo in una scheda (puntino arancione),
+// "fx" = scritto a mano per tutte le schede, al posto del tipo di esercizio (puntino verde)
 export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, title, className = '', inputMode }) {
   const [v, setV] = useState(text);
   const [f, setF] = useState(false);
@@ -173,8 +173,8 @@ export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, ti
         onChange={(e) => setV(e.target.value)} onFocus={(e) => { setF(true); e.target.select(); }} onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); if (e.key === 'Escape') { skip.current = true; e.target.blur(); } }}
       />
-      {ov && <button type="button" className="ovdot" aria-label="Torna al valore della progressione" title="Modificato a mano solo in questa settimana — clic per tornare al valore della progressione" onClick={onReset} />}
-      {fx && !ov && <button type="button" className="ovdot fxdot" aria-label="Torna al valore del tipo di esercizio" title="Scritto da te: vale per tutte le settimane — clic per tornare al valore del tipo di esercizio" onClick={onReset} />}
+      {ov && <button type="button" className="ovdot" aria-label="Torna al valore della progressione" title="Modificato a mano solo in questa scheda — clic per tornare al valore della progressione" onClick={onReset} />}
+      {fx && !ov && <button type="button" className="ovdot fxdot" aria-label="Torna al valore del tipo di esercizio" title="Scritto da te: vale per tutte le schede — clic per tornare al valore del tipo di esercizio" onClick={onReset} />}
     </div>
   );
 }

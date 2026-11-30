@@ -141,7 +141,11 @@ export function setDate(log, w, sid, d) {
 }
 
 // ============================================================== storico
-const WEEK_ORDER = (w) => (w === 'D' ? 99 : parseInt(w, 10) || 0);
+// ordine delle schede ('1', '2'… 'D'); dentro una scheda le settimane successive hanno chiave '3.2', '3.3'…
+const WEEK_ORDER = (w) => {
+  const [a, b] = String(w).split('.');
+  return (a === 'D' ? 99 : parseInt(a, 10) || 0) * 1000 + (Number(b) || 1);
+};
 const keyOf = (c) => `${(c && c.surname) || ''} ${(c && c.name) || ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 export const clientKey = keyOf;
 

@@ -64,8 +64,9 @@ export function AutoForm({ a, setA }) {
         </div>
       </div>
       <div className="af-row c4">
-        <div className="fld"><span>Settimane di carico</span><Seg small label="Settimane di carico" value={a.weeks} onChange={(v) => set('weeks', v)} options={[3, 4, 5, 6, 7, 8].map((n) => ({ v: n, l: String(n) }))} /></div>
-        <div className="fld"><span>Deload in coda</span><Seg small label="Deload" value={!!a.deload} onChange={(v) => set('deload', v)} options={yn} /></div>
+        <div className="fld"><span>Schede nel programma <small>(poi ne aggiungi o togli)</small></span><Seg small label="Schede nel programma" value={a.weeks} onChange={(v) => set('weeks', v)} options={[1, 2, 3, 4, 5, 6].map((n) => ({ v: n, l: String(n) }))} /></div>
+        <div className="fld"><span>Durata di ogni scheda</span><Seg small label="Durata di ogni scheda" value={durKey(a.dur)} onChange={(v) => set('dur', DURS.find((d) => durKey(d) === v))} options={DURS.map((d) => ({ v: durKey(d), l: d.u === 'm' ? `${d.n} mesi` : `${d.n} sett.` }))} /></div>
+        <div className="fld"><span>Scarico finale</span><Seg small label="Scarico finale" value={!!a.deload} onChange={(v) => set('deload', v)} options={yn} /></div>
         <div className="fld"><span>Scala di intensità</span><Seg small label="Scala" value={a.scale} onChange={(v) => set('scale', v)} options={[{ v: 'RIR', l: 'RIR' }, { v: 'RPE', l: 'RPE' }]} /></div>
         <div className="fld"><span>Addominali in coda</span><Seg small label="Addominali" value={!!a.core} onChange={(v) => set('core', v)} options={yn} /></div>
       </div>
@@ -96,11 +97,17 @@ export function AutoForm({ a, setA }) {
   );
 }
 
+// durate proposte per le schede (dopo si cambiano scheda per scheda nel riquadro «Schede e durata»)
+const DURS = [{ n: 4, u: 'w' }, { n: 6, u: 'w' }, { n: 8, u: 'w' }, { n: 3, u: 'm' }];
+const durKey = (d) => (d ? `${d.n}${d.u}` : '4w');
+
 // riassunto in una riga dei parametri (per «Impostazioni iniziali» chiusa)
 export function autoLine(a) {
   const g = (GOALS.find((x) => x.id === a.goal) || {}).label || '';
   const sp = (SPLITS.find((x) => x.id === (a.split === 'auto' ? autoSplit(a.days) : a.split)) || {}).label || '';
-  return [g.replace(/ \(.*\)$/, ''), (LEVELS[a.level] || {}).label, `${a.days}×/sett.`, sp, `${a.minutes} min`, `volume ${a.volume}`].filter(Boolean).join(' · ');
+  const n = a.weeks || 1;
+  const dur = a.dur ? (a.dur.u === 'm' ? `${a.dur.n} mesi` : `${a.dur.n} sett.`) : '';
+  return [g.replace(/ \(.*\)$/, ''), (LEVELS[a.level] || {}).label, `${a.days}×/sett.`, sp, `${a.minutes} min`, `volume ${a.volume}`, `${n === 1 ? '1 scheda' : n + ' schede'}${dur ? ' da ' + dur : ''}`].filter(Boolean).join(' · ');
 }
 
 // finestra per modificare i parametri di un protocollo «da parametri» già salvato

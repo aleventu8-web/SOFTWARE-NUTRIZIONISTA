@@ -19,7 +19,7 @@ const mk = (o, extra = {}) => planFromAuto({ base, auto: o, who: { surname: 'Ros
 const d = normAuto(null);
 ok(d.days === 3 && d.split === 'auto' && d.equip.length === 6 && d.minutes === 60, 'parametri di partenza');
 const w = normAuto({ days: 9, goal: 'boh', split: 'x', equip: ['x'], priority: ['petto', 'dorso', 'spalle', 'glutei'], minutes: 33, level: 'dio', weeks: 99 });
-ok(w.days === 6 && w.goal === 'ipertrofia' && w.split === 'auto' && w.equip.length === 6 && w.priority.length === 3 && w.minutes === 60 && w.level === 'intermedio' && w.weeks === 8, 'parametri non validi riportati a valori validi');
+ok(w.days === 6 && w.goal === 'ipertrofia' && w.split === 'auto' && w.equip.length === 6 && w.priority.length === 3 && w.minutes === 60 && w.level === 'intermedio' && w.weeks === 12 && w.dur.n === 4 && w.dur.u === 'w', 'parametri non validi riportati a valori validi (al massimo 12 schede, durata di partenza 4 settimane)');
 ok([1, 2, 3, 4, 5, 6].every((n) => structureOf({ days: n }).sessions.length === n), 'una seduta per ogni giorno scelto');
 ok(structureOf({ days: 4 }).id === 'ul' && structureOf({ days: 6 }).id === 'ppl' && structureOf({ days: 5 }).id === 'pplul' && structureOf({ days: 2 }).id === 'fullbody', 'struttura automatica dai giorni');
 ok(structureOf({ days: 6, split: 'ppl' }).sessions.map((s) => s.name).join('|') === 'PUSH|PULL|LEGS|PUSH B|PULL B|LEGS B', 'PPL a 6 giorni: due giri con nomi distinti');
@@ -100,7 +100,9 @@ ok(durs[30] < durs[60] && durs[60] <= 90 && durs[30] <= 50, 'la durata scelta li
 // ---- piano completo
 {
   const p = mk({ goal: 'forza', days: 3, weeks: 5, deload: false, scale: 'RPE', level: 'avanzato' });
-  ok(p.params.weeks === 5 && p.params.deload === false && p.params.scale === 'RPE' && p.params.level === 'avanzato', 'parametri del piano (settimane, deload, scala, livello)');
+  ok(p.params.weeks === 5 && p.params.deload === false && p.params.scale === 'RPE' && p.params.level === 'avanzato', 'parametri del piano (schede, scarico, scala, livello)');
+  const p8 = mk({ weeks: 1, dur: { n: 8, u: 'w' } });
+  ok(p8.params.weeks === 1 && p8.params.dur.n === 8, 'una scheda sola da 8 settimane');
   ok(weekList(p.params).length === 5 && p.protocolId === 'auto' && p.auto.goal === 'forza' && p.client.surname === 'Rossi', 'il piano ricorda i parametri e il cliente');
   ok(p.sessions[0].blocks[0].role === 'pri610', 'forza: il primo esercizio ha il profilo a ripetizioni basse');
   const s = summaryOf(p, lib);

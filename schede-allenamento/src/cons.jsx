@@ -34,7 +34,7 @@ export function FlagChip({ flags, onClick }) {
   );
 }
 
-// tutti gli esercizi usati in una scheda (anche nei blocchi di settimane e nelle eccezioni)
+// tutti gli esercizi usati in un programma (anche nel secondo gruppo di schede e nelle eccezioni)
 export function exIdsOfPlan(plan) {
   const seen = new Set();
   (function walk(x) {

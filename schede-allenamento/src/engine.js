@@ -5,6 +5,7 @@
 
 import { setEntry, setDate } from '../../src/lifts.js';
 import { normText, fitScale } from './general.js';
+import { phaseKeys, phaseList, phaseFileSuffix, setPhase, addPhase, removeLastPhase } from '../../src/phases.js';
 
 export const NDASH = '–';
 
@@ -80,17 +81,14 @@ export function parseRir(str, scale = 'RIR') {
 export const sameRange = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
 
 // ---------- settimane ----------
-export function weekList(params) {
-  const a = []; for (let i = 1; i <= params.weeks; i++) a.push(String(i));
-  if (params.deload) a.push('D');
-  return a;
-}
+// le schede del programma (nei dati si chiamano ancora «settimane»: '1'…'N' e 'D' per lo scarico; vedi phases.js)
+export function weekList(params) { return phaseKeys(params); }
 export function weekInfo(params, w) {
   const bl = params.blockLen || 3;
   // nei tuoi fogli il deload torna agli esercizi della 1ª serie di settimane (variante 0)
-  if (w === 'D') return { deload: true, idx: 6, variant: 0, label: 'Deload', short: 'D', n: null };
+  if (w === 'D') return { deload: true, idx: 6, variant: 0, label: 'Scarico', short: 'Scarico', n: null };
   const n = Number(w);
-  return { deload: false, idx: (n - 1) % 6, variant: Math.floor((n - 1) / bl) % 2, label: `Sett. ${n}`, short: String(n), n };
+  return { deload: false, idx: (n - 1) % 6, variant: Math.floor((n - 1) / bl) % 2, label: `Scheda ${n}`, short: `S${n}`, n };
 }
 
 // ---------- libreria ----------
@@ -255,8 +253,11 @@ export function changesCount(plan, lib) {
 
 export function resolveWeek(plan, w, lib) {
   const info = weekInfo(plan.params, w);
+  // nome, durata e date della scheda (phases.js)
+  const ph = phaseList(plan).find((x) => x.w === w) || {};
   return {
-    w, ...info, note: (plan.weekNotes && plan.weekNotes[w]) || '',
+    w, ...info, label: ph.label || info.label, name: ph.name || '', dur: ph.dur, start: ph.start || '', end: ph.end || '',
+    note: (plan.weekNotes && plan.weekNotes[w]) || '',
     sessions: plan.sessions.map((s) => resolveSession(plan, s, w, lib)),
   };
 }
@@ -412,6 +413,9 @@ export function reduce(plan, a) {
     case 'target': { p.params.targets[a.muscle] = a.value; return p; }
     case 'level': { p.params.level = a.level; p.params.targets = targetsForLevel(a.level); return p; }
     case 'spec': { p.params.spec = a.spec; return p; }
+    case 'phase.set': return setPhase(p, a.w, a.patch);
+    case 'phase.add': return addPhase(p);
+    case 'phase.delLast': return removeLastPhase(p);
     case 'weekNote': { p.weekNotes = p.weekNotes || {}; if (a.text) p.weekNotes[a.w] = a.text; else delete p.weekNotes[a.w]; return p; }
     case 'text': { p.text = { ...normText(p.text, p.clientView, p.params.scale), ...a.patch }; return p; }
     case 'cv': { p.clientView = { ...p.clientView, ...a.patch }; return p; }
@@ -535,11 +539,10 @@ export function countFixed(plan) {
   return n;
 }
 
-// nome file coerente col software dieta: "SCHEDA - COGNOME NOME - AAAA MM";
-// con una settimana sola (`week` = '1', '2'… o 'D') si aggiunge " - SETTIMANA 1" o " - DELOAD"
-export const weekSuffix = (week) => (!week || week === 'all' ? '' : week === 'D' ? ' - DELOAD' : ` - SETTIMANA ${week}`);
+// nome file coerente col software dieta: "ALLENAMENTO - COGNOME NOME - AAAA MM";
+// con una scheda sola (`week` = '1', '2'… o 'D') si aggiunge " - SCHEDA 1", " - SCARICO" o il nome dato alla scheda
 export function planFileName(plan, week) {
   const who = `${plan.client.surname || ''} ${plan.client.name || ''}`.trim().toUpperCase() || 'COGNOME NOME';
   const d = (plan.date || '').slice(0, 7).replace('-', ' ');
-  return `SCHEDA - ${who} - ${d}${weekSuffix(week)}`;
+  return `ALLENAMENTO - ${who} - ${d}${phaseFileSuffix(plan, week)}`;
 }
