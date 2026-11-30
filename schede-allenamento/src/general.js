@@ -3,7 +3,7 @@
 // Fino al 30/11/2026 la parte generale aveva una struttura fissa (principi con icona, riscaldamento a fasi,
 // «Come progredire», legenda): `normText` la trasforma in blocchi, con lo stesso contenuto e lo stesso ordine.
 
-export const GEN_KINDS = { h2: 'Titolo', h3: 'Sottotitolo', p: 'Paragrafo', ul: 'Elenco', note: 'Nota' };
+export const GEN_KINDS = { h2: 'Titolo', h3: 'Sottotitolo', p: 'Paragrafo', ul: 'Elenco', note: 'Nota', pb: 'Nuova pagina' };
 const LEGACY = ['principi', 'riscaldamento', 'progressione', 'legenda'];
 const RPE_LINE = 'RPE — Sforzo percepito su scala 1–10: RPE 8 = ti restano circa 2 ripetizioni prima del cedimento.';
 
@@ -73,7 +73,40 @@ export const genBlocks = (plan) => normText(plan && plan.text, plan && plan.clie
 export function genForClient(plan) {
   const cv = (plan && plan.clientView) || {};
   if (cv.general === false) return [];
-  return genBlocks(plan).filter((b) => !b.hidden && str(b.text).trim());
+  const out = [];
+  for (const b of genBlocks(plan)) {
+    if (b.hidden) continue;
+    if (b.kind === 'pb') {
+      // un'interruzione di pagina serve solo tra due testi: mai all'inizio né due di fila
+      if (out.length && out[out.length - 1].kind !== 'pb') out.push(b);
+      continue;
+    }
+    if (str(b.text).trim()) out.push(b);
+  }
+  while (out.length && out[out.length - 1].kind === 'pb') out.pop();
+  return out;
+}
+
+// gruppi da tenere sulla stessa pagina del PDF: un titolo o un sottotitolo con i testi che lo seguono
+// (un titolo seguito subito da un sottotitolo sta nello stesso gruppo). `pb` chiude il gruppo e manda il seguente
+// a pagina nuova. Ritorna [{ blocks, breakBefore, size }] (size = caratteri, per non bloccare gruppi lunghi più di una pagina).
+export function genGroups(blocks) {
+  const groups = [];
+  let cur = null;
+  let brk = false;
+  for (const b of blocks) {
+    if (b.kind === 'pb') { if (cur) cur = null; brk = groups.length > 0; continue; }
+    const head = b.kind === 'h2' || b.kind === 'h3';
+    const joinHead = cur && b.kind === 'h3' && cur.blocks.length === 1 && cur.blocks[0].kind === 'h2';
+    if (!cur || (head && !joinHead)) {
+      cur = { blocks: [], breakBefore: brk, size: 0 };
+      groups.push(cur);
+      brk = false;
+    }
+    cur.blocks.push(b);
+    cur.size += str(b.text).length + 80;
+  }
+  return groups;
 }
 
 // scala RIR/RPE: nelle schede nuove la riga della legenda segue la scala scelta

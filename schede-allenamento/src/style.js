@@ -13,6 +13,8 @@ export const CS_CSS = `
 .cs-sec{margin:0 0 18px}
 .cs-sec h2{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:#0f766e;margin-bottom:8px;font-weight:600}
 .cs-gen{margin:0 0 18px}
+.cs-gen .cs-pb{border-top:1px dashed #c9d3da;margin:14px 0}
+@media print{.cs-gen .cs-pb{border:0;margin:0;break-before:page;page-break-before:always}.cs-gen h2,.cs-gen h3{break-after:avoid;page-break-after:avoid}.cs-gen p,.cs-gen ul,.cs-gen .cs-note{break-inside:avoid}}
 .cs-gen h2{font-size:12.5px;letter-spacing:.09em;text-transform:uppercase;color:#0f766e;margin:18px 0 8px;font-weight:600}
 .cs-gen h2:first-child{margin-top:0}
 .cs-gen h3{font-size:13.5px;font-weight:600;margin:10px 0 2px}
@@ -568,6 +570,7 @@ label.btn{cursor:pointer}
 .gb-tools .iconbtn{width:26px;height:28px}
 .gb-tools .iconbtn.on{color:#8a6d1f}
 .gb-kind{font-size:12px;padding:3px 4px;margin-right:2px}
+.gb .gb-pb{flex:1;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);padding:8px 6px;border-top:1px dashed var(--line2);margin-top:6px}
 .gen-add{display:flex;flex-wrap:wrap;gap:2px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line2)}
 @media (hover:none){.gb-tools{opacity:1}}
 .proto-banner{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap;padding:9px 18px;background:#fff7e8;border-bottom:1px solid #f2d9a6;font-size:13px}

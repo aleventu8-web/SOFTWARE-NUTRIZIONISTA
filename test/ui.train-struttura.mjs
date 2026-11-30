@@ -81,6 +81,9 @@ ok((await page.locator('.gb').nth(nGb - 1).getAttribute('data-kind')) === 'note'
 await page.locator('.gb[data-kind=note] .gb-kind').selectOption('p'); await T(200);
 await page.locator('.gb').nth(nGb - 1).locator('.gb-kind').selectOption('note'); await T(200);
 ok((await page.locator('.gb[data-kind=note]').count()) === 1, 'L7. il tipo di testo si cambia dal menu del blocco');
+await page.click('[data-gen-add=pb]'); await T(200);
+for (let k = 0; k < 3; k++) { await page.locator('.gb[data-kind=pb]').hover(); await page.locator('.gb[data-kind=pb] [aria-label="Sposta su"]').click(); await T(150); }
+ok((await page.locator('.gb').nth(nGb - 1).getAttribute('data-kind')) === 'pb' && (await page.locator('.gb[data-kind=pb] .gb-pb').count()) === 1, 'L8. «Nuova pagina» si aggiunge e si sposta su, subito prima della nota');
 await page.locator('[data-gp] .gp-h').click();
 ok((await page.locator('.side .tabs').count()) === 0 && (await page.locator('.side-sec[data-sec=volume]').count()) === 1 && (await page.locator('.side-sec[data-sec=prog]').count()) === 1 && (await page.locator('.side-sec[data-sec=adv]').count()) === 1, 'M. colonna laterale senza schede: Volume, Progressione, Avanzate');
 ok((await page.locator('.adv-b').count()) === 0, 'N. «Avanzate» è chiuso');
@@ -173,6 +176,11 @@ const pdfAll = path.join(out, 'train-parte-generale.pdf');
 await dl.saveAs(pdfAll);
 const txtAll = execFileSync('pdftotext', ['-layout', pdfAll, '-'], { encoding: 'utf8' });
 ok(/PRINCIPI DELL'ALLENAMENTO/.test(txtAll) && /borraccia/.test(txtAll) && !/Riservato di prova/.test(txtAll) && /Scheda 1/.test(txtAll) && /Fase di forza/.test(txtAll) && /Scarico/.test(txtAll) && /PROGRAMMA DI ALLENAMENTO/.test(txtAll), 'AE2. PDF: parte generale a blocchi, senza il testo «solo professionista», con tutte le schede');
+const pagesAll = txtAll.split('\f');
+const pgNote = pagesAll.find((x) => /borraccia/.test(x)) || '';
+ok(/borraccia/.test(pgNote.split('\n').find((l) => l.trim()) || ''), 'AE2c. «Nuova pagina»: la nota comincia su una pagina nuova');
+const pgPr = pagesAll.find((x) => /PRINCIPI DELL'ALLENAMENTO/.test(x)) || '';
+ok(/Progressione/.test(pgPr), 'AE2d. un titolo resta sulla stessa pagina del suo primo testo');
 ok(/2 mesi · dal 4 gen 2027 al 3 mar 2027/.test(txtAll) && /4 settimane · dal 4 mar 2027 al 31 mar 2027/.test(txtAll), 'AE2b. con «Mostra durata e date» il PDF le scrive sotto ogni scheda');
 await page.click('[data-pdf-weeks]'); await T(200);
 const [dlW] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('.menu .mi:has-text("Solo scheda 3")').click()]);

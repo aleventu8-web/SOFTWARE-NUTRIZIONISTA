@@ -3,7 +3,7 @@ import { proOf } from './embed.js';
 import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
 import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf } from './Client.jsx';
 import { images, jpegOf } from './eximg.js';
-import { genForClient } from './general.js';
+import { genForClient, genGroups } from './general.js';
 
 export const INK = '#18222d';
 export const MUTED = '#5b6a79';
@@ -152,13 +152,22 @@ function redden(c) {
 
 // parte generale: titoli, sottotitoli, paragrafi, elenchi e note, nell'ordine scritto dal professionista
 function genPdf(blocks) {
-  return blocks.map((b, i) => {
+  const one = (b, first) => {
     const t = clean(b.text);
-    if (b.kind === 'h2') return { text: t.toUpperCase(), style: 'h2', ...(i === 0 ? { margin: [0, 4, 0, 7] } : {}) };
+    if (b.kind === 'h2') return { text: t.toUpperCase(), style: 'h2', ...(first ? { margin: [0, 4, 0, 7] } : {}) };
     if (b.kind === 'h3') return { text: t, bold: true, fontSize: 10.5, color: INK, margin: [0, 4, 0, 3] };
     if (b.kind === 'ul') return { ul: t.split('\n').map((x) => x.trim()).filter(Boolean), style: 'p', margin: [0, 0, 0, 6] };
     if (b.kind === 'note') return box([{ text: t, fontSize: 9.5 }], '#f1f7f6', ACC);
     return { text: t, style: 'p' };
+  };
+  // ogni titolo resta sulla stessa pagina dei suoi testi; un gruppo più lungo di una pagina tiene unito almeno il titolo e il primo testo
+  return genGroups(blocks).map((g, gi) => {
+    const items = g.blocks.map((b, i) => one(b, gi === 0 && i === 0));
+    let node;
+    if (g.size <= 2600) node = { stack: items, unbreakable: true };
+    else node = { stack: [{ stack: items.slice(0, 2), unbreakable: true }, ...items.slice(2)] };
+    if (g.breakBefore) node.pageBreak = 'before';
+    return node;
   });
 }
 

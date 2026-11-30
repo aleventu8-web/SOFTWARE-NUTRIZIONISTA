@@ -93,14 +93,16 @@ function GenEditor({ blocks, onChange }) {
               ? <button type="button" className="gb-fold" onClick={() => fold(b.id)} aria-expanded={!isF} title={isF ? 'Espandi' : 'Comprimi'}><Icon n={isF ? 'right' : 'down'} s={14} /></button>
               : <span className="gb-fold sp" />}
             <div className="gb-main">
-              <TextCommit grow={!head} multiline={!head} className={'gb-in t-' + b.kind} value={b.text} placeholder={PH[b.kind]} aria-label={GEN_KINDS[b.kind]} onCommit={(v) => set(i, { text: v })} />
+              {b.kind === 'pb'
+                ? <span className="gb-pb" data-gb-pb><Icon n="file" s={13} /> Nuova pagina — nel PDF il testo seguente comincia su una pagina nuova</span>
+                : <TextCommit grow={!head} multiline={!head} className={'gb-in t-' + b.kind} value={b.text} placeholder={PH[b.kind]} aria-label={GEN_KINDS[b.kind]} onCommit={(v) => set(i, { text: v })} />}
               {isF && under > 0 && <span className="gb-more">{under === 1 ? '1 testo nascosto' : `${under} testi nascosti`}</span>}
               {b.hidden && <span className="gb-priv"><Icon n="lock" s={11} /> solo professionista: non compare nel PDF</span>}
             </div>
             <span className="gb-tools">
-              <select className="sel gb-kind" value={b.kind} onChange={(e) => set(i, { kind: e.target.value })} aria-label="Tipo di testo">
-                {Object.entries(GEN_KINDS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
+              {b.kind !== 'pb' && <select className="sel gb-kind" value={b.kind} onChange={(e) => set(i, { kind: e.target.value })} aria-label="Tipo di testo">
+                {Object.entries(GEN_KINDS).filter(([k]) => k !== 'pb').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+              </select>}
               <button type="button" className="iconbtn" onClick={() => insert(i + 1, 'p')} title="Aggiungi un paragrafo sotto" aria-label="Aggiungi sotto"><Icon n="plus" s={14} /></button>
               <button type="button" className="iconbtn" disabled={i === 0} onClick={() => move(i, -1)} title="Sposta su" aria-label="Sposta su"><Icon n="arrowUp" s={14} /></button>
               <button type="button" className="iconbtn" disabled={i === blocks.length - 1} onClick={() => move(i, 1)} title="Sposta giù" aria-label="Sposta giù"><Icon n="arrowDown" s={14} /></button>

@@ -33,6 +33,7 @@ export function coachOnlyStats(plan) {
 
 // un blocco della parte generale in HTML
 function genHtml(b) {
+  if (b.kind === 'pb') return '<div class="cs-pb" aria-hidden="true"></div>';
   if (b.kind === 'h2') return `<h2>${esc(b.text)}</h2>`;
   if (b.kind === 'h3') return `<h3>${esc(b.text)}</h3>`;
   if (b.kind === 'ul') return `<ul>${b.text.split('\n').map((x) => x.trim()).filter(Boolean).map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;

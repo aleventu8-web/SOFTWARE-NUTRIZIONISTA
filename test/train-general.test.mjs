@@ -1,7 +1,7 @@
 // Allenamento: parte generale a blocchi liberi (titolo, sottotitolo, paragrafo, elenco, nota) e PDF di una settimana sola.
 // I testi della vecchia struttura (principi, riscaldamento, come progredire, legenda) diventano blocchi con lo stesso contenuto.
 import fs from 'node:fs';
-import { normText, legacyToBlocks, genBlocks, genForClient, fitScale, hiddenByFold, countUnder, genSummary, newGen } from '../schede-allenamento/src/general.js';
+import { normText, legacyToBlocks, genBlocks, genForClient, genGroups, fitScale, hiddenByFold, countUnder, genSummary, newGen } from '../schede-allenamento/src/general.js';
 import { reduce, newPlanFromProtocol, planToProtocol, planFileName, DEFAULT_CLIENT_VIEW } from '../schede-allenamento/src/engine.js';
 
 let bad = 0;
@@ -62,6 +62,15 @@ const mix = { ...plan, text: { blocks: [{ id: 'a', kind: 'h2', text: 'Titolo' },
 ok(genForClient(mix).map((b) => b.id).join('') === 'ad', 'D1. al paziente niente blocchi vuoti né «solo professionista»');
 ok(genForClient({ ...mix, clientView: { ...mix.clientView, general: false } }).length === 0, 'D2. con «Parte generale» spenta nel PDF non c\'è nulla');
 ok(genForClient({ ...mix, clientView: { ...mix.clientView, general: undefined } }).length === 2, 'D3. le schede di prima (senza l\'opzione) la mostrano');
+
+// ---------- D2. interruzioni di pagina e gruppi tenuti insieme nel PDF
+const P = (id, kind, text = 'x') => ({ id, kind, text });
+const withPb = { ...plan, text: { blocks: [P('a', 'pb', ''), P('b', 'h2', 'Titolo'), P('c', 'h3', 'Sotto'), P('d', 'p'), P('e', 'pb', ''), P('f', 'pb', ''), P('g', 'h3', 'Altro'), P('h', 'p'), P('i', 'pb', '')] } };
+ok(genForClient(withPb).map((b) => b.id).join('') === 'bcdegh', 'D4. «Nuova pagina» resta solo tra due testi: mai all\'inizio, in fondo o due di fila');
+const gg = genGroups(genForClient(withPb));
+ok(gg.length === 2 && gg[0].blocks.map((b) => b.id).join('') === 'bcd' && !gg[0].breakBefore && gg[1].breakBefore && gg[1].blocks.map((b) => b.id).join('') === 'gh', 'D5. gruppi: titolo + sottotitolo + testi insieme; dopo «Nuova pagina» il gruppo comincia su pagina nuova');
+const g3 = genGroups([P('a', 'p'), P('b', 'h3'), P('c', 'p'), P('d', 'ul'), P('e', 'h2'), P('f', 'note')]);
+ok(g3.map((g) => g.blocks.map((b) => b.id).join('')).join('|') === 'a|bcd|ef', 'D6. ogni titolo o sottotitolo apre un gruppo con i testi che lo seguono');
 
 // ---------- E. comprimere i titoli
 const doc = [
