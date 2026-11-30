@@ -748,6 +748,11 @@ i.badge{font-style:normal}
 .en-in{display:flex;gap:6px;align-items:center;min-width:0}
 .en-in .inp{min-width:0;width:100%;flex:1 1 0}
 .en-in .seg{flex:none}
+.en-h{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;min-width:0}
+.en-h .en-k{white-space:nowrap}
+.en-in.eq{display:grid;align-items:stretch;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.en-in.eq .seg{display:flex;min-width:0}
+.en-in.eq .seg-b{flex:1 1 auto;min-width:0;padding-left:2px;padding-right:2px;font-size:11px;text-align:center;white-space:nowrap}
 .an-energy .inp{box-sizing:border-box}
 .en-u{font-size:11.5px;color:var(--mut);white-space:nowrap}
 .en-k{font-size:12px;color:var(--mut)}

@@ -97,8 +97,15 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
         {pRow && <span className="en-s">dall’ultima misurazione, {fmtDay(pRow.d)}</span>}
       </p>
       <div className="en-r" data-en-walk>
-        <span className="en-l">Cammino al giorno</span>
-        <div className="en-in">
+        <div className="en-h">
+          <span className="en-l">Cammino al giorno</span>
+          {en.walk.total > 0 && (
+            <small className="en-k" data-en-walk-kcal title="kcal spese camminando, in media al giorno">
+              ≈ <b>{fmt0(en.walk.total)}</b> kcal/giorno
+            </small>
+          )}
+        </div>
+        <div className="en-in eq">
           <div className="seg sm" role="radiogroup" aria-label="Unità del cammino">
             {[['steps', 'Passi'], ['km', 'Km'], ['min', 'Minuti']].map(([u, l]) => (
               <button type="button" key={u} role="radio" aria-checked={walkSel === u} className={cx('seg-b', walkSel === u && 'on')} onClick={() => setWalkUnit(u)} data-walk-unit={u}>
@@ -117,15 +124,18 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             data-f={'en-' + WALK_F[walkSel]}
           />
         </div>
-        {en.walk.total > 0 && (
-          <small className="en-k" data-en-walk-kcal>
-            ≈ <b>{fmt0(en.walk.total)}</b> kcal al giorno
-          </small>
-        )}
       </div>
       <div className="en-r" data-en-goal>
-        <span className="en-l">Obiettivo di peso</span>
-        <div className="en-in">
+        <div className="en-h">
+          <span className="en-l">Obiettivo di peso</span>
+          {en.goal !== 0 && (
+            <small className="en-k" data-en-goal-kcal title="kcal al giorno rispetto al mantenimento">
+              {en.goal > 0 ? '+' : '−'}
+              <b>{fmt0(Math.abs(en.goal))}</b> kcal/giorno
+            </small>
+          )}
+        </div>
+        <div className="en-in eq">
           <div className="seg sm" role="radiogroup" aria-label="Perdere o aumentare di peso">
             {[['loss', 'Perdere'], ['gain', 'Aumentare']].map(([m, l]) => (
               <button type="button" key={m} role="radio" aria-checked={goalSel === m} className={cx('seg-b', goalSel === m && 'on')} onClick={() => setGoalMode(m)} data-goal-mode={m}>
@@ -144,12 +154,6 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             data-f={goalSel === 'gain' ? 'en-gain' : 'en-loss'}
           />
         </div>
-        {en.goal !== 0 && (
-          <small className="en-k" data-en-goal-kcal>
-            {en.goal > 0 ? '+' : '−'}
-            <b>{fmt0(Math.abs(en.goal))}</b> kcal al giorno rispetto al mantenimento
-          </small>
-        )}
       </div>
       <div className="en-r two">
         <label>

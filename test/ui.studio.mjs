@@ -121,6 +121,23 @@ const kk = await page.evaluate(() => {
   return { s: n('[data-sport-session]'), w: n('[data-sport-week]'), d: n('[data-sport-day]'), oneLine: new Set(tops).size === 1 };
 });
 ok(kk.s > 0 && Math.abs(kk.w - kk.s * 3) <= 2 && Math.abs(kk.d - kk.w / 7) <= 1 && kk.oneLine, `A4. palestra: ${kk.s} kcal/seduta, ${kk.w} kcal/settimana, ${kk.d} kcal/giorno, su una riga`);
+// cammino e obiettivo di peso compatti: le kcal stanno sulla riga del titolo e le due caselle (unità e valore) sono larghe uguali
+await page.fill('[data-f="en-steps"]', '8000');
+await page.fill('[data-f="en-loss"]', '2');
+await page.waitForSelector('[data-en-walk-kcal]');
+await page.waitForSelector('[data-en-goal-kcal]');
+const lay = await page.evaluate(() =>
+  ['walk', 'goal'].map((k) => {
+    const r = document.querySelector(`[data-en-${k}]`);
+    const lab = r.querySelector('.en-l').getBoundingClientRect();
+    const kc = r.querySelector(`[data-en-${k}-kcal]`).getBoundingClientRect();
+    const seg = r.querySelector('.seg').getBoundingClientRect();
+    const inp = r.querySelector('input').getBoundingClientRect();
+    return { k, side: kc.left > lab.right && Math.abs(kc.top + kc.height / 2 - (lab.top + lab.height / 2)) < 8, eq: Math.abs(seg.width - inp.width) <= 2, h: Math.abs(seg.height - inp.height) <= 2 };
+  })
+);
+await page.locator('[data-anam-energy]').screenshot({ path: path.join(out, 'studio-dispendio.png') });
+ok(lay.every((x) => x.side && x.eq && x.h), `A5. cammino e obiettivo: kcal accanto al titolo, unità e valore della stessa misura (${JSON.stringify(lay)})`);
 const a1 = await anamSalvata();
 ok(a1.sex === 'F' && a1.born === '1985-04-12' && a1.job === 'impiegata' && a1.email === 'prova@email.it', 'A1. i campi compilati si salvano da soli nella cartella del paziente');
 ok(Array.isArray(a1.diets) && a1.diets.includes('lattosio') && a1.avoid === 'funghi, cipolla, CONTROLLO-ZZ', 'A2. scelte multiple e testo libero salvati');
