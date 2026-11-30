@@ -1,7 +1,7 @@
 // Schede di allenamento: schermata principale. Tiene lo stato (protocolli, schede, esercizi), il salvataggio automatico, le esportazioni e sceglie tra Home, editor e vista paziente.
 // I pezzi che non dipendono dallo stato stanno in app/: storico annulla/ripeti, importazione file, comandi per lo Studio, guida, barra in alto, finestre di dialogo.
 import React, { useState, useReducer, useMemo, useEffect, useRef } from 'react';
-import { phaseOf } from '../../src/phases.js';
+import { phaseOf, phaseInText, nextPhaseOf } from '../../src/phases.js';
 import { Toast } from './ui.jsx';
 import Editor from './Editor.jsx';
 import { SidePanel, ProfilesModal } from './Sidebar.jsx';
@@ -72,6 +72,27 @@ function App() {
 
   const [view, setView] = useState('pro'); // 'pro' = Professionista, 'patient' = Paziente, 'weeks' = Schede
   const [week, setWeek] = useState('MAP');
+  // navigazione dentro il programma: «Indietro» riporta alla pagina e alla scheda di prima
+  const navRef = useRef([]);
+  const [navN, setNavN] = useState(0);
+  const go = (v, w) => {
+    const nv = v || view;
+    const nw = w !== undefined ? w : week;
+    if (nv === view && nw === week) return;
+    navRef.current = [...navRef.current.slice(-40), { view, week }];
+    setNavN(navRef.current.length);
+    setView(nv); setWeek(nw);
+  };
+  const goBack = () => {
+    const st = navRef.current.pop();
+    setNavN(navRef.current.length);
+    if (st) { setView(st.view); setWeek(st.week); }
+  };
+  const backRef = useRef(null);
+  backRef.current = goBack;
+  const resetNav = () => { navRef.current = []; setNavN(0); };
+  const [progSig, setProgSig] = useState(0); // apre il riquadro «Schede e durata» della pagina Professionista
+  const toProgram = () => { go('pro'); setProgSig((n) => n + 1); };
   const [hi, setHi] = useState(null);
   const [picker, setPicker] = useState(null);
   const [confirmDlg, setConfirmDlg] = useState(null);
@@ -120,6 +141,7 @@ function App() {
     const h = (e) => {
       const t = e.target; const tag = t && t.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+      if (e.altKey && e.key === 'ArrowLeft' && backRef.current) { e.preventDefault(); backRef.current(); return; }
       if (!(e.ctrlKey || e.metaKey)) return;
       const k = String(e.key).toLowerCase();
       if (k === 'z' && !e.shiftKey) { e.preventDefault(); hdispatch({ type: 'undo' }); }
@@ -136,7 +158,7 @@ function App() {
   const curWeek = week === 'MAP' || weeks.includes(week) ? week : 'MAP';
 
   // ----- apertura / creazione -----
-  const openPlan = (p) => { hdispatch({ type: 'load', plan: p }); setWeek('MAP'); setView('pro'); setHi(null); setSavedAt(null); };
+  const openPlan = (p) => { hdispatch({ type: 'load', plan: p }); setWeek('MAP'); setView('pro'); resetNav(); setHi(null); setSavedAt(null); };
   const leaveProto = () => { protoBase.current = null; setProtoEdit(null); };
   const createPlan = ({ protocol, variantId, who, setup, auto, flagsOf }) => {
     leaveProto();
@@ -169,13 +191,35 @@ function App() {
     leaveProto();
     const pend = plansRef.current.find((x) => x.draft && x.copyOfLast && x.copyOf === src.id);
     if (pend) { openPlan(clone(pend)); if (!quiet) flash('C\'era già un nuovo programma in sospeso partito da questo: l\'ho riaperto'); return; }
-    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; p.copyOf = src.id; delete p.log; // il registro dei carichi resta nel piano di origine
+    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; p.copyOf = src.id; delete p.log; delete p.sent; delete p.start; if (p.clientView) p.clientView = { ...p.clientView, weeks: 'all' }; // il registro dei carichi resta nel piano di origine
     // rosso: ciò che cambia rispetto alla scheda di partenza; il rosso vecchio (base e segni a mano) non si porta dietro
     p.base = changeBase({ ...src, base: null }, lib); delete p.showChanges;
     for (const sess of p.sessions) for (const b of sess.blocks) delete b.red;
     openPlan(p); persistPlan(p, true); if (!quiet) flash('Nuovo programma creato dall\'ultimo salvato');
   };
-  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Programma duplicato'); };
+  // «Passa alla prossima scheda»: apre l'ultimo programma sulla scheda dopo l'ultima inviata (e la sceglie per il PDF);
+  // se il programma è finito crea un programma nuovo dall'ultimo, come prima
+  const openPhase = (src, w) => {
+    leaveProto(); openPlan(clone(src));
+    dispatch({ type: 'cv', patch: { weeks: w } });
+    navRef.current = [{ view: 'pro', week: 'MAP' }]; setNavN(1);
+    setView('weeks'); setWeek(w);
+  };
+  const continuePlan = (id, quiet) => {
+    const src = plansRef.current.find((x) => x.id === id); if (!src) return;
+    const w = nextPhaseOf(src, todayIso());
+    if (!w) { nextCycle(id, quiet); return; }
+    openPhase(src, w);
+    if (!quiet) flash(`Ora lavori su ${phaseInText(phaseOf(src, w))}: il PDF paziente è di questa scheda`);
+  };
+  // dentro il programma aperto
+  const passNext = () => {
+    const w = nextPhaseOf(plan, todayIso()); if (!w) return;
+    dispatch({ type: 'cv', patch: { weeks: w } });
+    go('weeks', w);
+    flash(`Ora lavori su ${phaseInText(phaseOf(plan, w))}: il PDF paziente è di questa scheda`);
+  };
+  const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; delete p.sent; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Programma duplicato'); };
   const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
   const goHome = () => { persistNow(); leaveProto(); hdispatch({ type: 'close' }); };
 
@@ -258,7 +302,9 @@ function App() {
     try {
       const blob = await makePlanPdfBlob({ plan: p, allWeeks });
       const r = await saveFile(planFileName(plan, w) + '.pdf', blob);
-      flash(r.ok ? (w === 'all' ? 'PDF per il paziente pronto' : `PDF pronto: ${phaseOf(plan, w).label}`) : failMsg(r));
+      flash(r.ok ? (w === 'all' ? 'PDF per il paziente pronto' : `PDF pronto: ${phaseOf(plan, w).label} (segnata come inviata)`) : failMsg(r));
+      // una scheda sola consegnata al paziente: resta scritto nel programma, così si sa da dove ripartire
+      if (r.ok && w !== 'all' && !protoEdit) dispatch({ type: 'phase.sent', w, date: todayIso() });
     } catch (e) { flash('Operazione non riuscita: ' + ((e && e.message) || 'errore')); }
     setBusy(false);
   };
@@ -286,7 +332,10 @@ function App() {
   };
   const copyClient = async (wk) => {
     const text = clientText(plan, allWeeks, wk);
-    if (await copyText(text)) flash('Testo copiato: incollalo in WhatsApp');
+    if (await copyText(text)) {
+      flash('Testo copiato: incollalo in WhatsApp');
+      if (wk && wk !== 'all' && !protoEdit) dispatch({ type: 'phase.sent', w: wk, date: todayIso() });
+    }
     else setFallback({ title: 'Copia il testo per WhatsApp', text, hint: 'Seleziona tutto e copia.' });
   };
   const submitSaveProto = () => {
@@ -305,7 +354,7 @@ function App() {
 
   // comandi usati dal programma unico che contiene il programma (solo in modalità incorporata)
   const apiRef = useRef(null);
-  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state: { plan, protoEdit, ctxPatient, view, showEx } });
+  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, nextCycle: continuePlan, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state: { plan, protoEdit, ctxPatient, view, showEx } });
   useEffect(() => {
     if (!EMBED) return undefined;
     window.__studioApp = { app: 'train', call: (n, ...a) => apiRef.current[n](...a) };
@@ -324,18 +373,18 @@ function App() {
     <div className="app">
       {!plan ? (
         <Home protocols={protocols} setProtocols={setProtocols} defaultProtocols={DEFAULT_PROTOCOLS} libList={exercises} plans={plans}
-          onCreate={createPlan} onOpen={openSaved} onNextCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour(tourKeyNow())}
+          onCreate={createPlan} onOpen={openSaved} onNextCycle={continuePlan} onCopyCycle={nextCycle} onDeletePlan={deletePlan} onImportFile={importFile} confirm={confirm} onGuide={() => setTour(tourKeyNow())}
           onExercises={() => setShowEx(true)} plansDirty={sigOf(plans) !== plansSig} onExportFolders={exportFolders} onImportFolders={importFolders}
           onEditProtocol={startProtoEdit} onExportProtocols={exportProtocols} onImportProtocols={importProtocols}
           embed={EMBED ? { patient: ctxPatient } : null} />
       ) : (
         <>
           <TopBar plan={plan} protoEdit={protoEdit} protoDirty={protoDirty} isDraft={isDraft} savedAt={savedAt} busy={busy}
-            view={view} setView={setView} canUndo={!!hs.past.length} canRedo={!!hs.future.length}
+            view={view} setView={(v) => go(v)} canBack={navN > 0} onBack={goBack} canUndo={!!hs.past.length} canRedo={!!hs.future.length}
             goHome={goHome} closeProtoEdit={closeProtoEdit} saveProtoEdit={saveProtoEdit} onSettle={settlePlan}
             onExercises={() => setShowEx(true)} onGuide={() => setTour(tourKeyNow())}
             onUndo={() => hdispatch({ type: 'undo' })} onRedo={() => hdispatch({ type: 'redo' })}
-            exportPdf={exportPdf} exportJson={exportJson} dupPlan={dupPlan}
+            exportPdf={exportPdf} exportJson={exportJson} dupPlan={dupPlan} newFromThis={() => nextCycle(plan.id)} passNext={passNext}
             onSaveAsProtocol={() => setSaveProto(`${plan.protocolName} – personalizzato`)} />
 
           {protoEdit && (
@@ -349,7 +398,7 @@ function App() {
             ? <ClientView plan={plan} allWeeks={allWeeks} dispatch={dispatch} onPdf={exportPdf} busy={busy} onSaveHtml={saveHtml} onCopyText={copyClient} week={curWeek === 'MAP' ? '1' : curWeek} />
             : (
               <div className="layout">
-                <Editor plan={plan} lib={lib} dispatch={dispatch} mode={view === 'weeks' ? 'week' : 'base'} week={curWeek} setWeek={setWeek} allWeeks={allWeeks} baseWeek={baseWeek} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} protoEdit={!!protoEdit} />
+                <Editor plan={plan} lib={lib} dispatch={dispatch} mode={view === 'weeks' ? 'week' : 'base'} week={curWeek} setWeek={(w) => go(undefined, w)} goTo={go} toProgram={toProgram} progSig={progSig} passNext={passNext} allWeeks={allWeeks} baseWeek={baseWeek} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} protoEdit={!!protoEdit} />
                 <SidePanel plan={plan} lib={lib} allWeeks={allWeeks} baseWeek={baseWeek} week={curWeek} hi={hi} setHi={setHi} dispatch={dispatch} openProfiles={() => setProfilesOpen(true)} confirm={confirm} protoEdit={protoEdit} mode={view === 'weeks' ? 'week' : 'base'} />
               </div>
             )}

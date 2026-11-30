@@ -1,6 +1,7 @@
 // Pagina di scelta: paziente e data, impostazioni iniziali facoltative, protocolli (di serie e propri), cartelle dei pazienti con le loro schede, esportazione e importazione.
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import { programSummary } from '../../src/phases.js';
+import { programSummary, nextPhaseOf, progressOf } from '../../src/phases.js';
+const todayStr = () => new Date().toISOString().slice(0, 10);
 import { Icon, Menu, MenuItem, Seg, Chip } from './ui.jsx';
 import { uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
@@ -75,7 +76,7 @@ function ProtocolCard({ p, vid, setVid, canUse, showUse, onUse, onEdit, onRename
   );
 }
 
-export default function Home({ protocols, setProtocols, defaultProtocols, libList, plans, onCreate, onOpen, onNextCycle, onDeletePlan, onImportFile, confirm, onGuide, onExercises, plansDirty, onExportFolders, onImportFolders, onEditProtocol, onExportProtocols, onImportProtocols, embed }) {
+export default function Home({ protocols, setProtocols, defaultProtocols, libList, plans, onCreate, onOpen, onNextCycle, onCopyCycle, onDeletePlan, onImportFile, confirm, onGuide, onExercises, plansDirty, onExportFolders, onImportFolders, onEditProtocol, onExportProtocols, onImportProtocols, embed }) {
   const E = !!embed; // dentro il programma unico: il paziente lo sceglie il programma unico, qui si sceglie solo il protocollo
   const ctx = embed && embed.patient;
   const [surname0, setSurname] = useState('');
@@ -185,8 +186,8 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
           </div>
           {lastPlan && (
             <div className="visit-found">
-              <span>Controllo di routine? Parti dal programma del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e lo aggiorni.</span>
-              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Nuovo programma dall'ultimo</button>
+              <span>{nextPhaseOf(lastPlan, todayStr()) ? <>Programma del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}){progressOf(lastPlan, todayStr()).text ? ': ' + progressOf(lastPlan, todayStr()).text.charAt(0).toLowerCase() + progressOf(lastPlan, todayStr()).text.slice(1) : ''}.</> : <>Controllo di routine? Parti dal programma del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e lo aggiorni.</>}</span>
+              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}>{nextPhaseOf(lastPlan, todayStr()) ? <><Icon n="right" s={13} /> Passa alla prossima scheda</> : <><Icon n="reset" s={13} /> Nuovo programma dall'ultimo</>}</button>
             </div>
           )}
         </section>
@@ -250,7 +251,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
 
       {!E && <section className="card" data-tour="h-recenti">
         <div className="sec-row">
-          <h2>Cartelle pazienti <small>{groups.length ? '«Nuovo programma da questo» parte dall\'ultimo salvato' : 'i programmi creati compaiono qui'}</small></h2>
+          <h2>Cartelle pazienti <small>{groups.length ? '«Passa alla prossima scheda» riapre l\'ultimo programma dalla scheda da consegnare' : 'i programmi creati compaiono qui'}</small></h2>
           <div className="fm-io">
             <button type="button" className="btn sm" onClick={onExportFolders} disabled={!plans.length} title="Salva tutti i programmi di tutti i pazienti in un file .json"><Icon n="download" s={13} /> Esporta tutto</button>
             <input ref={foldersRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFolders(f); e.target.value = ''; }} />
@@ -271,8 +272,11 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
                   {pl.slice(0, 4).map((p, i) => (
                     <li key={p.id}>
                       <button type="button" className="fo-open" onClick={() => onOpen(p.id)} title="Apri il programma"><b>{fmtDate(p.date)}</b><span>{p.protocolName}{p.variant && p.variant !== 'Base' ? ' · ' + p.variant : ''}</span></button>
-                      {p.id === (pl.find((x) => !x.draft) || pl.find((x) => !x.copyOfLast) || pl[0]).id && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea il programma successivo partendo da questo"><Icon n="reset" s={13} /> Nuovo programma da questo</button>}
+                      {p.id === (pl.find((x) => !x.draft) || pl.find((x) => !x.copyOfLast) || pl[0]).id && (nextPhaseOf(p, todayStr())
+                        ? <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Apre il programma sulla scheda dopo l'ultima inviata" data-pass-next><Icon n="right" s={13} /> Passa alla prossima scheda</button>
+                        : <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Il programma è finito: ne crea uno nuovo partendo da questo"><Icon n="reset" s={13} /> Nuovo programma da questo</button>)}
                       <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni programma"><Icon n="more" s={16} /></button>}>
+                        {onCopyCycle && <MenuItem icon="reset" onClick={() => onCopyCycle(p.id)}>Nuovo programma da questo (con il rosso)</MenuItem>}
                         <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare il programma?', body: `Il programma del ${fmtDate(p.date)} sarà rimosso da questo browser.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina programma</MenuItem>
                       </Menu>
                     </li>

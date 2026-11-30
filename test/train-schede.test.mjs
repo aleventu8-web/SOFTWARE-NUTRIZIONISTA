@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import {
   phaseKeys, phaseOf, phaseList, programSummary, phaseAt, fmtPhaseDur, normDur, durWeeks, addMonths, afterDur, fmtSpan,
-  phaseFileSuffix, logKey, phaseWord, logWeeks, logKeyParts, phaseHasData, DEF_DUR,
+  phaseFileSuffix, logKey, phaseWord, progressOf, nextPhaseOf, sentOf, logWeeks, logKeyParts, phaseHasData, DEF_DUR,
 } from '../src/phases.js';
-import { reduce, newPlanFromProtocol, resolveWeek, planFileName, libMap, weekInfo } from '../schede-allenamento/src/engine.js';
+import { reduce, newPlanFromProtocol, resolveWeek, planFileName, libMap, weekInfo, planToProtocol } from '../schede-allenamento/src/engine.js';
 import { setEntry, collect } from '../src/lifts.js';
 
 let bad = 0;
@@ -87,6 +87,23 @@ lg = setEntry(lg, { w: '1', sid: 's', key: 'b', id: 'squat', nm: 'Squat', sets: 
 lg = setEntry(lg, { w: '1.10', sid: 's', key: 'b', id: 'squat', nm: 'Squat', sets: [[90, 8]], today: '' });
 const order = collect([{ id: 'p', client: { surname: 'Rossi', name: 'Mario' }, log: lg }], null).map((e) => e.w).join(' ');
 ok(order === '1 1.2 1.10', 'F3. lo storico mette in ordine le settimane della scheda: ' + order);
+
+// ---------- G. schede consegnate e «Passa alla prossima scheda»
+let sp = reduce(plan, { type: 'phase.sent', w: '1', date: '2026-12-01' });
+let pr = progressOf(sp, '2026-12-05');
+ok(pr.last === '1' && pr.next === '2' && pr.text === 'Scheda 1 inviata il 1 dic 2026 · prossima: scheda 2', 'G1. esportata la scheda 1: «' + pr.text + '»');
+sp = reduce(sp, { type: 'phase.sent', w: '2', date: '2027-01-02' });
+ok(nextPhaseOf(sp, '2027-01-05') === '3' && sentOf(sp)['1'] === '2026-12-01', 'G2. dopo la scheda 2 si riparte dalla 3; le date di invio restano');
+ok(progressOf(reduce(sp, { type: 'phase.sent', w: '2', date: null }), '2027-01-05').last === '1', 'G3. il segno «inviata» si toglie a mano');
+let all = plan;
+for (const w of ['1', '2', '3', '4', '5', '6', 'D']) all = reduce(all, { type: 'phase.sent', w, date: '2027-01-01' });
+ok(progressOf(all, '2027-02-01').done && nextPhaseOf(all, '2027-02-01') === '' && /programma completato$/.test(progressOf(all, '2027-02-01').text), 'G4. tutte inviate: programma completato, si passa a un programma nuovo');
+ok(nextPhaseOf(plan, '2026-12-05') === '2' && nextPhaseOf(plan, '2027-01-10') === '3', 'G5. senza schede segnate si parte dalla scheda in corso secondo le date (o dalla prima)');
+const del7 = reduce(reduce(reduce(plan, { type: 'phase.add' }), { type: 'phase.sent', w: '7', date: '2027-05-01' }), { type: 'phase.delLast' });
+ok(!sentOf(del7)['7'], 'G6. togliendo una scheda si toglie anche il segno «inviata»');
+const pp = planToProtocol(reduce(p, { type: 'phase.sent', w: '1', date: '2026-12-01' }), 'Mio');
+const back = newPlanFromProtocol(pp, pp.variants[0].id, { surname: 'Rossi', name: 'Mario', date: '2027-01-01' }, cover);
+ok(pp.phases['2'].name === 'Fase di forza' && !pp.sent && back.phases['1'].dur.u === 'm' && !back.sent, 'G7. nomi e durate delle schede passano al protocollo e ai programmi nuovi; le schede inviate no');
 
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto a posto');
 process.exit(bad ? 1 : 0);

@@ -1,5 +1,5 @@
 // Schermate del programma principale: elenco pazienti con ricerca, cartella del paziente, libreria.
-import { programSummary, phaseAt, phaseInText, fmtDay as fmtShortDay } from '../../src/phases.js';
+import { programSummary, phaseAt, phaseInText, phaseOf, progressOf, nextPhaseOf, fmtDay as fmtShortDay } from '../../src/phases.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
@@ -21,9 +21,12 @@ function trainExtra(pl) {
   if (!pl.params) return variant;
   const sum = programSummary(pl);
   const today = new Date().toISOString().slice(0, 10);
+  const pr = progressOf(pl, today);
   const now = phaseAt(pl, today);
   const ph = now ? sum.list.find((x) => x.w === now) : null;
-  const when = ph ? `ora ${phaseInText(ph)}, fino al ${fmtShort(ph.end)}` : sum.end && today > sum.end ? 'concluso' : '';
+  const when = pr.last
+    ? `${phaseInText(phaseOf(pl, pr.last))} inviata il ${fmtShort(pr.sent[pr.last])}${pr.next ? `, prossima ${phaseInText(phaseOf(pl, pr.next))}` : ', completato'}`
+    : ph ? `ora ${phaseInText(ph)}, fino al ${fmtShort(ph.end)}` : sum.end && today > sum.end ? 'concluso' : '';
   return [variant, sum.text.split(' · ')[0], when].filter(Boolean).join(' · ');
 }
 const fmtShort = (d) => fmtShortDay(d, false);
@@ -166,7 +169,7 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
 }
 
 // ---------------- cartella del paziente ----------------
-function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, nextLabel, onOpen, onDelete, tourId }) {
+function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, nextLabel, nextTitle, onOpen, onDelete, tourId }) {
   const [all, setAll] = useState(false);
   const vis = all ? rows : rows.slice(0, 6);
   return (
@@ -174,7 +177,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
       <div className="pl-h">
         <h2><Ic n={icon} s={17} /> {title} {count ? <small>{count}</small> : null}</h2>
         <div className="pl-act">
-          {onNext && <button type="button" className="btn sm" onClick={onNext} title="Copia l’ultimo salvato in un file nuovo e lo aggiorni"><Ic n="reset" s={13} /> {nextLabel}</button>}
+          {onNext && <button type="button" className="btn sm" onClick={onNext} title={nextTitle || 'Copia l’ultimo salvato in un file nuovo e lo aggiorni'} data-plan-next><Ic n="reset" s={13} /> {nextLabel}</button>}
           <button type="button" className="btn sm" onClick={onNew}><Ic n="plus" s={13} /> {newLabel}</button>
         </div>
       </div>
@@ -225,6 +228,10 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
     app: 'diet', id: pl.id, when: fmtDay(pl.date || pl.savedAt), label: pl.label || 'Piano alimentare', draft: !!pl.draft, copy: !!(pl.doc && pl.doc.copyOfLast), extra: pl.kcal ? `${pl.kcal} kcal` : '',
     flag: cons.checked && pl.doc && docDrift(pl.doc, cons) ? 'Aprilo e premi «Applica al piano» per adeguarlo all’anamnesi' : '',
   }));
+  // l'ultimo programma salvato: se ha ancora schede da consegnare il pulsante riapre la prossima (src/phases.js)
+  const tLast = p.tPlans.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).find((x) => !x.draft) || null;
+  const tNextW = tLast && tLast.params ? nextPhaseOf(tLast, new Date().toISOString().slice(0, 10)) : '';
+  const trainNext = tNextW ? phaseInText(phaseOf(tLast, tNextW)) : '';
   const tRows = p.tPlans.map((pl) => ({ app: 'train', id: pl.id, when: fmtDay(pl.date), label: pl.protocolName || 'Programma', draft: !!pl.draft, copy: !!pl.copyOfLast, extra: trainExtra(pl) }));
   return (
     <main className="page folder" data-page="folder">
@@ -300,7 +307,8 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
         ) : (
           <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessun programma di allenamento ancora."
             rows={tRows} onNew={() => onNew('train')} newLabel="Nuovo programma"
-            onNext={tRows.length ? () => onNext('train') : null} nextLabel="Nuovo programma dall’ultimo"
+            onNext={tRows.length ? () => onNext('train') : null} nextLabel={trainNext ? 'Passa alla prossima scheda' : 'Nuovo programma dall’ultimo'}
+            nextTitle={trainNext ? `Apre l’ultimo programma su ${trainNext}, la scheda da consegnare` : undefined}
             onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
         )}
       </div>

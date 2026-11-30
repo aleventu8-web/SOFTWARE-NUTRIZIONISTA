@@ -3,9 +3,30 @@
 // I calcoli (date, durate, nomi, aggiungere e togliere schede) sono in src/phases.js.
 import React, { useEffect, useState } from 'react';
 import { Icon, Seg, TextCommit, cx } from './ui.jsx';
-import { phaseList, phaseOf, programSummary, phaseAt, fmtPhaseDur, fmtSpan, sameDur, normDur, phaseHasData, isWeekly, DEF_DUR, DEF_DELOAD_DUR } from '../../src/phases.js';
+import { phaseList, phaseOf, programSummary, phaseAt, fmtPhaseDur, fmtSpan, fmtDay, sameDur, normDur, phaseHasData, isWeekly, progressOf, phaseInText, sentOf, DEF_DUR, DEF_DELOAD_DUR } from '../../src/phases.js';
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
+
+// «inviata il 30 nov»: si segna da sola esportando il PDF di quella scheda; qui si toglie o si mette a mano
+function SentChip({ plan, w, dispatch, small }) {
+  const d = sentOf(plan)[w];
+  return d
+    ? <button type="button" className={cx('sent-chip', 'on', small && 'sm')} onClick={() => dispatch({ type: 'phase.sent', w, date: null })} title="Consegnata al paziente. Clic per togliere il segno" data-sent={w}><Icon n="check" s={12} /> inviata {fmtDay(d, false)}</button>
+    : <button type="button" className={cx('sent-chip', small && 'sm')} onClick={() => dispatch({ type: 'phase.sent', w, date: todayIso() })} title="Segna come consegnata al paziente oggi (succede da solo quando esporti il PDF di questa scheda)" data-sent={w}>segna inviata</button>;
+}
+
+// a che punto è il programma: ultima scheda inviata e «Passa alla prossima scheda»
+function Progress({ plan, passNext }) {
+  const pr = progressOf(plan, todayIso());
+  if (!pr.last) return null;
+  return (
+    <div className={cx('prog-pr', pr.done && 'done')} data-prog-progress>
+      <Icon n={pr.done ? 'check' : 'right'} s={14} />
+      <span>{pr.text}</span>
+      {pr.next && passNext && <button type="button" className="btn sm primary" onClick={passNext} data-pass-next>Passa alla prossima scheda <Icon n="right" s={13} /></button>}
+    </div>
+  );
+}
 
 // durata: numero + settimane/mesi. Il numero si conferma uscendo dalla casella o con Invio
 export function DurInput({ value, onChange, label = 'Durata', own }) {
@@ -40,8 +61,15 @@ const askRemove = (plan, w, confirm, dispatch) => {
   });
 };
 
-export function ProgramCard({ plan, dispatch, confirm, protoEdit }) {
+export function ProgramCard({ plan, dispatch, confirm, protoEdit, progSig, goTo, passNext }) {
   const [open, setOpen] = useState(false);
+  // «‹ Programma» dalla pagina Schede: il riquadro si apre e si porta in vista
+  useEffect(() => {
+    if (!progSig) return;
+    setOpen(true);
+    setTimeout(() => { const el = document.querySelector('[data-prog]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
+  }, [progSig]);
+  const pr = protoEdit ? { last: '' } : progressOf(plan, todayIso());
   const p = plan.params;
   const weekly = isWeekly(p);
   const sum = programSummary(plan);
@@ -58,11 +86,12 @@ export function ProgramCard({ plan, dispatch, confirm, protoEdit }) {
     <section className={cx('gp', 'prog', open && 'open')} data-prog data-tour="e-prog">
       <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-prog-toggle>
         <span className="gp-t"><h2>{weekly ? 'Settimane del programma' : 'Schede e durata'}</h2><span className="sub">{weekly ? 'Il programma va settimana per settimana: ogni settimana ha i suoi valori.' : 'Quante schede, quanto dura ciascuna e quando comincia il programma. Il paziente vede la durata solo se lo scegli.'}</span></span>
-        <span className="gp-s" data-prog-sum>{open ? 'Chiudi' : sum.text}</span>
+        <span className="gp-s" data-prog-sum>{open ? 'Chiudi' : pr.last ? `${sum.text.split(' · ')[0]} · ${pr.text}` : sum.text}</span>
         <Icon n={open ? 'down' : 'right'} s={16} />
       </button>
       {open && (
         <div className="gp-b prog-b">
+          {!protoEdit && <Progress plan={plan} passNext={passNext} />}
           <div className="prog-top">
             <div className="prog-f">
               <span className="lbl">Come dividi il programma</span>
@@ -95,6 +124,8 @@ export function ProgramCard({ plan, dispatch, confirm, protoEdit }) {
                     ? <span className="prog-dur1">1 settimana</span>
                     : <DurInput value={ph.dur} own={ph.own} label={`Durata di ${ph.label}`} onChange={(d) => setDur(ph, d)} />}
                   <span className="prog-d">{ph.start ? fmtSpan(ph.start, ph.end) : ''}{now === ph.w && <b className="prog-now">in corso</b>}</span>
+                  <span className="prog-s">{!protoEdit && <SentChip plan={plan} w={ph.w} dispatch={dispatch} small />}</span>
+                  <button type="button" className="btn sm ghost prog-open" onClick={() => goTo && goTo('weeks', ph.w)} title={`Apri ${phaseInText(ph)} per vederla o cambiarla solo lì`} data-phase-open={ph.w}>Apri <Icon n="right" s={13} /></button>
                   <span className="prog-x">
                     {(lastLoad || ph.deload) && (
                       <button type="button" className="iconbtn" title={ph.deload ? 'Togli lo scarico finale' : `Togli ${ph.label}`} aria-label={`Togli ${ph.label}`} onClick={() => askRemove(plan, ph.w, confirm, dispatch)} data-phase-del={ph.w}>
@@ -128,7 +159,7 @@ export function ProgramCard({ plan, dispatch, confirm, protoEdit }) {
 }
 
 // intestazione della scheda aperta nella pagina «Schede»: nome, durata, date
-export function PhaseHead({ plan, w, dispatch, confirm, protoEdit }) {
+export function PhaseHead({ plan, w, dispatch, confirm, protoEdit, toProgram, passNext }) {
   const ph = phaseList(plan).find((x) => x.w === w) || phaseOf(plan, w);
   const p = plan.params;
   const weekly = isWeekly(p);
@@ -138,12 +169,17 @@ export function PhaseHead({ plan, w, dispatch, confirm, protoEdit }) {
   const def = ph.deload ? normDur(p.deloadDur, DEF_DELOAD_DUR) : normDur(p.dur, DEF_DUR);
   return (
     <div className={cx('ph-head', ph.deload && 'dl')} data-phase-head={w}>
+      {toProgram && <button type="button" className="btn sm ghost ph-back" onClick={toProgram} title="Torna a «Schede e durata» nella pagina Professionista" data-to-program><Icon n="left" s={13} /> Programma</button>}
       <TextCommit multiline={false} className="ph-name" value={ph.name} placeholder={phaseOf({ params: p }, w).label} aria-label="Nome della scheda"
         onCommit={(v) => dispatch({ type: 'phase.set', w, patch: { name: v } })} />
       {weekly ? <span className="ph-dur1">1 settimana</span> : <DurInput value={ph.dur} own={ph.own} label="Durata della scheda" onChange={(d) => dispatch({ type: 'phase.set', w, patch: { dur: sameDur(d, def) ? null : d } })} />}
       {ph.start && <span className="ph-dates">{fmtSpan(ph.start, ph.end)}</span>}
       {now && <b className="prog-now">in corso</b>}
+      {!protoEdit && <SentChip plan={plan} w={w} dispatch={dispatch} />}
       <span className="sp" />
+      {!protoEdit && passNext && progressOf(plan, todayIso()).last === w && progressOf(plan, todayIso()).next && (
+        <button type="button" className="btn sm primary" onClick={passNext} data-pass-next>Passa a {phaseInText(phaseOf(plan, progressOf(plan, todayIso()).next))} <Icon n="right" s={13} /></button>
+      )}
       {canDel && <button type="button" className="btn sm ghost" onClick={() => askRemove(plan, w, confirm, dispatch)} data-phase-del={w}><Icon n="trash" s={13} /> {w === 'D' ? 'Togli lo scarico' : `Togli ${weekly ? 'questa settimana' : 'questa scheda'}`}</button>}
     </div>
   );

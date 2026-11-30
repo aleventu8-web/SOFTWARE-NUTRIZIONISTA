@@ -186,6 +186,7 @@ export function removeLastPhase(p) {
   for (const s of p.sessions || []) for (const b of s.blocks || []) { strip(b); if (b.items) b.items.forEach(strip); }
   if (p.weekNotes) delete p.weekNotes[w];
   if (p.phases) { delete p.phases[w]; if (!Object.keys(p.phases).length) delete p.phases; }
+  if (p.sent) { delete p.sent[w]; if (!Object.keys(p.sent).length) delete p.sent; }
   if (p.base && p.base.w) delete p.base.w[w];
   if (p.log && p.log.s) for (const k of Object.keys(p.log.s)) if (logKeyParts(k).w === w) delete p.log.s[k];
   p.params = { ...p.params, weeks: n - 1, spec: (p.params.spec || []).filter((r) => r.week !== n) };
@@ -201,3 +202,37 @@ export function phaseHasData(p, w) {
   if (p.log && p.log.s && Object.keys(p.log.s).some((k) => logKeyParts(k).w === w)) return true;
   return false;
 }
+
+// ---------- schede consegnate al paziente ----------
+// plan.sent = { [chiave]: 'AAAA-MM-GG' }: quando una scheda è stata esportata (PDF di quella scheda, testo per WhatsApp)
+// o segnata a mano come inviata. Serve a sapere a che punto è il paziente e da dove ripartire.
+export const sentOf = (plan) => (plan && plan.sent && typeof plan.sent === 'object' ? plan.sent : {});
+
+export function setSent(p, w, date) {
+  const s = { ...sentOf(p) };
+  if (date && isIso(date)) s[w] = date;
+  else delete s[w];
+  if (Object.keys(s).length) p.sent = s;
+  else delete p.sent;
+  return p;
+}
+
+// a che punto è il programma: l'ultima scheda inviata, quella da cui ripartire (la successiva) e il testo per l'interfaccia.
+// Senza schede segnate come inviate la scheda attuale è quella in corso oggi secondo le date, altrimenti la prima.
+export function progressOf(plan, today) {
+  const keys = phaseKeys(plan && plan.params);
+  const sent = sentOf(plan);
+  let cur = '';
+  for (const k of keys) if (sent[k]) cur = k;
+  const byDate = !cur ? phaseAt(plan, today) : '';
+  const base = cur || byDate || keys[0];
+  const i = keys.indexOf(base);
+  const next = i >= 0 && i < keys.length - 1 ? keys[i + 1] : '';
+  const lab = (w) => phaseInText(phaseOf(plan, w));
+  let text = '';
+  if (cur) text = `${lab(cur).charAt(0).toUpperCase()}${lab(cur).slice(1)} inviata il ${fmtDay(sent[cur])}` + (next ? ` · prossima: ${lab(next)}` : ' · programma completato');
+  return { last: cur, current: base, next, done: !!cur && !next, text, sent };
+}
+
+// «Passa alla prossima scheda»: la scheda da aprire nell'ultimo programma, o '' se è finito (allora si crea un programma nuovo)
+export const nextPhaseOf = (plan, today) => progressOf(plan, today).next;

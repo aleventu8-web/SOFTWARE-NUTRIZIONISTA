@@ -5,7 +5,7 @@
 
 import { setEntry, setDate } from '../../src/lifts.js';
 import { normText, fitScale } from './general.js';
-import { phaseKeys, phaseList, phaseFileSuffix, setPhase, addPhase, removeLastPhase } from '../../src/phases.js';
+import { phaseKeys, phaseList, phaseFileSuffix, setPhase, addPhase, removeLastPhase, setSent } from '../../src/phases.js';
 
 export const NDASH = '–';
 
@@ -336,6 +336,7 @@ export function newPlanFromProtocol(protocol, variantId, who, defaultText) {
     weekNotes: clone(v.weekNotes || protocol.weekNotes || {}),
     // testi generali: quelli del protocollo, se li ha (modificati con «Modifica»); il professionista è sempre quello attuale
     text: startText(protocol.text, defaultText, params.scale),
+    ...(protocol.phases && Object.keys(protocol.phases).length ? { phases: clone(protocol.phases) } : {}),
     planNote: '', planNoteCoach: '', important: '',
     clientView: { ...DEFAULT_CLIENT_VIEW },
   };
@@ -352,13 +353,15 @@ export function scrubProtocols(list) {
   return changed ? out : list;
 }
 // testi generali da tenere in un protocollo: mai l'intestazione del professionista (arriva dallo studio)
+// nomi e durate delle schede passano ai protocolli (le date e le schede inviate no: sono del paziente)
+const phasesOf = (plan) => (plan.phases && Object.keys(plan.phases).length ? { phases: clone(plan.phases) } : {});
 const textOf = (plan) => { const t = normText(clone(plan.text || {}), plan.clientView, plan.params && plan.params.scale); delete t.pro; return t; };
 export function planToProtocol(plan, name) {
   const sessions = plan.sessions.map((s) => ({ ...clone(s), id: uid('s'), blocks: reId(s.blocks) }));
   const params = clone(plan.params); params.spec = [];
   return {
     id: uid('prot'), name, desc: SAVED_DESC,
-    params, profiles: clone(plan.profiles), weekNotes: clone(plan.weekNotes || {}), text: textOf(plan),
+    params, profiles: clone(plan.profiles), weekNotes: clone(plan.weekNotes || {}), text: textOf(plan), ...phasesOf(plan),
     variants: [{ id: 'base', label: 'Base', spec: clone(plan.params.spec || []), sessions, weekNotes: clone(plan.weekNotes || {}) }],
   };
 }
@@ -369,7 +372,7 @@ export function applyPlanToProtocol(protocol, variantId, plan) {
   const params = clone(plan.params); params.spec = [];
   return {
     ...protocol,
-    params, profiles: clone(plan.profiles), text: textOf(plan),
+    params, profiles: clone(plan.profiles), text: textOf(plan), phases: undefined, ...phasesOf(plan),
     variants: protocol.variants.map((x) => (x.id === v.id
       ? { ...x, spec: clone(plan.params.spec || []), weekNotes: clone(plan.weekNotes || {}), sessions: clone(plan.sessions) }
       : x)),
@@ -416,6 +419,7 @@ export function reduce(plan, a) {
     case 'phase.set': return setPhase(p, a.w, a.patch);
     case 'phase.add': return addPhase(p);
     case 'phase.delLast': return removeLastPhase(p);
+    case 'phase.sent': return setSent(p, a.w, a.date);
     case 'weekNote': { p.weekNotes = p.weekNotes || {}; if (a.text) p.weekNotes[a.w] = a.text; else delete p.weekNotes[a.w]; return p; }
     case 'text': { p.text = { ...normText(p.text, p.clientView, p.params.scale), ...a.patch }; return p; }
     case 'cv': { p.clientView = { ...p.clientView, ...a.patch }; return p; }

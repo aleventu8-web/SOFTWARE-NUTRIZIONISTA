@@ -121,7 +121,7 @@ await sets.click(); await sets.fill(String(s0 + 1)); await sets.press('Enter'); 
 ok(Number(await row0().locator('.c-sets input').inputValue()) === s0 + 1, 'R. serie di partenza cambiate');
 
 // ---------- 4. Schede
-await page.locator('.seg button:has-text("Schede")').click(); await T(600);
+await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(600);
 ok((await page.locator('.matrix').count()) === 1 && (await page.locator('.weekbar .wk[data-wk]').count()) === 7 && (await page.locator('[data-wk-add]').count()) === 1, 'S. panoramica con 6 schede, scarico e «+ Scheda»');
 ok(((await page.locator('.mx').first().locator('tbody tr').first().innerText()).match(/12–15/g) || []).length >= 7, 'T. le ripetizioni scritte valgono in tutte le schede');
 ok((await page.locator('[data-wk="1"]').innerText()).includes('4 sett.'), 'T2. ogni scheda mostra la durata (di partenza 4 settimane)');
@@ -227,17 +227,35 @@ pl = await plans();
 ok(pl.length === 2 && JSON.stringify(((pl.find((p) => p.client.surname === 'Bianchi') || { sessions: [{ blocks: [{}] }] }).sessions[0].blocks[0].fixed || {}).reps) === '[15,20]', 'AN. il nuovo programma parte dal protocollo modificato');
 await page.click('[data-home]'); await page.waitForSelector('.home');
 ok((await page.locator('[data-tour="h-recenti"] .folder').count()) === 2, 'AO. due cartelle di pazienti');
-await page.locator('[data-tour="h-recenti"] .folder').first().locator('button:has-text("Nuovo programma da questo")').click();
-await page.waitForSelector('[data-view=pro]'); await T(900);
-ok((await plans()).length === 3, 'AP. «Nuovo programma da questo» crea un nuovo programma');
-ok((await page.locator('[data-draft]').innerText()).includes("nuovo programma dall'ultimo"), 'AP2. la copia è «In sospeso · nuovo programma dall\'ultimo»');
-ok((await plans()).filter((x) => x.copyOfLast && x.draft).length === 1, 'AP3. una sola copia in sospeso');
-// premendo di nuovo sulla stessa scheda di partenza non nasce una seconda copia: si riapre quella in sospeso
+const verdiF = page.locator('[data-tour="h-recenti"] .folder').filter({ hasText: /Verdi/i }).first();
+ok((await verdiF.locator('[data-pass-next]').count()) === 1, 'AO2. il programma ha ancora schede da consegnare: «Passa alla prossima scheda»');
+await verdiF.locator('[data-pass-next]').click();
+await page.waitForSelector('[data-view=weeks]'); await T(900);
+let vv = (await plans()).find((x) => x.client.surname === 'Verdi');
+ok((await plans()).length === 2 && (await page.locator('[data-phase-head="4"]').count()) === 1, 'AP. «Passa alla prossima scheda» riapre lo stesso programma sulla scheda 4 (dopo la 3, l\'ultima esportata)');
+ok(vv.sent && vv.sent['3'] && vv.sent['2'] && !vv.sent['1'] && vv.clientView.weeks === '4' && /PDF paziente · Scheda 4/.test(await page.locator('[data-topbar-pdf]').innerText()), 'AP1. le schede esportate sono segnate «inviata»; il PDF paziente ora è della scheda 4');
+await page.click('[data-to-program]'); await T(500);
+ok((await page.locator('[data-view=pro]').count()) === 1 && /Scheda 3 inviata il .* · prossima: scheda 4/.test(await page.locator('[data-prog-progress]').innerText()), 'AP2. «‹ Programma» torna a «Schede e durata», che dice a che punto si è: ' + (await page.locator('[data-prog-progress]').innerText()));
+ok((await page.locator('[data-sent="3"].on').count()) === 1 && (await page.locator('[data-sent="1"].on').count()) === 0, 'AP3. ogni scheda dice se è stata inviata');
+await page.click('[data-nav-back]'); await T(400);
+ok((await page.locator('[data-phase-head="4"]').count()) === 1, 'AP4. «Indietro» riporta alla scheda di prima');
+await page.click('[data-nav-back]'); await T(400);
+ok((await page.locator('[data-view=pro]').count()) === 1 && (await page.locator('[data-nav-back]').isDisabled()), 'AP5. e ancora indietro fino alla pagina Professionista');
+await page.click('[data-phase-open="5"]'); await T(400);
+ok((await page.locator('[data-phase-head="5"]').count()) === 1, 'AP6. da «Schede e durata» si apre una scheda con «Apri»');
+// programma nuovo copiato da questo (con il rosso): dal menu della cartella
 await page.click('[data-home]'); await page.waitForSelector('.home');
-const srcFolder = page.locator('[data-tour="h-recenti"] .folder').filter({ has: page.locator('button:has-text("Nuovo programma da questo")') }).first();
-await srcFolder.locator('button:has-text("Nuovo programma da questo")').click();
+await verdiF.locator('li').filter({ has: page.locator('[data-pass-next]') }).locator('[aria-label="Azioni programma"]').click();
+await page.locator('.menu .mi:has-text("Nuovo programma da questo")').click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
-ok((await plans()).length === 3 && (await plans()).filter((x) => x.copyOfLast && x.draft).length === 1, 'AP4. una seconda pressione non crea un\'altra copia (3 programmi, uno solo in sospeso)');
+ok((await plans()).length === 3 && (await page.locator('[data-draft]').innerText()).includes("nuovo programma dall'ultimo"), 'AP7. «Nuovo programma da questo» (menu della cartella) crea un programma nuovo in sospeso');
+const cp = (await plans()).find((x) => x.copyOfLast && x.draft);
+ok(cp && !cp.sent && cp.clientView.weeks === 'all', 'AP8. il programma nuovo riparte da zero: niente schede inviate');
+await page.click('[data-home]'); await page.waitForSelector('.home');
+await verdiF.locator('li').filter({ has: page.locator('[data-pass-next]') }).locator('[aria-label="Azioni programma"]').click();
+await page.locator('.menu .mi:has-text("Nuovo programma da questo")').click();
+await page.waitForSelector('[data-view=pro]'); await T(900);
+ok((await plans()).length === 3 && (await plans()).filter((x) => x.copyOfLast && x.draft).length === 1, 'AP9. una seconda volta non crea un\'altra copia (3 programmi, uno solo in sospeso)');
 
 // ---------- 7b. «Note importanti»: cella in alto a destra, solo per il professionista
 const NOTE = 'Ernia L5-S1: niente stacchi pesanti, rivedere dopo 4 settimane';
@@ -248,11 +266,11 @@ await page.locator('[data-important-text]').click();
 await page.locator('[data-important-text]').fill(NOTE);
 await page.locator('.doc-title').click(); // si esce dal campo: la nota si salva
 await T(900);
-const bianchi = (await plans()).find((x) => x.client.surname === 'Bianchi');
+const bianchi = (await plans()).find((x) => x.copyOfLast && x.draft); // il programma aperto
 ok(bianchi && bianchi.important === NOTE, 'AW. la nota si salva nel programma del paziente');
 ok((await page.locator('[data-important].filled').count()) === 1, 'AX. la cella cambia aspetto quando è compilata');
 // resta anche dopo aver cambiato vista e riaperto la scheda
-await page.locator('.seg button:has-text("Schede")').click(); await T(500);
+await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(500);
 ok((await page.locator('[data-important-text]').inputValue()) === NOTE, 'AY. la nota si vede anche nella vista Schede');
 await page.locator('.seg button:has-text("Paziente")').click(); await T(600);
 ok(!(await page.locator('body').innerText()).includes('Ernia L5-S1'), 'AZ. nella vista Paziente la nota non compare');
@@ -268,7 +286,7 @@ ok(!JSON.stringify(await prots()).includes('Ernia'), 'BB. la nota non finisce ne
 await page.setViewportSize({ width: 390, height: 844 }); await T(400);
 const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 ok((await over()) <= 0, 'AQ. Professionista su telefono senza sbordamenti');
-await page.locator('.seg button:has-text("Schede")').click(); await T(400);
+await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(400);
 await page.locator('[data-wk="2"]').click(); await T(400);
 ok((await over()) <= 0, 'AR. Schede su telefono senza sbordamenti');
 await page.locator('.seg button:has-text("Professionista")').click(); await T(400);

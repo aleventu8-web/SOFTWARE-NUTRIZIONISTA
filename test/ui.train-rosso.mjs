@@ -46,7 +46,8 @@ ok((await page.locator('[data-changes-card]').count()) === 0 && (await page.loca
 await page.click('[data-settle]'); await T(600);
 // «Nuovo programma da questo»
 await page.click('[data-home]'); await page.waitForSelector('.home');
-await page.locator('[data-tour="h-recenti"] button:has-text("Nuovo programma da questo")').first().click();
+await page.locator('[data-tour="h-recenti"] [aria-label="Azioni programma"]').first().click();
+await page.locator('.menu .mi:has-text("Nuovo programma da questo")').click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
 ok((await page.locator('.chgw.chg').count()) === 0 && (await page.locator('[data-changes-card]').innerText()).includes('0 righe in rosso'), 'B. nuova scheda dall\'ultima: all\'inizio niente in rosso');
 const row0 = () => page.locator('[data-view=pro] .chgw').first();
@@ -74,7 +75,8 @@ ok((await page.locator('.chgw.chg').count()) === 1, 'H. «Mostra il rosso» lo r
 // salvo e riparto: il rosso vecchio non passa
 await page.click('[data-settle]'); await T(600);
 await page.click('[data-home]'); await page.waitForSelector('.home');
-await page.locator('[data-tour="h-recenti"] button:has-text("Nuovo programma da questo")').first().click();
+await page.locator('[data-tour="h-recenti"] [aria-label="Azioni programma"]').first().click();
+await page.locator('.menu .mi:has-text("Nuovo programma da questo")').click();
 await page.waitForSelector('[data-view=pro]'); await T(900);
 const P = await plans();
 ok(P.length === 3 && (await page.locator('.chgw.chg').count()) === 0 && (await page.locator('[data-view=pro] .chgw').first().locator('.c-reps input').inputValue()).includes('4'), 'I. scheda successiva: parte dall\'ultima salvata (4-6) senza il rosso vecchio');

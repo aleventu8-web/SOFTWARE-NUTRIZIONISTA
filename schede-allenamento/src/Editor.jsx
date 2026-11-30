@@ -447,7 +447,7 @@ function ChangesBar({ plan, rows, dispatch }) {
   );
 }
 
-export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWeeks, baseWeek, openPicker, confirm, hi, setHi, protoEdit }) {
+export default function Editor({ plan, lib, dispatch, mode, week, setWeek, goTo, toProgram, progSig, passNext, allWeeks, baseWeek, openPicker, confirm, hi, setHi, protoEdit }) {
   const isBase = mode === 'base';
   const W = words(plan);
   const weekly = isWeekly(plan.params);
@@ -507,7 +507,7 @@ export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWe
         </nav>
         {isMap ? <MatrixView plan={plan} allWeeks={allWeeks} weeks={weeks} setWeek={setWeek} /> : (
           <>
-            <PhaseHead plan={plan} w={week} dispatch={dispatch} confirm={confirm} protoEdit={protoEdit} />
+            <PhaseHead plan={plan} w={week} dispatch={dispatch} confirm={confirm} protoEdit={protoEdit} toProgram={toProgram} passNext={passNext} />
             <p className="wkhint" data-tour="w-hint">Qui cambi <b>solo {phaseInText(phaseOf(plan, week))}</b>: i valori modificati hanno il puntino arancione e un clic sul puntino li riporta a quelli della progressione. Per cambiare tutte le {W.all} usa «Professionista».</p>
             <div className="weeknote">
               <label><b>{phaseOf(plan, week).label}</b> · nota per il paziente <span className="sub">(compare sotto il titolo della {W.one} nel PDF)</span></label>
@@ -561,7 +561,7 @@ export default function Editor({ plan, lib, dispatch, mode, week, setWeek, allWe
           </div>
         )}
       </div>
-      <ProgramCard plan={plan} dispatch={dispatch} confirm={confirm} protoEdit={protoEdit} />
+      <ProgramCard plan={plan} dispatch={dispatch} confirm={confirm} protoEdit={protoEdit} progSig={progSig} goTo={goTo} passNext={passNext} />
       <GeneralPart plan={plan} dispatch={dispatch} protoEdit={protoEdit} />
       <section className="section" data-tour="e-sessions">
         <div className="sec-head">

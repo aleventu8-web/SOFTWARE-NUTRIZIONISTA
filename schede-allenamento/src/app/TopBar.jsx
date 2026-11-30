@@ -4,19 +4,22 @@ import React from 'react';
 import { Icon, Menu, MenuItem, MenuSep, Seg } from '../ui.jsx';
 import { EMBED } from '../embed.js';
 import { planFileName } from '../engine.js';
-import { phaseList, onlyText, isWeekly } from '../../../src/phases.js';
+import { phaseList, onlyText, isWeekly, nextPhaseOf } from '../../../src/phases.js';
 
 export default function TopBar({
-  plan, protoEdit, protoDirty, isDraft, savedAt, busy, view, setView, canUndo, canRedo,
-  goHome, closeProtoEdit, saveProtoEdit, onSettle, onExercises, onGuide, onUndo, onRedo, exportPdf, exportJson, dupPlan, onSaveAsProtocol,
+  plan, protoEdit, protoDirty, isDraft, savedAt, busy, view, setView, canUndo, canRedo, canBack, onBack,
+  goHome, closeProtoEdit, saveProtoEdit, onSettle, onExercises, onGuide, onUndo, onRedo, exportPdf, exportJson, dupPlan, newFromThis, passNext, onSaveAsProtocol,
 }) {
   const patientName = plan && !protoEdit ? `${plan.client.surname} ${plan.client.name}`.trim() : '';
   const page = plan && isWeekly(plan.params) ? 'Settimane' : 'Schede';
   const views = protoEdit ? [{ v: 'pro', l: 'Professionista' }, { v: 'weeks', l: page }] : [{ v: 'pro', l: 'Professionista' }, { v: 'patient', l: 'Paziente' }, { v: 'weeks', l: page }];
   const phases = plan ? phaseList(plan) : [];
+  const one = plan && plan.clientView && plan.clientView.weeks && plan.clientView.weeks !== 'all' ? phases.find((x) => x.w === plan.clientView.weeks) : null;
+  const nxt = plan && !protoEdit ? nextPhaseOf(plan, new Date().toISOString().slice(0, 10)) : '';
   return (
     <header className="topbar">
       {!EMBED && <button type="button" className="btn ghost" onClick={protoEdit ? closeProtoEdit : goHome} data-home><Icon n="left" s={14} /> Home</button>}
+      <button type="button" className="btn ghost" onClick={onBack} disabled={!canBack} data-nav-back title="Torna alla pagina di prima (Alt+←)"><Icon n="left" s={14} /> Indietro</button>
       <span className="tb-proto" title={protoEdit ? protoEdit.name : planFileName(plan)} data-tour="e-proto">{protoEdit ? `Protocollo · ${protoEdit.name}` : `${plan.protocolName}${plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''}`}</span>
       <button type="button" className="btn ghost" onClick={onExercises} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
       <span className="sp" />
@@ -39,7 +42,7 @@ export default function TopBar({
         </>
         : <>
           <span className="split" data-tour="e-pdf">
-            <button type="button" className="btn primary" disabled={busy} onClick={() => exportPdf()} data-topbar-pdf title="PDF per il paziente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF paziente'}</button>
+            <button type="button" className="btn primary" disabled={busy} onClick={() => exportPdf()} data-topbar-pdf title={one ? `PDF per il paziente di ${one.label} (si segna come inviata): senza appunti privati` : 'PDF per il paziente: senza appunti privati'}><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : one ? `PDF paziente · ${one.label}` : 'PDF paziente'}</button>
             <Menu trigger={<button type="button" className="btn primary split-arrow" disabled={busy} aria-label={`PDF di una ${page === 'Schede' ? 'scheda' : 'settimana'} sola`} title={`PDF di una ${page === 'Schede' ? 'scheda' : 'settimana'} sola`} data-pdf-weeks><Icon n="down" s={14} /></button>}>
               <MenuItem icon="download" onClick={() => exportPdf('all')}>Tutto il programma ({phases.length} {page.toLowerCase()})</MenuItem>
               <MenuSep />
@@ -47,6 +50,8 @@ export default function TopBar({
             </Menu>
           </span>
           <Menu trigger={<button type="button" className="iconbtn" aria-label="Altro" data-more><Icon n="more" s={18} /></button>}>
+            {nxt && <MenuItem icon="right" onClick={passNext}>{`Passa alla prossima scheda (${phases.find((x) => x.w === nxt).label})`}</MenuItem>}
+            <MenuItem icon="reset" onClick={newFromThis}>Nuovo programma da questo (con il rosso)</MenuItem>
             <MenuItem icon="copy" onClick={dupPlan}>Duplica questo programma</MenuItem>
             <MenuSep />
             <MenuItem icon="download" onClick={exportJson}>Esporta programma (.json)</MenuItem>
