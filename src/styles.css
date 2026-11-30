@@ -4911,3 +4911,248 @@ input[readonly] {
     justify-content: flex-end;
   }
 }
+
+/* «Importa da PDF» (src/ui/importpdf.jsx): scelta del file e bozza modificabile del piano letto */
+.imp-pick {
+  display: grid;
+  gap: 12px;
+}
+.imp-pick p {
+  margin: 0;
+}
+.imp-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px 16px;
+  border: 2px dashed var(--line);
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 500;
+}
+.imp-drop:hover {
+  border-color: var(--acc);
+  color: var(--acc);
+}
+.imp-err {
+  color: var(--bad);
+  margin: 0;
+}
+.imp-n.ok {
+  color: var(--acc);
+}
+.imp-n.check {
+  color: var(--warn);
+}
+.imp-n.none {
+  color: var(--bad);
+}
+.ip {
+  display: grid;
+  gap: 10px;
+}
+.ip-sum {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.ip-sum .muted {
+  font-size: 12px;
+}
+.ip p {
+  margin: 0;
+}
+.ip-list {
+  display: grid;
+  gap: 8px;
+}
+.ip-b {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+.ip-b.alts,
+.ip-b.meal {
+  background: var(--surface-2);
+}
+.ip-b.text {
+  border-style: dashed;
+}
+.ip-b.text.h2 {
+  border: 0;
+  background: none;
+  padding: 10px 0 0;
+}
+.ip-b.text.h2 .ip-title {
+  font-size: 16px;
+  font-weight: 700;
+}
+.ip-bh {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.ip-chip {
+  flex: none;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--muted);
+  background: var(--surface-3);
+  border-radius: 999px;
+  padding: 2px 8px;
+}
+.ip-chip.alts,
+.ip-chip.meal {
+  background: var(--acc-soft);
+  color: var(--acc-2);
+}
+.ip-kind,
+.ip-unit {
+  flex: none;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 4px;
+  background: var(--surface);
+}
+.ip-title {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-weight: 600;
+  font-size: 14px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 3px 6px;
+  background: transparent;
+}
+.ip-title:hover,
+.ip-title:focus {
+  border-color: var(--line);
+  background: var(--surface);
+}
+.ip-tools {
+  flex: none;
+  display: flex;
+  gap: 2px;
+  opacity: 0.55;
+}
+.ip-bh:hover .ip-tools,
+.ip-tools:focus-within {
+  opacity: 1;
+}
+.ip-opts {
+  display: grid;
+  gap: 8px;
+}
+.ip-opt {
+  border-left: 3px solid var(--acc-soft);
+  padding-left: 8px;
+  display: grid;
+  gap: 6px;
+}
+.ip-rows {
+  display: grid;
+  gap: 3px;
+}
+.ip-rows > .btn {
+  justify-self: start;
+}
+.ip-row {
+  display: grid;
+  grid-template-columns: 10px 64px auto minmax(0, 1fr) 28px;
+  align-items: start;
+  gap: 6px;
+}
+.ip-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 10px;
+  background: var(--acc);
+}
+.ip-row.check .ip-dot {
+  background: #e0a43b;
+}
+.ip-row.none .ip-dot {
+  background: var(--bad);
+}
+.ip-row.check .ip-food textarea {
+  background: var(--warn-soft);
+}
+.ip-row.none .ip-food textarea {
+  background: var(--bad-soft);
+}
+.ip-qty {
+  font: inherit;
+  font-size: 13px;
+  text-align: right;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 6px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.ip-food {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.ip-food textarea {
+  width: 100%;
+  box-sizing: border-box;
+}
+.ip-src {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+.ip-text {
+  font: inherit;
+  font-size: 13px;
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 7px;
+  resize: vertical;
+}
+.ip-proto {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font-size: 13px;
+}
+.ip-proto select {
+  font: inherit;
+  font-size: 13px;
+  max-width: 260px;
+}
+.ip-food textarea {
+  font: inherit;
+  font-size: 13px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 4px 7px;
+  resize: none;
+  min-height: 28px;
+}
+.ip .callout.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}

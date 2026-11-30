@@ -4,6 +4,7 @@ import { Ctx, Toast } from './ui/common.jsx';
 import { NotesModal } from './ui/notes.jsx';
 import { SaveReadyAlt, ManageReadyAlts, PickReadyAlt } from './ui/readyalts.jsx';
 import { Home } from './ui/home.jsx';
+import { ImportPdfDialog } from './ui/importpdf.jsx';
 import { LibraryModal } from './ui/librarymodal.jsx';
 import { FoodsManager } from './ui/foodsmanager.jsx';
 import { NameModal, PracModal, IOModal } from './ui/dialogs.jsx';
@@ -54,6 +55,7 @@ function App() {
   const [showFoods, setShowFoods] = useState(false);
   const [showPrac, setShowPrac] = useState(false);
   const [showIO, setShowIO] = useState(false);
+  const [importFor, setImportFor] = useState(null); // «Importa da PDF»: { name, date } del paziente
   const [toastMsg, toast] = useToast();
   // preferenze e dati propri del professionista
   const [customNotes, setCustomNotes] = useStored(LS.notes, (a) => (Array.isArray(a) ? a : []));
@@ -266,6 +268,7 @@ function App() {
   const homeH = {
     moveTo: protocols.moveProtoTo,
     use: pats.startFromProtocol,
+    importPdf: (name, date) => setImportFor({ name, date }),
     dup: protocols.dupProto,
     edit: protocols.startEdit,
     rename: protocols.renameProto,
@@ -403,6 +406,18 @@ function App() {
           />
         )}
         {showPrac && <PracModal prac={prac} onSave={setPrac} onClose={() => setShowPrac(false)} />}
+        {importFor && (
+          <ImportPdfDialog
+            foods={foods}
+            protocols={allProts}
+            patientName={importFor.name}
+            onClose={() => setImportFor(null)}
+            onCreate={({ plan, protocolId, file }) => {
+              setImportFor(null);
+              pats.startFromImport(plan, allProts.find((p) => p.id === protocolId) || null, importFor.name, importFor.date, file);
+            }}
+          />
+        )}
         {showIO && (
           <IOModal
             doc={doc}

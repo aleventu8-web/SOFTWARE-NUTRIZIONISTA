@@ -37,6 +37,20 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     const nd = startVisit(planFromProtocol(p), name, date);
     openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
   };
+  // piano letto da un PDF (src/importpdf.js, bozza rivista in src/ui/importpdf.jsx): i pasti dal PDF, parte generale e note dal protocollo
+  // scelto; nasce in sospeso nella cartella del paziente, come uno da protocollo, e si salva solo con «Salva»
+  const startFromImport = (plan, p, name, date, file) => {
+    const base = p ? planFromProtocol(p) : planFromProtocol({ id: 'import', name: 'Importato da PDF', general: [], plan: [], notes: [] });
+    const nd = startVisit({ ...base, target: null, plan: plan.map(cloneWithNewIds), importedFrom: file }, name, date);
+    let n = 0;
+    const walk = (b) => {
+      (b.rows || []).forEach((r) => !r.foodId && n++);
+      (b.children || []).forEach(walk);
+      (b.options || []).forEach((o) => o.children.forEach(walk));
+    };
+    nd.plan.forEach(walk);
+    openPlan(nd, `Piano di ${nd.patient.name} importato da «${file}»` + (n ? `: ${n} righe da collegare a un alimento` : ''));
+  };
   // «Nuovo piano dall'ultimo»: un file nuovo, copia dell'ultimo piano salvato; in rosso ciò che cambia rispetto a quello.
   // Il rosso messo a mano nel piano di partenza non si porta dietro. Se c'è già una copia in sospeso dallo stesso piano, si riapre quella.
   const continueFrom = (pz, date, quiet) => {
@@ -190,6 +204,7 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     savedAt,
     settle,
     startFromProtocol,
+    startFromImport,
     continueFrom,
     openSaved,
     delPlan,
