@@ -257,6 +257,17 @@ export function normMeas(x) {
   return m;
 }
 export const hasMeas = (m) => !!m && Array.isArray(m.rows) && m.rows.length > 0;
+// giorno dell'ultima visita: la misurazione più recente con dentro qualcosa (misure, colloquio o note), non oltre oggi; '' se non ce n'è.
+// Un controllo aperto e lasciato vuoto non conta.
+export function lastVisitOf(meas, today) {
+  let best = '';
+  for (const r of meas && Array.isArray(meas.rows) ? meas.rows : []) {
+    if (!r || !isDate(r.d) || (today && r.d > today)) continue;
+    const full = (r.v && Object.keys(r.v).length) || (r.q && Object.keys(r.q).length) || (typeof r.n === 'string' && r.n.trim());
+    if (full && r.d > best) best = r.d;
+  }
+  return best;
+}
 
 // definizione di una voce (del catalogo, calcolata o personalizzata di questo paziente)
 export function metricOf(meas, key) {

@@ -154,6 +154,7 @@ Il guscio («Studio»): elenco pazienti con ricerca (Ctrl/Cmd+K) e, per ciascuno
 - Piani dieta in `sd.pat.v1` (cartella per nome), schede in `schede.v1.plans` (campo `client`).
 - Il legame fra anagrafica e piani è **il nome** (`keyOf`, `normName`): `reconcile` riallinea; rinominare un paziente aggiorna dieta e schede; **eliminarlo toglie anagrafica (con anamnesi e misure), cartella dieta e schede**.
 - Un piano compare fra i «Da ricontrollare» dopo 42 giorni.
+- «Senza visita da 2 mesi» (elenco pazienti): chi ha l’ultima misurazione con dati di più di 2 mesi fa (`lastVisitOf` in `src/track.js`; controlli vuoti e date future non contano), in ordine da chi manca da più tempo. Prova: `test/ui.studio-visite.mjs`.
 
 **Test**
 

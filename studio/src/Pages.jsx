@@ -1,5 +1,5 @@
 // Schermate del programma principale: elenco pazienti con ricerca, cartella del paziente, libreria.
-import { programSummary, phaseAt, phaseInText, phaseOf, progressOf, nextPhaseOf, fmtDay as fmtShortDay } from '../../src/phases.js';
+import { programSummary, phaseAt, phaseInText, phaseOf, progressOf, nextPhaseOf, addMonths, fmtDay as fmtShortDay } from '../../src/phases.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
 import { searchPatients, splitName } from './data.js';
@@ -8,7 +8,7 @@ import { ConsChips } from './anamnesi/ConsChips.jsx';
 import { Andamento } from './Andamento.jsx';
 import { Controllo } from './Controllo.jsx';
 import { Misure } from './Misure.jsx';
-import { hasMeas, labAlerts, normMeas } from '../../src/track.js';
+import { hasMeas, labAlerts, normMeas, lastVisitOf } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
 import { fmtDay, agoText, daysAgo, initials, clean, smartCase } from './util.js';
 
@@ -32,6 +32,18 @@ function trainExtra(pl) {
 const fmtShort = (d) => fmtShortDay(d, false);
 const trainWhen = (p) => (p.tPlans[0] ? fmtDay(p.tPlans[0].date) : '');
 const isDue = (p) => p.last > 0 && daysAgo(p.last) >= DUE_DAYS;
+// «senza visita da 2 mesi»: l'ultima misurazione è di più di due mesi fa (chi non ha ancora misurazioni non c'è)
+const LATE_MONTHS = 2;
+const todayIso = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+const lateLimit = () => addMonths(todayIso(), -LATE_MONTHS);
+const lastVisit = (p) => lastVisitOf(p.meas, todayIso());
+const isLate = (p, limit = lateLimit()) => {
+  const d = lastVisit(p);
+  return !!d && d < limit;
+};
 
 // ---------------- nuovo paziente / modifica dati ----------------
 export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicate }) {
@@ -66,7 +78,7 @@ export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicat
 }
 
 // ---------------- elenco pazienti ----------------
-function Row({ p, sel, onOpen, onNew }) {
+function Row({ p, sel, onOpen, onNew, late }) {
   const due = isDue(p);
   const empty = !p.dPlans.length && !p.tPlans.length;
   return (
@@ -79,6 +91,7 @@ function Row({ p, sel, onOpen, onNew }) {
         <span className="pr-sub">
           {empty ? 'Nessun piano ancora' : <>Ultimo piano {agoText(p.last)}</>}
           {due && <span className="badge warn"><Ic n="clock" s={11} /> Da ricontrollare</span>}
+          {late && <span className="badge warn" data-late-badge title={'Ultima misurazione: ' + fmtDay(lastVisit(p))}><Ic n="ruler" s={11} /> Ultima visita {fmtDay(lastVisit(p))}</span>}
         </span>
       </div>
       <div className="pr-chips">
@@ -99,8 +112,15 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
   const [sel, setSel] = useState(0);
   const [limit, setLimit] = useState(40);
   const found = useMemo(() => searchPatients(list, q), [list, q]);
-  const shown = useMemo(() => (filter === 'due' ? found.filter(isDue) : found), [found, filter]);
+  const limitDay = lateLimit();
+  const late = (p) => isLate(p, limitDay);
+  // senza visita: prima chi manca da più tempo
+  const shown = useMemo(
+    () => (filter === 'due' ? found.filter(isDue) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : found),
+    [found, filter, limitDay] // eslint-disable-line react-hooks/exhaustive-deps
+  );
   const dueCount = useMemo(() => list.filter(isDue).length, [list]);
+  const lateCount = useMemo(() => list.filter(late).length, [list, limitDay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSel(0); setLimit(40); }, [q, filter]);
   const key = (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); setSel((s) => Math.min(shown.length - 1, s + 1)); }
@@ -143,13 +163,17 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
           <button type="button" className={cx('chipb', filter === 'due' && 'on')} onClick={() => setFilter('due')} disabled={!dueCount} title="Pazienti senza piani da più di 6 settimane">
             <Ic n="clock" s={13} /> Da ricontrollare <b>{dueCount}</b>
           </button>
+          <button type="button" className={cx('chipb', filter === 'late' && 'on')} onClick={() => setFilter(filter === 'late' ? 'all' : 'late')} disabled={!lateCount} title="Pazienti con l’ultima misurazione di più di 2 mesi fa (prima chi manca da più tempo)" data-filter-late>
+            <Ic n="ruler" s={13} /> Senza visita da 2 mesi <b>{lateCount}</b>
+          </button>
         </div>
       )}
 
       <section className="plist" data-tour="plist" aria-label="Elenco pazienti">
-        {shown.slice(0, limit).map((p, i) => <Row key={p.id} p={p} sel={i === sel && !!clean(q)} onOpen={onOpen} onNew={onNew} />)}
+        {shown.slice(0, limit).map((p, i) => <Row key={p.id} p={p} sel={i === sel && !!clean(q)} onOpen={onOpen} onNew={onNew} late={filter === 'late'} />)}
         {shown.length > limit && <button type="button" className="btn" style={{ margin: '10px auto', display: 'flex' }} onClick={() => setLimit(limit + 60)}>Mostra altri {Math.min(60, shown.length - limit)}</button>}
         {!shown.length && !noMatch && list.length > 0 && filter === 'due' && <p className="empty">Nessun paziente da ricontrollare: tutti hanno un piano recente.</p>}
+        {!shown.length && !noMatch && list.length > 0 && filter === 'late' && <p className="empty">Nessun paziente senza visita da più di 2 mesi.</p>}
         {noMatch && (
           <div className="card nomatch">
             <p><b>Nessun paziente trovato per «{clean(q)}».</b></p>

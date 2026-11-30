@@ -1,7 +1,7 @@
 // Andamento del paziente: misure, esami e test fisici nel tempo (numeri all'italiana, righe dello stesso giorno, valori calcolati, variazioni, unione dei file).
 import {
   METRICS, DERIVED, parseNum, numText, fmtVal, fmtDelta, emptyMeas, normMeas, hasMeas, metricOf, metricsOfGroup, valueOf, seriesOf, keysWithData, changeOf, toneOf, outOfRef,
-  upsertRow, removeRow, setGoal, setRef, addCustom, mergeMeas, measOfName, latestOf,
+  upsertRow, removeRow, lastVisitOf, setGoal, setRef, addCustom, mergeMeas, measOfName, latestOf,
   LAB_REFS, LAB_REFS_SEX, labRef, labRefText, labAlerts, labAlertsOfName,
 } from '../src/track.js';
 import { REG_KEY } from '../src/constraints.js';
@@ -168,6 +168,14 @@ ok(!('glicemia' in m.refs), 'senza estremi l’intervallo si toglie');
   ok(mk.rows.length === 1 && mk.rows[0].k === 1 && mk.rows[0].v.peso === 80, 'le misure della stessa data entrano nella stessa riga');
   mk = upsertRow(mk, { id: mk.rows[0].id, d: '2026-11-24', v: mk.rows[0].v, n: '', q: { g2: 'si' }, k: 1 });
   ok(mk.rows[0].q.g2 === 'si' && mk.rows[0].v.peso === 80, 'le risposte del colloquio si aggiungono senza toccare le misure');
+}
+
+// ultima visita: la misurazione più recente con qualcosa dentro, non oltre oggi
+{
+  const mv = { rows: [{ d: '2026-05-01', v: { peso: 80 } }, { d: '2026-09-10', q: { g1: 'si' } }, { d: '2026-11-01', k: 1 }, { d: '2027-01-01', v: { peso: 79 } }] };
+  eq(lastVisitOf(mv, '2026-11-30'), '2026-09-10', 'ultima visita: conta il colloquio, non il controllo vuoto né la data futura');
+  eq(lastVisitOf({ rows: [] }, '2026-11-30'), '', 'ultima visita: nessuna misurazione');
+  eq(lastVisitOf(null, '2026-11-30'), '', 'ultima visita: paziente senza misurazioni');
 }
 
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto ok');
