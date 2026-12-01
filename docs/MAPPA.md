@@ -246,3 +246,7 @@ Il menu si apre cliccando il nome «Software Coach» in alto a sinistra (`studio
 - Grafici in `studio/src/minicharts.jsx` (linee per anno con mirino, colonne, barre, misuratore, riquadri): colori delle serie in ordine fisso (`SERIES`), testi sempre nei colori del testo, ogni valore leggibile anche nella tabella.
 
 **Test**: `fatturato.test`, `marketing.test` (senza browser), `ui.menu-profilo` (menu, profilo, anamnesi, marketing, fatturato, privacy: fatturato fuori dalla copia della libreria, «Consigliato da» fuori dal PDF).
+
+## Cestino dei piani eliminati
+
+Eliminare una dieta o un programma di allenamento (dalla cartella dello Studio, dalla Home della dieta o dell'allenamento) non lo cancella: va nel cestino `studio.trash.v1` (`src/trash.js`, dato personale in `DATA_KEYS`) con data e paziente. Pagina «Cestino» dal menu dello Studio (`studio/src/Cestino.jsx`): «Ripristina» lo rimette nella cartella (per id, per nome o ricreandola), «Elimina definitivamente», «Svuota il cestino». Le voci più vecchie di 15 giorni si tolgono da sole ogni volta che il cestino si legge. La cartella del paziente dice quanti suoi piani sono nel cestino. Prove: `trash.test`, `ui.studio-cestino`.

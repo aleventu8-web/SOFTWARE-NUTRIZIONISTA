@@ -417,6 +417,16 @@ function ExchangeBlock({ b, list, index }) {
         }
       });
     });
+  // passo di arrotondamento comune alle righe in grammi (5 g se non scelto); null se le righe ne hanno di diversi
+  const gRows = b.rows.filter((r) => r.foodId && !r.hidden && (!r.unit || r.unit === 'g'));
+  const steps = [...new Set(gRows.map((r) => r.step || 5))];
+  const curStep = steps.length === 1 ? steps[0] : null;
+  const setStep = (st) =>
+    edit((d) => {
+      blockOf(d, b.id).rows.forEach((r) => {
+        if (!r.unit || r.unit === 'g') r.step = st;
+      });
+    });
   return (
     <Shell
       b={b}
@@ -443,6 +453,20 @@ function ExchangeBlock({ b, list, index }) {
     >
       {b.hint && b.hint !== b.title && <div className="hint-line">{b.hint}</div>}
       <div className="ex-ctl">
+        {/* passo di arrotondamento di tutto il gruppo in un clic (1/12/2026); la singola riga si cambia ancora dal suo menu ⋯ */}
+        {(b.rule || 'free') !== 'free' && gRows.length > 1 && (
+          <div className="ex-step" role="group" aria-label="Passo di arrotondamento" data-ex-step>
+            <span className="ex-step-l">Arrotonda</span>
+            <div className="seg small">
+              {GROUP_STEPS.map((st) => (
+                <button key={st} className={curStep === st ? 'on' : ''} title={`Grammi arrotondati a ${st} g in tutto il gruppo`} data-step={st} onClick={() => setStep(st)}>
+                  {st}
+                </button>
+              ))}
+            </div>
+            <span className="ex-step-l">g</span>
+          </div>
+        )}
         {b.repaired && view === 'pro' && (
           <span
             className="chip-warn"
@@ -467,6 +491,7 @@ function ExchangeBlock({ b, list, index }) {
   );
 }
 
+const GROUP_STEPS = [1, 5, 10, 25];
 function PageBreakBlock({ b, list, index }) {
   return (
     <Shell

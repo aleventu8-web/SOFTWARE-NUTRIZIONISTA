@@ -70,7 +70,7 @@ await page.waitForSelector('[data-page="home"]');
 ok((await page.locator('.snav').count()) === 0 && (await page.locator('[data-nav-menu]').innerText()).includes('Pazienti'), 'A1. il nome del programma mostra la sezione in cui sei (niente più pulsanti Pazienti/Libreria)');
 await page.click('[data-nav-menu]');
 const voci = await page.locator('.appmenu [data-go]').evaluateAll((els) => els.map((e) => e.getAttribute('data-go')));
-ok(JSON.stringify(voci) === JSON.stringify(['profile', 'home', 'lib', 'mkt', 'fatt', 'dati', 'guida']), `A2. menu: Profilo, Pazienti, Libreria, Marketing, Fatturato, Dati, Guida (${voci.join(', ')})`);
+ok(JSON.stringify(voci) === JSON.stringify(['profile', 'home', 'lib', 'mkt', 'fatt', 'trash', 'dati', 'guida']), `A2. menu: Profilo, Pazienti, Libreria, Marketing, Fatturato, Cestino, Dati, Guida (${voci.join(', ')})`);
 ok((await page.locator('.appmenu [aria-current="page"]').getAttribute('data-go')) === 'home', 'A3. la sezione in cui sei è segnata');
 await page.keyboard.press('ArrowDown');
 ok((await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-go'))) === 'lib', 'A4. frecce per muoversi nel menu');

@@ -1,5 +1,6 @@
 // Dati del programma: quali chiavi sono «libreria» (restano nel programma) e quali «dati» (pazienti e dati personali: restano
 // sul dispositivo e nei file di copia), anagrafica unica dei pazienti, cartelle, copie di sicurezza.
+import { TRASH_KEY, addToTrash } from '../../src/trash.js';
 import { mergeMeas } from '../../src/track.js';
 import { normAnam } from '../../src/constraints.js';
 import { normFatt, FATT_KEY } from './fatturato.js';
@@ -22,7 +23,7 @@ export const LIB_KEYS = [
 // DATI: pazienti e dati personali. Restano solo sul dispositivo e nei file di copia: mai nel programma.
 // Sono personali anche le note precompilate e le alternative pronte: lavoro del professionista, non del programma (passando il programma a un'altra persona non restano).
 // Personale anche il fatturato (incassi, spese, impostazioni fiscali): solo dispositivo e copie protette, mai nel programma.
-export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1', FATT_KEY];
+export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1', FATT_KEY, TRASH_KEY];
 // Profilo professionale: sta nei dati (file di copia) e, come impostazione, anche con la libreria nello spazio privato dell'utente
 export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
 
@@ -39,6 +40,7 @@ export const K = {
   train: 'schede.v1.plans',
   legacyPrac: 'sd.prac.v1',
   fatt: FATT_KEY, // fatturato: incassi del mese, extra, spese, impostazioni fiscali
+  trash: TRASH_KEY, // cestino dei piani eliminati (15 giorni)
   custom: 'anam.custom.v1', // voci aggiunte a mano nell'anamnesi («come ci ha trovato», vecchi studi)
 };
 
@@ -268,8 +270,13 @@ export function deletePatient(id) {
   writeJSON(K.diet, diet.filter((pz) => keyOf(pz.name) !== key));
   writeJSON(K.train, train.filter((pl) => keyOf(trainName(pl)) !== key));
 }
+// eliminare un piano lo sposta nel cestino (src/trash.js): si ripristina entro 15 giorni, poi si cancella da solo
 export function deleteDietPlan(pzId, planId) {
-  writeJSON(K.diet, readAll().diet.map((pz) => (pz.id === pzId ? { ...pz, plans: pz.plans.filter((x) => x.id !== planId) } : pz)));
+  const diet = readAll().diet;
+  const pz = diet.find((x) => x.id === pzId);
+  const pl = pz && pz.plans.find((x) => x.id === planId);
+  if (pl) addToTrash('diet', pl, { id: pz.id, name: pz.name });
+  writeJSON(K.diet, diet.map((x) => (x.id === pzId ? { ...x, plans: x.plans.filter((y) => y.id !== planId) } : x)));
 }
 // copia una dieta o una scheda nella cartella di un'altra persona: nasce «in sospeso» e senza i dati personali del paziente di partenza
 // (vincoli dell'anamnesi, note importanti, registro dei carichi, confronto in rosso)
@@ -298,7 +305,10 @@ export function copyPlanTo(app, planId, destId) {
   return full;
 }
 export function deleteTrainPlan(planId) {
-  writeJSON(K.train, readAll().train.filter((x) => x.id !== planId));
+  const train = readAll().train;
+  const pl = train.find((x) => x.id === planId);
+  if (pl) addToTrash('train', pl);
+  writeJSON(K.train, train.filter((x) => x.id !== planId));
 }
 
 // ---- file di una cartella paziente ----

@@ -10,6 +10,7 @@ export const SECTIONS = [
   { id: 'lib', label: 'Libreria', icon: 'book', desc: 'Protocolli, alimenti ed esercizi' },
   { id: 'mkt', label: 'Marketing', icon: 'target', desc: 'Da dove arrivano i pazienti, per studio' },
   { id: 'fatt', label: 'Fatturato', icon: 'euro', desc: 'Incassi, tasse, spese e netto' },
+  { id: 'trash', label: 'Cestino', icon: 'trash', desc: 'Piani eliminati: si ripristinano entro 15 giorni' },
 ];
 
 // section: id della sezione in cui sei (anche dentro una cartella o un piano)

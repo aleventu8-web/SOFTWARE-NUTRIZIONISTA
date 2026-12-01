@@ -13,6 +13,7 @@ import { studiosOf } from './marketing.js';
 import { DataDialog, RestoreDialog, ConflictDialog, PasswordSaveDialog, PasswordOpenDialog } from './Data.jsx';
 import { encryptText, decryptText, isProtected, cryptoReady } from './crypt.js';
 import Tour, { tourSeen } from './Tour.jsx';
+import Cestino from './Cestino.jsx';
 import { sheetFileName } from '../../src/anamSheet.js';
 import {
   K, DATA_KEYS, SYNC_KEYS, LIB_KEYS, reconcile, deriveList, searchPatients, splitName, createPatient, updatePatientFields,
@@ -376,12 +377,12 @@ export default function App() {
   });
   const doDeletePlan = (p, app, id) => setAsk({
     title: app === 'diet' ? 'Eliminare il piano alimentare?' : 'Eliminare il programma di allenamento?', danger: true, yes: 'Elimina',
-    body: 'Il piano sarà rimosso dalla cartella di ' + p.full + '. L’operazione non si può annullare.',
+    body: 'Il piano va nel cestino: lo puoi ripristinare nella cartella di ' + p.full + ' per 15 giorni, poi si cancella definitivamente.',
     onYes: async () => {
       await closeOpenPlans();
       if (app === 'diet') deleteDietPlan(p.pz.id, id); else deleteTrainPlan(id);
       afterOwnWrite();
-      toast('Eliminato');
+      toast('Spostato nel cestino (15 giorni)');
     },
   });
   // password delle copie con dati dei pazienti: solo in memoria, finché la pagina resta aperta (null = non ancora chiesta)
@@ -547,7 +548,7 @@ export default function App() {
   const inApp = page.name === 'app';
   const crumb = inApp ? (page.lib ? LIB_APP[page.lib][1] : APP_NAME[page.app]) : '';
   // sezione del menu in cui sei (anche dentro una cartella o un piano)
-  const section = page.name === 'lib' || (inApp && page.lib) ? 'lib' : ['profile', 'mkt', 'fatt'].includes(page.name) ? page.name : 'home';
+  const section = page.name === 'lib' || (inApp && page.lib) ? 'lib' : ['profile', 'mkt', 'fatt', 'trash'].includes(page.name) ? page.name : 'home';
   const custom = readCustom();
   const studioNames = studiosOf(prac, lst.map((p) => ({ studio: clean(p.anam && p.anam.studio) })), custom.studios).map((x) => x.name);
 
@@ -597,7 +598,7 @@ export default function App() {
       {page.name === 'home' && <Home list={lst} q={q} setQ={setQ} inputRef={homeInput} onOpen={openFolder} onNew={newPlan} onCreate={onCreate} onOpenFile={() => fileInput.current && fileInput.current.click()} />}
       {page.name === 'folder' && (cur
         ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} prac={prac} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
-            onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onCopyPlan={doCopyPlan} patients={lst} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
+            onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onCopyPlan={doCopyPlan} onOpenTrash={() => go({ name: 'trash' })} patients={lst} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
             onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}
             onAnamPdf={anamPdf}
@@ -610,6 +611,8 @@ export default function App() {
       {page.name === 'profile' && <Profilo key={'pr' + gen} prac={prac || emptyPrac()} list={lst} custom={custom} onSave={saveProfile} onRenameStudio={doRenameStudio} onOpenMkt={() => go({ name: 'mkt' })} onAsk={setAsk} />}
       {page.name === 'mkt' && <Marketing list={lst} prac={prac || emptyPrac()} fatt={fatt} custom={custom} onSetMkt={doSetMkt} onOpen={openFolder} onOpenProfile={() => go({ name: 'profile' })} />}
       {page.name === 'fatt' && <Fatturato fatt={fatt} onChange={saveFatt} onAsk={setAsk} />}
+      {page.name === 'trash' && <Cestino onAsk={setAsk} onAfter={afterOwnWrite}
+        onOpenWho={(e) => { toast(`Ripristinato nella cartella di ${e.who || 'senza nome'}`); }} />}
       <Stage show={stageShow} mounted={mounted} gen={gen} frames={frames} label={crumb} />
 
       <input ref={fileInput} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) readFile(f); e.target.value = ''; }} />

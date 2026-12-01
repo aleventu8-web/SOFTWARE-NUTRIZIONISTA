@@ -2,12 +2,13 @@
 import { programSummary, phaseAt, phaseInText, phaseOf, progressOf, nextPhaseOf, addMonths, fmtDay as fmtShortDay } from '../../src/phases.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, Modal, cx } from './ui.jsx';
-import { searchPatients, splitName } from './data.js';
+import { searchPatients, splitName, keyOf } from './data.js';
 import { Anamnesi } from './Anamnesi.jsx';
 import { ConsChips } from './anamnesi/ConsChips.jsx';
 import { Andamento } from './Andamento.jsx';
 import { Controllo } from './Controllo.jsx';
 import { Misure } from './Misure.jsx';
+import { readTrash, TRASH_DAYS } from '../../src/trash.js';
 import { hasMeas, labAlerts, normMeas, lastVisitOf } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
 import { fmtDay, agoText, daysAgo, initials, clean, smartCase } from './util.js';
@@ -244,9 +245,10 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ patients = [], onCopyPlan, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
+export function Folder({ patients = [], onCopyPlan, onOpenTrash, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
   const [copy, setCopy] = useState(null);
+  const inTrash = readTrash().filter((e) => (e.app === 'diet' ? (e.pz && p.pz && e.pz.id === p.pz.id) || keyOf(e.who) === keyOf(p.full) : keyOf(e.who) === keyOf(p.full))).length;
   const [tab, setTab] = useState(tab0 === 'diet' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'anam');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
@@ -355,6 +357,12 @@ export function Folder({ patients = [], onCopyPlan, p, prac, tab0, onBack, onNew
             onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} onCopy={(id) => setCopy({ app: 'train', id })} tourId="train" />
         )}
       </div>
+      {inTrash > 0 && onOpenTrash && (
+        <p className="f-trash" data-folder-trash>
+          <Ic n="trash" s={14} /> {inTrash === 1 ? '1 piano eliminato' : `${inTrash} piani eliminati`} di recente: restano nel cestino {TRASH_DAYS} giorni.
+          <button type="button" className="link" onClick={onOpenTrash}>Apri il cestino</button>
+        </p>
+      )}
 
       <section className="card notes" data-tour="f-notes">
         <h2><Ic n="edit" s={16} /> Note private</h2>

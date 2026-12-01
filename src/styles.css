@@ -5156,3 +5156,29 @@ input[readonly] {
   background: var(--warn-soft);
   color: var(--warn);
 }
+.ex-step {
+  gap: 5px;
+  font-size: 12px;
+}
+.ex-step .seg.small button {
+  padding: 3px 8px;
+  min-width: 26px;
+}
+.ex-ctl .ex-step {
+  margin-left: auto;
+}
+.ex-step {
+  display: inline-flex;
+  align-items: center;
+}
+.ex-step-l {
+  color: var(--muted);
+}
+.ex-step .seg.small {
+  border-radius: 9px;
+}
+.ex-step .seg.small button.on {
+  background: var(--acc);
+  color: var(--acc-ink);
+  box-shadow: none;
+}

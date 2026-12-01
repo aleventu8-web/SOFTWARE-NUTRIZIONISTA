@@ -1,5 +1,6 @@
 // Schede di allenamento: schermata principale. Tiene lo stato (protocolli, schede, esercizi), il salvataggio automatico, le esportazioni e sceglie tra Home, editor e vista paziente.
 // I pezzi che non dipendono dallo stato stanno in app/: storico annulla/ripeti, importazione file, comandi per lo Studio, guida, barra in alto, finestre di dialogo.
+import { addToTrash } from '../../src/trash.js';
 import React, { useState, useReducer, useMemo, useEffect, useRef } from 'react';
 import { phaseOf, phaseInText, nextPhaseOf } from '../../src/phases.js';
 import { Toast } from './ui.jsx';
@@ -220,7 +221,7 @@ function App() {
     flash(`Ora lavori su ${phaseInText(phaseOf(plan, w))}: il PDF paziente è di questa scheda`);
   };
   const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; delete p.sent; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Programma duplicato'); };
-  const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
+  const deletePlan = (id) => { const gone = plansRef.current.find((x) => x.id === id); if (gone) addToTrash('train', gone); const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
   const goHome = () => { persistNow(); leaveProto(); hdispatch({ type: 'close' }); };
 
   // ----- protocolli: modifica, esporta, importa -----

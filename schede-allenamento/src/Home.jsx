@@ -277,7 +277,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
                         : <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Il programma è finito: ne crea uno nuovo partendo da questo"><Icon n="reset" s={13} /> Nuovo programma da questo</button>)}
                       <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni programma"><Icon n="more" s={16} /></button>}>
                         {onCopyCycle && <MenuItem icon="reset" onClick={() => onCopyCycle(p.id)}>Nuovo programma da questo (con il rosso)</MenuItem>}
-                        <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare il programma?', body: `Il programma del ${fmtDate(p.date)} sarà rimosso da questo browser.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina programma</MenuItem>
+                        <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare il programma?', body: `Il programma del ${fmtDate(p.date)} va nel cestino: lo puoi ripristinare per 15 giorni, poi si cancella definitivamente.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina programma</MenuItem>
                       </Menu>
                     </li>
                   ))}

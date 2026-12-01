@@ -1,4 +1,5 @@
 // Cartelle dei pazienti: ogni piano aperto con un nome si salva da solo nella cartella; riaprire, continuare, eliminare, esportare, importare.
+import { addToTrash, TRASH_DAYS } from '../trash.js';
 import { useState, useEffect, useRef } from '../react-shim.js';
 import { uid, cloneWithNewIds } from '../engine.js';
 import { saveFile } from '../pdf.js';
@@ -99,12 +100,13 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     return null;
   };
   const delPlan = (pz, pl) => {
+    addToTrash('diet', pl, { id: pz.id, name: pz.name });
     setPatients((l) =>
       l
         .map((x) => (x.id === pz.id ? { ...x, plans: x.plans.filter((y) => y.id !== pl.id) } : x))
         .filter((x) => x.plans.length),
     );
-    toast('Piano eliminato');
+    toast(`Piano spostato nel cestino: si cancella tra ${TRASH_DAYS} giorni`);
   };
   const delPatient = (pz) => {
     setPatients((l) => l.filter((x) => x.id !== pz.id));
