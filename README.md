@@ -4,6 +4,8 @@ Versione web del file Excel «DIETA_modello»: si parte da un protocollo (o da u
 
 Stato: prototipo per uso personale, con l'idea di poterlo offrire ad altri professionisti.
 
+Per chi sviluppa: [CLAUDE.md](CLAUDE.md) (cartelle, comandi, test, pubblicazione, dati e regole di privacy) e [docs/MAPPA.md](docs/MAPPA.md) (mappa per argomento: file, dati salvati, test).
+
 ## Cosa fa
 
 - **Home («Nuova visita»)**: i protocolli di serie (9) e quelli propri (duplica, modifica, rinomina, elimina, riordina, esporta e importa) e le cartelle dei pazienti con i loro piani (un nuovo controllo parte dall'ultimo piano).
@@ -18,27 +20,27 @@ Dieta (questa cartella) e [schede di allenamento](schede-allenamento/README.md) 
 
 - **Primo avvio**: si scrivono nome, qualifica, studio e contatti; compaiono nei PDF di dieta e allenamento e sono scritti una volta sola. Nel codice non c'è nessun nome: chi usa il file vede solo i propri dati.
 - **Pazienti**: anagrafica unica (`studio.patients.v1`); le due parti riconoscono la persona dal nome (cognome + nome, senza maiuscole né accenti). Rinominare un paziente aggiorna cartella dieta e schede. Ricerca con Ctrl/Cmd+K da ogni schermata; «Invio» su un nome nuovo propone di crearlo.
-- **Libreria e dati separati** (`studio/src/data.js`): _libreria_ = protocolli, alimenti, esercizi, note precompilate (`LIB_KEYS`); _dati_ = profilo, anagrafica, cartelle dieta e schede (`DATA_KEYS`). La libreria (con l'intestazione dei PDF) si salva anche nel programma, nello spazio privato dell'utente (`db`, `data/users/<id>/lib~…`, blocchi da 80000 caratteri, confronto a tre vie con conflitto da risolvere a mano: `studio/src/cloud.js`). I dati dei pazienti **non passano mai** dal programma: restano nel browser e nelle copie di sicurezza su file (`kind`: `data`, `library`, `full`, `patient`), con ripristino «unisci» o «sostituisci» e annullamento entro 48 ore.
+- **Libreria e dati separati** (`studio/src/data.js`): _libreria_ = protocolli, alimenti, esercizi (`LIB_KEYS`); _dati_ = profilo, anagrafica, cartelle dieta e schede, note precompilate e alternative pronte (`DATA_KEYS`). La libreria (con l'intestazione dei PDF) si salva anche nel programma, nello spazio privato dell'utente (`db`, `data/users/<id>/lib~…`, blocchi da 80000 caratteri, confronto a tre vie con conflitto da risolvere a mano: `studio/src/cloud.js`). I dati dei pazienti **non passano mai** dal programma: restano nel browser e nelle copie di sicurezza su file (`kind`: `data`, `library`, `full`, `patient`), con ripristino «unisci» o «sostituisci» e annullamento entro 48 ore.
 - **Salvataggio dei file** (`downloads`): solo la pagina principale ha i permessi di Claude, quindi PDF e copie passano da `window.__studioHost.saveFile`.
-- **Collegamento con le due parti**: il programma espone `window.__studioHost` (`saveFile`, `ready`, `openSettings`, `focusSearch`, `event`); ogni parte, aperta con `?embed=1`, espone `window.__studioApp.call(nome, …)` (dieta: `flush`, `chooser`, `open`, `next`, `foods`, `visible`, `guide`; allenamento: `flush`, `chooser`, `open`, `next`, `exercises`, `visible`, `guide`). I dati comuni sono in `localStorage` (stessa origine) e le parti seguono le modifiche fatte da fuori con l'evento `storage`.
+- **Collegamento con le due parti**: il programma espone `window.__studioHost` (`saveFile`, `ready`, `openSettings`, `focusSearch`, `event`); ogni parte, aperta con `?embed=1`, espone `window.__studioApp.call(nome, …)` (dieta: `flush`, `chooser`, `open`, `next`, `foods`, `notes`, `alts`, `visible`, `guide`, `where`, `anamPdf`, `measReport`; allenamento: `flush`, `chooser`, `open`, `next`, `exercises`, `visible`, `guide`, `where`). I dati comuni sono in `localStorage` (stessa origine) e le parti seguono le modifiche fatte da fuori con l'evento `storage`.
 - **Pubblicare come artifact**: `dist-studio/` (file `index.html`, `diet/…`, `train/…`) con i permessi `downloads`, `db` e `user`. Senza `db` o `user` tutto funziona lo stesso: la libreria resta nel browser e il programma lo dice nella finestra «Dati».
 - **Immagini degli esercizi** (solo allenamento, `schede-allenamento/src/eximg.js`, `ExImg.jsx`): l'utente le aggiunge dal «Database esercizi» (file o cartella); il programma le abbina ai nomi (`matchFiles`, con i nomi inglesi di `exalias.js`), le riduce a miniature WebP da circa 280 px e al massimo ~14 KB e le tiene **solo sul dispositivo** in IndexedDB (`schede-img`). Non fanno parte di `LIB_KEYS`, `DATA_KEYS`, copie di sicurezza né sincronizzazione nel programma. Compaiono nell'elenco esercizi, nel selettore, nelle righe delle schede e, se `plan.clientView.showImages` non è `false` e l'interruttore generale (`schede.v1.imgs.on`) è acceso, nella vista cliente, nel PDF (JPEG da ~200 px, una volta sola per esercizio) e nella pagina stampabile. Senza immagini l'output è identico a prima. Il programma non include nessuna immagine: se l'ambiente non permette di mostrarle (`probeImages`), la funzione si spegne da sola.
-- `npm run check` controlla anche `studio/src/`.
+- `npm run check` controlla anche `studio/src/` e `schede-allenamento/src/`.
 
 ## Comandi
 
 Servono Node 20 o più recente e `npm install` la prima volta.
 
-| Comando                    | Cosa fa                                                                    |
-| -------------------------- | -------------------------------------------------------------------------- |
-| `npm run build`            | compila in `dist/` (pdfmake incluso in `dist/vendor/`)                     |
-| `npm run build:cdn`        | compila in `dist-cdn/` (pdfmake da cdnjs: è la versione da pubblicare)     |
-| `npm run build:studio`     | compila il programma unico «Software Coach» in `dist-studio/` (vedi sotto) |
-| `npm test`                 | compila e lancia tutti i test, circa 4 minuti                              |
-| `npm test -- week ui.note` | solo i test il cui nome contiene una di queste parole                      |
-| `DIST=dist-cdn npm test`   | gli stessi test sul pacchetto da pubblicare                                |
-| `npm run check`            | cerca nomi inutilizzati o mancanti in `src/` (import, variabili, funzioni) |
-| `npm run format`           | riformatta tutto con Prettier (`npm run format:check` controlla soltanto)  |
+| Comando                    | Cosa fa                                                                                         |
+| -------------------------- | ----------------------------------------------------------------------------------------------- |
+| `npm run build`            | compila in `dist/` (pdfmake incluso in `dist/vendor/`)                                          |
+| `npm run build:cdn`        | compila in `dist-cdn/` (pdfmake da cdnjs: è la versione da pubblicare)                          |
+| `npm run build:studio`     | compila il programma unico «Software Coach» in `dist-studio/` (vedi sotto)                      |
+| `npm test`                 | compila (dieta, pacchetto da pubblicare, programma unico) e lancia tutti i test, circa 5 minuti |
+| `npm test -- week ui.note` | solo i test il cui nome contiene una di queste parole                                           |
+| `DIST=dist-cdn npm test`   | gli stessi test sul pacchetto da pubblicare                                                     |
+| `npm run check`            | cerca nomi inutilizzati o mancanti in `src/`, `studio/src/` e `schede-allenamento/src/`         |
+| `npm run format`           | riformatta tutto con Prettier (`npm run format:check` controlla soltanto)                       |
 
 Per aprire l'app serve un piccolo server web sulla cartella compilata (i dati si caricano con `fetch`, quindi non funziona da `file://`), ad esempio `python3 -m http.server --directory dist`.
 I test dell'interfaccia usano Chrome: se non è in `/usr/bin/google-chrome` indicare il percorso con `CHROME_PATH`.
@@ -56,7 +58,7 @@ src/
                  docstate (documento aperto, annulla/ripeti, salvataggio automatico) · protocols (libreria dei protocolli)
                  patients (cartelle dei pazienti) · weekplan (piano settimanale) · exports (PDF e file .json)
                  plans (funzioni pure su piani e protocolli) · toast (avvisi)
-  ui/            componenti React: barra superiore, viste, blocchi, righe, home, finestre
+  ui/            componenti React: barra superiore, viste (proview, patientview, patientdoc, summary), blocchi, righe, home, finestre
     week/        la vista «Settimana»
   week/          il piano settimanale: funzioni pure, niente browser (generazione, statistiche, porzioni, database, PDF)
   engine.js      motore di calcolo del piano (funzioni pure)
@@ -65,8 +67,11 @@ src/
   pdf.js         PDF per il paziente · pdftheme.js colori comuni ai due PDF
   storage.js     localStorage: chiavi e lettura/scrittura che non falliscono · dates.js e text.js piccoli aiuti
   registry.js    dati caricati all'avvio · styles.css stile
+studio/src/      il programma unico «Studio» (guscio): pazienti, cartelle, anamnesi (anamnesi/), libreria, copie
+schede-allenamento/  la parte allenamento (src/app/: storico, importazioni, comandi dallo Studio)
+docs/MAPPA.md    mappa per argomento: file, dati salvati, test, privacy
 tools/
-  build.mjs      compilazione (esbuild) · check.mjs controllo dei nomi · esplora-settimane.mjs prove a mano
+  build.mjs      compilazione (esbuild) · build-studio.mjs programma unico · check.mjs controllo dei nomi · esplora-settimane.mjs prove a mano
   legacy-excel-import/   come furono ricavati i dati dall'Excel (archivio, non rieseguire)
 test/            test automatici (vedi sotto)
 ```
@@ -86,16 +91,16 @@ Ogni modifica passa da `edit(ops.…)` (funzioni di `store.js` che cambiano una 
 
 Tutto ciò che l'utente crea sta in `localStorage`. Le chiavi sono elencate in `src/storage.js` e **non vanno rinominate**: i dati già salvati non verrebbero più ritrovati.
 
-| Chiave                                                  | Contenuto                                                    |
-| ------------------------------------------------------- | ------------------------------------------------------------ |
-| `sd.doc.v1`                                             | piano aperto                                                 |
-| `sd.pat.v1` · `sd.pat.exported.v1`                      | cartelle dei pazienti · firma all'ultima esportazione        |
-| `sd.prot.v1` · `sd.prot.order.v1` · `sd.prot.hidden.v1` | protocolli propri · ordine · protocolli di serie nascosti    |
-| `sd.foods.v1` · `sd.foods.exported.v1`                  | database alimenti modificato · firma all'ultima esportazione |
-| `sd.wdb.v1`                                             | alimenti del piano settimanale                               |
-| `sd.notes.v1`                                           | note precompilate create dall'utente                         |
-| `sd.prac.v1`                                            | intestazione del documento (nome, qualifica, contatti)       |
-| `sd.tip.v1`                                             | suggerimento «Come si usa» già letto                         |
+| Chiave                                                      | Contenuto                                                                                                                      |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `sd.doc.v1`                                                 | piano aperto                                                                                                                   |
+| `sd.pat.v1` · `sd.pat.exported.v1`                          | cartelle dei pazienti · firma all'ultima esportazione                                                                          |
+| `sd.prot.v1` · `sd.prot.order.v1` · `sd.prot.hidden.v1`     | protocolli propri · ordine · protocolli di serie nascosti                                                                      |
+| `sd.foods.v1` · `sd.foods.seen.v1` · `sd.foods.exported.v1` | database alimenti modificato · ultima revisione di serie applicata · firma all'ultima esportazione                             |
+| `sd.wdb.v1`                                                 | alimenti del piano settimanale                                                                                                 |
+| `sd.notes.v1` · `sd.alts.v1`                                | note precompilate e alternative pronte create dall'utente                                                                      |
+| `sd.prac.v1`                                                | intestazione del documento (nome, qualifica, contatti) quando la dieta gira da sola; nel programma unico vale `studio.prac.v1` |
+| `sd.tip.v1` · `sd.tour.*`                                   | suggerimento «Come si usa» e guide a finestrelle già viste                                                                     |
 
 La «firma» è un riassunto breve del contenuto: serve a segnalare che dall'ultima esportazione ci sono modifiche non ancora salvate in un file.
 
@@ -126,7 +131,9 @@ I test sono in `test/` e si lanciano con `npm test`. `run_all.mjs` trova da solo
 
 - `engine.test`: totali e valori nutrizionali di ogni protocollo contro i valori calcolati dall'Excel (`xl.json`). Le differenze note sono elencate nel file stesso.
 - `pdf.all`, `week.*`: PDF e piano settimanale per tutti i protocolli e le varianti, senza browser.
-- `ui.*`: l'interfaccia in Chrome headless (Playwright). `harness.mjs` serve `dist/`, apre l'app con un piano «Rossi Mario» e dà gli strumenti per controllare (`ok`, `errors`, `close`).
+- `ui.*`: l'interfaccia in Chrome headless (Playwright). `harness.mjs` serve `dist/`, apre l'app con un piano «Rossi Mario» e dà gli strumenti per controllare (`ok`, `errors`, `close`). `ui.studio` prova il programma unico (serve `dist-studio/`): anamnesi, PDF ed Excel scaricati, copie di sicurezza, allenamento dentro lo Studio.
+- `train-*`, `autoplan`, `exlib`, `lifts`: la parte allenamento (vedi `schede-allenamento/README.md`).
+- I test leggono PDF ed Excel con strumenti del computer: `pdftotext` (poppler-utils), `soffice` (LibreOffice) con `python3` e `openpyxl`, `unzip`.
 
 Prima di cambiare il codice senza cambiarne il comportamento, conviene lanciare `npm run check` (nomi inutilizzati o mancanti) e `npm test`.
 
@@ -152,4 +159,4 @@ Per il programma unico la cartella è `dist-studio/` (vedi «Software Coach»). 
 - Testi dell'interfaccia e commenti in italiano; ogni file inizia con un commento che dice a cosa serve.
 - Il codice di calcolo (`engine.js`, `week/`, `app/plans.js`) è fatto di funzioni pure, senza browser: si prova in Node.
 - Gli id dei blocchi e delle righe (`b…`, `r…`, `o…`) sono generati da `uid()` e non hanno significato.
-- Prettier decide la formattazione (`npm run format`).
+- La formattazione di riferimento è Prettier (`.prettierrc.json`), ma oggi molti file non la rispettano (`npm run format:check`): non riformattare interi file dentro una modifica di funzionalità.

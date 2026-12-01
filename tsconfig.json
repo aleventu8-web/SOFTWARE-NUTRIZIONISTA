@@ -14,5 +14,13 @@
     "maxNodeModuleJsDepth": 0,
     "types": []
   },
-  "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.d.ts", "studio/src/**/*.js", "studio/src/**/*.jsx"]
+  "include": [
+    "src/**/*.js",
+    "src/**/*.jsx",
+    "src/**/*.d.ts",
+    "studio/src/**/*.js",
+    "studio/src/**/*.jsx",
+    "schede-allenamento/src/**/*.js",
+    "schede-allenamento/src/**/*.jsx"
+  ]
 }

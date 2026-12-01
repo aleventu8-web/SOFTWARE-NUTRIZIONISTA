@@ -46,7 +46,7 @@ export function DataDialog({ cloud, cloudOn, onCloud, onRetry, info, dirtyData, 
           <p className={cx('d-status', dirtyData ? 'warn' : dataAt ? 'ok' : 'mut')}>
             {dataAt ? (dirtyData ? `Modifiche non ancora salvate in un file · ultima copia ${agoText(dataAt)}` : `Tutto salvato in un file · ${fmtDay(dataAt)}`) : 'Nessuna copia su file ancora: salvane una.'}
           </p>
-          <p className="d-sub">Fai una copia ogni tanto e prima di cambiare browser o computer: è l’unico modo per non perdere i pazienti se i dati del browser vengono cancellati.</p>
+          <p className="d-sub">Fai una copia almeno a fine giornata e prima di cambiare browser o computer: è l’unico modo per non perdere i pazienti se i dati del browser vengono cancellati. La copia è <b>protetta da password</b> (cifrata). Spostala dalla cartella Download in una cartella tua sul computer, con il disco cifrato (FileVault su Mac, BitLocker su Windows).</p>
           <div className="d-btns">
             <button type="button" className="btn primary" onClick={() => onSave('data')} data-save="data"><Ic n="download" s={14} /> Salva copia (file)</button>
           </div>
@@ -130,6 +130,46 @@ export function ConflictDialog({ at, onChoose }) {
       foot={<><button type="button" className="btn" onClick={() => onChoose('local')} data-conflict="local">Tieni quella di questo dispositivo</button><button type="button" className="btn primary" onClick={() => onChoose('cloud')} data-conflict="cloud">Usa quella nel programma</button></>}>
       <p className="para">La libreria di questo dispositivo (protocolli, alimenti, esercizi) è diversa da quella salvata nel programma{at ? <> il {fmtDay(at)} alle {fmtTime(at)}</> : ''}. Probabilmente l’hai modificata da un altro dispositivo.</p>
       <p className="para">Scegli quale tenere: l’altra verrà sostituita. Se hai dubbi, prima salva una copia di questa in un file dal menu «Dati e copie».</p>
+    </Modal>
+  );
+}
+
+// password per le copie con i dati dei pazienti: si chiede una volta per sessione e non si salva da nessuna parte
+export function PasswordSaveDialog({ onSave, onClose }) {
+  const [p1, setP1] = useState('');
+  const [p2, setP2] = useState('');
+  const [show, setShow] = useState(false);
+  const short = p1.length > 0 && p1.length < 8;
+  const diff = p2.length > 0 && p1 !== p2;
+  const ok = p1.length >= 8 && p1 === p2;
+  return (
+    <Modal title="Proteggi la copia con una password" onClose={onClose}
+      foot={<>
+        <button type="button" className="link small pw-plain" onClick={() => onSave(null)} data-pw-plain>Salva senza password (sconsigliato)</button>
+        <button type="button" className="btn" onClick={onClose}>Annulla</button>
+        <button type="button" className="btn primary" disabled={!ok} onClick={() => onSave(p1)} data-pw-save><Ic n="shield" s={14} /> Salva protetta</button>
+      </>}>
+      <p className="para">Il file contiene dati sanitari dei pazienti. Con la password il file è cifrato (AES-256): chi lo trova sul computer, in una chiavetta o in un servizio cloud non può leggerlo.</p>
+      <div className="pw-grid">
+        <label className="fld"><span>Password (almeno 8 caratteri)</span><input className="inp" type={show ? 'text' : 'password'} autoFocus autoComplete="new-password" value={p1} onChange={(e) => setP1(e.target.value)} data-pw1 /></label>
+        <label className="fld"><span>Ripeti la password</span><input className="inp" type={show ? 'text' : 'password'} autoComplete="new-password" value={p2} onChange={(e) => setP2(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && ok) onSave(p1); }} data-pw2 /></label>
+      </div>
+      <label className="chk small"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Mostra la password</label>
+      {(short || diff) && <p className="callout warn"><Ic n="alert" s={14} /><span>{short ? 'La password è troppo corta.' : 'Le due password non coincidono.'}</span></p>}
+      <p className="callout warn"><Ic n="alert" s={14} /><span><b>Scrivila in un posto sicuro</b> (per esempio un gestore di password). Se la dimentichi il file non si apre più: nessuno può recuperarla. Il programma la ricorda solo finché non chiudi la pagina.</span></p>
+    </Modal>
+  );
+}
+
+// apertura di una copia protetta: chiede la password
+export function PasswordOpenDialog({ name, error, busy, onOpen, onClose }) {
+  const [p, setP] = useState('');
+  return (
+    <Modal title="Copia protetta da password" onClose={onClose}
+      foot={<><button type="button" className="btn" onClick={onClose}>Annulla</button><button type="button" className="btn primary" disabled={!p || busy} onClick={() => onOpen(p)} data-pw-open>{busy ? 'Apro…' : 'Apri'}</button></>}>
+      <p className="para">Il file «{name}» è protetto. Scrivi la password usata quando l’hai salvato.</p>
+      <label className="fld"><span>Password</span><input className="inp" type="password" autoFocus value={p} onChange={(e) => setP(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && p) onOpen(p); }} data-pw-in /></label>
+      {error && <p className="callout warn" data-pw-err><Ic n="alert" s={14} /><span>{error}</span></p>}
     </Modal>
   );
 }

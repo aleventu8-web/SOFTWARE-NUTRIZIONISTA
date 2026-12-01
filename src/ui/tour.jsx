@@ -23,7 +23,7 @@ export const TOURS = {
     {
       sel: '[data-tour="h-pat"]',
       title: 'Cartelle pazienti e salvataggio',
-      body: 'Ogni piano si salva da solo nella cartella del paziente: ai controlli riparti dall\'ultimo piano. «Esporta tutto» fa una copia di sicurezza in un file: ti avviso quando ci sono modifiche non esportate.',
+      body: 'Ogni piano si salva da solo nella cartella del paziente: ai controlli usa «Nuovo piano dall\'ultimo». «Esporta tutto» fa una copia di sicurezza in un file: ti avviso quando ci sono modifiche non esportate.',
     },
     {
       sel: '[data-tour="tb-foods"]',
@@ -40,7 +40,7 @@ export const TOURS = {
     {
       sel: '[data-tour="h-visit"]',
       title: 'Paziente e data',
-      body: 'Controlla la data della visita. Se il paziente ha già dei piani, «Riparti dall\'ultimo piano» ne copia l\'ultimo e lo aggiorni: è il modo più rapido per un controllo.',
+      body: 'Controlla la data della visita. Se il paziente ha già dei piani, «Nuovo piano dall\'ultimo» copia l\'ultimo piano salvato in un file nuovo e lo aggiorni (ciò che cambi è in rosso): è il modo più rapido per un controllo.',
     },
     {
       sel: '[data-tour="h-proto"]',

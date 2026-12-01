@@ -6,18 +6,22 @@ Stato: prototipo per uso personale. I dati restano nel browser (salvataggio auto
 
 ## Comandi
 
-Serve Node 20 o più recente e `npm install` la prima volta.
+Serve Node 20 o più recente e `npm install` la prima volta. Dalla radice del repository la compilazione usa le dipendenze della radice (`npm run build:studio` compila anche questa parte).
 
-| Comando                         | Cosa fa                                                         |
-| ------------------------------- | --------------------------------------------------------------- |
-| `node build.mjs`                | compila `src/` in `dist/index.html` (un solo file autonomo)     |
-| `node tools/verify_fidelity.mjs`| rigenera i 70 fogli dai protocolli e li confronta con gli originali |
+| Comando                                                                  | Cosa fa                                                                                                      |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `node build.mjs`                                                         | compila `src/` in `dist/index.html` (un solo file autonomo); con `--cdn` pdfmake viene da cdnjs              |
+| `node tools/verify_fidelity.mjs`                                         | rigenera i 70 fogli dai protocolli e li confronta con gli originali (0 differenze attese)                    |
+| `node tools/prova-apertura.mjs` · `prova-editor.mjs` · `prova-guida.mjs` | prove rapide in Chrome del programma compilato; gli screenshot vanno in `$SHOTS` o nella cartella temporanea |
 
 ## Com'è fatto
 
 - `src/engine.js`: nucleo puro (modello del piano, progressione, volumi, azioni).
-- `src/*.jsx`: interfaccia (Home, Editor, Sidebar, Picker, Client, App).
-- `data/`: protocolli, libreria di 213 esercizi, copertina, fonti dell'import.
+- `src/*.jsx`: interfaccia (Home, Editor, Sidebar, Picker, Client, Exercises, Lifts, App).
+- `src/app/`: ciò che in `App.jsx` non è una schermata: storico annulla/ripeti (`history.js`), lettura dei file importati (`importers.js`), comandi dallo Studio (`embedApi.js`), guida alla prima apertura (`useTour.js`), aggiornamento dalle modifiche fatte fuori (`useStorageSync.js`), barra in alto, finestre di dialogo e rete di sicurezza.
+- `data/`: protocolli, libreria di 265 esercizi, copertina, fonti dell'import.
 - `src/eximg.js`, `src/ExImg.jsx`, `src/exalias.js`: immagini facoltative degli esercizi (miniature leggere, solo sul dispositivo, in IndexedDB; abbinamento automatico ai nomi; interruttore generale e «Togli tutte»). Nessuna immagine è inclusa nel programma.
-- `tools/`: importatore dai fogli Excel, test dell'interfaccia (Playwright) e verifica di fedeltà.
-- `dist/index.html`: il file pubblicato come Artifact.
+- `tools/`: `import_protocols.mjs` (importatore dai fogli Excel), `verify_fidelity.mjs` (verifica di fedeltà), `prova-*.mjs` (prove in Chrome con Playwright; i percorsi comuni sono in `_percorsi.mjs`).
+- `dist/index.html`: la parte allenamento da sola (pubblicata come artifact a sé); nel programma unico è `train/index.html`.
+
+Mappa completa (file, dati salvati, test, regole): [docs/MAPPA.md](../docs/MAPPA.md), sezione «Allenamento».

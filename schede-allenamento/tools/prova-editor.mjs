@@ -1,5 +1,7 @@
+// Prova rapida: da un protocollo si crea la scheda di un cliente e si apre l'editor (sedute, righe, nessun errore in console).
+// Uso: node build.mjs && node tools/prova-editor.mjs
 import { chromium } from 'playwright-core';
-import { pathToFileURL } from 'node:url';
+import { APP_URL, shot } from './_percorsi.mjs';
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
 const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
 const page = await ctx.newPage();
@@ -8,17 +10,16 @@ const errors = [];
 page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/ERR_FAILED/.test(m.text())) errors.push(m.type() + ': ' + m.text()); });
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
-await page.goto(pathToFileURL('/home/claude/proto/dist/index.html').href, { waitUntil: 'domcontentloaded' });
+await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });
 await page.waitForSelector('.home');
 await page.fill('input[placeholder="es. Rossi"]', 'Rossi');
 await page.fill('input[placeholder="es. Mario"]', 'Mario');
 const card = page.locator('.pcard', { hasText: 'Upper/Lower 4 sett' });
 await card.getByRole('button', { name: /Usa questo/ }).click();
 await page.waitForSelector('.topbar');
-console.log('weeks:', await page.locator('.wk').allInnerTexts());
 console.log('sessions:', await page.locator('.sess-name').evaluateAll((els) => els.map((e) => e.value)));
 console.log('rows in session 1:', await page.locator('.sess').first().locator('.row').count());
 console.log('first row name:', await page.locator('.sess').first().locator('.nm').first().innerText());
-await page.screenshot({ path: '/home/claude/proto/shots/02-editor-w1.png', fullPage: false });
+await page.screenshot({ path: shot('02-editor-w1.png'), fullPage: false });
 console.log('errors:', errors);
 await browser.close();

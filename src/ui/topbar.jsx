@@ -51,7 +51,6 @@ export function TopBar({
           D
         </span>
         <b>Software Dieta</b>
-        <small>prototipo</small>
       </div>
       <button className="tb-btn" data-home onClick={goHome} title="Torna alla pagina iniziale">
         <Ic n="file" s={15} /> Home
@@ -94,7 +93,7 @@ export function TopBar({
       {screen === 'work' && !editProto && doc.patient.name.trim() && draft && (
         <>
           <span className="saved-note draft" data-draft title="Il piano resta in lavorazione nella cartella del paziente finché non lo salvi">
-            In sospeso{doc.copyOfLast ? " · nuova copia dall'ultimo" : ''}
+            In sospeso{doc.copyOfLast ? " · nuovo piano dall'ultimo" : ''}
           </span>
           <button className="tb-btn" onClick={onSettle} data-settle>
             <Ic n="check" s={15} /> Salva piano

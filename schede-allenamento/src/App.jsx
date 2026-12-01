@@ -1,11 +1,13 @@
+// Schede di allenamento: schermata principale. Tiene lo stato (protocolli, schede, esercizi), il salvataggio automatico, le esportazioni e sceglie tra Home, editor e vista paziente.
+// I pezzi che non dipendono dallo stato stanno in app/: storico annulla/ripeti, importazione file, comandi per lo Studio, guida, barra in alto, finestre di dialogo.
 import React, { useState, useReducer, useMemo, useEffect, useRef } from 'react';
-import { Icon, Menu, MenuItem, MenuSep, Modal, Seg, Toast } from './ui.jsx';
+import { Toast } from './ui.jsx';
 import Editor from './Editor.jsx';
 import { SidePanel, ProfilesModal } from './Sidebar.jsx';
 import Picker from './Picker.jsx';
 import ClientView, { clientDocHtml, clientText } from './Client.jsx';
 import Home from './Home.jsx';
-import Tour, { tourSeen } from './Tour.jsx';
+import Tour from './Tour.jsx';
 import ExerciseManager from './Exercises.jsx';
 import { makePlanPdfBlob } from './pdf.js';
 import { normCustom, allExercises, visibleExercises, saveEx, addEx } from './exlib.js';
@@ -16,49 +18,18 @@ import { ConsCtx, useConsValue } from './cons.jsx';
 import { planFromAuto } from './autoplan.js';
 import { LiftsCtx, useLiftsValue } from './Lifts.jsx';
 import {
-  reduce, resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, applyPlanToProtocol, planFileName, clone, uid, targetsForLevel,
-  DEFAULT_PARAMS, scrubProtocols, withoutOverrides,
+  resolveWeek, weekList, libMap, newPlanFromProtocol, planToProtocol, applyPlanToProtocol, planFileName, clone, uid, targetsForLevel,
+  scrubProtocols, withoutOverrides,
+  changeBase,
 } from './engine.js';
-
-const DEFAULT_CV = { principi: true, riscaldamento: true, progressione: true, legenda: true, showRest: true, showRir: true, showNotes: true, weeks: 'all', showDuration: false, showImages: true };
-const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-
-// storico annulla/ripeti
-function histReducer(h, a) {
-  switch (a.type) {
-    case 'do': {
-      const next = reduce(h.present, a.action);
-      if (same(next, h.present)) return h;
-      if (a.action.type.startsWith('log.')) {
-        // i carichi registrati non fanno parte di annulla/ripeti: Ctrl+Z annulla le modifiche alla scheda, mai i dati già scritti
-        const L = next.log;
-        const withLog = (x) => { const c = { ...x }; if (L) c.log = L; else delete c.log; return c; };
-        return { past: h.past.map(withLog), present: next, future: h.future.map(withLog) };
-      }
-      return { past: [...h.past.slice(-99), h.present], present: next, future: [] };
-    }
-    case 'undo': return h.past.length ? { past: h.past.slice(0, -1), present: h.past[h.past.length - 1], future: [h.present, ...h.future] } : h;
-    case 'redo': return h.future.length ? { past: [...h.past, h.present], present: h.future[0], future: h.future.slice(1) } : h;
-    case 'load': return { past: [], present: a.plan, future: [] };
-    case 'close': return { past: [], present: null, future: [] };
-    default: return h;
-  }
-}
-
-class Boundary extends React.Component {
-  constructor(p) { super(p); this.state = { err: null }; }
-  static getDerivedStateFromError(err) { return { err }; }
-  render() {
-    if (!this.state.err) return this.props.children;
-    return (
-      <div className="boundary">
-        <h2>Qualcosa è andato storto</h2>
-        <p>{String(this.state.err && this.state.err.message)}</p>
-        <button type="button" className="btn primary" onClick={() => this.setState({ err: null })}>Riprova</button>
-      </div>
-    );
-  }
-}
+import { histReducer, sameJson } from './app/history.js';
+import Boundary from './app/Boundary.jsx';
+import TopBar from './app/TopBar.jsx';
+import { SaveProtocolDialog, ConfirmDialog, CopyTextDialog } from './app/Dialogs.jsx';
+import { fileKind, planFromFile, mergeFoldersFile, mergeProtocolsFile } from './app/importers.js';
+import { makeEmbedApi } from './app/embedApi.js';
+import { useTour, tourKeyOf } from './app/useTour.js';
+import { useStorageSync } from './app/useStorageSync.js';
 
 function App() {
   const [protocols, setProtocolsState] = useState(() => {
@@ -96,7 +67,7 @@ function App() {
   const protoRef = useRef(null);
   const protoBase = useRef(null); // la scheda com'era all'apertura o all'ultimo salvataggio: serve a sapere se ci sono modifiche da salvare
   const setProtoEdit = (v) => { protoRef.current = v; setProtoEditState(v); };
-  const protoDirty = !!(protoEdit && plan && protoBase.current && !same(plan, protoBase.current));
+  const protoDirty = !!(protoEdit && plan && protoBase.current && !sameJson(plan, protoBase.current));
 
   const [view, setView] = useState('pro'); // 'pro' = Professionista, 'patient' = Paziente, 'weeks' = Settimane
   const [week, setWeek] = useState('MAP');
@@ -118,7 +89,9 @@ function App() {
   const persistPlan = (p0, forceDraft) => {
     const prev = plansRef.current; const i = prev.findIndex((x) => x.id === p0.id);
     const p = { ...p0 }; delete p.draft;
-    if (forceDraft || (i >= 0 && prev[i].draft)) p.draft = true;
+    // in sospeso finché non premi «Salva scheda»: una scheda nuova, e anche una già salvata che cambia (resta lo stesso file)
+    const changed = i >= 0 && (() => { const { draft, ...was } = prev[i]; return JSON.stringify(was) !== JSON.stringify(p); })(); // eslint-disable-line no-unused-vars
+    if (forceDraft || (i >= 0 && (prev[i].draft || changed))) p.draft = true;
     const next = i >= 0 ? prev.map((x, j) => (j === i ? p : x)) : [p, ...prev];
     plansRef.current = next; setPlans(next); store.set('plans', next);
   };
@@ -169,12 +142,16 @@ function App() {
     if (auto) { // scheda automatica dai parametri
       const base = DEFAULT_PROTOCOLS.find((x) => x.id === 'ul-4') || DEFAULT_PROTOCOLS[0];
       const p = planFromAuto({ base, auto, who, text: { ...COVER, pro: studioPro() || COVER.pro }, libList: exercises, flagsOf: flagsOf || undefined });
+      // rifare la scheda dalle impostazioni non crea un'altra bozza: sostituisce quella in sospeso dello stesso paziente
+      const sw = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
+      const pendA = (who.surname || who.name) && plansRef.current.find((x) => x.draft && x.protocolId === 'auto' && !x.copyOfLast && sw(x.client || {}));
+      if (pendA) p.id = pendA.id;
       openPlan(p); persistPlan(p, true);
-      if (p.autoNotes && p.autoNotes.length) flash(p.autoNotes[0]);
+      flash(p.autoNotes && p.autoNotes.length ? p.autoNotes[0] : 'Scheda creata dalle impostazioni: modificala come vuoi, poi «Salva come protocollo» la rende riusabile');
       return;
     }
     const p = newPlanFromProtocol(protocol, variantId, who, { ...COVER, pro: studioPro() || COVER.pro });
-    // una scheda «in sospeso» dello stesso protocollo e paziente non si duplica: si riapre (le copie nascono solo da «Riparti»)
+    // una scheda «in sospeso» dello stesso protocollo e paziente non si duplica: si riapre (le copie nascono solo da «Nuova scheda dall'ultima»)
     const sameWho = (c) => (c.surname || '').trim().toLowerCase() === (who.surname || '').trim().toLowerCase() && (c.name || '').trim().toLowerCase() === (who.name || '').trim().toLowerCase();
     const pend = plansRef.current.find((x) => x.draft && !x.copyOfLast && x.protocolId === p.protocolId && x.variant === p.variant && sameWho(x.client || {}));
     if (pend && (who.surname || who.name)) { openPlan(clone(pend)); flash('Hai già una scheda in sospeso di questo tipo: l\'ho riaperta'); return; }
@@ -185,11 +162,17 @@ function App() {
     openPlan(p); persistPlan(p, true);
   };
   const openSaved = (id) => { const p = plansRef.current.find((x) => x.id === id); if (p) { leaveProto(); openPlan(clone(p)); } };
-  const nextCycle = (id) => {
+  // «Nuova scheda dall'ultima»: un file nuovo copiato dalla scheda indicata; se ne esiste già una copia in sospeso da quella, si riapre
+  const nextCycle = (id, quiet) => {
     const src = plansRef.current.find((x) => x.id === id); if (!src) return;
     leaveProto();
-    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; delete p.log; // il registro dei carichi resta nel piano di origine
-    openPlan(p); persistPlan(p, true); flash('Nuova scheda creata dall\'ultima salvata');
+    const pend = plansRef.current.find((x) => x.draft && x.copyOfLast && x.copyOf === src.id);
+    if (pend) { openPlan(clone(pend)); if (!quiet) flash('C\'era già una nuova scheda in sospeso partita da questa: l\'ho riaperta'); return; }
+    const p = clone(src); p.id = uid('plan'); p.date = todayIso(); p.copyOfLast = true; p.copyOf = src.id; delete p.log; // il registro dei carichi resta nel piano di origine
+    // rosso: ciò che cambia rispetto alla scheda di partenza; il rosso vecchio (base e segni a mano) non si porta dietro
+    p.base = changeBase({ ...src, base: null }, lib); delete p.showChanges;
+    for (const sess of p.sessions) for (const b of sess.blocks) delete b.red;
+    openPlan(p); persistPlan(p, true); if (!quiet) flash('Nuova scheda creata dall\'ultima salvata');
   };
   const dupPlan = () => { const p = clone(plan); p.id = uid('plan'); delete p.log; persistPlan(plan); openPlan(p); persistPlan(p, true); flash('Scheda duplicata'); };
   const deletePlan = (id) => { const next = plansRef.current.filter((x) => x.id !== id); plansRef.current = next; setPlans(next); store.set('plans', next); };
@@ -229,15 +212,9 @@ function App() {
     const r = new FileReader();
     r.onload = () => {
       try {
-        const j = JSON.parse(String(r.result));
-        const arr = Array.isArray(j) ? j : j.protocols;
-        const okP = (x) => x && x.id && x.name && Array.isArray(x.variants) && x.variants.length && x.params && Array.isArray(x.profiles);
-        if (!Array.isArray(arr) || !arr.length || !arr.every(okP)) throw new Error('formato');
-        const inc = scrubProtocols(arr);
-        const cur = protocolsRef.current;
-        const merged = [...cur.map((x) => inc.find((y) => y.id === x.id) || x), ...inc.filter((y) => !cur.some((x) => x.id === y.id))];
+        const { merged, count } = mergeProtocolsFile(String(r.result), protocolsRef.current);
         setProtocols(merged);
-        flash(`Importati ${inc.length} protocolli`);
+        flash(`Importati ${count} protocolli`);
       } catch (e) { flash('File non valido: serve un file di protocolli esportato da questo programma'); }
     };
     r.readAsText(file);
@@ -247,14 +224,12 @@ function App() {
     const r = new FileReader();
     r.onload = () => {
       try {
-        const p = JSON.parse(String(r.result));
-        if (p && p.kind === 'plans') { importFolders(file); return; }
-        if (p && p.kind === 'protocols') { importProtocols(file); return; }
-        if (!p || !Array.isArray(p.sessions) || !p.params || !Array.isArray(p.profiles)) throw new Error('formato');
-        p.id = uid('plan'); p.client = EMBED && ctxPatient ? { surname: ctxPatient.surname, name: ctxPatient.name } : (p.client || { surname: '', name: '' }); p.date = p.date || todayIso();
-        p.params = { ...clone(DEFAULT_PARAMS), ...p.params }; p.text = p.text || clone(COVER); p.weekNotes = p.weekNotes || {};
-        p.clientView = { ...DEFAULT_CV, ...(p.clientView || {}) }; p.protocolName = p.protocolName || 'Importata'; p.variant = p.variant || 'Base';
-        delete p.protoEdit; leaveProto();
+        const j = JSON.parse(String(r.result));
+        const kind = fileKind(j);
+        if (kind === 'plans') { importFolders(file); return; }
+        if (kind === 'protocols') { importProtocols(file); return; }
+        const p = planFromFile(j, EMBED && ctxPatient ? ctxPatient : null, COVER);
+        leaveProto();
         openPlan(p); flash('Scheda importata');
       } catch (e) { flash('File non valido: serve un .json esportato da questo programma'); }
     };
@@ -291,13 +266,9 @@ function App() {
     const r = new FileReader();
     r.onload = () => {
       try {
-        const j = JSON.parse(String(r.result));
-        const arr = Array.isArray(j) ? j : j.plans;
-        if (!Array.isArray(arr) || !arr.length || !arr.every((p) => p && p.id && Array.isArray(p.sessions) && p.params && p.client)) throw new Error('formato');
-        const have = new Set(plansRef.current.map((x) => x.id));
-        const merged = [...plansRef.current, ...arr.filter((p) => !have.has(p.id)).map((p) => ({ ...p, params: { ...clone(DEFAULT_PARAMS), ...p.params }, clientView: { ...DEFAULT_CV, ...(p.clientView || {}) } }))];
+        const { merged, added } = mergeFoldersFile(String(r.result), plansRef.current);
         plansRef.current = merged; setPlans(merged); store.set('plans', merged); setPlansSig(sigOf(merged));
-        flash(`Importate ${merged.length - have.size} schede`);
+        flash(`Importate ${added} schede`);
       } catch (e) { flash('File non valido: serve un file di schede esportato da questo programma'); }
     };
     r.readAsText(file);
@@ -322,63 +293,15 @@ function App() {
   };
 
   // se il programma unico cambia i dati (rinomina o elimina un paziente, ripristina una copia di sicurezza) il programma li segue
-  // e non li ricopre con uno stato vecchio al prossimo salvataggio
-  useEffect(() => {
-    const on = (e) => {
-      if (e.storageArea !== window.localStorage || !e.key || e.key.indexOf('schede.v1.') !== 0) return;
-      let v;
-      try { v = e.newValue ? JSON.parse(e.newValue) : null; } catch (err) { return; }
-      const k = e.key.slice('schede.v1.'.length);
-      if (k === 'plans') {
-        const next = Array.isArray(v) ? v : [];
-        if (sigOf(next) !== sigOf(plansRef.current)) { plansRef.current = next; setPlans(next); }
-      } else if (k === 'protocols') { const nv = v || clone(DEFAULT_PROTOCOLS); protocolsRef.current = nv; setProtocolsState(nv); }
-      else if (k === 'exercises') setCustomState(normCustom(v));
-    };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
-  }, []);
+  useStorageSync({ plansRef, setPlans, protocolsRef, setProtocolsState, setCustomState });
 
   // guida della schermata che si sta vedendo
-  const tourKeyNow = () => (showEx ? 'exercises' : plan ? (view === 'patient' ? 'client' : view === 'weeks' ? 'weeks' : 'editor') : (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home'));
+  const tourKeyNow = () => tourKeyOf({ showEx, plan, view, ctxPatient });
+  const [tour, setTour] = useTour({ plan, view, vis, ctxPatient, showEx });
 
   // comandi usati dal programma unico che contiene il programma (solo in modalità incorporata)
   const apiRef = useRef(null);
-  const nk = (c) => `${(c && c.surname) || ''} ${(c && c.name) || ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
-  apiRef.current = {
-    flush: () => persistNow(),
-    // schermata di scelta del protocollo per un paziente; senza paziente, la libreria dei protocolli
-    chooser: (patient) => {
-      persistNow(); leaveProto();
-      hdispatch({ type: 'close' });
-      setCtxPatient(patient && (patient.surname || patient.name) ? { surname: patient.surname || '', name: patient.name || '' } : null);
-      setShowEx(false);
-    },
-    open: (id) => {
-      const p = plansRef.current.find((x) => x.id === id);
-      if (!p) return false;
-      if (planRef.current && planRef.current.id !== id) persistNow();
-      leaveProto();
-      setCtxPatient({ surname: p.client.surname, name: p.client.name });
-      setShowEx(false);
-      openPlan(clone(p));
-      return true;
-    },
-    next: (who) => {
-      const list = plansRef.current.filter((x) => nk(x.client) === nk(who)).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-      if (!list.length) return false;
-      persistNow(); leaveProto();
-      setCtxPatient({ surname: list[0].client.surname, name: list[0].client.name });
-      setShowEx(false);
-      const p = clone(list[0]); p.id = uid('plan'); p.date = todayIso(); delete p.log;
-      openPlan(p); persistPlan(p, true);
-      return true;
-    },
-    exercises: () => setShowEx(true),
-    visible: (v) => { setVis(!!v); if (!v) setTour(null); },
-    guide: () => setTour(tourKeyNow()),
-    where: () => ({ plan: plan && !protoEdit ? plan.id : null, client: plan && !protoEdit ? plan.client : ctxPatient, view, exercises: showEx }),
-  };
+  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state: { plan, protoEdit, ctxPatient, view, showEx } });
   useEffect(() => {
     if (!EMBED) return undefined;
     window.__studioApp = { app: 'train', call: (n, ...a) => apiRef.current[n](...a) };
@@ -387,26 +310,9 @@ function App() {
     return () => { delete window.__studioApp; };
   }, []);
 
-  // Guida alla prima apertura: pagina di scelta al primo avvio, poi una guida per ogni schermata vista per la prima volta.
-  const [tour, setTour] = useState(null);
-  useEffect(() => {
-    const k = plan ? (view === 'patient' ? 'client' : view === 'weeks' ? 'weeks' : 'editor') : EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home';
-    if (!vis || showEx || tourSeen(k)) return undefined;
-    const t = setTimeout(() => setTour(k), 500);
-    return () => clearTimeout(t);
-  }, [!!plan, view, vis, !!ctxPatient, showEx]);
-
-  useEffect(() => {
-    if (!vis || !showEx || tourSeen('exercises')) return undefined;
-    const t = setTimeout(() => setTour('exercises'), 450);
-    return () => clearTimeout(t);
-  }, [showEx, vis]);
-
   // aprendo una scheda (o cambiando vista) si riparte dall'alto, non dalla posizione della pagina precedente
   useEffect(() => { try { window.scrollTo(0, 0); } catch (e) { /* ignora */ } }, [plan ? plan.id : null, view, !!protoEdit]);
 
-  const patientName = plan && !protoEdit ? `${plan.client.surname} ${plan.client.name}`.trim() : '';
-  const views = protoEdit ? [{ v: 'pro', l: 'Professionista' }, { v: 'weeks', l: 'Settimane' }] : [{ v: 'pro', l: 'Professionista' }, { v: 'patient', l: 'Paziente' }, { v: 'weeks', l: 'Settimane' }];
 
   return (
     <ConsCtx.Provider value={consV}>
@@ -420,37 +326,13 @@ function App() {
           embed={EMBED ? { patient: ctxPatient } : null} />
       ) : (
         <>
-          <header className="topbar">
-            {!EMBED && <button type="button" className="btn ghost" onClick={protoEdit ? closeProtoEdit : goHome} data-home><Icon n="left" s={14} /> Home</button>}
-            <span className="tb-proto" title={protoEdit ? protoEdit.name : planFileName(plan)} data-tour="e-proto">{protoEdit ? `Protocollo · ${protoEdit.name}` : `${plan.protocolName}${plan.variant && plan.variant !== 'Base' ? ` · ${plan.variant}` : ''}`}</span>
-            <button type="button" className="btn ghost" onClick={() => setShowEx(true)} data-tour="e-exlib"><Icon n="book" s={14} /> Esercizi</button>
-            <span className="sp" />
-            {!EMBED && <button type="button" className="btn ghost" onClick={() => setTour(tourKeyNow())}><Icon n="info" s={14} /> Guida</button>}
-            {isDraft && <span className="saved draft" data-draft title="La scheda resta in lavorazione nella cartella del paziente finché non la salvi">In sospeso{plan.copyOfLast ? " · nuova copia dall'ultimo" : ''}</span>}
-            {isDraft && <button type="button" className="btn" onClick={settlePlan} data-settle title="Segna la scheda come salvata"><Icon n="save" s={14} /> Salva scheda</button>}
-            <span className="saved" aria-live="polite" data-saved title={protoEdit ? 'Le modifiche a un protocollo valgono solo se le salvi' : 'Il salvataggio è automatico'}>
-              {protoEdit
-                ? (protoDirty ? 'Modifiche non salvate' : savedAt ? `Protocollo salvato · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : 'Nessuna modifica')
-                : (isDraft ? 'Salvataggio automatico attivo' : savedAt ? `Salvato${patientName ? ` nella cartella di ${patientName.toUpperCase()}` : ''} · ${savedAt.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : '')}
-            </span>
-            <span data-tour="e-undo" style={{ display: 'inline-flex', gap: 4 }}><button type="button" className="iconbtn" disabled={!hs.past.length} onClick={() => hdispatch({ type: 'undo' })} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
-            <button type="button" className="iconbtn" disabled={!hs.future.length} onClick={() => hdispatch({ type: 'redo' })} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button></span>
-            <span data-tour="e-view"><Seg label="Vista" value={view} onChange={setView} options={views} /></span>
-            {protoEdit
-              ? <>
-                <button type="button" className="btn primary" onClick={saveProtoEdit} disabled={!protoDirty} data-save-proto title="Salva le modifiche nel protocollo"><Icon n="save" s={14} /> Salva protocollo</button>
-                <button type="button" className="btn" onClick={closeProtoEdit} data-close-proto>Chiudi</button>
-              </>
-              : <>
-                <button type="button" className="btn primary" disabled={busy} onClick={exportPdf} data-tour="e-pdf" data-topbar-pdf title="PDF per il paziente: senza appunti privati"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : 'PDF paziente'}</button>
-                <Menu trigger={<button type="button" className="iconbtn" aria-label="Altro" data-more><Icon n="more" s={18} /></button>}>
-                  <MenuItem icon="save" onClick={() => setSaveProto(`${plan.protocolName} – personalizzato`)}>Salva come protocollo…</MenuItem>
-                  <MenuItem icon="copy" onClick={dupPlan}>Duplica questa scheda</MenuItem>
-                  <MenuSep />
-                  <MenuItem icon="download" onClick={exportJson}>Esporta scheda (.json)</MenuItem>
-                </Menu>
-              </>}
-          </header>
+          <TopBar plan={plan} protoEdit={protoEdit} protoDirty={protoDirty} isDraft={isDraft} savedAt={savedAt} busy={busy}
+            view={view} setView={setView} canUndo={!!hs.past.length} canRedo={!!hs.future.length}
+            goHome={goHome} closeProtoEdit={closeProtoEdit} saveProtoEdit={saveProtoEdit} onSettle={settlePlan}
+            onExercises={() => setShowEx(true)} onGuide={() => setTour(tourKeyNow())}
+            onUndo={() => hdispatch({ type: 'undo' })} onRedo={() => hdispatch({ type: 'redo' })}
+            exportPdf={exportPdf} exportJson={exportJson} dupPlan={dupPlan}
+            onSaveAsProtocol={() => setSaveProto(`${plan.protocolName} – personalizzato`)} />
 
           {protoEdit && (
             <div className="proto-banner" role="status" data-proto-banner>
@@ -473,26 +355,9 @@ function App() {
       {picker && plan && <Picker spec={picker} exercises={exercises} profiles={plan.profiles} onClose={() => setPicker(null)} onAdd={addExercise} onUpdate={updateExercise} />}
       {showEx && <ExerciseManager base={LIBRARY} custom={custom} setCustom={setCustom} exportedSig={exSig} setExportedSig={setExSig} plans={plans} profiles={plan ? plan.profiles : PROFILES} onClose={() => { setShowEx(false); const h = host(); if (h && h.event) h.event('train', 'exercises-closed'); }} flash={flash} onGuide={() => setTour('exercises')} />}
       {profilesOpen && plan && <ProfilesModal plan={plan} dispatch={dispatch} onClose={() => setProfilesOpen(false)} />}
-      {saveProto !== null && (
-        <Modal title="Salva come protocollo" onClose={() => setSaveProto(null)}
-          foot={<><button type="button" className="btn" onClick={() => setSaveProto(null)}>Annulla</button><button type="button" className="btn primary" disabled={!saveProto.trim()} onClick={submitSaveProto}>Salva</button></>}>
-          <p className="hint">La scheda attuale (sedute, esercizi, serie, tipi di esercizio, parametri e testi) diventa un nuovo protocollo da riusare per altri pazienti. Il nome del paziente e i carichi registrati non vengono copiati; controlla solo che le note scritte a mano non contengano dati personali.</p>
-          <label className="fld"><span>Nome del protocollo</span><input className="inp" autoFocus value={saveProto} onChange={(e) => setSaveProto(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') submitSaveProto(); }} /></label>
-        </Modal>
-      )}
-      {confirmDlg && (
-        <Modal title={confirmDlg.title} onClose={() => setConfirmDlg(null)}
-          foot={<><button type="button" className="btn" onClick={() => setConfirmDlg(null)}>Annulla</button><button type="button" className="btn primary" onClick={() => { const f = confirmDlg.onYes; setConfirmDlg(null); f(); }}>{confirmDlg.yes || 'Conferma'}</button></>}>
-          <p>{confirmDlg.body}</p>
-        </Modal>
-      )}
-      {fallback && (
-        <Modal title={fallback.title} onClose={() => setFallback(null)} wide
-          foot={<><button type="button" className="btn" onClick={() => setFallback(null)}>Chiudi</button><button type="button" className="btn primary" onClick={async () => { flash((await copyText(fallback.text)) ? 'Copiato negli appunti' : 'Copia non disponibile: seleziona il testo e usa Ctrl+C'); }}><Icon n="copy" s={14} /> Copia</button></>}>
-          <p className="hint">{fallback.hint}</p>
-          <textarea className="inp mono" readOnly rows={14} value={fallback.text} onFocus={(e) => e.target.select()} aria-label="Contenuto da copiare" />
-        </Modal>
-      )}
+      {saveProto !== null && <SaveProtocolDialog name={saveProto} setName={setSaveProto} onClose={() => setSaveProto(null)} onSubmit={submitSaveProto} />}
+      {confirmDlg && <ConfirmDialog dlg={confirmDlg} onClose={() => setConfirmDlg(null)} />}
+      {fallback && <CopyTextDialog dlg={fallback} onClose={() => setFallback(null)} flash={flash} />}
       {tour && <Tour key={tour} name={tour} onClose={() => setTour(null)} />}
       <Toast msg={toast} />
     </div>

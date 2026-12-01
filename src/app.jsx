@@ -4,7 +4,8 @@ import { Ctx, Toast } from './ui/common.jsx';
 import { NotesModal } from './ui/notes.jsx';
 import { SaveReadyAlt, ManageReadyAlts, PickReadyAlt } from './ui/readyalts.jsx';
 import { Home } from './ui/home.jsx';
-import { LibraryModal, FoodsManager } from './ui/views.jsx';
+import { LibraryModal } from './ui/librarymodal.jsx';
+import { FoodsManager } from './ui/foodsmanager.jsx';
 import { NameModal, PracModal, IOModal } from './ui/dialogs.jsx';
 import { TopBar } from './ui/topbar.jsx';
 import { ProView } from './ui/proview.jsx';
@@ -13,7 +14,7 @@ import { WeekView } from './ui/week/index.jsx';
 import { makeDB, calcDoc, uid } from './engine.js';
 import { docFromProtocol } from './doc.js';
 import { ops } from './store.js';
-import { baseFor, changesOf } from './changes.js';
+import { changesOf } from './changes.js';
 import { validReady, makeReady, blocksFromReady, altsBlockFromReady } from './readyalts.js';
 import { sanitizeWdb, defaultWdb } from './week/db.js';
 import { REG } from './registry.js';
@@ -79,13 +80,9 @@ function App() {
   useEffect(() => {
     if (state.foodsNote) toast(state.foodsNote);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // `from`: il piano da cui si riparte ({doc, at}); ciò che il paziente vi vedeva diventa la base delle modifiche in rosso
-  const openPlan = (d, msg, from) => {
-    let nd = d;
-    if (from) {
-      nd = { ...d, base: baseFor(db, from.doc, d, from.at) };
-      delete nd.sent; // la nuova base è ciò che è stato consegnato: le modifiche da qui in poi non lo sono ancora
-    }
+  // apre un piano nell'editor (la base del rosso, se c'è, è già nel piano: la mette «Nuovo piano dall'ultimo»)
+  const openPlan = (d, msg) => {
+    const nd = d;
     dispatch({ type: 'replace', doc: nd });
     setView('pro');
     setScreen('work');
@@ -110,6 +107,7 @@ function App() {
   const pats = usePatients({
     doc,
     calc,
+    db,
     screen,
     editProto,
     setEditProto: protocols.setEditProto,
@@ -150,9 +148,8 @@ function App() {
   const apiRef = useRef(null);
   apiRef.current = {
     flush: () => pats.flushNow(),
-    // modulo di anamnesi in bianco (PDF) con l'intestazione dello studio; lo salva poi il programma principale
-    anamFilled: async (args) => (await import('./anamPdf.js')).makeAnamFilledBlob({ ...args, prac }),
-    anamBlank: async () => (await import('./anamPdf.js')).makeAnamBlankBlob({ prac }),
+    // anamnesi in PDF (solo i campi compilati) con l'intestazione dello studio; lo salva poi il programma principale
+    anamPdf: async (args) => (await import('./anamPdf.js')).makeAnamPdfBlob({ ...args, prac }),
     // relazione sull'andamento per il paziente (solo misure e grafici scelti); le immagini dei grafici arrivano già pronte dal programma principale
     measReport: async (args) => (await import('./measPdf.js')).makeMeasReportBlob({ ...args, prac }),
     // schermata di scelta del protocollo per un paziente; senza paziente, la libreria dei protocolli

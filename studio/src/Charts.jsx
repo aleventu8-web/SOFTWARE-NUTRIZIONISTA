@@ -101,32 +101,3 @@ export function Stack({ parts, unit = 'kcal' }) {
     </div>
   );
 }
-
-// piccola linea (andamento): points [{ x: label, y }]
-export function Spark({ points, color = '#0f766e', label }) {
-  const pts = points.filter((p) => p.y != null && Number.isFinite(p.y));
-  if (pts.length < 2) return null;
-  const ys = pts.map((p) => p.y);
-  const lo = Math.min(...ys);
-  const hi = Math.max(...ys);
-  const sp = hi - lo || 1;
-  const w = 220;
-  const h = 46;
-  const X = (i) => 6 + (i * (w - 12)) / (pts.length - 1);
-  const Y = (y) => h - 6 - ((y - lo) / sp) * (h - 12);
-  const d = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)} ${Y(p.y).toFixed(1)}`).join(' ');
-  return (
-    <div className="sp" data-chart="spark">
-      <span>{label}</span>
-      <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} role="img" aria-label={`${label}: da ${f1(ys[0])} a ${f1(ys[ys.length - 1])}`}>
-        <path d={d} fill="none" stroke={color} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-        {pts.map((p, i) => (
-          <circle key={i} cx={X(i)} cy={Y(p.y)} r="2.6" fill="#fff" stroke={color} strokeWidth="1.6" />
-        ))}
-      </svg>
-      <b>
-        {f1(ys[0])} → {f1(ys[ys.length - 1])}
-      </b>
-    </div>
-  );
-}

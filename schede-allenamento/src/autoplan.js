@@ -260,7 +260,7 @@ export function planFromAuto({ base, auto, who, text, libList, flagsOf }) {
   const p = newPlanFromProtocol({ ...base, variants: [{ ...variant, sessions: [], spec: [], weekNotes: {} }] }, variant.id, who, text);
   p.sessions = sessions;
   p.protocolId = 'auto';
-  p.protocolName = 'Scheda automatica';
+  p.protocolName = 'Scheda dalle impostazioni';
   p.variant = (SPLITS.find((s) => s.id === structure) || { label: structure }).label;
   p.params.level = a.level;
   p.params.targets = targetsForLevel(a.level);
@@ -296,7 +296,6 @@ export function summaryOf(plan, libMap) {
   const mins = plan.sessions.map((s) => Math.round(sessionMinutes(s.blocks.filter((b) => b.type === 'ex').map((b) => ({ kind: 'ex', sets: b.sets, reps: [avgRep(b.role), avgRep(b.role)], rest: [avgRest(b.role), avgRest(b.role)] })), DEFAULT_PARAMS)));
   return { sets, exercises: ex, minutes: mins };
 }
-export const cloneAuto = (a) => clone(normAuto(a));
 
 // protocollo da parametri: le sedute di esempio sono costruite senza limiti di nessun paziente; i parametri restano nel protocollo
 // e ogni volta che lo si usa la scheda viene ricostruita sul paziente (con i suoi limiti)

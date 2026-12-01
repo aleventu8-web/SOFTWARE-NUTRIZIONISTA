@@ -9,8 +9,9 @@ import { planFromProtocol, isPatient, lastPlanOf, putPlan, settlePlan } from './
 import { saveError } from './exports.js';
 import { EMBED } from '../embed.js';
 import { applyToDoc, consOfName } from '../constraints.js';
+import { baseFor, clearRedMarks } from '../changes.js';
 
-export function usePatients({ doc, calc, screen, editProto, setEditProto, openPlan, toast, protoLabel }) {
+export function usePatients({ doc, calc, db, screen, editProto, setEditProto, openPlan, toast, protoLabel }) {
   const [patients, setPatients] = useStored(LS.pat, (a) => (Array.isArray(a) ? a.filter(isPatient) : []));
   const [patExp, setPatExp] = useState(() => lsRaw(LS.patExp) || sigOf([]));
   const [savedAt, setSavedAt] = useState(0);
@@ -28,7 +29,7 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     return nd;
   };
   const startFromProtocol = (p, name, date) => {
-    // un piano «in sospeso» dello stesso protocollo non si duplica: si riapre e si continua (le copie nascono solo da «Riparti dall'ultimo»)
+    // un piano «in sospeso» dello stesso protocollo non si duplica: si riapre e si continua (le copie nascono solo da «Nuovo piano dall'ultimo»)
     const pz = patients.find((x) => norm(x.name) === norm(name));
     const lbl = protoLabel(planFromProtocol(p));
     const pend = pz && pz.plans.filter((y) => y.draft && !(y.doc && y.doc.copyOfLast) && y.label === lbl).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
@@ -36,38 +37,44 @@ export function usePatients({ doc, calc, screen, editProto, setEditProto, openPl
     const nd = startVisit(planFromProtocol(p), name, date);
     openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
   };
+  // «Nuovo piano dall'ultimo»: un file nuovo, copia dell'ultimo piano salvato; in rosso ciò che cambia rispetto a quello.
+  // Il rosso messo a mano nel piano di partenza non si porta dietro. Se c'è già una copia in sospeso dallo stesso piano, si riapre quella.
   const continueFrom = (pz, date, quiet) => {
     const last = lastPlanOf(pz);
     if (!last) return;
+    const pend = pz.plans.find((y) => y.draft && y.doc && y.doc.copyOfLast && y.doc.copyOf === last.id);
+    if (pend) {
+      openSaved(pz, pend, quiet);
+      if (!quiet) toast("C'era già un nuovo piano in sospeso partito dall'ultimo: l'ho riaperto");
+      return;
+    }
     const d = last.doc;
     let nd = {
       ...d,
       id: uid('d'),
       patientId: pz.id,
       patient: { name: pz.name, date: date || todayIso() },
-      copyOfLast: true, // «Nuova copia dall'ultimo»: si vede finché è in sospeso
+      copyOfLast: true, // «Nuovo piano dall'ultimo»: si vede finché è in sospeso
+      copyOf: last.id,
       general: d.general.map(cloneWithNewIds),
       plan: d.plan.map(cloneWithNewIds),
       notes: { ...d.notes, blocks: (d.notes.blocks || []).map(cloneWithNewIds) },
     };
     delete nd.week; // gli id dei pasti sono nuovi: la settimana va ricreata dal nuovo piano
+    delete nd.base;
+    delete nd.sent;
+    clearRedMarks(nd);
     if (EMBED) nd = applyToDoc(nd, consOfName(pz.name)); // l'anamnesi può essere cambiata dall'ultimo piano
     setEditProto(null);
+    // le modifiche rispetto al piano di partenza si vedono in rosso: la base è ciò che il paziente vedeva in quel piano
+    nd = { ...nd, base: baseFor(db, d, nd, last.date) };
     setPatients((l) => upsertPlan(l, nd, 0, true));
-    // le modifiche rispetto al piano dell'ultimo controllo si vedono in rosso
-    openPlan(nd, quiet ? null : `Controllo di ${pz.name}: partito dal piano del ${fmtDate(last.date) || 'precedente'}`, {
-      doc: d,
-      at: last.date,
-    });
+    openPlan(nd, quiet ? null : `Nuovo piano di ${pz.name} partito da quello del ${fmtDate(last.date) || 'precedente'}`);
   };
+  // riapre un piano della cartella così com'è: la base del rosso resta quella con cui è nato (il piano da cui è partito)
   const openSaved = (pz, pl, quiet) => {
     setEditProto(null);
-    // un piano che si riprende per rielaborarlo: ciò che il paziente vedeva diventa la base delle modifiche in rosso.
-    // La base si rifà se il PDF è stato consegnato dopo l'ultima base, o se il piano è salvato e non ne ha ancora; se si sta ancora lavorando
-    // sulle modifiche (base già presente e non consegnata) resta quella; un piano nuovo in sospeso mai consegnato non ha nulla da confrontare.
-    const d0 = pl.doc;
-    const fresh = !!d0.sent || (!d0.base && !pl.draft);
-    openPlan({ ...d0, patientId: pz.id }, quiet ? null : `Aperto il piano di ${pz.name}`, fresh ? { doc: d0, at: pl.date } : null);
+    openPlan({ ...pl.doc, patientId: pz.id }, quiet ? null : `Aperto il piano di ${pz.name}`);
   };
   // il piano di un paziente per id (usato dal programma unico che contiene l'app)
   const findPlan = (planId) => {

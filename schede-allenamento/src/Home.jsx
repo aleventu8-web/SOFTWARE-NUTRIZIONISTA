@@ -1,10 +1,11 @@
-import React, { useState, useMemo, useRef } from 'react';
-import { Icon, Menu, MenuItem, Modal, Seg, Chip } from './ui.jsx';
-import { LEVELS, uid, clone } from './engine.js';
+// Pagina di scelta: paziente e data, impostazioni iniziali facoltative, protocolli (di serie e propri), cartelle dei pazienti con le loro schede, esportazione e importazione.
+import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { Icon, Menu, MenuItem, Seg, Chip } from './ui.jsx';
+import { uid, clone } from './engine.js';
 import { fmtDate } from './Client.jsx';
 import { todayIso, dietPatientNames } from './store.js';
-import { EMBED, usePatientCons } from './embed.js';
-import { AutoDialog, autoFromCons } from './AutoDialog.jsx';
+import { usePatientCons } from './embed.js';
+import { AutoDialog, AutoForm, autoFromCons, autoLine } from './AutoDialog.jsx';
 import { protocolFromAuto, normAuto } from './autoplan.js';
 import { exerciseFlags } from '../../src/constraints.js';
 
@@ -80,11 +81,15 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
   const surname = E ? (ctx ? ctx.surname : '') : surname0;
   const name = E ? (ctx ? ctx.name : '') : name0;
   const [date, setDate] = useState(todayIso());
-  const [setup, setSetup] = useState({ level: '', weeks: '', deload: '', scale: '' });
   const [vids, setVids] = useState({});
   const [q, setQ] = useState('');
-  const [autoDlg, setAutoDlg] = useState(null); // {mode:'plan'|'protocol'|'edit', id?}
+  const [autoDlg, setAutoDlg] = useState(null); // {id}: modifica dei parametri di un protocollo «da parametri» già salvato
   const patCons = usePatientCons(E && ctx ? `${ctx.surname} ${ctx.name}`.trim() : null);
+  // «Impostazioni iniziali»: tutti i parametri della scheda; partono dall'anamnesi del paziente finché non li tocchi
+  const [auto, setAuto0] = useState(() => normAuto(autoFromCons(patCons)));
+  const touched = useRef(false);
+  const setAuto = (f) => { touched.current = true; setAuto0(f); };
+  useEffect(() => { if (!touched.current) setAuto0(normAuto(autoFromCons(patCons))); }, [patCons]);
   const fileRef = useRef(null);
   const foldersRef = useRef(null);
   const protoRef = useRef(null);
@@ -106,7 +111,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
   }, [groups]);
   const pickKnown = (label) => { const c = known.find((x) => x.label === label); if (c) { setSurname(c.surname.charAt(0) + c.surname.slice(1).toLowerCase()); setName(c.name.split(' ').map((w) => w.charAt(0) + w.slice(1).toLowerCase()).join(' ')); } };
   const mine = useMemo(() => (ctx ? (groups.find((g) => g.k === `${(ctx.surname || '').trim().toUpperCase()}|${(ctx.name || '').trim().toUpperCase()}`) || { list: [] }).list : []), [groups, ctx]);
-  const lastPlan = mine[0] || null;
+  const lastPlan = mine.find((x) => !x.draft) || mine.find((x) => !x.copyOfLast) || mine[0] || null; // l'ultima salvata (o, se nessuna è salvata, l'ultima che non è già una copia in sospeso)
   const missing = defaultProtocols.filter((d) => !protocols.some((p) => p.id === d.id));
   const list = useMemo(() => {
     const t = norm(q).split(/\s+/).filter(Boolean);
@@ -116,24 +121,15 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
   const who = () => ({ surname: surname.trim(), name: name.trim(), date });
   const useAuto = (a) => onCreate({ auto: normAuto(a), who: who(), setup: {}, flagsOf: flagsFor() });
   const use = (p) => {
-    if (p.auto) { // protocollo da parametri: si ricostruisce sul paziente; le impostazioni iniziali compilate hanno la precedenza
-      const o = { ...p.auto };
-      if (setup.level) o.level = setup.level;
-      if (setup.weeks) o.weeks = Number(setup.weeks);
-      if (setup.deload) o.deload = setup.deload === 'si';
-      if (setup.scale) o.scale = setup.scale;
-      useAuto(o);
-      return;
-    }
-    onCreate({ protocol: p, variantId: vids[p.id] || p.variants[0].id, who: who(), setup });
+    if (p.auto) { useAuto(p.auto); return; } // protocollo da parametri: si ricostruisce sul paziente
+    onCreate({ protocol: p, variantId: vids[p.id] || p.variants[0].id, who: who(), setup: {} });
   };
   const baseProto = () => defaultProtocols.find((x) => x.id === 'ul-4') || protocols[0] || defaultProtocols[0];
   const submitAuto = (a, pname) => {
     const d = autoDlg; setAutoDlg(null);
-    if (d.mode === 'plan') { useAuto(a); return; }
-    const prev = d.mode === 'edit' ? protocols.find((x) => x.id === d.id) : null;
-    const np = protocolFromAuto({ base: baseProto(), auto: a, name: pname, libList, id: prev ? prev.id : undefined });
-    setProtocols(prev ? protocols.map((x) => (x.id === prev.id ? np : x)) : [...protocols, np]);
+    const prev = protocols.find((x) => x.id === d.id); if (!prev) return;
+    const np = protocolFromAuto({ base: baseProto(), auto: a, name: pname, libList, id: prev.id });
+    setProtocols(protocols.map((x) => (x.id === prev.id ? np : x)));
   };
   const moveTo = (srcId, dstId) => {
     if (srcId === dstId) return;
@@ -148,11 +144,9 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
     setProtocols([...protocols, c]);
     onEditProtocol(c, c.variants[0].id);
   };
-  const edit = (p) => (p.auto ? setAutoDlg({ mode: 'edit', id: p.id }) : onEditProtocol(p, vids[p.id] || p.variants[0].id));
+  const edit = (p) => (p.auto ? setAutoDlg({ id: p.id }) : onEditProtocol(p, vids[p.id] || p.variants[0].id));
   const rename = (p, nm) => setProtocols(protocols.map((x) => (x.id === p.id ? { ...x, name: nm } : x)));
   const del = (p) => setProtocols(protocols.filter((x) => x.id !== p.id));
-  const S = (k, v) => setSetup((s) => ({ ...s, [k]: v }));
-  const setupN = Object.values(setup).filter(Boolean).length;
 
   return (
     <div className="home">
@@ -161,9 +155,9 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
           <h1>{E ? (ctx ? 'Nuova scheda di allenamento' : 'Protocolli di allenamento') : 'Schede di allenamento'}</h1>
           <p>{E
             ? (ctx
-              ? 'Scegli da quale protocollo partire: la scheda si salva da sola nella cartella del paziente.'
+              ? 'Imposta i parametri e crea la scheda, oppure parti da un protocollo salvato: la scheda si salva da sola nella cartella del paziente.'
               : 'Modifica, duplica, riordina o aggiungi i protocolli: restano nella tua libreria e li ritrovi per ogni paziente.')
-            : 'Scrivi il paziente e la data, poi scegli il protocollo. Ogni scheda si salva da sola: ai controlli riparti dall\'ultima.'}</p>
+            : 'Scrivi il paziente e la data, poi scegli il protocollo. Ogni scheda si salva da sola: ai controlli usa «Nuova scheda dall\'ultima».'}</p>
         </div>
         <div className="home-actions">
           {!E && <button type="button" className="btn" onClick={onExercises} data-tour="h-exlib"><Icon n="book" s={14} /> Esercizi</button>}
@@ -173,7 +167,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
         </div>
       </header>
 
-      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>Prototipo dimostrativo.</b> Le schede restano solo in questo browser (nessun server). Usa nomi di fantasia: il salvataggio protetto dei dati dei pazienti è previsto nella versione completa.</span></div>}
+      {!E && <div className="callout info wide"><Icon n="info" s={14} /><span><b>Le schede restano solo in questo browser</b> (nessun server): esporta spesso le cartelle in un file e tienilo in una cartella protetta. Per l’archivio completo dei pazienti usa il programma unico «Software Coach».</span></div>}
 
       {E && ctx && (
         <section className="card visit-ctx" data-tour="h-cliente">
@@ -189,8 +183,8 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
           </div>
           {lastPlan && (
             <div className="visit-found">
-              <span>Controllo di routine? Riparti dalla scheda del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e la aggiorni.</span>
-              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Riparti dall'ultima scheda</button>
+              <span>Controllo di routine? Parti dalla scheda del <b>{fmtDate(lastPlan.date)}</b> ({lastPlan.protocolName}): si copia e la aggiorni.</span>
+              <button type="button" className="btn primary sm" data-continue onClick={() => onNextCycle(lastPlan.id)}><Icon n="reset" s={13} /> Nuova scheda dall'ultima</button>
             </div>
           )}
         </section>
@@ -214,38 +208,20 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
       </section>}
 
       {(!E || ctx) && (
-        <details className="setup-det" data-tour="h-setup">
-          <summary>Impostazioni iniziali <small>facoltative{setupN ? ` · ${setupN} scelt${setupN === 1 ? 'a' : 'e'}` : ' · si possono cambiare in ogni momento nella scheda'}</small></summary>
-          <div className="grid4">
-            <label className="fld"><span>Livello del paziente</span>
-              <select className="sel" value={setup.level} onChange={(e) => S('level', e.target.value)}>
-                <option value="">Come da protocollo</option>
-                {Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v.label} ({v.range[0]}–{v.range[1]} serie/muscolo)</option>)}
-              </select>
-            </label>
-            <label className="fld"><span>Settimane di carico</span>
-              <select className="sel" value={setup.weeks} onChange={(e) => S('weeks', e.target.value)}>
-                <option value="">Come da protocollo</option>
-                {[3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n} settimane</option>)}
-              </select>
-            </label>
-            <label className="fld"><span>Settimana di deload</span>
-              <select className="sel" value={setup.deload} onChange={(e) => S('deload', e.target.value)}>
-                <option value="">Come da protocollo</option><option value="si">Sì, in coda</option><option value="no">No</option>
-              </select>
-            </label>
-            <label className="fld"><span>Scala di sforzo</span>
-              <select className="sel" value={setup.scale} onChange={(e) => S('scale', e.target.value)}>
-                <option value="">Come da protocollo</option><option value="RIR">RIR (ripetizioni in riserva)</option><option value="RPE">RPE (sforzo percepito)</option>
-              </select>
-            </label>
-          </div>
+        <details className="setup-det" data-tour="h-setup" data-setup>
+          <summary>
+            <span className="sd-t">Impostazioni iniziali</span>
+            <small className="sd-line" data-setup-line>{autoLine(auto)}{patCons && patCons.train && !touched.current ? ' · dall\'anamnesi' : ''}</small>
+            <button type="button" className="btn primary sm" onClick={(e) => { e.preventDefault(); useAuto(auto); }} data-auto-create><Icon n="plus" s={13} /> Crea la scheda</button>
+          </summary>
+          <AutoForm a={auto} setA={setAuto} />
+          <p className="hint small sd-foot">Il programma costruisce le sedute da questi parametri e tiene conto dei limiti dell’anamnesi. È una proposta: la scheda resta tutta modificabile e poi la puoi salvare come protocollo.</p>
         </details>
       )}
 
       <section data-tour="h-proto">
         <div className="sec-row">
-          <h2 className="sec-h">{E ? (ctx ? (lastPlan ? 'Oppure parti da un protocollo' : 'Scegli il protocollo') : 'I tuoi protocolli') : <><span className="stepn">2</span> Scegli il protocollo</>}</h2>
+          <h2 className="sec-h">{E ? (ctx ? 'Oppure parti da un protocollo salvato' : 'I tuoi protocolli') : <><span className="stepn">2</span> Scegli il protocollo</>}</h2>
           <div className="home-search">
             <Icon n="search" s={15} />
             <input placeholder="Cerca…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca un protocollo" />
@@ -260,8 +236,6 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
             />
           ))}
           {!q.trim() && <AddSlot protocols={protocols} onCopy={copyAndEdit} />}
-          {!q.trim() && (!E || ctx) && <li className="pcard add auto"><button type="button" onClick={() => setAutoDlg({ mode: 'plan' })} data-auto-open><Icon n="sliders" s={22} /><b>Scheda automatica</b><span>dai parametri: giorni, struttura, volume, attrezzatura</span></button></li>}
-          {!q.trim() && <li className="pcard add"><button type="button" onClick={() => setAutoDlg({ mode: 'protocol' })} data-auto-proto><Icon n="sliders" s={22} /><b>Protocollo da parametri</b><span>imposti la logica una volta, vale per ogni paziente</span></button></li>}
         </ul>
         {!list.length && <p className="muted home-empty">Nessun protocollo trovato.</p>}
         <div className="proto-io">
@@ -274,7 +248,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
 
       {!E && <section className="card" data-tour="h-recenti">
         <div className="sec-row">
-          <h2>Cartelle pazienti <small>{groups.length ? 'riparti dall\'ultima scheda salvata' : 'le schede create compaiono qui'}</small></h2>
+          <h2>Cartelle pazienti <small>{groups.length ? '«Nuova scheda dall\'ultima» parte dall\'ultima salvata' : 'le schede create compaiono qui'}</small></h2>
           <div className="fm-io">
             <button type="button" className="btn sm" onClick={onExportFolders} disabled={!plans.length} title="Salva tutte le schede di tutti i pazienti in un file .json"><Icon n="download" s={13} /> Esporta tutto</button>
             <input ref={foldersRef} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files && e.target.files[0]; if (f) onImportFolders(f); e.target.value = ''; }} />
@@ -295,7 +269,7 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
                   {pl.slice(0, 4).map((p, i) => (
                     <li key={p.id}>
                       <button type="button" className="fo-open" onClick={() => onOpen(p.id)} title="Apri la scheda"><b>{fmtDate(p.date)}</b><span>{p.protocolName}{p.variant && p.variant !== 'Base' ? ' · ' + p.variant : ''}</span></button>
-                      {i === 0 && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea la scheda successiva partendo da questa"><Icon n="reset" s={13} /> Riparti da questa</button>}
+                      {p.id === (pl.find((x) => !x.draft) || pl.find((x) => !x.copyOfLast) || pl[0]).id && <button type="button" className="btn sm" onClick={() => onNextCycle(p.id)} title="Crea la scheda successiva partendo da questa"><Icon n="reset" s={13} /> Nuova scheda da questa</button>}
                       <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni scheda"><Icon n="more" s={16} /></button>}>
                         <MenuItem icon="trash" danger onClick={() => confirm({ title: 'Eliminare la scheda?', body: `La scheda del ${fmtDate(p.date)} sarà rimossa da questo browser.`, yes: 'Elimina', onYes: () => onDeletePlan(p.id) })}>Elimina scheda</MenuItem>
                       </Menu>
@@ -309,8 +283,8 @@ export default function Home({ protocols, setProtocols, defaultProtocols, libLis
       </section>}
 
       {autoDlg && (() => {
-        const prev = autoDlg.mode === 'edit' ? protocols.find((x) => x.id === autoDlg.id) : null;
-        return <AutoDialog key={autoDlg.mode + (autoDlg.id || '')} mode={autoDlg.mode} initial={prev ? prev.auto : autoDlg.mode === 'plan' ? autoFromCons(patCons) : null} name={prev ? prev.name : ''} who={autoDlg.mode === 'plan' ? `${name}`.trim() : ''} onClose={() => setAutoDlg(null)} onSubmit={submitAuto} />;
+        const prev = protocols.find((x) => x.id === autoDlg.id);
+        return prev ? <AutoDialog key={prev.id} initial={prev.auto} name={prev.name} onClose={() => setAutoDlg(null)} onSubmit={submitAuto} /> : null;
       })()}
     </div>
   );

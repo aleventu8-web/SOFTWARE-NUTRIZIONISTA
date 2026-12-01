@@ -76,6 +76,23 @@ await q.press('Enter');
 await page.waitForSelector('.row.chg');
 ok((await page.locator('.row.chg').count()) === 1 && (await page.locator('.row.chg').first().getAttribute('data-chg')) === 'changed', 'F. la riga cambiata diventa rossa');
 ok(/Prima:/.test((await page.locator('.row.chg').first().getAttribute('title')) || ''), 'F2. al passaggio del mouse si legge com’era prima');
+// rosso a mano dal menu ⋯ della riga: si toglie da una riga cambiata e si mette su una non cambiata
+const chgRow = page.locator('.row.chg').first();
+const chgId = await chgRow.getAttribute('data-row-id');
+await chgRow.locator('[title="Opzioni riga"]').first().click();
+await page.locator('button:has-text("Togli il rosso")').first().click();
+await page.waitForTimeout(300);
+ok((await page.locator(`.row[data-row-id="${chgId}"].chg`).count()) === 0, 'F3. «Togli il rosso» toglie il rosso da una riga cambiata');
+await page.locator(`.row[data-row-id="${chgId}"]`).locator('[title="Opzioni riga"]').first().click();
+await page.locator('button:has-text("Segna in rosso")').first().click();
+await page.waitForTimeout(300);
+ok((await page.locator(`.row[data-row-id="${chgId}"].chg`).count()) === 1, 'F4. «Segna in rosso» lo rimette');
+const plainRow = page.locator('.row:not(.chg)').nth(2);
+const plainId = await plainRow.getAttribute('data-row-id');
+await plainRow.locator('[title="Opzioni riga"]').first().click();
+await page.locator('button:has-text("Segna in rosso")').first().click();
+await page.waitForTimeout(300);
+ok((await page.locator(`.row[data-row-id="${plainId}"]`).getAttribute('data-chg')) === 'manual', 'F5. «Segna in rosso» su una riga non cambiata: diventa rossa (segnata a mano)');
 // una riga nuova
 await page.locator('.add-row').first().click();
 const nf = page.locator('[data-cell$=":f"]').nth(0);
@@ -122,7 +139,7 @@ await page.waitForTimeout(200);
 ok((await page.locator('.paper .p-chg').count()) === 0 && (await page.locator('[data-p-legend-red]').count()) === 0, 'P. spegnendo l’interruttore sparisce il rosso dall’anteprima');
 ({ f, txt } = await pdfText('rosso3.pdf'));
 ok(!/In rosso le modifiche/.test(txt), 'Q. … e dal PDF');
-// --- dopo la consegna (PDF scaricato) la ripresa riparte dal piano consegnato
+// --- riaprendo il piano il rosso resta: la base è il piano da cui è partito (si rifà solo con «Nuovo piano dall'ultimo»)
 await page.locator('[data-changes-switch] input').evaluate((e) => e.click()); // riaccendo
 await page.waitForTimeout(800);
 await page.click('[data-home]');
@@ -132,7 +149,7 @@ await page.locator('.z-plan button:has-text("Apri")').first().click();
 await page.waitForSelector('.row');
 await page.waitForSelector('[data-changes-card]');
 const txtCard = await page.locator('[data-changes-card]').innerText();
-ok(/Nessuna modifica finora/.test(txtCard) && (await page.locator('.row.chg').count()) === 0, 'S. dopo il PDF consegnato, riprendendo il piano si riparte da zero: ' + txtCard.replace(/\n/g, ' / '));
+ok(/cambiat/.test(txtCard) && (await page.locator('.row.chg').count()) >= 2 && (await page.locator(`.row[data-row-id="${plainId}"][data-chg="manual"]`).count()) === 1, 'S. riaprendo il piano il rosso resta, anche quello messo a mano: ' + txtCard.replace(/\n/g, ' / '));
 ok(h.errors.length === 0, 'T. nessun errore in console' + (h.errors.length ? ': ' + h.errors.join(' | ') : ''));
 await h.close();
 process.exit(h.fails() ? 1 : 0);

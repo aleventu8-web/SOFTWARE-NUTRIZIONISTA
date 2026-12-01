@@ -285,7 +285,6 @@ export function mergeReg(cur, inc) {
 
 // ---- copie di sicurezza ----
 export const KIND_LABEL = { data: 'copia dei pazienti e dei dati personali', library: 'copia della libreria', full: 'copia completa (libreria e pazienti)', patient: 'cartella di un paziente' };
-export const emptySnapshotSig = sigStr('{}');
 
 // raccolta delle chiavi in forma di testo; i valori vuoti («[]», «{}») equivalgono a «non c'è»
 export function collect(keys) {

@@ -1,3 +1,4 @@
+// Colonna a destra dell'editor: note importanti, volume per muscolo, progressione e impostazioni avanzate. Qui anche i profili di progressione (ProfilesModal) e la parte generale (GeneralPart).
 import { EMBED } from './embed.js';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon, Cell, Chip, Seg, TextCommit, Modal, fmtNum, cx } from './ui.jsx';

@@ -1,3 +1,4 @@
+// Scelta dell'esercizio da aggiungere o sostituire: ricerca e filtri per muscolo, segnalazioni dei limiti del paziente, varianti più facili e più difficili, modulo per un esercizio nuovo.
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Icon, Modal, Chip, cx } from './ui.jsx';
 import { MUSCLES, MUSCLE_LABEL, SPEC_GROUPS, SPEC_LABEL, uid } from './engine.js';
