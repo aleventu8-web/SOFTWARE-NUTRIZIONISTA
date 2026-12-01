@@ -16,7 +16,7 @@ import Tour, { tourSeen } from './Tour.jsx';
 import { sheetFileName } from '../../src/anamSheet.js';
 import {
   K, DATA_KEYS, SYNC_KEYS, LIB_KEYS, reconcile, deriveList, searchPatients, splitName, createPatient, updatePatientFields,
-  renamePatient, deletePatient, deleteDietPlan, deleteTrainPlan, exportPatientFile, buildBackup, markBackup, readBackupInfo,
+  renamePatient, deletePatient, copyPlanTo, deleteDietPlan, deleteTrainPlan, exportPatientFile, buildBackup, markBackup, readBackupInfo,
   sigOfKeys, parseAnyFile, applyBackup, applyPatientFile, applyLegacy, undoRestore, readPrac, writePrac, legacyPrac, emptyPrac,
   readSettings, writeSettings, readFatt, writeFatt, setMkt, renameStudio, readCustom, normStudios,
 } from './data.js';
@@ -399,6 +399,12 @@ export default function App() {
     if (pwdRef.current || !cryptoReady()) { go(pwdRef.current); return; }
     setDlg({ t: 'pwd-save', go: (pwd) => { if (pwd) pwdRef.current = pwd; setDlg(null); go(pwd); } });
   };
+  const doCopyPlan = async (app, planId, destId) => {
+    await closeOpenPlans();
+    const name = copyPlanTo(app, planId, destId);
+    afterOwnWrite();
+    toast(name ? `Copiato nella cartella di ${name} (in sospeso)` : 'Copia non riuscita', name ? undefined : { tone: 'bad' });
+  };
   const doExportPatient = (p) => {
     const f = exportPatientFile(p.id);
     if (!f) return;
@@ -591,7 +597,7 @@ export default function App() {
       {page.name === 'home' && <Home list={lst} q={q} setQ={setQ} inputRef={homeInput} onOpen={openFolder} onNew={newPlan} onCreate={onCreate} onOpenFile={() => fileInput.current && fileInput.current.click()} />}
       {page.name === 'folder' && (cur
         ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} prac={prac} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
-            onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
+            onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onCopyPlan={doCopyPlan} patients={lst} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
             onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}
             onAnamPdf={anamPdf}

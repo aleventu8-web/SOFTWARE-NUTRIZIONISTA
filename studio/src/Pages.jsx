@@ -193,7 +193,23 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
 }
 
 // ---------------- cartella del paziente ----------------
-function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, nextLabel, nextTitle, onOpen, onDelete, tourId }) {
+function CopyToDialog({ patients, selfId, onPick, onClose }) {
+  const [q, setQ] = useState('');
+  const list = patients.filter((x) => x.id !== selfId && (!q.trim() || x.full.toLowerCase().includes(q.trim().toLowerCase())));
+  return (
+    <Modal title="Copia in un’altra cartella" onClose={onClose}>
+      <p className="muted">Scegli la persona: la copia nasce «in sospeso» nella sua cartella. Non porta con sé i vincoli dell’anamnesi né le note importanti di chi la ha originata.</p>
+      <input className="inp" placeholder="Cerca un paziente…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca un paziente" autoFocus />
+      <ul className="pl-list" data-copy-list>
+        {list.slice(0, 30).map((x) => (
+          <li key={x.id}><button type="button" className="pl-open" data-copy-to={x.full} onClick={() => onPick(x.id)}><b>{x.full}</b></button></li>
+        ))}
+        {!list.length && <li className="empty">Nessun altro paziente.</li>}
+      </ul>
+    </Modal>
+  );
+}
+function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, nextLabel, nextTitle, onOpen, onDelete, onCopy, tourId }) {
   const [all, setAll] = useState(false);
   const vis = all ? rows : rows.slice(0, 6);
   return (
@@ -217,6 +233,7 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
               {r.extra && <em>{r.extra}</em>}
             </button>
             <Menu trigger={<button type="button" className="iconbtn" aria-label="Azioni"><Ic n="more" s={16} /></button>}>
+              {onCopy && <MenuItem icon="copy" onClick={() => onCopy(r.id)}>Copia in un’altra cartella…</MenuItem>}
               <MenuItem icon="trash" danger onClick={() => onDelete(r.id)}>Elimina</MenuItem>
             </Menu>
           </li>
@@ -227,8 +244,9 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
+export function Folder({ patients = [], onCopyPlan, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
+  const [copy, setCopy] = useState(null);
   const [tab, setTab] = useState(tab0 === 'diet' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'anam');
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
@@ -322,18 +340,19 @@ export function Folder({ p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDel
           : <button type="button" className="btn primary big" onClick={() => onNew('train')} data-new-train><Ic n="dumbbell" s={16} /> Nuovo programma di allenamento</button>}
       </div>
 
+      {copy && <CopyToDialog patients={patients} selfId={p.id} onClose={() => setCopy(null)} onPick={(dest) => { const c = copy; setCopy(null); onCopyPlan(c.app, c.id, dest); }} />}
       <div className="plans-grid" data-tour="f-lists">
         {tab === 'diet' ? (
           <PlanList icon="leaf" title="Alimentazione" count={dRows.length} empty="Nessun piano alimentare ancora."
             rows={dRows} onNew={() => onNew('diet')} newLabel="Nuovo piano"
             onNext={dRows.length ? () => onNext('diet') : null} nextLabel="Nuovo piano dall’ultimo"
-            onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} tourId="diet" />
+            onOpen={(id) => onOpenPlan('diet', id)} onDelete={(id) => onDeletePlan('diet', id)} onCopy={(id) => setCopy({ app: 'diet', id })} tourId="diet" />
         ) : (
           <PlanList icon="dumbbell" title="Allenamento" count={tRows.length} empty="Nessun programma di allenamento ancora."
             rows={tRows} onNew={() => onNew('train')} newLabel="Nuovo programma"
             onNext={tRows.length ? () => onNext('train') : null} nextLabel={trainNext ? 'Passa alla prossima scheda' : 'Nuovo programma dall’ultimo'}
             nextTitle={trainNext ? `Apre l’ultimo programma su ${trainNext}, la scheda da consegnare` : undefined}
-            onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} tourId="train" />
+            onOpen={(id) => onOpenPlan('train', id)} onDelete={(id) => onDeletePlan('train', id)} onCopy={(id) => setCopy({ app: 'train', id })} tourId="train" />
         )}
       </div>
 

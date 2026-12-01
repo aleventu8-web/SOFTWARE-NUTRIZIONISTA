@@ -271,6 +271,32 @@ export function deletePatient(id) {
 export function deleteDietPlan(pzId, planId) {
   writeJSON(K.diet, readAll().diet.map((pz) => (pz.id === pzId ? { ...pz, plans: pz.plans.filter((x) => x.id !== planId) } : pz)));
 }
+// copia una dieta o una scheda nella cartella di un'altra persona: nasce «in sospeso» e senza i dati personali del paziente di partenza
+// (vincoli dell'anamnesi, note importanti, registro dei carichi, confronto in rosso)
+export function copyPlanTo(app, planId, destId) {
+  const { reg, diet, train } = readAll();
+  const dest = reg.find((x) => x.id === destId);
+  if (!dest) return null;
+  const full = fullName(dest);
+  if (app === 'diet') {
+    const src = diet.flatMap((pz) => pz.plans).find((x) => x.id === planId);
+    if (!src || !src.doc) return null;
+    let pz = diet.find((x) => keyOf(x.name) === keyOf(full));
+    const id = uid('d');
+    const { avoid, cond, anamSig, anamVariants, important, showImportant, base, showChanges, sent, copyOfLast, week, ...keep } = src.doc; // eslint-disable-line no-unused-vars
+    const doc = { ...keep, ...(week ? { week } : {}), id, patientId: pz ? pz.id : undefined, patient: { ...(src.doc.patient || {}), name: full } };
+    const entry = { ...src, id, savedAt: Date.now(), draft: true, doc };
+    if (!pz) { pz = { id: uid('pz'), name: full, plans: [] }; doc.patientId = pz.id; writeJSON(K.diet, [pz, ...diet]); }
+    writeJSON(K.diet, readAll().diet.map((x) => (x.id === pz.id ? { ...x, plans: [entry, ...x.plans] } : x)));
+    return full;
+  }
+  const src = train.find((x) => x.id === planId);
+  if (!src) return null;
+  const { important, log, copyOfLast, sent, start, base, ...keep } = src; // eslint-disable-line no-unused-vars
+  const { surname, first } = { surname: dest.surname, first: dest.first };
+  writeJSON(K.train, [{ ...keep, id: uid('t'), draft: true, savedAt: Date.now(), client: { ...(src.client || {}), surname, name: first } }, ...train]);
+  return full;
+}
 export function deleteTrainPlan(planId) {
   writeJSON(K.train, readAll().train.filter((x) => x.id !== planId));
 }
