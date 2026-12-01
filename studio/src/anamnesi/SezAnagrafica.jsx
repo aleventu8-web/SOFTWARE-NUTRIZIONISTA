@@ -12,16 +12,32 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudi
   const age = ageOf(a.born);
   const bmi = bmiOf(hNow, kgNow);
   // voci aggiunte da te in «come ci ha trovato»: restano nell'elenco per tutti i pazienti (un nuovo studio va invece nel Profilo)
-  const [mine, setMine] = useState(() => { try { const o = JSON.parse(localStorage.getItem('anam.custom.v1') || '{}') || {}; return { studios: Array.isArray(o.studios) ? o.studios : [], sources: Array.isArray(o.sources) ? o.sources : [] }; } catch (e) { return { studios: [], sources: [] }; } });
+  const [mine, setMine] = useState(() => { try { const o = JSON.parse(localStorage.getItem('anam.custom.v1') || '{}') || {}; return { ...o, studios: Array.isArray(o.studios) ? o.studios : [], sources: Array.isArray(o.sources) ? o.sources : [], hiddenSources: Array.isArray(o.hiddenSources) ? o.hiddenSources : [] }; } catch (e) { return { studios: [], sources: [], hiddenSources: [] }; } });
+  const saveMine = (n) => { try { localStorage.setItem('anam.custom.v1', JSON.stringify(n)); } catch (e) { /* resta in pagina */ } return n; };
+  // voci di «come ci ha trovato» già scelte in qualche cartella (anche in questa): quelle non si cancellano dall'elenco
+  const usedSources = () => {
+    const u = new Set([...a.source, ...a.sourceX.map((x) => 'x:' + x.toLowerCase())]);
+    try {
+      for (const q of JSON.parse(localStorage.getItem('studio.patients.v1') || '[]') || []) {
+        const an = (q && q.anam) || {};
+        (Array.isArray(an.source) ? an.source : []).forEach((x) => u.add(x));
+        (Array.isArray(an.sourceX) ? an.sourceX : []).forEach((x) => typeof x === 'string' && u.add('x:' + x.toLowerCase()));
+      }
+    } catch (e) { /* niente */ }
+    return u;
+  };
+  const used = usedSources();
+  const canDelSource = (id) => !used.has(id.startsWith('x:') ? 'x:' + id.slice(2).toLowerCase() : id);
+  const delSource = (id) => setMine((m) => saveMine(id.startsWith('x:') ? { ...m, sources: m.sources.filter((x) => x !== id.slice(2)) } : { ...m, hiddenSources: [...new Set([...m.hiddenSources, id])] }));
   const known = (t) => studios.some((x) => normName(x) === normName(t));
   const addMine = (k, t) => {
     const v = String(t).trim().slice(0, 60);
     if (!v) return;
     setMine((m) => {
       if (m[k].some((x) => x.toLowerCase() === v.toLowerCase())) return m;
-      const n = { ...m, [k]: [...m[k], v] };
-      try { localStorage.setItem('anam.custom.v1', JSON.stringify(n)); } catch (e) { /* resta in pagina */ }
-      return n;
+      const def = k === 'sources' && SOURCES.find(([, l]) => l.toLowerCase() === v.toLowerCase());
+      if (def) return saveMine({ ...m, hiddenSources: m.hiddenSources.filter((x) => x !== def[0]) }); // voce di serie cancellata e riscritta: torna
+      return saveMine({ ...m, [k]: [...m[k], v] });
     });
   };
   return (
@@ -82,7 +98,7 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudi
           <Drop items={studios.map((x) => ({ id: x, label: x }))} value={known(a.studio) ? studios.find((x) => normName(x) === normName(a.studio)) : a.studio} onPick={(id) => one('studio', id)} dk="studio" label="Studio" empty="Scegli o scrivi un nuovo studio" others={a.studio && !known(a.studio) ? [a.studio] : []} onAddOther={(t) => { if (onAddStudio) onAddStudio(t.slice(0, 60)); set({ studio: t.slice(0, 60) }); }} onDropOther={() => set({ studio: '' })} />
         </Fld>
         <Fld label="Come ci ha trovato">
-          <Drop multi items={[...SOURCES.map(([id, l]) => ({ id, label: l })), ...mine.sources.map((x) => ({ id: 'x:' + x, label: x }))]} value={[...a.source, ...a.sourceX.filter((x) => mine.sources.includes(x)).map((x) => 'x:' + x)]} onPick={(id) => (id.startsWith('x:') ? (a.sourceX.includes(id.slice(2)) ? dropX('sourceX', id.slice(2)) : addX('sourceX', id.slice(2))) : tog('source', id))} dk="source" label="Come ci ha trovato" empty="Scegli o scrivi una nuova voce" others={a.sourceX.filter((x) => !mine.sources.includes(x))} onAddOther={(t) => { addMine('sources', t); addX('sourceX', t); }} onDropOther={(t) => dropX('sourceX', t)} />
+          <Drop multi canDelete={canDelSource} onDelete={delSource} items={[...SOURCES.filter(([id]) => !mine.hiddenSources.includes(id) || a.source.includes(id)).map(([id, l]) => ({ id, label: l })), ...mine.sources.map((x) => ({ id: 'x:' + x, label: x }))]} value={[...a.source, ...a.sourceX.filter((x) => mine.sources.includes(x)).map((x) => 'x:' + x)]} onPick={(id) => (id.startsWith('x:') ? (a.sourceX.includes(id.slice(2)) ? dropX('sourceX', id.slice(2)) : addX('sourceX', id.slice(2))) : tog('source', id))} dk="source" label="Come ci ha trovato" empty="Scegli o scrivi una nuova voce" others={a.sourceX.filter((x) => !mine.sources.includes(x))} onAddOther={(t) => { const def = SOURCES.find(([, l]) => l.toLowerCase() === t.trim().toLowerCase()); addMine('sources', t); if (def) { if (!a.source.includes(def[0])) tog('source', def[0]); } else addX('sourceX', t); }} onDropOther={(t) => dropX('sourceX', t)} />
         </Fld>
       </div>
       <Fld label="Consigliato da" hint="(paziente, medico, palestra…: per il Marketing, non va nel PDF)">

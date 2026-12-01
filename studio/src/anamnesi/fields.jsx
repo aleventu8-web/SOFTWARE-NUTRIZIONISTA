@@ -71,7 +71,8 @@ export function Grow({ multi, rows = 1, onChange, className = 'inp', ...r }) {
 // oppure, dove è consentito, aggiunge quello che hai scritto. Una sola scelta (si toglie con la ×) o più scelte.
 const nrm = (t) => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
-export function Drop({ items, value, onPick, dk, label, empty = 'Scrivi per cercare…', multi, others = [], onAddOther, onDropOther, hideChips }) {
+// canDelete(id)/onDelete(id): voci dell'elenco che si possono cancellare (il cestino compare accanto)
+export function Drop({ items, value, onPick, dk, label, empty = 'Scrivi per cercare…', multi, others = [], onAddOther, onDropOther, hideChips, canDelete, onDelete }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const [hi, setHi] = useState(0);
@@ -151,6 +152,11 @@ export function Drop({ items, value, onPick, dk, label, empty = 'Scrivi per cerc
           return (
             <div key={d.id} hidden={k < 0} className={cx('ms-row', k === hi && 'hi')} onMouseEnter={() => k >= 0 && setHi(k)}>
               <Pick on={vals.includes(d.id)} onClick={() => choose(k)} label={d.label} hint={d.hint} dk={dk + ':' + d.id} />
+              {onDelete && canDelete && canDelete(d.id) && (
+                <button type="button" className="ms-del" title={`Cancella «${d.label}» dall'elenco`} aria-label={`Cancella ${d.label} dall'elenco`} data-ms-del={dk + ':' + d.id} onClick={(e) => { e.stopPropagation(); onDelete(d.id); if (inp.current) inp.current.focus(); }}>
+                  <Ic n="trash" s={13} />
+                </button>
+              )}
             </div>
           );
         })}
