@@ -253,7 +253,7 @@ Eliminare una dieta o un programma di allenamento (dalla cartella dello Studio, 
 
 ## Stato delle cartelle
 
-Ogni paziente può avere uno stato (`status` nel record di `studio.patients.v1`: `''` in corso, `standby`, `recall` da ricontattare, `done` percorso finito), con `statusNote` (nota a fianco) e `statusAt` (giorno in cui è stato scelto). Si sceglie nell'intestazione della cartella (`StatusBar` in `studio/src/Pages.jsx`); nell'elenco pazienti compaiono stato e nota sulla riga e i filtri per stato (solo se almeno una cartella ne ha uno). Stand by e percorso finito non contano fra «Da ricontrollare» e «Senza visita da 2 mesi». Prova: `ui.studio-stato`.
+Ogni paziente può avere uno stato (`status` nel record di `studio.patients.v1`: `''` in corso, `standby`, `recall` da ricontattare, `done` percorso finito), con `statusNote` (nota a fianco) e `statusAt` (giorno in cui è stato scelto). Si sceglie nell'intestazione della cartella (`StatusBar` in `studio/src/Pages.jsx`); nell'elenco pazienti compaiono stato e nota sulla riga e i filtri per stato (solo se almeno una cartella ne ha uno). Stand by e percorso finito non contano fra «Da ricontrollare»; «Senza visita da 2 mesi» mostra solo le cartelle in corso (niente stand by, da ricontattare o percorso finito). Prova: `ui.studio-stato`.
 
 ## Sedute dell'allenamento come una tabella
 

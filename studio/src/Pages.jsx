@@ -51,8 +51,9 @@ const todayIso = () => {
 };
 const lateLimit = () => addMonths(todayIso(), -LATE_MONTHS);
 const lastVisit = (p) => lastVisitOf(p.meas, todayIso());
+// «Senza visita da 2 mesi» mostra solo le cartelle in corso: niente stand by, da ricontattare o percorso finito
 const isLate = (p, limit = lateLimit()) => {
-  if (quiet(p)) return false;
+  if (p.status) return false;
   const d = lastVisit(p);
   return !!d && d < limit;
 };
