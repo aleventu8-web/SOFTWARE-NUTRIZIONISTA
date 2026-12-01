@@ -1,6 +1,7 @@
 // Schede di allenamento: schermata principale. Tiene lo stato (protocolli, schede, esercizi), il salvataggio automatico, le esportazioni e sceglie tra Home, editor e vista paziente.
 // I pezzi che non dipendono dallo stato stanno in app/: storico annulla/ripeti, importazione file, comandi per lo Studio, guida, barra in alto, finestre di dialogo.
 import { addToTrash } from '../../src/trash.js';
+import { GridProvider } from './grid.jsx';
 import React, { useState, useReducer, useMemo, useEffect, useRef } from 'react';
 import { phaseOf, phaseInText, nextPhaseOf } from '../../src/phases.js';
 import { Toast } from './ui.jsx';
@@ -399,7 +400,7 @@ function App() {
             ? <ClientView plan={plan} allWeeks={allWeeks} dispatch={dispatch} onPdf={exportPdf} busy={busy} onSaveHtml={saveHtml} onCopyText={copyClient} week={curWeek === 'MAP' ? '1' : curWeek} />
             : (
               <div className="layout">
-                <Editor plan={plan} lib={lib} dispatch={dispatch} mode={view === 'weeks' ? 'week' : 'base'} week={curWeek} setWeek={(w) => go(undefined, w)} goTo={go} toProgram={toProgram} progSig={progSig} passNext={passNext} allWeeks={allWeeks} baseWeek={baseWeek} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} protoEdit={!!protoEdit} />
+                <GridProvider dispatch={dispatch} onInfo={flash}><Editor plan={plan} lib={lib} dispatch={dispatch} mode={view === 'weeks' ? 'week' : 'base'} week={curWeek} setWeek={(w) => go(undefined, w)} goTo={go} toProgram={toProgram} progSig={progSig} passNext={passNext} allWeeks={allWeeks} baseWeek={baseWeek} openPicker={setPicker} confirm={confirm} hi={hi} setHi={setHi} protoEdit={!!protoEdit} /></GridProvider>
                 <SidePanel plan={plan} lib={lib} allWeeks={allWeeks} baseWeek={baseWeek} week={curWeek} hi={hi} setHi={setHi} dispatch={dispatch} openProfiles={() => setProfilesOpen(true)} confirm={confirm} protoEdit={protoEdit} mode={view === 'weeks' ? 'week' : 'base'} />
               </div>
             )}

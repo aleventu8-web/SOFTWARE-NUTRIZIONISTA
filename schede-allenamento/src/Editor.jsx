@@ -1,5 +1,7 @@
 // Editor del programma di allenamento, usato da due pagine: «Professionista» (il programma come progettato, valori per tutte le schede) e «Schede» (eccezioni di una sola scheda e carichi). Sedute, esercizi, superserie, circuiti e blocchi di testo.
 import React, { useState, useMemo } from 'react';
+import { useGridCell } from './grid.jsx';
+import { makeMatcher, matchStatus } from '../../src/fuzzy.js';
 import { Icon, Menu, MenuItem, MenuSep, Cell, TextCommit, Chip, cx } from './ui.jsx';
 import { Thumb } from './ExImg.jsx';
 import { fmtDate } from './Client.jsx';
@@ -97,7 +99,18 @@ function NotesEditor({ mode, row, block, itemId, w, dispatch, weekLabel, W }) {
 }
 
 // riga di un esercizio. mode 'base' = pagina Professionista (valori per tutte le schede); 'week' = una scheda (modifiche solo di quella scheda)
-function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu, sessionId, planned }) {
+// esercizio della libreria dal nome incollato: uguale (senza maiuscole e accenti), poi il più simile se è abbastanza sicuro
+const exMatchers = new WeakMap();
+function findExByName(lib, name) {
+  const t = String(name || '').trim();
+  if (!t || !lib) return null;
+  let m = exMatchers.get(lib);
+  if (!m) { m = makeMatcher([...lib.values()], (e) => [e.name]); exMatchers.set(lib, m); }
+  const c = m.match(t, 3);
+  return matchStatus(c) === 'none' ? null : c[0].item;
+}
+
+function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, hi, dragProps, inGroup, groupMenu, idxMenu, sessionId, planned, gr }) {
   const isBase = mode === 'base';
   const [openNote, setOpenNote] = useState(false);
   const [openLog, setOpenLog] = useState(false);
@@ -119,14 +132,20 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   const range2 = weekRangeText(plan.params, 1);
 
   // modifica di un valore: nella pagina Professionista vale per tutte le schede, in «Schede» solo per quella scheda
-  const put = (field, val) => {
-    if (isBase) { dispatch({ type: 'block.fixed', ...ids, field, value: val }); return; }
+  const putA = (field, val) => {
+    if (isBase) return { type: 'block.fixed', ...ids, field, value: val };
     const gen = row.gen[field];
     const eq = field === 'sets' ? gen === val : sameRange(gen, val);
-    dispatch({ type: 'block.over', ...ids, w, field, value: eq ? null : val });
+    return { type: 'block.over', ...ids, w, field, value: eq ? null : val };
   };
+  const put = (field, val) => dispatch(putA(field, val));
+  // griglia della seduta (grid.jsx): coordinate delle celle di questa riga; colonna 0 = esercizio (incollando un nome si cerca in libreria)
+  const G = (c) => (gr != null && sessionId ? { s: sessionId, r: gr, c } : null);
+  const exchA = (exId) => (isBase ? { type: 'block.exchange', ...ids, exId, w: '1', scope: 'block' } : { type: 'block.exchange', ...ids, exId, w, scope: 'week' });
+  const nameCell = useGridCell(G(0), () => row.name || '', (v) => { const ex = findExByName(lib, v); return ex && ex.id !== row.exId ? exchA(ex.id) : null; });
   const reset = (field) => dispatch(isBase ? { type: 'block.fixed', ...ids, field, value: null } : { type: 'block.over', ...ids, w, field, value: null });
-  const putSets = (v) => (isBase ? dispatch({ type: 'block.sets', id: block.id, sets: v - (row.gen.sets - block.sets) }) : put('sets', v));
+  const putSetsA = (v) => (isBase ? { type: 'block.sets', id: block.id, sets: v - (row.gen.sets - block.sets) } : putA('sets', v));
+  const putSets = (v) => dispatch(putSetsA(v));
   const ovOf = (f) => !isBase && !!row.ov[f];
   const fxOf = (f) => isBase && !!(row.fx && row.fx[f]);
   const tip = (f, gen, what) => (ovOf(f) ? `Modificato solo in ${weekLabel} (progressione: ${gen})` : fxOf(f) ? `Scritto da te: vale per tutte le ${W.all}` : what);
@@ -149,9 +168,9 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
       <div className="row-main">
         {isBase && <div className="c-grip">{dragProps ? <span className="grip" {...dragProps} title="Trascina per riordinare o spostare in un'altra seduta" aria-label="Trascina"><Icon n="grip" s={16} /></span> : null}</div>}
         <div className="c-lab">{row.label}</div>
-        <div className="c-name">
+        <div className={cx('c-name', nameCell.selected && 'gsel')} {...nameCell.props}>
           <div className="nm-wrap">
-            <Thumb id={row.exId} size={44} ph zoom name={row.name} />
+            <Thumb id={row.exId} size={30} ph zoom name={row.name} />
             <div className="nm-body">
               <button type="button" className={cx('nm', !row.name && 'empty')} onClick={pickEx} title="Clic per sostituire l'esercizio">{row.name || 'Scegli esercizio…'}</button>
               <div className="meta">
@@ -176,20 +195,20 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
         </div>
         <div className="c-sets" data-l="Serie">
           {inGroup ? <span className="dash">—</span> : (
-            <Cell w={48} label="Serie" text={String(row.sets)} ov={ovOf('sets')} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 30 ? n : null; }} onCommit={putSets} onReset={() => reset('sets')} inputMode="numeric"
+            <Cell w={48} label="Serie" text={String(row.sets)} ov={ovOf('sets')} parse={(s) => { const n = parseInt(s, 10); return n >= 1 && n <= 30 ? n : null; }} onCommit={putSets} onReset={() => reset('sets')} inputMode="numeric" grid={G(1)} act={putSetsA}
               title={ovOf('sets') ? `Modificato solo in ${weekLabel} (progressione: ${row.gen.sets})` : isBase ? `Serie di partenza: nelle altre ${W.all} la progressione le aumenta o le riduce` : 'Numero di serie'} />
           )}
         </div>
         {row.cardio && !inGroup ? <>
-        <div className="c-reps" data-l="Durata"><Cell w={76} label="Durata in minuti" text={fmtDur(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtDur(row.gen.reps), isBase ? `Durata in minuti: segue il tipo «Cardio»; se la scrivi tu vale per tutte le ${W.all}` : 'Durata in minuti')} /></div>
+        <div className="c-reps" data-l="Durata"><Cell grid={G(2)} act={(v) => putA('reps', v)} w={76} label="Durata in minuti" text={fmtDur(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtDur(row.gen.reps), isBase ? `Durata in minuti: segue il tipo «Cardio»; se la scrivi tu vale per tutte le ${W.all}` : 'Durata in minuti')} /></div>
         <div className="c-rest" data-l="Recupero"><span className="dash" title="Il cardio non ha recupero">—</span></div>
         <div className="c-rir" data-l={scale}><span className="dash" title="Per il cardio l'intensità si scrive sotto il nome">—</span></div>
         </> : <>
-        <div className="c-reps" data-l="Reps"><Cell w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtRange(row.gen.reps), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : 'Range di ripetizioni')} /></div>
+        <div className="c-reps" data-l="Reps"><Cell grid={G(2)} act={(v) => putA('reps', v)} w={76} label="Ripetizioni" text={fmtRange(row.reps)} ov={ovOf('reps')} fx={fxOf('reps')} parse={parseRange} onCommit={(v) => put('reps', v)} onReset={() => reset('reps')} title={tip('reps', fmtRange(row.gen.reps), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : 'Range di ripetizioni')} /></div>
         <div className="c-rest" data-l="Recupero">
-          {inGroup ? <span className="dash">—</span> : <Cell w={84} label="Recupero" text={fmtRest(row.rest)} ov={ovOf('rest')} fx={fxOf('rest')} parse={parseRest} onCommit={(v) => put('rest', v)} onReset={() => reset('rest')} title={tip('rest', fmtRest(row.gen.rest), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : 'Recupero tra le serie')} />}
+          {inGroup ? <span className="dash">—</span> : <Cell grid={G(3)} act={(v) => putA('rest', v)} w={84} label="Recupero" text={fmtRest(row.rest)} ov={ovOf('rest')} fx={fxOf('rest')} parse={parseRest} onCommit={(v) => put('rest', v)} onReset={() => reset('rest')} title={tip('rest', fmtRest(row.gen.rest), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : 'Recupero tra le serie')} />}
         </div>
-        <div className="c-rir" data-l={scale}><Cell w={64} label={scale} text={fmtRir(row.rir, scale)} ov={ovOf('rir')} fx={fxOf('rir')} parse={(s) => parseRir(s, scale)} onCommit={(v) => put('rir', v)} onReset={() => reset('rir')} title={tip('rir', fmtRir(row.gen.rir, scale), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)')} /></div>
+        <div className="c-rir" data-l={scale}><Cell grid={G(4)} act={(v) => putA('rir', v)} w={64} label={scale} text={fmtRir(row.rir, scale)} ov={ovOf('rir')} fx={fxOf('rir')} parse={(s) => parseRir(s, scale)} onCommit={(v) => put('rir', v)} onReset={() => reset('rir')} title={tip('rir', fmtRir(row.gen.rir, scale), isBase ? `Segue il tipo di esercizio; se lo scrivi tu vale per tutte le ${W.all}` : scale === 'RIR' ? 'Ripetizioni in riserva' : 'Sforzo percepito (RPE)')} /></div>
         </>}
         <div className="c-act">
           {(isBase || !itemId) && (
@@ -221,7 +240,7 @@ function ExRow({ mode, row, block, itemId, w, plan, lib, dispatch, openPicker, h
   );
 }
 
-function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, dragProps, sessionId }) {
+function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, dragProps, sessionId, gr }) {
   const isBase = mode === 'base';
   const setSets = (v) => (isBase
     ? dispatch({ type: 'block.sets', id: block.id, sets: v - (row.gen.sets - block.sets) })
@@ -259,8 +278,8 @@ function GroupBlock({ mode, row, block, w, plan, lib, dispatch, openPicker, hi, 
           </Menu>
         )}
       </div>
-      {row.items.map((it) => (
-        <ExRow key={it.id} mode={mode} row={it} block={block} itemId={it.id} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} inGroup sessionId={sessionId} planned={row.sets}
+      {row.items.map((it, k) => (
+        <ExRow key={it.id} mode={mode} row={it} block={block} itemId={it.id} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} inGroup sessionId={sessionId} planned={row.sets} gr={gr != null ? gr + k : null}
           groupMenu={block.items.length > 2 ? <MenuItem icon="trash" danger onClick={() => dispatch({ type: 'group.item.del', id: block.id, itemId: it.id })}>Rimuovi dal gruppo</MenuItem> : null} />
       ))}
     </div>
@@ -320,6 +339,7 @@ function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi
     onDragEnd: () => setDragId(null),
   });
   const min = Math.round(rs.minutes + plan.params.warmupMin);
+  let grN = 0; // righe della griglia (esercizi e esercizi dei gruppi), per copia e incolla
   const hasSN = !!(raw.note || raw.noteCoach);
   return (
     <section className="sess" id={(isBase ? 'sess-' : 'wsess-') + raw.id} aria-label={rs.name}>
@@ -356,13 +376,16 @@ function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi
         </div>
       )}
       {!collapsed && (
-        <div className="sess-b" data-tour={idx === 0 ? (isBase ? 'e-ex' : 'w-ex') : undefined}>
+        <div className="sess-b" data-tour={idx === 0 ? (isBase ? 'e-ex' : 'w-ex') : undefined} data-grid-sess={raw.id}>
           <div className={cx('thead', !isBase && 'wkmode')} aria-hidden="true">
             {isBase && <span className="c-grip" />}<span className="c-lab">#</span><span className="c-name">Esercizio</span><span className="c-sets">Serie</span><span className="c-reps">Reps</span><span className="c-rest">Recupero</span><span className="c-rir">{plan.params.scale}</span><span className="c-act" />
           </div>
           {rs.rows.length === 0 && <div className="empty">{isBase ? 'Seduta vuota: aggiungi un esercizio, un gruppo o un blocco di testo.' : 'Seduta vuota: aggiungi gli esercizi dalla pagina Professionista.'}</div>}
           {rs.rows.map((row, i) => {
             const block = raw.blocks[i];
+            const gr0 = grN;
+            if (row.kind === 'ex') grN += 1;
+            else if (row.kind === 'group') grN += row.items.length;
             const moveItems = isBase && otherSessions.length ? <>
               <MenuSep />
               {otherSessions.map((o) => <MenuItem key={o.id} icon="right" onClick={() => dispatch({ type: 'block.move', id: block.id, toSession: o.id, toIndex: 9999 })}>Sposta in {o.name}</MenuItem>)}
@@ -371,8 +394,8 @@ function SessionCard({ mode, rs, raw, plan, w, dispatch, openPicker, confirm, hi
               <React.Fragment key={block.id}>
                 {isBase && <DropZone sessionId={raw.id} index={i} dragId={dragId} dispatch={dispatch} />}
                 <div className={cx('chgw', row.chg && 'chg')} data-chg={row.chg || undefined} data-block-id={block.id} title={row.chg === 'manual' ? 'Segnato in rosso a mano' : row.chg === 'new' ? 'Nuovo rispetto alla scheda di partenza' : row.chg ? 'Cambiato rispetto alla scheda di partenza' : undefined}>
-                {row.kind === 'ex' && <ExRow mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} idxMenu={moveItems} sessionId={raw.id} />}
-                {row.kind === 'group' && <GroupBlock mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} sessionId={raw.id} />}
+                {row.kind === 'ex' && <ExRow mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} idxMenu={moveItems} sessionId={raw.id} gr={gr0} />}
+                {row.kind === 'group' && <GroupBlock mode={mode} row={row} block={block} w={w} plan={plan} lib={lib} dispatch={dispatch} openPicker={openPicker} hi={hi} dragProps={isBase ? dragFor(block.id) : undefined} sessionId={raw.id} gr={gr0} />}
                 {row.kind === 'text' && (isBase
                   ? <TextRow row={row} block={block} dispatch={dispatch} dragProps={dragFor(block.id)} />
                   : <div className="textblock ro"><b>{row.title || 'Testo libero'}</b>{row.vis !== 'client' && <Chip tone="muscle">solo professionista</Chip>}<span className="sub">{row.body}</span></div>)}

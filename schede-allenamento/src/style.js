@@ -666,6 +666,33 @@ ul.pgrid{list-style:none;margin:0;padding:0}
   .client-opts{position:static;max-height:none}
   .weekbar{top:0}
 }
+.sess-b{padding:2px 8px 8px}
+/* sedute compatte, come una tabella (1/12/2026): una riga per esercizio, celle accostate come in un foglio di calcolo */
+.thead,.row-main{gap:0;column-gap:0}
+.thead{padding:4px 0}
+.row{padding:1px 0;border-radius:0}
+.row.in-group{padding-left:0}
+.row-main{min-height:34px}
+.row-main>div{align-self:stretch;display:flex;align-items:center;border-left:1px solid var(--line2);min-width:0}
+.row-main>.c-grip,.row-main>.c-lab,.row-main>.c-act{border-left:0}
+.row-main>.c-name{padding:0 8px}
+.c-sets,.c-reps,.c-rest,.c-rir{justify-content:center}
+.c-sets .cell,.c-reps .cell,.c-rest .cell,.c-rir .cell{width:100% !important;height:100%}
+.row-main .cell input{height:100%;min-height:32px;border-radius:0;background:transparent;border:1px solid transparent;padding:4px}
+.row-main .cell input:hover{background:#f6f8fa;border-color:transparent}
+.row-main .cell input:focus{background:#fff;border-color:var(--pri);box-shadow:inset 0 0 0 1px var(--pri)}
+.row-main .cell.ov input{background:var(--ov-l);border-color:transparent}
+.row-main .cell.fx input{background:#eef8f2;border-color:transparent}
+.nm-wrap{gap:8px;align-items:center;min-width:0;width:100%}
+.nm-body{display:flex;align-items:center;gap:6px;min-width:0;overflow:hidden}
+.nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none;max-width:60%;font-size:13px;padding:0}
+.meta{flex-wrap:nowrap;margin-top:0;overflow:hidden;min-width:0;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}
+.meta .rolesel{font-size:11px;padding:1px 2px;max-width:150px}
+.meta .chip{font-size:10.5px;padding:0 6px}
+.cell.gsel input,.c-name.gsel{background:#d9f0ec !important}
+.cell.gsel input{box-shadow:inset 0 0 0 1px #8fcfc5}
+body.g-drag,body.g-drag *{user-select:none !important;cursor:cell !important}
+.group-h{padding:4px 6px}
 @media (max-width:820px){
   .topbar{padding:8px 10px;position:static}
   .layout,.client-wrap{padding:10px}

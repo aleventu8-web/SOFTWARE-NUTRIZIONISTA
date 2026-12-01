@@ -411,6 +411,7 @@ export function reduce(plan, a) {
   const sess = (id) => p.sessions.find((s) => s.id === id);
   switch (a.type) {
     case 'plan': Object.assign(p, a.patch); return p;
+    case 'batch': return (a.actions || []).reduce((acc, x) => reduce(acc, x), plan); // più modifiche in un passo solo (incolla nella griglia)
     case 'client': p.client = { ...p.client, ...a.patch }; return p;
     case 'param': { p.params[a.key] = a.value; return p; }
     case 'target': { p.params.targets[a.muscle] = a.value; return p; }
