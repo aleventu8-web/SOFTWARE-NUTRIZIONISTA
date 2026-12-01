@@ -258,3 +258,7 @@ Ogni paziente può avere uno stato (`status` nel record di `studio.patients.v1`:
 ## Sedute dell'allenamento come una tabella
 
 Le righe degli esercizi sono compatte (una riga per esercizio, celle accostate). Le celle Esercizio, Serie, Reps, Recupero e RIR/RPE di una seduta formano una griglia (`schede-allenamento/src/grid.jsx`, `GridProvider` attorno all'editor in `App.jsx`): trascinando o con Maiusc+clic si selezionano più celle, Ctrl+C le copia con le tabulazioni (si incollano in Excel), Ctrl+V incolla un blocco copiato da Excel o Fogli Google dalla cella in alto a sinistra, e un valore solo riempie tutte le celle scelte. Incollando un nome nella colonna Esercizio si cerca l'esercizio in libreria (`src/fuzzy.js`). Tutto l'incolla è una sola modifica (`{type:'batch'}` nel riduttore), quindi si annulla in un passo. Frecce su/giù e Invio passano alla cella sotto. Prova: `ui.train-griglia`.
+
+## Primo grafico dell'Andamento: massa grassa e massa muscolare in kg
+
+Nella pagina Andamento il grafico grande parte da «Massa grassa (kg)» in rosso (peso × % di grasso misurata o stimata, `fatKg` di `src/misure.js`) e «Massa muscolare (kg)» in blu: quella misurata (nuova voce `muscolo`, «Massa muscolare misurata» nelle Misurazioni, in kg) oppure, se manca, la massa magra (`leanKg`, peso − massa grassa), detto sotto le voci. Asse X il tempo, asse Y i kg. Senza la % di grasso il grafico parte dal peso come prima. Prova: `ui.studio-andamento`.

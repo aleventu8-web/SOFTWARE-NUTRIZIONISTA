@@ -27,6 +27,7 @@ export const METRICS = [
   { id: 'vita', g: 'body', label: 'Vita', unit: 'cm', dec: 1, min: 30, max: 250, quick: true, hint: 'Punto medio fra l’ultima costola e la cresta iliaca' },
   { id: 'fianchi', g: 'body', label: 'Fianchi', unit: 'cm', dec: 1, min: 30, max: 250, quick: true, hint: 'Nel punto di massima circonferenza dei glutei' },
   { id: 'grasso', g: 'body', label: 'Massa grassa', unit: '%', dec: 1, min: 1, max: 80, quick: true, hint: 'Con sempre lo stesso metodo (plicometro, adipometro, bioimpedenza)' },
+  { id: 'muscolo', g: 'body', label: 'Massa muscolare', unit: 'kg', dec: 1, min: 5, max: 150, hint: 'Misurata con bioimpedenza o altro strumento: sempre lo stesso' },
   { id: 'torace', g: 'body', label: 'Torace', unit: 'cm', dec: 1, min: 30, max: 250 },
   { id: 'braccio', g: 'body', label: 'Braccio', unit: 'cm', dec: 1, min: 10, max: 100 },
   { id: 'coscia', g: 'body', label: 'Coscia', unit: 'cm', dec: 1, min: 20, max: 150 },

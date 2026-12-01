@@ -69,7 +69,7 @@ export const JP3_SITES = { M: ['pl_pet', 'pl_add', 'pl_cos'], F: ['pl_cos', 'pl_
 export function layoutOf(sex) {
   return [
     { id: 'body', title: 'Misure', ids: ['altezza', 'peso', 'vita', 'addome', 'fianchi', 'coscia', ...(sex === 'F' ? [] : ['torace']), 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio'] },
-    { id: 'other', title: 'Dinamometro e altro', ids: ['grip', 'grasso', 'pas', 'pad', 'fc'] },
+    { id: 'other', title: 'Dinamometro e altro', ids: ['grip', 'grasso', 'muscolo', 'pas', 'pad', 'fc'] },
     { id: 'skin', title: 'Pliche', ids: SKIN.map(([id]) => id) },
   ];
 }
@@ -78,6 +78,7 @@ const LABELS = {
   torace: 'Torace (petto)',
   grip: 'Dinamometro (forza di presa)',
   grasso: 'Massa grassa misurata',
+  muscolo: 'Massa muscolare misurata',
 };
 // valori calcolati mostrati sotto la tabella
 export const CALC_LAYOUT = [
@@ -426,6 +427,7 @@ const ALIASES = {
   polpaccio: ['polpaccio', 'circonferenza polpaccio'],
   avambraccio: ['avambraccio', 'circonferenza avambraccio'],
   grip: ['dinamometro', 'dinamometria', 'forza di presa', 'grip', 'handgrip'],
+  muscolo: ['massa muscolare misurata', 'massa muscolare', 'muscolo', 'muscoli', 'smm', 'massa muscolare scheletrica', 'muscle mass'],
   grasso: ['massa grassa misurata', 'grasso misurato', 'grasso corporeo', 'massa grassa %', '% massa grassa', 'bf', 'body fat'], // «% grasso» e «massa grassa» da soli no: sono risultati calcolati (dalle pliche, in kg)
   pas: ['pressione massima', 'pas', 'sistolica', 'pressione sistolica'],
   pad: ['pressione minima', 'pad', 'diastolica', 'pressione diastolica'],

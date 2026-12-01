@@ -8,6 +8,7 @@ import {
   upsertRow, removeRow, setGoal, addCustom, heightFrom,
 } from '../../src/track.js';
 import { fmtDay, todayStamp } from './util.js';
+import { seriesAt } from '../../src/misure.js';
 import { FuelCard } from './Fuel.jsx';
 import { Grafici } from './Grafici.jsx';
 
@@ -29,6 +30,12 @@ function niceStep(raw) {
 // ---------------- grafico grande e interattivo (SVG, senza librerie) ----------------
 const PAL = ['#0f766e', '#b45309', '#6d28d9', '#2563eb', '#be123c', '#4d7c0f', '#0e7490', '#a16207'];
 const MAX_SEL = 8;
+// primo grafico (1/12/2026): massa grassa (rosso) e massa muscolare (blu) in kg nel tempo. La massa grassa è peso × % di grasso
+// (misurata o stimata, src/misure.js); la muscolare è quella misurata, altrimenti la massa magra (peso − grasso), detto chiaramente.
+const COMP = {
+  fatKg: { id: 'fatKg', g: 'comp', label: 'Massa grassa (kg)', unit: 'kg', dec: 1, derived: true, color: '#dc2626' },
+  muscKg: { id: 'muscKg', g: 'comp', label: 'Massa muscolare (kg)', unit: 'kg', dec: 1, derived: true, color: '#2563eb' },
+};
 const RANGES = [['all', 'Tutto'], ['12', '12 mesi'], ['6', '6 mesi'], ['3', '3 mesi']];
 const addMonths = (iso, n) => {
   const [y, mo, d] = iso.split('-').map(Number);
@@ -294,7 +301,22 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
   const ctx = useMemo(() => ({ height, sex, born }), [height, sex, born]);
   const keys = useMemo(() => keysWithData(m, ctx).filter((k) => (metricOf(m, k) || {}).g !== 'lab'), [m, ctx]); // niente esami del sangue in Andamento
   const [range, setRange] = useState('all');
-  const chosen = (sel === null ? [keys.includes('peso') ? 'peso' : keys[0]].filter(Boolean) : sel.filter((k) => keys.includes(k)));
+  const comp = useMemo(() => {
+    const fat = seriesAt(m, 'fatKg', ctx);
+    const mus = seriesAt(m, 'muscolo', ctx);
+    const lean = seriesAt(m, 'leanKg', ctx);
+    const useMus = mus.length > 0;
+    return {
+      fatKg: fat,
+      muscKg: useMus ? mus : lean,
+      muscLabel: useMus ? 'Massa muscolare (kg)' : 'Massa magra (kg)',
+      lean: !useMus,
+    };
+  }, [m, ctx]);
+  const compKeys = ['fatKg', 'muscKg'].filter((k) => comp[k].length);
+  const allKeys = [...compKeys, ...keys];
+  const metaOfKey = (k) => (COMP[k] ? { ...COMP[k], label: k === 'muscKg' ? comp.muscLabel : COMP[k].label } : metricOf(m, k));
+  const chosen = (sel === null ? (compKeys.length ? compKeys : [keys.includes('peso') ? 'peso' : keys[0]].filter(Boolean)) : sel.filter((k) => allKeys.includes(k)));
   const toggle = (k) => {
     const cur = chosen.includes(k) ? chosen.filter((x) => x !== k) : [...chosen, k].slice(-MAX_SEL);
     setSel(cur);
@@ -325,12 +347,13 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
   };
   const allLast = m.rows.length ? m.rows[m.rows.length - 1].d : '';
   const from = range === 'all' || !allLast ? '' : addMonths(allLast, -Number(range));
-  const items = chosen.map((k, i) => {
-    const full = seriesOf(m, k, ctx);
+  const colorOf = (k) => (COMP[k] ? COMP[k].color : PAL[chosen.filter((x) => !COMP[x]).indexOf(k) % PAL.length]);
+  const items = chosen.map((k) => {
+    const full = COMP[k] ? comp[k].map((x, j) => ({ id: k + j, ...x })) : seriesOf(m, k, ctx);
     const pts = from ? full.filter((x) => x.d >= from) : full;
-    return { m: metricOf(m, k), color: PAL[i % PAL.length], pts, full };
+    return { m: metaOfKey(k), color: colorOf(k), pts, full };
   }).filter((x) => x.m && x.pts.length);
-  const one = chosen.length === 1 ? metricOf(m, chosen[0]) : null;
+  const one = chosen.length === 1 && !COMP[chosen[0]] ? metricOf(m, chosen[0]) : null;
   const goal = one && m.goals[one.id] != null ? m.goals[one.id] : null;
   // i controlli aperti dalla scheda «Controllo» e ancora senza dati non fanno storia
   const rowsDesc = [...m.rows].filter((r) => Object.keys(r.v).length || r.n || Object.keys(r.q || {}).length).reverse();
@@ -372,6 +395,23 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
             </div>
           </div>
           <div className="trk-groups bc-pick" data-bc-pick>
+            {compKeys.length > 0 && (
+              <div className="bc-g" data-trk-group="comp">
+                <span className="bc-gl">Composizione (kg)</span>
+                <div className="bc-chips">
+                  {compKeys.map((k) => {
+                    const on = chosen.includes(k);
+                    const col = COMP[k].color;
+                    return (
+                      <button type="button" key={k} className={cx('bc-chip', on && 'on')} aria-pressed={on} onClick={() => toggle(k)} data-tile={k} style={on ? { borderColor: col, boxShadow: `inset 0 0 0 1px ${col}` } : undefined}>
+                        {on && <i style={{ background: col }} />}{metaOfKey(k).label}
+                      </button>
+                    );
+                  })}
+                </div>
+                {comp.lean && chosen.includes('muscKg') && <small className="hint" data-comp-lean>Senza la massa muscolare misurata (bioimpedenza) uso la massa magra: peso meno massa grassa.</small>}
+              </div>
+            )}
             {GROUPS.filter((g) => g.id !== 'lab').map((g) => {
               const gk = keys.filter((k) => (metricOf(m, k) || {}).g === g.id);
               if (!gk.length) return null;
@@ -382,7 +422,7 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
                     {gk.map((k) => {
                       const mm = metricOf(m, k);
                       const on = chosen.includes(k);
-                      const col = on ? PAL[chosen.indexOf(k) % PAL.length] : null;
+                      const col = on ? colorOf(k) : null;
                       return (
                         <button type="button" key={k} className={cx('bc-chip', on && 'on')} aria-pressed={on} onClick={() => toggle(k)} data-tile={k} style={on ? { borderColor: col, boxShadow: `inset 0 0 0 1px ${col}` } : undefined}>
                           {on && <i style={{ background: col }} />}{mm.label}
