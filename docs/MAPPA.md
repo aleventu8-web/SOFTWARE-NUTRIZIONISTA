@@ -250,3 +250,7 @@ Il menu si apre cliccando il nome «Software Coach» in alto a sinistra (`studio
 ## Cestino dei piani eliminati
 
 Eliminare una dieta o un programma di allenamento (dalla cartella dello Studio, dalla Home della dieta o dell'allenamento) non lo cancella: va nel cestino `studio.trash.v1` (`src/trash.js`, dato personale in `DATA_KEYS`) con data e paziente. Pagina «Cestino» dal menu dello Studio (`studio/src/Cestino.jsx`): «Ripristina» lo rimette nella cartella (per id, per nome o ricreandola), «Elimina definitivamente», «Svuota il cestino». Le voci più vecchie di 15 giorni si tolgono da sole ogni volta che il cestino si legge. La cartella del paziente dice quanti suoi piani sono nel cestino. Prove: `trash.test`, `ui.studio-cestino`.
+
+## Stato delle cartelle
+
+Ogni paziente può avere uno stato (`status` nel record di `studio.patients.v1`: `''` in corso, `standby`, `recall` da ricontattare, `done` percorso finito), con `statusNote` (nota a fianco) e `statusAt` (giorno in cui è stato scelto). Si sceglie nell'intestazione della cartella (`StatusBar` in `studio/src/Pages.jsx`); nell'elenco pazienti compaiono stato e nota sulla riga e i filtri per stato (solo se almeno una cartella ne ha uno). Stand by e percorso finito non contano fra «Da ricontrollare» e «Senza visita da 2 mesi». Prova: `ui.studio-stato`.

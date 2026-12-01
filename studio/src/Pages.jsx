@@ -32,7 +32,17 @@ function trainExtra(pl) {
 }
 const fmtShort = (d) => fmtShortDay(d, false);
 const trainWhen = (p) => (p.tPlans[0] ? fmtDay(p.tPlans[0].date) : '');
-const isDue = (p) => p.last > 0 && daysAgo(p.last) >= DUE_DAYS;
+// stato della cartella (1/12/2026): «In corso» se non scelto; con una nota a fianco («finito a marzo, obiettivo raggiunto»).
+// Stand by e percorso finito non compaiono fra «Da ricontrollare» e «Senza visita da 2 mesi».
+export const STATUS = [
+  { id: '', label: 'In corso', icon: 'trend', cls: 'run' },
+  { id: 'standby', label: 'Stand by', icon: 'clock', cls: 'sb' },
+  { id: 'recall', label: 'Da ricontattare', icon: 'phone', cls: 'rc' },
+  { id: 'done', label: 'Percorso finito', icon: 'check', cls: 'dn' },
+];
+const statusOf = (p) => STATUS.find((x) => x.id === (p.status || '')) || STATUS[0];
+const quiet = (p) => p.status === 'done' || p.status === 'standby';
+const isDue = (p) => !quiet(p) && p.last > 0 && daysAgo(p.last) >= DUE_DAYS;
 // «senza visita da 2 mesi»: l'ultima misurazione è di più di due mesi fa (chi non ha ancora misurazioni non c'è)
 const LATE_MONTHS = 2;
 const todayIso = () => {
@@ -42,6 +52,7 @@ const todayIso = () => {
 const lateLimit = () => addMonths(todayIso(), -LATE_MONTHS);
 const lastVisit = (p) => lastVisitOf(p.meas, todayIso());
 const isLate = (p, limit = lateLimit()) => {
+  if (quiet(p)) return false;
   const d = lastVisit(p);
   return !!d && d < limit;
 };
@@ -83,7 +94,7 @@ function Row({ p, sel, onOpen, onNew, late }) {
   const due = isDue(p);
   const empty = !p.dPlans.length && !p.tPlans.length;
   return (
-    <div className={cx('prow', sel && 'sel')} role="button" tabIndex={0} data-pid={p.id}
+    <div className={cx('prow', sel && 'sel', p.status === 'done' && 'finished')} role="button" tabIndex={0} data-pid={p.id}
       onClick={() => onOpen(p.id)}
       onKeyDown={(e) => { if (e.key === 'Enter' && e.target === e.currentTarget) onOpen(p.id); }}>
       <Avatar text={initials(p.full)} />
@@ -92,6 +103,8 @@ function Row({ p, sel, onOpen, onNew, late }) {
         <span className="pr-sub">
           {empty ? 'Nessun piano ancora' : <>Ultimo piano {agoText(p.last)}</>}
           {due && <span className="badge warn"><Ic n="clock" s={11} /> Da ricontrollare</span>}
+          {p.status && <span className={cx('badge', 'st-' + statusOf(p).cls)} data-status-badge={p.status}><Ic n={statusOf(p).icon} s={11} /> {statusOf(p).label}</span>}
+          {p.status && p.statusNote && <span className="st-note" data-status-note title={p.statusNote}>{p.statusNote}</span>}
           {late && <span className="badge warn" data-late-badge title={'Ultima misurazione: ' + fmtDay(lastVisit(p))}><Ic n="ruler" s={11} /> Ultima visita {fmtDay(lastVisit(p))}</span>}
         </span>
       </div>
@@ -117,10 +130,12 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
   const late = (p) => isLate(p, limitDay);
   // senza visita: prima chi manca da più tempo
   const shown = useMemo(
-    () => (filter === 'due' ? found.filter(isDue) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : found),
+    () => (filter === 'due' ? found.filter(isDue) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : filter.startsWith('st:') ? found.filter((p) => (p.status || '') === filter.slice(3)) : found),
     [found, filter, limitDay] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const dueCount = useMemo(() => list.filter(isDue).length, [list]);
+  const stCount = useMemo(() => Object.fromEntries(STATUS.map((st) => [st.id, list.filter((p) => (p.status || '') === st.id).length])), [list]);
+  const anyStatus = STATUS.some((st) => st.id && stCount[st.id]);
   const lateCount = useMemo(() => list.filter(late).length, [list, limitDay]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { setSel(0); setLimit(40); }, [q, filter]);
   const key = (e) => {
@@ -167,6 +182,12 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
           <button type="button" className={cx('chipb', filter === 'late' && 'on')} onClick={() => setFilter(filter === 'late' ? 'all' : 'late')} disabled={!lateCount} title="Pazienti con l’ultima misurazione di più di 2 mesi fa (prima chi manca da più tempo)" data-filter-late>
             <Ic n="ruler" s={13} /> Senza visita da 2 mesi <b>{lateCount}</b>
           </button>
+          {anyStatus && <span className="chips-sep" />}
+          {anyStatus && STATUS.filter((st) => !st.id || stCount[st.id]).map((st) => (
+            <button key={st.id || 'run'} type="button" className={cx('chipb', 'st-' + st.cls, filter === 'st:' + st.id && 'on')} onClick={() => setFilter(filter === 'st:' + st.id ? 'all' : 'st:' + st.id)} data-filter-status={st.id || 'run'}>
+              <Ic n={st.icon} s={13} /> {st.label} <b>{stCount[st.id]}</b>
+            </button>
+          ))}
         </div>
       )}
 
@@ -175,6 +196,7 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
         {shown.length > limit && <button type="button" className="btn" style={{ margin: '10px auto', display: 'flex' }} onClick={() => setLimit(limit + 60)}>Mostra altri {Math.min(60, shown.length - limit)}</button>}
         {!shown.length && !noMatch && list.length > 0 && filter === 'due' && <p className="empty">Nessun paziente da ricontrollare: tutti hanno un piano recente.</p>}
         {!shown.length && !noMatch && list.length > 0 && filter === 'late' && <p className="empty">Nessun paziente senza visita da più di 2 mesi.</p>}
+        {!shown.length && !noMatch && list.length > 0 && filter.startsWith('st:') && <p className="empty">Nessun paziente con questo stato.</p>}
         {noMatch && (
           <div className="card nomatch">
             <p><b>Nessun paziente trovato per «{clean(q)}».</b></p>
@@ -245,7 +267,38 @@ function PlanList({ icon, title, count, empty, rows, onNew, newLabel, onNext, ne
   );
 }
 
-export function Folder({ patients = [], onCopyPlan, onOpenTrash, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
+// stato della cartella con la sua nota, nell'intestazione: la nota si salva mentre si scrive (mezzo secondo dopo) e uscendo
+function StatusBar({ p, onStatus }) {
+  const st = statusOf(p);
+  const [note, setNote] = useState(p.statusNote || '');
+  const timer = useRef(null);
+  const pending = useRef(null);
+  const save = useRef(onStatus);
+  save.current = onStatus;
+  useEffect(() => { setNote(p.statusNote || ''); }, [p.id]);
+  useEffect(() => () => { clearTimeout(timer.current); if (pending.current != null) save.current({ statusNote: pending.current }); }, []);
+  const typed = (v) => {
+    setNote(v);
+    pending.current = v;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => { pending.current = null; onStatus({ statusNote: v }); }, 500);
+  };
+  return (
+    <div className="st-bar" data-status-bar>
+      <Menu align="left" trigger={<button type="button" className={cx('st-pill', 'st-' + st.cls)} data-status-pick title="Stato della cartella"><Ic n={st.icon} s={13} /> {st.label} <Ic n="chevron" s={12} /></button>}>
+        {STATUS.map((x) => (
+          <MenuItem key={x.id || 'run'} icon={x.icon} onClick={() => onStatus({ status: x.id, statusAt: x.id ? new Date().toISOString().slice(0, 10) : '' })}>{x.label}</MenuItem>
+        ))}
+      </Menu>
+      {p.status && (
+        <input className="st-in" value={note} onChange={(e) => typed(e.target.value)} placeholder={p.status === 'done' ? 'Nota: obiettivo raggiunto, si è trasferito…' : 'Nota: fino a quando, perché…'} aria-label="Nota sullo stato" data-status-in />
+      )}
+      {p.status && p.statusAt && <span className="st-at">dal {fmtDay(p.statusAt)}</span>}
+    </div>
+  );
+}
+
+export function Folder({ patients = [], onCopyPlan, onOpenTrash, onStatus, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
   const [copy, setCopy] = useState(null);
   const inTrash = readTrash().filter((e) => (e.app === 'diet' ? (e.pz && p.pz && e.pz.id === p.pz.id) || keyOf(e.who) === keyOf(p.full) : keyOf(e.who) === keyOf(p.full))).length;
@@ -287,6 +340,7 @@ export function Folder({ patients = [], onCopyPlan, onOpenTrash, p, prac, tab0, 
           <p className="fh-sub">
             <span>{p.dPlans.length || p.tPlans.length ? `Ultimo piano ${agoText(p.last)}` : 'Cartella nuova'}</span>
           </p>
+          {onStatus && <StatusBar p={p} onStatus={onStatus} />}
           <ConsChips cons={cons} labs={labs} onClick={() => setTab('anam')} />
         </div>
         <div className="fh-act">
