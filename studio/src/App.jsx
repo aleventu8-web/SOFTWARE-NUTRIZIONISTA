@@ -550,7 +550,8 @@ export default function App() {
   // sezione del menu in cui sei (anche dentro una cartella o un piano)
   const section = page.name === 'lib' || (inApp && page.lib) ? 'lib' : ['profile', 'mkt', 'fatt', 'trash'].includes(page.name) ? page.name : 'home';
   const custom = readCustom();
-  const studioNames = studiosOf(prac, lst.map((p) => ({ studio: clean(p.anam && p.anam.studio) })), custom.studios).map((x) => x.name);
+  // nell'anamnesi si scelgono solo gli studi del Profilo (più «Online» se attivo): nessuno studio preimpostato né preso da altri pazienti
+  const studioNames = studiosOf(prac).map((x) => x.name);
 
   return (
     <div className="shell" data-page-name={page.name}>

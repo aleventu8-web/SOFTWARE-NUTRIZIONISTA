@@ -80,6 +80,15 @@ await menu('lib');
 await page.waitForSelector('[data-page="lib"]');
 ok((await page.locator('[data-nav-menu] small').innerText()) === 'Libreria', 'A6. dal menu alla Libreria');
 
+// A7. partendo da zero non c'è nessuno studio: nell'anamnesi solo «Online» (gli studi scritti nelle anamnesi di altri pazienti non compaiono)
+await menu('home');
+await page.click('[data-pid="pz3"]');
+await page.waitForSelector('[data-anam]');
+await page.click('[data-ms-open="studio"]');
+const zero = await page.locator('[data-ms="studio"] .ms-row:not([hidden]) [data-pk]').evaluateAll((els) => els.map((e) => e.getAttribute('data-pk')));
+ok(JSON.stringify(zero) === JSON.stringify(['studio:Online']), `A7. senza studi nel Profilo l’anamnesi propone solo «Online» (${zero.join(', ')})`);
+await page.keyboard.press('Escape');
+
 // ---------------- B. profilo ----------------
 await menu('profile');
 await page.waitForSelector('[data-page="profile"]');
