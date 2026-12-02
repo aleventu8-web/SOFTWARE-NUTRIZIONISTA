@@ -4,7 +4,7 @@ Punto di partenza per chiunque lavori sul codice, persone o assistenti. Qui c'è
 
 ## Cos'è
 
-Un programma per chi fa nutrizione e allenamento: un solo archivio pazienti e, per ogni paziente, una cartella con anamnesi, controlli, misurazioni, piani alimentari e schede di allenamento. Nasce per uso del suo autore, Alessio Venturelli (biologo nutrizionista e personal trainer), e poi per essere offerto ad altri professionisti. Per questo **nel codice non c'è nessun nome, indirizzo o logo**: nome, qualifica, studio e contatti li scrive chi usa il programma al primo avvio e compaiono nell'intestazione dei PDF.
+Un programma per chi fa nutrizione e allenamento: un solo archivio pazienti e, per ogni paziente, una cartella con anamnesi, controlli, misurazioni, piani alimentari e schede di allenamento. Nasce per uso del suo autore, Alessio Venturelli (biologo nutrizionista e personal trainer), e poi per essere offerto ad altri professionisti. Per questo **nel codice non c'è nessun nome, indirizzo o logo di chi lo usa**: nome, qualifica, studio e contatti li scrive chi usa il programma al primo avvio e compaiono nell'intestazione dei PDF. L'unico logo è quello del programma (freccia verde che sale): disegno vettoriale in `src/brand.js`, originali e SVG in `docs/logo/`; compare nel menu, al primo avvio e come icona delle pagine, mai nei PDF.
 
 Funziona tutto nel browser, senza server proprio. I dati restano nel browser di chi lo usa (`localStorage`) e si salvano in file `.json`. Testi dell'interfaccia e commenti sono in italiano; ogni file di codice inizia con un commento che dice a cosa serve.
 

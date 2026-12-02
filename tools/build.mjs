@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { faviconLink } from '../src/brand.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CDN = process.argv.includes('--cdn'); // versione da pubblicare: pdfmake da cdnjs, niente cartella vendor/
@@ -49,7 +50,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Software Dieta · prototipo</title>
-${CDN ? '' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#1f6f5c">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'}<style>${css}</style>
+${CDN ? faviconLink() + '\n' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#1f6f5c">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'}<style>${css}</style>
 </head>
 <body>
 <div id="root"><p style="font:14px system-ui;padding:24px;color:#647174">Caricamento…</p></div>

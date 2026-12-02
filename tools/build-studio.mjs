@@ -5,6 +5,7 @@ import { execSync } from 'node:child_process';
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { faviconLink } from '../src/brand.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sh = (c, cwd) => execSync(c, { cwd: cwd || root, stdio: 'inherit' });
@@ -36,6 +37,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Software Coach</title>
+${faviconLink()}
 <style>${css}</style>
 </head>
 <body>

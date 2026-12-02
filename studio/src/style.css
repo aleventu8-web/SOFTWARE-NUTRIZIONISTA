@@ -55,7 +55,7 @@ textarea.inp{resize:vertical;line-height:1.5}
 .badge.warn{background:var(--warn-l);color:#7c4a03}
 .badge.draft{background:#fef3c7;color:#92400e;font-weight:600}
 .avatar{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:50%;background:var(--pri-l);color:var(--pri-d);font-weight:600}
-.logo{display:inline-flex;align-items:center;justify-content:center;flex:none;border-radius:9px;background:var(--pri);color:#fff}
+.logo{display:inline-flex;align-items:center;justify-content:center;flex:none}
 .switch{position:relative;flex:none;width:38px;height:22px;border-radius:999px;border:0;background:#c3ced8;padding:0;transition:background .15s}
 .switch span{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.3);transition:transform .15s}
 .switch.on{background:var(--pri)}

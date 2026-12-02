@@ -3,12 +3,14 @@
 import React, { useState } from 'react';
 import { Ic, Switch } from './ui.jsx';
 import { clean } from './util.js';
+import { LOGO_VIEWBOX, LOGO_PATH, LOGO_GREEN, LOGO_SHADOW, LOGO_OFFSET } from '../../src/brand.js';
 
+// Logo del programma (src/brand.js): freccia verde con ombra, senza riquadro intorno
 export const Brand = ({ s = 30 }) => (
   <span className="logo" style={{ width: s, height: s }} aria-hidden="true">
-    <svg width={s * 0.62} height={s * 0.62} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.3 2 8 0 5.5-4.8 10-10 10Z" />
-      <path d="M2 21c0-3 1.9-5.5 6-7" />
+    <svg width={s} height={s} viewBox={LOGO_VIEWBOX}>
+      <path fill={LOGO_SHADOW} transform={`translate(${LOGO_OFFSET} ${LOGO_OFFSET})`} d={LOGO_PATH} />
+      <path fill={LOGO_GREEN} d={LOGO_PATH} />
     </svg>
   </span>
 );

@@ -2,6 +2,7 @@
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { APP_CSS, CS_CSS, PG_CSS } from './src/style.js';
+import { faviconLink } from '../src/brand.js';
 
 const CDN = process.argv.includes('--cdn');
 const ROOT = new URL('../', import.meta.url).pathname; // il progetto dieta (contiene pdfmake e i font Poppins)
@@ -34,6 +35,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schede di allenamento — prototipo</title>
+${faviconLink()}
 <style>${FONT_CSS}${APP_CSS}${CS_CSS}${PG_CSS}</style>
 </head>
 <body>
