@@ -11,6 +11,7 @@ import { fmtDay, todayStamp } from './util.js';
 import { seriesAt } from '../../src/misure.js';
 import { FuelCard } from './Fuel.jsx';
 import { Grafici } from './Grafici.jsx';
+import { Foto } from './Foto.jsx';
 
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const shortDay = (iso, year) => {
@@ -468,6 +469,8 @@ export function Andamento({ p, prac, onSave, onReport, onTalk }) {
           )}
         </section>
       )}
+
+      <Foto p={p} checkDates={m.rows.map((r) => r.d)} />
 
       {m.rows.length > 0 && <Grafici m={m} ctx={ctx} p={p} prac={prac} onReport={onReport} />}
 

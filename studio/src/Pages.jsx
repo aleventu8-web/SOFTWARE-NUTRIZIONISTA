@@ -6,6 +6,7 @@ import { searchPatients, splitName, keyOf } from './data.js';
 import { Anamnesi } from './Anamnesi.jsx';
 import { ConsChips } from './anamnesi/ConsChips.jsx';
 import { Andamento } from './Andamento.jsx';
+import { Documenti, usePdfCount } from './Documenti.jsx';
 import { Controllo } from './Controllo.jsx';
 import { Misure } from './Misure.jsx';
 import { readTrash, TRASH_DAYS } from '../../src/trash.js';
@@ -303,7 +304,8 @@ export function Folder({ patients = [], onCopyPlan, onOpenTrash, onStatus, p, pr
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
   const [copy, setCopy] = useState(null);
   const inTrash = readTrash().filter((e) => (e.app === 'diet' ? (e.pz && p.pz && e.pz.id === p.pz.id) || keyOf(e.who) === keyOf(p.full) : keyOf(e.who) === keyOf(p.full))).length;
-  const [tab, setTab] = useState(tab0 === 'diet' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' ? tab0 : 'anam');
+  const [tab, setTab] = useState(tab0 === 'diet' || tab0 === 'check' || tab0 === 'track' || tab0 === 'meas' || tab0 === 'train' || tab0 === 'docs' ? tab0 : 'anam');
+  const nPdf = usePdfCount(p.id);
   const [notes, setNotes] = useState(p.notes || '');
   const timer = useRef(null);
   const pending = useRef(null); // note scritte ma non ancora salvate: uscendo dalla cartella si salvano subito
@@ -369,6 +371,9 @@ export function Folder({ patients = [], onCopyPlan, onOpenTrash, onStatus, p, pr
         <button type="button" role="tab" aria-selected={tab === 'track'} className={cx('ftab', tab === 'track' && 'on')} onClick={() => setTab('track')} data-tab="track">
           <Ic n="trend" s={15} /> Andamento{hasMeas(p.meas) ? <small className="ftab-n">{p.meas.rows.length}</small> : null}
         </button>
+        <button type="button" role="tab" aria-selected={tab === 'docs'} className={cx('ftab', tab === 'docs' && 'on')} onClick={() => setTab('docs')} data-tab="docs">
+          <Ic n="folder" s={15} /> PDF{nPdf ? <small className="ftab-n">{nPdf}</small> : null}
+        </button>
       </nav>
 
       {tab === 'anam' ? (
@@ -379,6 +384,8 @@ export function Folder({ patients = [], onCopyPlan, onOpenTrash, onStatus, p, pr
         <Misure key={p.id} p={p} onSave={onMeas} onBack={() => setTab('anam')} onCharts={() => { setTab('track'); setTimeout(() => { const el = document.getElementById('trk-ch'); if (el) el.scrollIntoView({ behavior: 'smooth' }); }, 150); }} />
       ) : tab === 'track' ? (
         <Andamento key={p.id} p={p} prac={prac} onSave={onMeas} onReport={onMeasReport} onTalk={() => setTab('check')} />
+      ) : tab === 'docs' ? (
+        <Documenti key={p.id} p={p} onOpenPlan={onOpenPlan} />
       ) : (
       <>
       {!cons.checked && (

@@ -22,7 +22,8 @@ import {
   readSettings, writeSettings, readFatt, writeFatt, setMkt, renameStudio, readCustom, normStudios,
 } from './data.js';
 import { startCloud, syncNow, getCloud, onCloud, resolveConflict } from './cloud.js';
-import { saveFile, saveMessage } from './host.js';
+import { saveFile, saveMessage, toLocalData } from './host.js';
+import { addFile, notifyMedia } from './media.js';
 import { clean, joinName, normName, debounce, storageUsage, readJSON, lsRaw, lsRawSet, daysAgo, initials, withTimeout } from './util.js';
 
 const APP_SRC = { diet: 'diet/index.html?embed=1', train: 'train/index.html?embed=1' };
@@ -178,13 +179,39 @@ export default function App() {
     if (el) { el.focus(); el.select && el.select(); }
   }, []);
   const openSettings = useCallback(() => { go({ name: 'profile' }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // ogni PDF salvato resta anche nella cartella del paziente (studio/src/media.js, solo su questo dispositivo): il paziente è quello
+  // aperto, altrimenti quello il cui nome compare nel nome del file. Si conserva anche se poi il salvataggio sul computer è annullato.
+  const keepPdf = async (filename, data, kind) => {
+    try {
+      if (!/\.pdf$/i.test(filename || '')) return;
+      const pg = pageRef.current;
+      let pid = pg.id && list.current.some((x) => x.id === pg.id) ? pg.id : null;
+      if (!pid) {
+        const fk = normName(String(filename).replace(/[-_.]+/g, ' '));
+        const hit = list.current.filter((x) => x.key && fk.includes(x.key)).sort((a, b) => b.key.length - a.key.length)[0];
+        pid = hit ? hit.id : null;
+      }
+      if (!pid) return;
+      const app = kind || (pg.name === 'app' ? pg.app : null);
+      let planId = null;
+      if (app === 'diet' || app === 'train') {
+        const w = await callApp(app, 'where');
+        planId = (w && (app === 'diet' ? w.planId : w.plan)) || null;
+      }
+      const bytes = await toLocalData(data);
+      await addFile(pid, filename, new Blob([bytes], { type: 'application/pdf' }), { kind: app || 'altro', planId });
+      notifyMedia(pid);
+    } catch (e) { /* l'archivio è un di più: il salvataggio del file va avanti lo stesso */ }
+  };
   // anamnesi in PDF (solo i campi compilati): la crea la parte «dieta» (ha già il PDF e l'intestazione dello studio), la salva questa pagina
   const anamPdf = useCallback(async (args) => {
     try {
       if (!mountedRef.current.diet) { setMounted((m) => ({ ...m, diet: true })); await new Promise((r) => setTimeout(r, 120)); }
       const blob = await callApp('diet', 'anamPdf', args);
       if (!blob) { toast('Non riesco a creare il PDF adesso: riprova tra un momento', { tone: 'bad' }); return; }
-      await saveFile(sheetFileName(args && args.name).replace(/\.xlsx$/, '.pdf'), blob);
+      const fn = sheetFileName(args && args.name).replace(/\.xlsx$/, '.pdf');
+      await keepPdf(fn, blob, 'anam');
+      await saveFile(fn, blob);
       toast('Anamnesi salvata (PDF)');
     } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
   }, [callApp]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -195,6 +222,7 @@ export default function App() {
       const { file, ...rest } = args;
       const blob = await callApp('diet', 'measReport', rest);
       if (!blob) { toast('Non riesco a creare il PDF adesso: riprova tra un momento', { tone: 'bad' }); return; }
+      await keepPdf(file || 'Percorso.pdf', blob, 'report');
       await saveFile(file || 'Percorso.pdf', blob);
       toast('Relazione salvata (PDF)');
     } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
@@ -209,7 +237,7 @@ export default function App() {
   // oggetto che le due parti trovano in window.parent.__studioHost
   useEffect(() => {
     window.__studioHost = {
-      saveFile,
+      saveFile: async (filename, data) => { await keepPdf(filename, data); return saveFile(filename, data); },
       ready: (app) => {
         readyRef.current[app] = true;
         (waiters.current[app] || []).forEach((f) => f(true));
@@ -299,7 +327,7 @@ export default function App() {
   const openFolder = (id) => { setQ(''); go({ name: 'folder', id }); };
   const newPlan = (id, app) => go({ name: 'app', app, id, intent: { t: 'chooser' } });
   const nextPlan = (id, app) => go({ name: 'app', app, id, intent: { t: 'next' } });
-  const openPlan = (id, app, planId) => go({ name: 'app', app, id, intent: { t: 'open', planId } });
+  const openPlan = (id, app, planId, view) => go({ name: 'app', app, id, intent: { t: 'open', planId, view } });
   // passaggio rapido fra le parti del paziente aperto: apre l'ultimo piano, o la scelta del nuovo se non ce n'è ancora
   const jump = (id, what) => {
     if (what === 'anam') return go({ name: 'folder', id, tab: 'anam', n: Date.now() });
@@ -331,7 +359,7 @@ export default function App() {
       const arg = page.app === 'diet' ? forDiet : who;
       const it = page.intent || { t: 'chooser' };
       if (it.t === 'chooser' || it.t === 'library') await callApp(page.app, 'chooser', arg);
-      else if (it.t === 'open') { const ok = await callApp(page.app, 'open', it.planId); if (!ok) await callApp(page.app, 'chooser', arg); }
+      else if (it.t === 'open') { const ok = await callApp(page.app, 'open', it.planId, it.view); if (!ok) await callApp(page.app, 'chooser', arg); }
       else if (it.t === 'next') {
         const ok = await callApp(page.app, 'next', page.app === 'diet' ? who && who.full : who);
         if (!ok) await callApp(page.app, 'chooser', arg);
@@ -598,7 +626,7 @@ export default function App() {
 
       {page.name === 'home' && <Home list={lst} q={q} setQ={setQ} inputRef={homeInput} onOpen={openFolder} onNew={newPlan} onCreate={onCreate} onOpenFile={() => fileInput.current && fileInput.current.click()} />}
       {page.name === 'folder' && (cur
-        ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} prac={prac} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id) => openPlan(cur.id, app, id)}
+        ? <Folder key={cur.id + ':' + (page.tab || '') + ':' + (page.n || 0)} tab0={page.tab} p={cur} prac={prac} onBack={() => go({ name: 'home' })} onNew={(app) => newPlan(cur.id, app)} onNext={(app) => nextPlan(cur.id, app)} onOpenPlan={(app, id, view) => openPlan(cur.id, app, id, view)}
             onDeletePlan={(app, id) => doDeletePlan(cur, app, id)} onCopyPlan={doCopyPlan} onOpenTrash={() => go({ name: 'trash' })} onStatus={(patch) => { updatePatientFields(cur.id, patch); setTick((t) => t + 1); }} patients={lst} onEdit={() => setDlg({ t: 'edit', p: cur })} onDelete={() => doDelete(cur)} onExport={() => doExportPatient(cur)}
             onNotes={(v) => { updatePatientFields(cur.id, { notes: v }); setTick((t) => t + 1); }}
             onAnam={(anam) => { updatePatientFields(cur.id, { anam }); afterOwnWrite(); }}

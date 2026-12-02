@@ -1,6 +1,7 @@
 // Dati del programma: quali chiavi sono «libreria» (restano nel programma) e quali «dati» (pazienti e dati personali: restano
 // sul dispositivo e nei file di copia), anagrafica unica dei pazienti, cartelle, copie di sicurezza.
 import { TRASH_KEY, addToTrash } from '../../src/trash.js';
+import { deleteAllOf } from './media.js';
 import { mergeMeas } from '../../src/track.js';
 import { normAnam } from '../../src/constraints.js';
 import { normFatt, FATT_KEY } from './fatturato.js';
@@ -269,6 +270,7 @@ export function deletePatient(id) {
   writeJSON(K.pats, reg.filter((x) => x.id !== id));
   writeJSON(K.diet, diet.filter((pz) => keyOf(pz.name) !== key));
   writeJSON(K.train, train.filter((pl) => keyOf(trainName(pl)) !== key));
+  deleteAllOf(id).catch(() => {}); // foto e PDF del paziente (solo sul dispositivo)
 }
 // eliminare un piano lo sposta nel cestino (src/trash.js): si ripristina entro 15 giorni, poi si cancella da solo
 export function deleteDietPlan(pzId, planId) {

@@ -3,7 +3,7 @@
 
 // I dati arrivano da un altro riquadro (altro «mondo» JavaScript): si copiano nel mondo di questa pagina,
 // perché il permesso di salvataggio controlla il tipo dei dati e non riconoscerebbe Blob e ArrayBuffer di un altro riquadro.
-async function toLocalData(data) {
+export async function toLocalData(data) {
   if (typeof data === 'string') return data;
   const tag = Object.prototype.toString.call(data);
   if (tag === '[object Blob]' || tag === '[object File]') return new Uint8Array(await data.arrayBuffer());

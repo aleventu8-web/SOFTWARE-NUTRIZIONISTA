@@ -162,13 +162,15 @@ function App() {
       setShowFoods(false);
       setScreen('home');
     },
-    open: (planId) => {
+    // v = 'patient': si apre direttamente la vista Paziente (dall'archivio dei PDF della cartella)
+    open: (planId, v) => {
       const hit = pats.findPlan(planId);
       if (!hit) return false;
       pats.flushNow();
       setCtxPatient({ name: hit.pz.name });
       setShowFoods(false);
       pats.openSaved(hit.pz, hit.pl, true);
+      if (v === 'patient') setTimeout(() => setView('patient'), 0);
       return true;
     },
     next: (name) => {
