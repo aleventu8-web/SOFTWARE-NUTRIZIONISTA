@@ -1,0 +1,372 @@
+[
+ {
+  "id": "esempio-mediterranea",
+  "group": "Esempio",
+  "name": "Esempio · Mediterranea",
+  "variant": null,
+  "notesShow": false,
+  "sheet": null,
+  "general": [
+   {
+    "id": "eb12",
+    "type": "text",
+    "kind": "h3",
+    "text": "Protocollo di esempio"
+   },
+   {
+    "id": "eb13",
+    "type": "text",
+    "kind": "p",
+    "text": "Serve a vedere come è fatto un protocollo: duplicalo o modificalo per creare i tuoi, oppure eliminalo. Le quantità sono solo indicative."
+   },
+   {
+    "id": "eb14",
+    "type": "text",
+    "kind": "h3",
+    "text": "Indicazioni generali"
+   },
+   {
+    "id": "eb15",
+    "type": "text",
+    "kind": "ul",
+    "items": [
+     "I pesi si riferiscono agli alimenti crudi.",
+     "Verdure a volontà, di stagione e di colori diversi.",
+     "Bevi almeno 1,5–2 litri di acqua al giorno.",
+     "Usa spezie ed erbe aromatiche; sale con moderazione."
+    ]
+   }
+  ],
+  "plan": [
+   {
+    "id": "eb1",
+    "type": "alts",
+    "title": "Colazione",
+    "count": "first",
+    "intro": "Scegli una delle due opzioni:",
+    "options": [
+     {
+      "id": "eo2",
+      "title": "Yogurt e frutta",
+      "children": [
+       {
+        "id": "eb6",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "er3",
+          "foodId": "f-yogurt-greco-0",
+          "unit": "g",
+          "qty": 150
+         },
+         {
+          "id": "er4",
+          "foodId": "f-frutta",
+          "unit": "porzione",
+          "qty": 1
+         },
+         {
+          "id": "er5",
+          "foodId": "f-fiocchi-d-avena",
+          "unit": "g",
+          "qty": 30
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "id": "eo7",
+      "title": "Latte e pane",
+      "children": [
+       {
+        "id": "eb11",
+        "type": "foods",
+        "title": null,
+        "rows": [
+         {
+          "id": "er8",
+          "foodId": "f-latte-scremato",
+          "unit": "g",
+          "qty": 200
+         },
+         {
+          "id": "er9",
+          "foodId": "f-pane-meglio-se-integrale",
+          "unit": "g",
+          "qty": 40
+         },
+         {
+          "id": "er10",
+          "foodId": "f-marmellata",
+          "unit": "g",
+          "qty": 15
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "eb16",
+    "type": "text",
+    "kind": "h2",
+    "text": "Spuntini"
+   },
+   {
+    "id": "eb17",
+    "type": "meal",
+    "title": "Spuntino",
+    "children": [
+     {
+      "id": "eb20",
+      "type": "foods",
+      "title": null,
+      "rows": [
+       {
+        "id": "er18",
+        "foodId": "f-frutta",
+        "unit": "porzione",
+        "qty": 1
+       },
+       {
+        "id": "er19",
+        "foodId": "f-frutta-secca",
+        "unit": "g",
+        "qty": 15
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "eb21",
+    "type": "text",
+    "kind": "h2",
+    "text": "Pasti principali"
+   },
+   {
+    "id": "eb22",
+    "type": "meal",
+    "title": "Pranzo",
+    "children": [
+     {
+      "id": "eb26",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "rows": [
+       {
+        "id": "er23",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 70,
+        "auto": false
+       },
+       {
+        "id": "er24",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 95,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "er25",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 330,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "er23"
+     },
+     {
+      "id": "eb28",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "er27",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10
+       }
+      ]
+     },
+     {
+      "id": "eb30",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g",
+      "rows": [
+       {
+        "id": "er29",
+        "foodId": "f-verdure",
+        "unit": "g",
+        "qty": 200,
+        "hidden": true
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "eb35",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "rows": [
+       {
+        "id": "er31",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 150,
+        "auto": false
+       },
+       {
+        "id": "er32",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 200,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "er33",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 190,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "er34",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2,
+        "auto": true,
+        "step": 1
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "er31"
+     }
+    ]
+   },
+   {
+    "id": "eb36",
+    "type": "meal",
+    "title": "Cena",
+    "children": [
+     {
+      "id": "eb40",
+      "type": "exchange",
+      "title": "Carboidrati (scegli una delle seguenti opzioni)",
+      "rows": [
+       {
+        "id": "er37",
+        "foodId": "f-riso-pasta-cous-cous-farro-orzo-quinoa",
+        "unit": "g",
+        "qty": 70,
+        "auto": false
+       },
+       {
+        "id": "er38",
+        "foodId": "f-pane-meglio-se-integrale",
+        "unit": "g",
+        "qty": 95,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "er39",
+        "foodId": "f-patate-possibilmente-con-la-buccia-peso-a-",
+        "unit": "g",
+        "qty": 330,
+        "auto": true,
+        "step": 5
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "er37"
+     },
+     {
+      "id": "eb42",
+      "type": "foods",
+      "title": "Condimento",
+      "rows": [
+       {
+        "id": "er41",
+        "foodId": "f-olio-evo",
+        "unit": "g",
+        "qty": 10
+       }
+      ]
+     },
+     {
+      "id": "eb44",
+      "type": "foods",
+      "title": "Verdure: quantità libera, indicativamente 200 g",
+      "rows": [
+       {
+        "id": "er43",
+        "foodId": "f-verdure",
+        "unit": "g",
+        "qty": 200,
+        "hidden": true
+       }
+      ],
+      "vegname": "Verdure"
+     },
+     {
+      "id": "eb49",
+      "type": "exchange",
+      "title": "Proteine (scegli una delle seguenti opzioni)",
+      "rows": [
+       {
+        "id": "er45",
+        "foodId": "f-carne-magra-vedi-tabella",
+        "unit": "g",
+        "qty": 150,
+        "auto": false
+       },
+       {
+        "id": "er46",
+        "foodId": "f-pesce-magro-vedi-tabella",
+        "unit": "g",
+        "qty": 200,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "er47",
+        "foodId": "f-legumi-cotti-ceci-fagioli-lenticchie-pisel",
+        "unit": "g",
+        "qty": 190,
+        "auto": true,
+        "step": 5
+       },
+       {
+        "id": "er48",
+        "foodId": "f-uova-e-10g-di-parmigiano",
+        "unit": "uovo",
+        "qty": 2,
+        "auto": true,
+        "step": 1
+       }
+      ],
+      "rule": "kcal",
+      "count": "avg",
+      "refId": "er45"
+     }
+    ]
+   }
+  ],
+  "notes": [],
+  "kcal": null
+ }
+]

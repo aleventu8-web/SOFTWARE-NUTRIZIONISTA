@@ -1,4 +1,7 @@
+// protocolli di serie: quelli di Alessio (data/protocols.json, solo nella sua versione: nella versione da vendere il file arriva
+// senza protocolli, vedi build.mjs --vendita) + il protocollo di esempio (data/esempio.json) per tutti
 import protocolsData from '../data/protocols.json';
+import esempioData from '../data/esempio.json';
 import libraryData from '../data/library.json';
 import coverData from '../data/cover.json';
 import progressionsData from '../data/progressions.json';
@@ -14,7 +17,7 @@ const BLANK = {
   variants: [{ id: 'base', label: 'Base', sessions: [{ id: 's0', name: 'SEDUTA 1', blocks: [], note: '', noteCoach: '' }], weekNotes: {} }],
 };
 
-export const DEFAULT_PROTOCOLS = [...protocolsData.protocols, BLANK];
+export const DEFAULT_PROTOCOLS = [...protocolsData.protocols, ...esempioData.protocols, BLANK];
 export const LIBRARY = libraryData;
 export const COVER = coverData;
 export const PROFILES = protocolsData.profiles;

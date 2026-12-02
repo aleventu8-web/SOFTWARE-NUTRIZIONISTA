@@ -9,8 +9,12 @@ import { faviconLink } from '../src/brand.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const sh = (c, cwd) => execSync(c, { cwd: cwd || root, stdio: 'inherit' });
-sh('node tools/build.mjs --cdn');
-sh('node build.mjs --cdn', path.join(root, 'schede-allenamento'));
+// --vendita: versione per gli altri professionisti in dist-studio-vendita/, con i soli protocolli di esempio
+const VENDITA = process.argv.includes('--vendita');
+const V = VENDITA ? ' --vendita' : '';
+const OUT = VENDITA ? 'dist-studio-vendita' : 'dist-studio';
+sh('node tools/build.mjs --cdn' + V);
+sh('node build.mjs --cdn' + V, path.join(root, 'schede-allenamento'));
 
 // programma principale
 const out = await build({
@@ -46,9 +50,9 @@ ${faviconLink()}
 </body>
 </html>
 `;
-rmSync(path.join(root, 'dist-studio'), { recursive: true, force: true });
-mkdirSync(path.join(root, 'dist-studio'));
-writeFileSync(path.join(root, 'dist-studio/index.html'), html);
-cpSync(path.join(root, 'dist-cdn'), path.join(root, 'dist-studio/diet'), { recursive: true });
-cpSync(path.join(root, 'schede-allenamento/dist'), path.join(root, 'dist-studio/train'), { recursive: true, filter: (s) => !s.includes('/vendor') });
-console.log('dist-studio pronto: index.html', Math.round(html.length / 1024) + ' KB');
+rmSync(path.join(root, OUT), { recursive: true, force: true });
+mkdirSync(path.join(root, OUT));
+writeFileSync(path.join(root, OUT, 'index.html'), html);
+cpSync(path.join(root, VENDITA ? 'dist-cdn-vendita' : 'dist-cdn'), path.join(root, OUT, 'diet'), { recursive: true });
+cpSync(path.join(root, VENDITA ? 'schede-allenamento/dist-vendita' : 'schede-allenamento/dist'), path.join(root, OUT, 'train'), { recursive: true, filter: (s) => !s.includes('/vendor') });
+console.log(OUT + ' pronto: index.html', Math.round(html.length / 1024) + ' KB');

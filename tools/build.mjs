@@ -8,7 +8,9 @@ import { faviconLink } from '../src/brand.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CDN = process.argv.includes('--cdn'); // versione da pubblicare: pdfmake da cdnjs, niente cartella vendor/
-const dist = path.join(root, CDN ? 'dist-cdn' : 'dist');
+// --vendita: versione per gli altri professionisti, con il solo protocollo di esempio (i protocolli di Alessio restano solo nella sua)
+const VENDITA = process.argv.includes('--vendita');
+const dist = path.join(root, (CDN ? 'dist-cdn' : 'dist') + (VENDITA ? '-vendita' : ''));
 fs.rmSync(dist, { recursive: true, force: true });
 for (const d of CDN ? ['data'] : ['data', 'vendor']) fs.mkdirSync(path.join(dist, d), { recursive: true });
 
@@ -61,9 +63,11 @@ ${CDN ? faviconLink() + '\n' : '<link rel="manifest" href="manifest.webmanifest"
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 
 // Alimenti e protocolli: la fonte è data/*.json (leggibile, modificabile); nel pacchetto vanno in forma compatta
-for (const name of ['foods', 'protocols']) {
-  const src = JSON.parse(fs.readFileSync(path.join(root, `data/${name}.json`), 'utf8'));
-  fs.writeFileSync(path.join(dist, `data/${name}.json`), JSON.stringify(src));
+// Protocolli: data/protocols.json sono quelli di Alessio (solo nella sua versione), data/protocols-esempio.json l'esempio per tutti
+{
+  const rd = (f) => JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8'));
+  fs.writeFileSync(path.join(dist, 'data/foods.json'), JSON.stringify(rd('foods.json')));
+  fs.writeFileSync(path.join(dist, 'data/protocols.json'), JSON.stringify([...(VENDITA ? [] : rd('protocols.json')), ...rd('protocols-esempio.json')]));
 }
 if (!CDN)
   for (const f of ['pdfmake.min.js', 'vfs_fonts.js'])
