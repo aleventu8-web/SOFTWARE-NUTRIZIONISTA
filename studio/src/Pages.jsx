@@ -94,6 +94,8 @@ export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicat
 // ---------------- elenco pazienti ----------------
 // piani «in sospeso» (in lavorazione, non ancora salvati) di un paziente, per l'elenco
 const wipOf = (p) => [p.dPlans.some((x) => x.draft) && ['diet', 'dieta'], p.tPlans.some((x) => x.draft) && ['train', 'allenamento']].filter(Boolean);
+// i pazienti con piani in lavorazione vanno in cima (ordine stabile: dentro i due gruppi resta l'ordine di prima)
+const pinWip = (arr, searching) => (searching ? arr : [...arr.filter((p) => wipOf(p).length), ...arr.filter((p) => !wipOf(p).length)]);
 function Row({ p, sel, onOpen, onNew, late }) {
   const due = isDue(p);
   const empty = !p.dPlans.length && !p.tPlans.length;
@@ -134,10 +136,10 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
   const found = useMemo(() => searchPatients(list, q), [list, q]);
   const limitDay = lateLimit();
   const late = (p) => isLate(p, limitDay);
-  // senza visita: prima chi manca da più tempo
+  // senza visita: prima chi manca da più tempo. In ogni elenco (non mentre cerchi) chi ha piani in lavorazione resta in alto
   const shown = useMemo(
-    () => (filter === 'due' ? found.filter(isDue) : filter === 'wip' ? found.filter((p) => wipOf(p).length) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : filter.startsWith('st:') ? found.filter((p) => (p.status || '') === filter.slice(3)) : found),
-    [found, filter, limitDay] // eslint-disable-line react-hooks/exhaustive-deps
+    () => pinWip(filter === 'due' ? found.filter(isDue) : filter === 'wip' ? found.filter((p) => wipOf(p).length) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : filter.startsWith('st:') ? found.filter((p) => (p.status || '') === filter.slice(3)) : found, !!clean(q)),
+    [found, filter, limitDay, q] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const dueCount = useMemo(() => list.filter(isDue).length, [list]);
   const wipCount = useMemo(() => list.filter((p) => wipOf(p).length).length, [list]);

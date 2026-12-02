@@ -1,7 +1,7 @@
 // Uscita da un piano «in sospeso» nello Studio (studio/src/Uscita.jsx, dist-studio/): la freccia col nome del paziente torna alla
 // scheda Dieta o Allenamento della cartella; uscendo da un piano non salvato si sceglie Salva, Lascia in lavorazione o Esci senza
 // salvare (piano nuovo: si toglie; piano salvato e cambiato: torna com'era); «Resta nel piano» annulla l'uscita; nell'elenco dei
-// pazienti si vede chi ha piani in lavorazione (etichetta e filtro). Persona inventata: «Rossi Mario».
+// pazienti si vede chi ha piani in lavorazione (etichetta, filtro, in cima all'elenco). Persona inventata: «Rossi Mario».
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -69,6 +69,7 @@ ok((await plans())[0].draft === true && (await page.locator('[data-plans="train"
 await page.click('.back');
 await page.waitForSelector('[data-pid="a"]');
 ok(/In lavorazione: allenamento/.test(await page.locator('[data-pid="a"] [data-wip-badge]').innerText()) && !(await page.locator('[data-pid="b"] [data-wip-badge]').count()), 'B3. nell’elenco dei pazienti si vede che Rossi Mario ha un allenamento in lavorazione');
+ok((await page.locator('[data-pid]').first().getAttribute('data-pid')) === 'a', 'B3b. chi ha piani in lavorazione resta in cima all’elenco (Rossi prima di Bianchi)');
 await page.click('[data-filter-wip]');
 ok((await page.locator('[data-pid]').count()) === 1 && /In lavorazione\s*1/.test(await page.locator('[data-filter-wip]').innerText()), 'B4. filtro «In lavorazione»: solo chi ha piani non salvati');
 await page.screenshot({ path: path.join(out, 'studio-in-lavorazione.png') });
