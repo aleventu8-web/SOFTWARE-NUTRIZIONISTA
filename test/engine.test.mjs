@@ -170,4 +170,8 @@ for (const p of PROTOCOLS) {
 }
 if (avgBad) console.log(`${avgBad} blocchi alternative non contano la media`);
 else console.log('Alternative: nel totale conta la media delle opzioni (tutti i blocchi)');
-process.exit(bad || avgBad ? 1 : 0);
+// «Quali pesci scegliere? quali tagli di carne preparare?» è un sottotitolo in tutti i protocolli (commento del 2/12/2026)
+const fishBad = PROTOCOLS.flatMap((p) => (p.general || []).filter((b) => /^Quali pesci scegliere/.test(b.text || '') && b.kind !== 'h3').map(() => p.id));
+if (fishBad.length) console.log('FAIL «Quali pesci scegliere?» non è un sottotitolo in: ' + fishBad.join(', '));
+else console.log('OK   «Quali pesci scegliere? quali tagli di carne preparare?» è un sottotitolo in tutti i protocolli');
+process.exit(bad || avgBad || fishBad.length ? 1 : 0);
