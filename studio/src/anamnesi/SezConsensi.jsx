@@ -1,4 +1,5 @@
-// Sezione «Consensi e note riservate»: date di informativa, consenso ai dati sulla salute e alle comunicazioni promozionali,
+// Sezione «Consensi e note riservate»: date di informativa, consenso ai dati sulla salute, alle comunicazioni promozionali
+// e all'invio dei documenti via email (con la data in cui l'indirizzo è stato verificato),
 // note solo per il professionista (non compaiono mai nei PDF).
 import React from 'react';
 import { Sec, Grow, Fld } from './fields.jsx';
@@ -16,6 +17,12 @@ export function SezConsensi({ f }) {
         </Fld>
         <Fld label="Consenso alle comunicazioni promozionali il" hint="(WhatsApp, email: facoltativo)">
           <input className="inp" type="date" value={a.promo} onChange={text('promo')} data-f="promo" />
+        </Fld>
+        <Fld label="Consenso a ricevere i documenti via email il" hint="(PDF protetti da password)">
+          <input className="inp" type="date" value={a.mailOk} onChange={text('mailOk')} data-f="mailOk" />
+        </Fld>
+        <Fld label="Indirizzo email verificato con il paziente il">
+          <input className="inp" type="date" value={a.mailCheck} onChange={text('mailCheck')} data-f="mailCheck" />
         </Fld>
       </div>
       <p className="hint">

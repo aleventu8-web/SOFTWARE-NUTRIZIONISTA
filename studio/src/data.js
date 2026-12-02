@@ -63,7 +63,7 @@ export function splitName(full) {
 // ---- profilo professionale ----
 // name, title, studio, contact: intestazione dei PDF (le leggono anche dieta e allenamento); albo: iscrizione all'albo, nei PDF se pdfAlbo;
 // piva, pec: solo per il professionista; studios: gli studi (sedi) in cui lavora, scelti nell'anamnesi di ogni paziente; online: visite a distanza
-export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '', albo: '', pdfAlbo: true, piva: '', pec: '', studios: [], online: true });
+export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '', albo: '', pdfAlbo: true, piva: '', pec: '', studios: [], online: true, mailSubj: '', mailBody: '' });
 const str60 = (x, n = 60) => clean(x).slice(0, n);
 export const normStudios = (a) => {
   const out = [];
@@ -88,6 +88,7 @@ export const writePrac = (p) =>
     name: clean(p.name), title: clean(p.title), studio: clean(p.studio), contact: clean(p.contact),
     albo: str60(p.albo, 120), pdfAlbo: p.pdfAlbo !== false, piva: str60(p.piva, 20), pec: str60(p.pec, 80),
     studios: normStudios(p.studios), online: p.online !== false,
+    mailSubj: str60(p.mailSubj, 160), mailBody: String(p.mailBody || '').replace(/\r\n?/g, '\n').slice(0, 2000),
   });
 // intestazione vecchia della parte dieta (se c'è già il nome scritto dall'utente, lo propone al primo avvio)
 export const legacyPrac = () => {
@@ -211,6 +212,33 @@ export function setMkt(id, patch) {
   updatePatientFields(id, { anam: next });
   return true;
 }
+// Invio dei documenti via email (studio/src/Invio.jsx). Indirizzo, consenso e verifica dell'indirizzo stanno nell'anamnesi
+// (senza segnarla come compilata, come il Marketing); password dei PDF e registro degli invii in `mail` del record del paziente.
+// DATI PERSONALI: solo dispositivo e file di copia.
+const MAIL_FIELDS = ['email', 'mailOk', 'mailCheck'];
+export function setMail(id, anamPatch, mailPatch) {
+  const { reg } = readAll();
+  const p = reg.find((x) => x.id === id);
+  if (!p) return false;
+  const patch = {};
+  if (anamPatch) {
+    const a = normAnam(p.anam);
+    const c1 = Object.fromEntries(Object.entries(anamPatch).filter(([k]) => MAIL_FIELDS.includes(k)).map(([k, v]) => [k, clean(v).slice(0, 80)]));
+    patch.anam = normAnam({ ...a, ...c1, mktAt: Date.now() });
+  }
+  if (mailPatch) {
+    const m = readMail(p);
+    const next = { ...m, ...mailPatch };
+    patch.mail = { pass: String(next.pass || '').slice(0, 40), log: (Array.isArray(next.log) ? next.log : []).slice(-200) };
+  }
+  updatePatientFields(id, patch);
+  return true;
+}
+export const readMail = (p) => {
+  const m = p && p.mail && typeof p.mail === 'object' ? p.mail : {};
+  return { pass: typeof m.pass === 'string' ? m.pass : '', log: Array.isArray(m.log) ? m.log.filter((x) => x && typeof x === 'object') : [] };
+};
+
 // studio rinominato nel Profilo: si aggiorna in tutte le anamnesi che lo usavano (e nell'elenco delle voci scritte a mano)
 export function renameStudio(from, to) {
   const a0 = normName(from);

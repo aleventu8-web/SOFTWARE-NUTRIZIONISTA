@@ -7,6 +7,7 @@ import { ProfileForm, PdfPreview } from './Setup.jsx';
 import { studiosOf } from './marketing.js';
 import { ONLINE } from '../../src/constraints.js';
 import { clean, normName, uid, fmtTime } from './util.js';
+import { DEFAULT_SUBJ, DEFAULT_BODY, healthWords } from './mail.js';
 
 const sameName = (a, b) => normName(a) === normName(b);
 
@@ -123,6 +124,16 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onOpenMkt,
               <label className="fld"><span>PEC</span><input className="inp" type="email" value={v.pec || ''} onChange={S('pec')} placeholder="es. nome@pec.it" autoComplete="off" data-f="pec" /></label>
             </div>
             <p className="hint">Non compaiono nei PDF. Regime, aliquote e cassa di previdenza si impostano nel <b>Fatturato</b>.</p>
+          </section>
+
+          <section className="card" data-prof="mail">
+            <h2><Ic n="external" s={16} /> Email ai pazienti</h2>
+            <p className="para muted">Il testo di serie quando mandi i PDF dalla cartella del paziente (scheda «PDF» → «Invia per email»). <b>{'{nome}'}</b> diventa il nome del paziente, <b>{'{professionista}'}</b> il tuo nome. I PDF partono sempre protetti da password.</p>
+            <label className="fld"><span>Oggetto</span><input className="inp" value={v.mailSubj || ''} onChange={S('mailSubj')} placeholder={DEFAULT_SUBJ} maxLength={160} data-f="mailSubj" /></label>
+            <label className="fld"><span>Testo</span><textarea className="inp" rows={6} value={v.mailBody || ''} onChange={S('mailBody')} placeholder={DEFAULT_BODY} maxLength={2000} data-f="mailBody" /></label>
+            {healthWords((v.mailSubj || '') + ' ' + (v.mailBody || '')).length > 0
+              ? <div className="callout warn"><Ic n="alert" s={14} /><span>Togli le parole che riguardano la salute ({healthWords((v.mailSubj || '') + ' ' + (v.mailBody || '')).join(', ')}): oggetto e testo dell’email non sono protetti.</span></div>
+              : <p className="hint">Lascia vuoto per usare il testo di serie. Niente dati sulla salute: oggetto e testo non sono protetti, solo i PDF allegati lo sono.</p>}
           </section>
 
           <section className="card" data-prof="studi" id="prof-studi">

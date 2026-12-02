@@ -129,6 +129,8 @@ export function anamSections({ a, sex, age, height, kg, internal = false }) {
   f('Informativa privacy consegnata', dmy(a.privacy));
   f('Consenso dati sulla salute', dmy(a.consent));
   f('Consenso comunicazioni promozionali', dmy(a.promo));
+  f('Consenso invio documenti via email', dmy(a.mailOk));
+  f('Indirizzo email verificato', dmy(a.mailCheck));
   if (internal) {
     f('Note riservate', a.note);
     f('Note importanti', a.important);

@@ -300,7 +300,7 @@ function StatusBar({ p, onStatus }) {
   );
 }
 
-export function Folder({ patients = [], onCopyPlan, onOpenTrash, onStatus, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
+export function Folder({ patients = [], onMail, onCopyPlan, onOpenTrash, onStatus, p, prac, tab0, onBack, onNew, onNext, onOpenPlan, onDeletePlan, onEdit, onDelete, onExport, onNotes, onAnam, onMeas, onMeasReport, onAnamPdf, onExportSheet, studios, onAddStudio }) {
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
   const [copy, setCopy] = useState(null);
   const inTrash = readTrash().filter((e) => (e.app === 'diet' ? (e.pz && p.pz && e.pz.id === p.pz.id) || keyOf(e.who) === keyOf(p.full) : keyOf(e.who) === keyOf(p.full))).length;
@@ -385,7 +385,7 @@ export function Folder({ patients = [], onCopyPlan, onOpenTrash, onStatus, p, pr
       ) : tab === 'track' ? (
         <Andamento key={p.id} p={p} prac={prac} onSave={onMeas} onReport={onMeasReport} onTalk={() => setTab('check')} />
       ) : tab === 'docs' ? (
-        <Documenti key={p.id} p={p} onOpenPlan={onOpenPlan} />
+        <Documenti key={p.id} p={p} onOpenPlan={onOpenPlan} onMail={onMail} />
       ) : (
       <>
       {!cons.checked && (

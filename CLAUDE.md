@@ -28,7 +28,7 @@ Tre programmi a file singolo (HTML con stile e codice dentro, compilati con esbu
 - Il paziente è riconosciuto **dal nome** (cognome e nome, senza maiuscole né accenti). Rinominare nel guscio aggiorna cartella dieta e schede.
 - **Solo il guscio ha `window.claude`** (permessi `downloads`, `db`, `user` quando gira come artifact di Claude). Tutti i file (PDF, Excel, copie) si salvano da `saveFile` del guscio; fuori da Claude è un normale download del browser.
 - I PDF di dieta, anamnesi e relazione li costruisce la **dieta** (pdfmake) e li restituisce al guscio come file. L'Excel dell'anamnesi lo costruisce il guscio con `src/anamSheet.js`.
-- **Moduli condivisi**: alcuni file di `src/` sono usati anche dagli altri due programmi con percorsi relativi (`../../src/…`). Il guscio importa `constraints`, `track`, `misure`, `anamSheet`, `energy`, `checkup`, `body`, `fuel`, `measCharts`, `zip`, `phases`, `trash`; l'allenamento importa `constraints`, `lifts`, `variants`, `docfold`, `phases`, `trash`, `paginate` (vista Paziente a pagine A4 come il PDF, usata anche dalla dieta). Sono moduli puri: cambiarne uno cambia tutti i programmi che lo usano, quindi dopo averli toccati si rilancia l'intera suite. La dieta non importa mai da `studio/` né da `schede-allenamento/`.
+- **Moduli condivisi**: alcuni file di `src/` sono usati anche dagli altri due programmi con percorsi relativi (`../../src/…`). Il guscio importa `constraints`, `track`, `misure`, `anamSheet`, `energy`, `checkup`, `body`, `fuel`, `measCharts`, `zip`, `phases`, `trash`, `pdfcrypt`, `brand`; l'allenamento importa `constraints`, `lifts`, `variants`, `docfold`, `phases`, `trash`, `paginate` (vista Paziente a pagine A4 come il PDF, usata anche dalla dieta). Sono moduli puri: cambiarne uno cambia tutti i programmi che lo usano, quindi dopo averli toccati si rilancia l'intera suite. La dieta non importa mai da `studio/` né da `schede-allenamento/`.
 
 ## Comandi
 
@@ -60,7 +60,7 @@ Servono Node 20 o più recente e `npm install` la prima volta. Per aprire un ris
 
 1. `npm run check` e `npm test` verdi, poi `npm run build:studio`.
 2. `publish_files` in modalità `patch` con i soli file cambiati fra `dist-studio/index.html`, `dist-studio/diet/index.html`, `dist-studio/train/index.html` (percorsi pubblicati: `index.html`, `diet/index.html`, `train/index.html`) e, se sono cambiati alimenti o protocolli, `diet/data/foods.json` e `diet/data/protocols.json`. `base_version` = versione attuale (da `get_artifact`); non passare `shared_live`.
-3. Capability dichiarate: `downloads`, `db`, `user`. Senza `db` o `user` tutto funziona lo stesso: la libreria resta nel browser.
+3. Capability dichiarate: `downloads`, `db`, `user` e `mcp` (solo il connettore `Gmail` con `send_message` e `create_draft`, per «Invia per email»). Senza `db` o `user` tutto funziona lo stesso: la libreria resta nel browser; senza `mcp` l'invio si fa con la bozza .eml.
 4. **Regola del proprietario: ogni volta che si pubblica l'artifact si invia il codice anche a GitHub** (repository `aleventu8-web/SOFTWARE-NUTRIZIONISTA`), su un ramo e non su `main`.
 
 **Senza Claude**: `dist-cdn/` (solo dieta) o `dist-studio/` (programma unico) su qualunque server web statico. `dist/` è la dieta con pdfmake incluso e service worker: si installa come app (PWA) da `https://` o `localhost`.
@@ -100,6 +100,8 @@ Anamnesi, controlli, esami, colloquio, test fisici, misure, carichi e note riser
 7. Nei test e negli esempi niente persone vere: «Rossi Mario», «Dott. Prova».
 
 8. Le copie con dati dei pazienti (copia «pazienti», copia completa, cartella di un paziente) si salvano **cifrate con una password** (AES-GCM 256, chiave da PBKDF2-SHA256, `studio/src/crypt.js`), che il programma chiede una volta per sessione e tiene solo in memoria; si possono salvare in chiaro solo scegliendolo esplicitamente. Le copie della sola libreria restano in chiaro (non hanno dati personali). Aprendo un file protetto si chiede la password.
+
+9. **PDF per email** (`studio/src/Invio.jsx`): mai senza consenso e indirizzo verificato; gli allegati partono **sempre cifrati con password** (`src/pdfcrypt.js`), la password non va mai nel testo dell'email (il programma la mostra per mandarla per un altro canale); oggetto e testo senza dati sulla salute; ogni invio va nel registro della cartella. Test: `pdfcrypt.test`, `ui.studio-email`.
 
 I test che le difendono: `crypt.test` e `ui.studio` (copia dei pazienti cifrata, password sbagliata rifiutata) difendono la regola 8. `anamnesi-stampa.test`, `constraints.test`, `ui.studio` (PDF senza note; copia della libreria senza pazienti). Chi tocca PDF, copie o sincronizzazione li rilancia.
 

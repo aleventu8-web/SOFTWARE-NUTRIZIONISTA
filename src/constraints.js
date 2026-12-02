@@ -235,10 +235,12 @@ export const emptyAnam = () => ({
   // consensi
   privacy: '', // data in cui è stata consegnata l'informativa privacy
   consent: '', // data del consenso al trattamento dei dati sulla salute
+  mailOk: '', // data del consenso a ricevere i documenti via email (PDF protetti da password: studio/src/Invio.jsx)
+  mailCheck: '', // data in cui il professionista ha verificato con il paziente che l'indirizzo email è giusto
   note: '',
   important: '', // note importanti aggiuntive (cella in alto a destra della pagina): riservate, non vanno nei PDF
 });
-const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'ref', 'promo', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp', 'important'];
+const TEXTS = ['cf', 'phone', 'email', 'addr', 'cap', 'city', 'prov', 'studio', 'ref', 'promo', 'avoid', 'habits', 'meds', 'labs', 'health', 'limitsNote', 'level', 'place', 'cert', 'sex', 'born', 'height', 'weight', 'job', 'goalNote', 'life', 'privacy', 'consent', 'mailOk', 'mailCheck', 'note', 'past', 'gut', 'preg', 'smokeNote', 'sleepH', 'rel', 'supp', 'cohab', 'pastDiets', 'prefs', 'water', 'alcohol', 'move', 'steps', 'eatOut', 'cook', 'famObese', 'famComp', 'important'];
 // obiettivi del paziente (elenco dell'anamnesi, usato anche dal PDF e dal foglio Excel)
 export const GOALS = [
   ['dimagrimento', 'Dimagrimento'],

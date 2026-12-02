@@ -1084,3 +1084,34 @@ button.mb-row:hover{background:var(--line2)}
 .docs-det p{margin:0 0 8px}
 .ph-cmp .seg{justify-self:start;width:auto}
 .ph-cmp-col select{max-width:200px}
+
+/* Invio dei PDF per email (Invio.jsx) */
+.callout.bad{background:var(--bad-l);color:var(--bad)}
+.mail{display:flex;flex-direction:column;gap:14px}
+.mail-sec{display:flex;flex-direction:column;gap:8px;padding-bottom:12px;border-bottom:1px solid var(--line2)}
+.mail-sec h3{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600}
+.mail-st{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--line);color:#fff;flex:none}
+.mail-st.ok{background:var(--ok);border-color:var(--ok)}
+.mail .chk{align-items:flex-start;font-size:13.5px;line-height:1.4}
+.mail .chk input{margin-top:3px}
+.mail .chk small{color:var(--mut)}
+.mail-files{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.mail-pass{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mail-pass code{font:600 16px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.04em;background:var(--line2);padding:8px 12px;border-radius:8px;user-select:all}
+.mail-pass.big{flex-direction:column;align-items:flex-start;background:var(--warn-l);padding:12px;border-radius:10px}
+.mail-pass.big code{font-size:20px;background:#fff}
+.mail textarea.inp{resize:vertical;min-height:120px;line-height:1.45}
+.mail-why{font-size:12.5px;color:var(--mut)}
+.mail-why summary{cursor:pointer;font-weight:500;color:var(--ink)}
+.mail-why ul{margin:6px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+.mail-f{display:flex;flex-direction:column;gap:8px;width:100%}
+.mail-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.mail-miss{margin:0;font-size:12.5px;color:var(--warn);text-align:right}
+.mail-ok{display:flex;gap:8px;align-items:flex-start;font-size:14px}
+.mail-ok svg{color:var(--ok);flex:none;margin-top:2px}
+.mail-done{display:flex;flex-direction:column;gap:12px}
+.mail-log{margin-top:12px;font-size:12.5px}
+.mail-log summary{cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-weight:500}
+.mail-log ul{margin:6px 0 0;padding-left:18px;color:var(--mut);display:flex;flex-direction:column;gap:3px}
+.docs-sent{color:var(--ok)}
+.docs .tc-h{flex-wrap:wrap;gap:8px}

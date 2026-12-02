@@ -1,12 +1,15 @@
 // Scheda «PDF» della cartella: tutti i PDF esportati per questo paziente (dieta, scheda di allenamento, anamnesi, relazione),
 // salvati da soli quando si esportano (App.jsx → keepPdf). Cliccando un PDF: la vista Paziente del piano da cui è nato (è come il
-// PDF, pagina per pagina), lo si salva di nuovo sul computer o lo si toglie dall'archivio.
+// PDF, pagina per pagina), lo si salva di nuovo sul computer, lo si manda per email protetto da password (Invio.jsx) o lo si toglie
+// dall'archivio. In fondo il registro degli invii per email.
 // DATI PERSONALI: i PDF restano solo su questo dispositivo (studio/src/media.js).
 import React, { useEffect, useState } from 'react';
 import { Ic, Modal, Confirm, cx, toast } from './ui.jsx';
 import { fmtDay } from './util.js';
 import { listFiles, deleteFile, MEDIA_EVENT, notifyMedia } from './media.js';
 import { saveFile, saveMessage } from './host.js';
+import { readMail } from './data.js';
+import { InvioEmail, MailLog } from './Invio.jsx';
 
 const KIND = {
   diet: ['leaf', 'Dieta'],
@@ -29,11 +32,12 @@ export function usePdfCount(pid) {
   return n;
 }
 
-export function Documenti({ p, onOpenPlan }) {
+export function Documenti({ p, onOpenPlan, onMail }) {
   const [list, setList] = useState(null);
   const [open, setOpen] = useState(null);
   const [ask, setAsk] = useState(null);
   const [filter, setFilter] = useState('');
+  const [send, setSend] = useState(null); // null oppure elenco degli id già scelti
   const load = () => listFiles(p.id).then(setList).catch(() => setList([]));
   useEffect(() => {
     load();
@@ -45,6 +49,8 @@ export function Documenti({ p, onOpenPlan }) {
   const kinds = [...new Set(list.map((x) => x.kind || 'altro'))];
   const shown = filter ? list.filter((x) => (x.kind || 'altro') === filter) : list;
   const planOf = (f) => (f.planId && f.kind === 'diet' ? p.dPlans.some((x) => x.id === f.planId) : f.planId && f.kind === 'train' ? p.tPlans.some((x) => x.id === f.planId) : false);
+  const log = readMail(p).log;
+  const sentOf = (id) => log.filter((x) => (x.files || []).some((f) => f.id === id) && (x.how === 'gmail' || x.how === 'gmail-bozza' || x.how === 'eml')).slice(-1)[0];
   const again = async (f) => {
     try { await saveFile(f.name, f.blob); toast('PDF salvato'); } catch (e) { toast(saveMessage(e), { tone: 'bad' }); }
   };
@@ -52,6 +58,7 @@ export function Documenti({ p, onOpenPlan }) {
     <section className="card docs" data-docs>
       <div className="tc-h">
         <h2><Ic n="folder" s={17} /> PDF esportati {list.length > 0 && <small>{list.length}</small>}</h2>
+        {list.length > 0 && onMail && <button type="button" className="btn" onClick={() => setSend([])} data-mail-open><Ic n="external" s={14} /> Invia per email</button>}
         {kinds.length > 1 && (
           <div className="seg" role="group" aria-label="Tipo">
             <button type="button" className={cx('seg-b', !filter && 'on')} onClick={() => setFilter('')}>Tutti</button>
@@ -69,7 +76,7 @@ export function Documenti({ p, onOpenPlan }) {
               <li key={f.id}>
                 <button type="button" className="docs-it" onClick={() => setOpen(f)} data-doc={f.kind || 'altro'}>
                   <span className={cx('docs-ic', f.kind)}><Ic n={ic} s={16} /></span>
-                  <span className="docs-n"><b>{f.name}</b><small>{lab} · {fmtDay(f.d)} · {kb(f.size)}</small></span>
+                  <span className="docs-n"><b>{f.name}</b><small>{lab} · {fmtDay(f.d)} · {kb(f.size)}{sentOf(f.id) ? <span className="docs-sent" data-doc-sent> · per email il {fmtDay(sentOf(f.id).at)}</span> : null}</small></span>
                   <Ic n="chevron" s={14} />
                 </button>
               </li>
@@ -90,6 +97,7 @@ export function Documenti({ p, onOpenPlan }) {
               })} data-doc-del><Ic n="trash" s={14} /> Togli</button>
               <span style={{ flex: 1 }} />
               <button type="button" className="btn" onClick={() => again(open)} data-doc-save><Ic n="download" s={14} /> Salva sul computer</button>
+              {onMail && <button type="button" className="btn" onClick={() => { const id = open.id; setOpen(null); setSend([id]); }} data-doc-mail><Ic n="external" s={14} /> Invia per email</button>}
               {planOf(open) && <button type="button" className="btn primary" onClick={() => { const f = open; setOpen(null); onOpenPlan(f.kind, f.planId, 'patient'); }} data-doc-view><Ic n="external" s={14} /> Anteprima (vista Paziente)</button>}
             </>
           }
@@ -104,6 +112,8 @@ export function Documenti({ p, onOpenPlan }) {
           </div>
         </Modal>
       )}
+      <MailLog log={log} />
+      {send && <InvioEmail p={p} files={list} pre={send} onClose={() => setSend(null)} onSave={onMail} />}
       <Confirm ask={ask} onClose={() => setAsk(null)} />
     </section>
   );
