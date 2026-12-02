@@ -7,7 +7,7 @@ import { ProfileForm, PdfPreview } from './Setup.jsx';
 import { studiosOf } from './marketing.js';
 import { ONLINE } from '../../src/constraints.js';
 import { clean, normName, uid, fmtTime } from './util.js';
-import { DEFAULT_SUBJ, DEFAULT_BODY, healthWords } from './mail.js';
+import { DEFAULT_TPL, TPL_KINDS, healthWords } from './mail.js';
 
 const sameName = (a, b) => normName(a) === normName(b);
 
@@ -33,6 +33,11 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
     timer.current = setTimeout(flush, 450);
   };
   const S = (k) => (e) => change({ ...v, [k]: e.target.value });
+  // bozze dell'email per tipo (diete, schede, altri documenti); la vecchia bozza unica vale per «altri documenti»
+  const [tplTab, setTplTab] = useState('diet');
+  const tplAll = v.mailTpl || {};
+  const tplCur = { subj: (tplAll[tplTab] && tplAll[tplTab].subj) || (tplTab === 'altro' ? v.mailSubj || '' : ''), body: (tplAll[tplTab] && tplAll[tplTab].body) || (tplTab === 'altro' ? v.mailBody || '' : '') };
+  const setTpl = (patch) => change({ ...v, mailTpl: { ...tplAll, [tplTab]: { ...tplCur, ...patch } } });
   const studios = v.studios || [];
   const setStudio = (id, patch) => change({ ...v, studios: studios.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
   const addStudio = (name = '') => {
@@ -137,12 +142,22 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
 
           <section className="card" data-prof="mail">
             <h2><Ic n="external" s={16} /> Email ai pazienti</h2>
-            <p className="para muted">Il testo di serie quando mandi i PDF dalla cartella del paziente (scheda «PDF» → «Invia per email»). <b>{'{nome}'}</b> diventa il nome del paziente, <b>{'{professionista}'}</b> il tuo nome. I PDF partono sempre protetti da password.</p>
-            <label className="fld"><span>Oggetto</span><input className="inp" value={v.mailSubj || ''} onChange={S('mailSubj')} placeholder={DEFAULT_SUBJ} maxLength={160} data-f="mailSubj" /></label>
-            <label className="fld"><span>Testo</span><textarea className="inp" rows={6} value={v.mailBody || ''} onChange={S('mailBody')} placeholder={DEFAULT_BODY} maxLength={2000} data-f="mailBody" /></label>
-            {healthWords((v.mailSubj || '') + ' ' + (v.mailBody || '')).length > 0
-              ? <div className="callout warn"><Ic n="alert" s={14} /><span>Togli le parole che riguardano la salute ({healthWords((v.mailSubj || '') + ' ' + (v.mailBody || '')).join(', ')}): oggetto e testo dell’email non sono protetti.</span></div>
-              : <p className="hint">Lascia vuoto per usare il testo di serie. Niente dati sulla salute: oggetto e testo non sono protetti, solo i PDF allegati lo sono.</p>}
+            <label className="fld"><span>La tua email <small>(mittente dei PDF che mandi ai pazienti)</small></span>
+              <input className="inp" type="email" inputMode="email" value={v.mailFrom || ''} onChange={S('mailFrom')} placeholder="es. tuonome@gmail.com" maxLength={120} autoComplete="email" data-f="mailFrom" />
+            </label>
+            <div className="sw-row">
+              <Switch on={v.mailCopy !== false} onChange={(on) => change({ ...v, mailCopy: on })} label="Copia nascosta a te" id="mail-copy" />
+              <label htmlFor="mail-copy">Mandami una copia nascosta (Ccn) di ogni invio</label>
+            </div>
+            <p className="para muted">Bozze dell’email, una per tipo di documento: si sceglie da sola in base ai PDF che mandi. <b>{'{nome}'}</b> diventa il nome del paziente, <b>{'{professionista}'}</b> il tuo nome. Lascia vuoto per usare la bozza di serie.</p>
+            <div className="seg" role="group" aria-label="Bozza">
+              {TPL_KINDS.map(([k, l]) => <button type="button" key={k} className={cx('seg-b', tplTab === k && 'on')} onClick={() => setTplTab(k)} data-tpl-tab={k}>{l}</button>)}
+            </div>
+            <label className="fld"><span>Oggetto</span><input className="inp" value={tplCur.subj} onChange={(e) => setTpl({ subj: e.target.value })} placeholder={DEFAULT_TPL[tplTab].subj} maxLength={160} data-f="tpl-subj" /></label>
+            <label className="fld"><span>Testo</span><textarea className="inp" rows={7} value={tplCur.body} onChange={(e) => setTpl({ body: e.target.value })} placeholder={DEFAULT_TPL[tplTab].body} maxLength={2000} data-f="tpl-body" /></label>
+            {healthWords(tplCur.subj + ' ' + tplCur.body).length > 0
+              ? <div className="callout warn"><Ic n="alert" s={14} /><span>Togli le parole che riguardano la salute ({healthWords(tplCur.subj + ' ' + tplCur.body).join(', ')}): oggetto e testo dell’email non sono protetti.</span></div>
+              : <p className="hint">Niente dati sulla salute: oggetto e testo non sono protetti, solo i PDF allegati lo sono.</p>}
           </section>
 
           <section className="card" data-prof="studi" id="prof-studi">

@@ -48,7 +48,7 @@ async function open(withClaude) {
     if (!localStorage.getItem('test.seeded')) {
       localStorage.setItem('test.seeded', '1');
       localStorage.setItem('studio.setup.v1', '1');
-      localStorage.setItem('studio.prac.v1', JSON.stringify({ name: 'Dott. Prova', studio: 'Studio Test' }));
+      localStorage.setItem('studio.prac.v1', JSON.stringify({ name: 'Dott. Prova', studio: 'Studio Test', mailTpl: { train: { subj: 'Scheda nuova per {nome}', body: 'Ciao {nome}, ecco la scheda. {professionista}' } } }));
       for (const k of ['home', 'folder', 'lib']) localStorage.setItem('studio.tour.' + k, '1');
       localStorage.setItem('studio.patients.v1', JSON.stringify(paz));
     }
@@ -85,7 +85,8 @@ async function open(withClaude) {
   await page.click('[data-mail-open]');
   await page.waitForSelector('[data-mail]');
   ok(await page.locator('[data-mail-nogmail]').isVisible() && !(await page.locator('[data-mail-how="gmail"]').count()), 'A. fuori da Claude: niente Gmail, lo spiega');
-  ok(await page.locator('[data-mail-how="eml"]').isDisabled() && /indirizzo email valido.*verifica.*consenso/.test(await page.locator('[data-mail-miss]').innerText()), 'A2. senza indirizzo, verifica e consenso non si invia (e dice cosa manca)');
+  ok(await page.locator('[data-mail-how="eml"]').isDisabled() && /la tua email \(mittente\).*email del paziente.*verifica.*consenso/.test(await page.locator('[data-mail-miss]').innerText()), 'A2. senza la tua email, quella del paziente, verifica e consenso non si invia (e dice cosa manca)');
+  await page.fill('[data-mail-from]', 'dott.prova@esempio.it');
   await page.fill('[data-mail-to]', 'mario.rossi@esempio');
   await page.check('[data-mail-check]');
   await page.check('[data-mail-consent]');
@@ -94,7 +95,12 @@ async function open(withClaude) {
   ok(!(await page.locator('[data-mail-check]').isChecked()), 'A4. cambiando indirizzo la verifica va rifatta');
   await page.check('[data-mail-check]');
   ok(await page.locator('[data-mail-how="eml"]').isEnabled(), 'A5. con indirizzo, verifica, consenso e PDF scelto si può inviare');
-  ok(/Documenti da Dott\. Prova/.test(await page.locator('[data-mail-subj]').inputValue()) && /Gentile Mario/.test(await page.locator('[data-mail-body]').inputValue()), 'B. oggetto e testo di serie con i nomi');
+  ok(/Documenti da Dott\. Prova/.test(await page.locator('[data-mail-subj]').inputValue()) && /Gentile Mario/.test(await page.locator('[data-mail-body]').inputValue()), 'B. oggetto e testo di serie con i nomi (bozza «Altri documenti»)');
+  await page.click('[data-mail-tpl="diet"]');
+  ok(/Il tuo piano alimentare – Dott\. Prova/.test(await page.locator('[data-mail-subj]').inputValue()) && /piano alimentare/.test(await page.locator('[data-mail-body]').inputValue()), 'B1. bozza per le diete');
+  await page.click('[data-mail-tpl="train"]');
+  ok((await page.locator('[data-mail-subj]').inputValue()) === 'Scheda nuova per Mario' && /Ciao Mario, ecco la scheda\. Dott\. Prova/.test(await page.locator('[data-mail-body]').inputValue()), 'B1b. bozza per le schede scritta nel Profilo');
+  await page.click('[data-mail-tpl="altro"]');
   ok(!(await page.locator('[data-mail-warn]').count()), 'B2. testo di serie senza parole sulla salute');
   await page.fill('[data-mail-subj]', 'La tua dieta');
   ok(await page.locator('[data-mail-warn]').isVisible() && /dieta/.test(await page.locator('[data-mail-warn]').innerText()), 'B3. «dieta» nell’oggetto: avviso');
@@ -107,7 +113,7 @@ async function open(withClaude) {
   const emlPath = path.join(out, 'email-bozza.eml');
   await d.saveAs(emlPath);
   const eml = fs.readFileSync(emlPath, 'latin1');
-  ok(/\.eml$/.test(d.suggestedFilename()) && /^X-Unsent: 1\r\n/.test(eml) && /\r\nTo: mario\.rossi@esempio\.it\r\n/.test(eml), 'D. bozza .eml (X-Unsent) per il programma di posta');
+  ok(/\.eml$/.test(d.suggestedFilename()) && /^X-Unsent: 1\r\n/.test(eml) && /\r\nFrom: dott\.prova@esempio\.it\r\n/.test(eml) && /\r\nTo: mario\.rossi@esempio\.it\r\n/.test(eml) && /\r\nBcc: dott\.prova@esempio\.it\r\n/.test(eml), 'D. bozza .eml (X-Unsent): da te, al paziente, copia nascosta a te');
   ok(!/Rossi Mario|Colazione/.test(eml), 'D2. nel file .eml il contenuto del PDF non si legge');
   const m = /filename="([^"]+)"[^\r\n]*\r\n\r\n([A-Za-z0-9+/=\r\n]+?)\r\n--/.exec(eml);
   const att = m ? Buffer.from(m[2].replace(/\r\n/g, ''), 'base64') : Buffer.alloc(0);
@@ -122,12 +128,13 @@ async function open(withClaude) {
   ok(/per email il/.test(await page.locator('[data-doc]').innerText()), 'E2. nella lista il PDF risulta mandato');
   const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('studio.patients.v1'))[0]);
   ok(rec.anam && rec.anam.email === 'mario.rossi@esempio.it' && rec.anam.mailOk === today && rec.anam.mailCheck === today, 'F. indirizzo, consenso e verifica salvati nell’anamnesi con la data di oggi');
+  ok((await page.evaluate(() => JSON.parse(localStorage.getItem('studio.prac.v1')).mailFrom)) === 'dott.prova@esempio.it', 'F1. la tua email si salva nel Profilo');
   ok(rec.mail && rec.mail.pass === pass && rec.mail.log.length === 1 && rec.mail.log[0].how === 'eml' && rec.mail.log[0].to === 'mario.rossi@esempio.it', 'F2. password e registro degli invii nella cartella');
-  ok(!(await page.evaluate(() => ['sd.prot.v1', 'sd.foods.v1', 'schede.v1.protocols', 'studio.prac.v1'].some((k) => /mario\.rossi|esempio\.it/.test(localStorage.getItem(k) || '')))), 'F3. indirizzo e password non finiscono in libreria o profilo');
+  ok(!(await page.evaluate(() => ['sd.prot.v1', 'sd.foods.v1', 'schede.v1.protocols', 'studio.prac.v1'].some((k) => /mario\.rossi/.test(localStorage.getItem(k) || '')))), 'F3. l’indirizzo del paziente non finisce in libreria o profilo');
   // seconda volta: tutto già pronto, stessa password; «Solo PDF protetti»
   await page.click('[data-mail-open]');
   await page.waitForSelector('[data-mail]');
-  ok((await page.locator('[data-mail-to]').inputValue()) === 'mario.rossi@esempio.it' && (await page.locator('[data-mail-check]').isChecked()) && (await page.locator('[data-mail-consent]').isChecked()) && (await page.locator('[data-mail-pass]').innerText()).trim() === pass, 'G. la volta dopo indirizzo, verifica, consenso e password sono già lì');
+  ok((await page.locator('[data-mail-from]').inputValue()) === 'dott.prova@esempio.it' && (await page.locator('[data-mail-to]').inputValue()) === 'mario.rossi@esempio.it' && (await page.locator('[data-mail-check]').isChecked()) && (await page.locator('[data-mail-consent]').isChecked()) && (await page.locator('[data-mail-pass]').innerText()).trim() === pass, 'G. la volta dopo indirizzo, verifica, consenso e password sono già lì');
   const dl2 = page.waitForEvent('download');
   await page.click('[data-mail-how="pdf"]');
   const d2 = await dl2;
@@ -150,6 +157,7 @@ async function open(withClaude) {
   await page.click('[data-doc-mail]');
   await page.waitForSelector('[data-mail-how="gmail"]');
   ok(await page.locator('[data-mail-how="gmail-bozza"]').isVisible(), 'J. dentro Claude con Gmail: «Invia con Gmail» e «Bozza in Gmail»');
+  await page.fill('[data-mail-from]', 'dott.prova@esempio.it');
   await page.fill('[data-mail-to]', 'mario.rossi@esempio.it');
   await page.check('[data-mail-check]');
   await page.check('[data-mail-consent]');
@@ -158,14 +166,14 @@ async function open(withClaude) {
   await page.evaluate(() => { window.__fail = 'needs_reauth'; });
   await page.click('[data-mail-how="gmail"]');
   await page.waitForSelector('[data-mail-err]');
-  ok(/ricollega Gmail/.test(await page.locator('[data-mail-err]').innerText()), 'K. Gmail da ricollegare: lo dice e non chiude');
+  ok(/ricollega Gmail/.test(await page.locator('[data-mail-err]').innerText()) && /needs_reauth/.test(await page.locator('[data-mail-det]').innerText()), 'K. Gmail da ricollegare: lo dice (con il dettaglio tecnico) e non chiude');
   ok((await page.evaluate(() => JSON.parse(localStorage.getItem('studio.patients.v1'))[0].mail.log.length)) === 0, 'K2. invio fallito: niente nel registro');
   await page.evaluate(() => { window.__fail = null; });
   await page.click('[data-mail-how="gmail"]');
   await page.waitForSelector('[data-mail-done="gmail"]');
   const calls = await page.evaluate(() => window.__calls);
   const c = calls[calls.length - 1];
-  ok(c.server === 'Gmail' && c.tool === 'send_message' && c.input.to[0] === 'mario.rossi@esempio.it' && /Gentile Mario/.test(c.input.body), 'L. invio con Gmail: destinatario e testo');
+  ok(c.server === 'Gmail' && c.tool === 'send_message' && c.input.to[0] === 'mario.rossi@esempio.it' && c.input.bcc && c.input.bcc[0] === 'dott.prova@esempio.it' && /Gentile Mario/.test(c.input.body), 'L. invio con Gmail: destinatario, copia nascosta a te e testo');
   const a = c.input.attachments || [];
   ok(a.length === 1 && a[0].mimeType === 'application/pdf' && checkPdf(Buffer.from(a[0].content, 'base64'), pass, 'gmail'), 'L2. a Gmail arriva solo il PDF cifrato');
   ok(await page.locator('[data-mail-done] a[href^="https://mail.google.com/"]').isVisible(), 'L3. collegamento al messaggio in Gmail');

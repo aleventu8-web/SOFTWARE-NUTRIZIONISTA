@@ -1134,3 +1134,4 @@ button.mb-row:hover{background:var(--line2)}
 .chipb.wip.on{background:#fef3c7;color:#92400e}
 .found-x{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:2px;border:0;border-radius:50%;background:transparent;color:var(--mut);vertical-align:middle;padding:0}
 .found-x:hover{background:var(--bad-l);color:var(--bad)}
+.mail-det{display:block;margin-top:4px;font-size:11.5px;opacity:.8;word-break:break-word}

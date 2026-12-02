@@ -8,10 +8,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Ic, Modal, cx, toast } from './ui.jsx';
 import { fmtDay, todayStamp } from './util.js';
-import { readMail, readPrac } from './data.js';
+import { readMail, readPrac, writePrac } from './data.js';
 import { saveFile, saveMessage } from './host.js';
 import { protectPdf, newDocPassword } from '../../src/pdfcrypt.js';
-import { DEFAULT_SUBJ, DEFAULT_BODY, fillTemplate, isEmail, healthWords, attachNames, buildEml, mailConnector, resetConnector, gmailSend, gmailError } from './mail.js';
+import { fillTemplate, isEmail, healthWords, attachNames, buildEml, mailConnector, resetConnector, gmailSend, gmailError, errDetail, tplKind, tplOf, TPL_KINDS } from './mail.js';
 
 const HOW = {
   gmail: 'Inviata con Gmail',
@@ -35,8 +35,16 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   const [consent, setConsent] = useState(!!a.mailOk);
   const [sel, setSel] = useState(() => new Set(pre && pre.length ? pre : files.slice(-1).map((f) => f.id)));
   const [pass, setPass] = useState(mail.pass || newDocPassword());
-  const [subj, setSubj] = useState(fillTemplate(prac.mailSubj || DEFAULT_SUBJ, { nome: first, professionista: prac.name }));
-  const [body, setBody] = useState(fillTemplate(prac.mailBody || DEFAULT_BODY, { nome: first, professionista: prac.name }));
+  // mittente: l'email scritta nel Profilo (se manca si chiede qui e si salva nel Profilo)
+  const [from, setFrom] = useState(prac.mailFrom || '');
+  const [copyMe, setCopyMe] = useState(prac.mailCopy !== false);
+  const fill = (t) => fillTemplate(t, { nome: first, professionista: prac.name });
+  const kind0 = tplKind(files.filter((f) => (pre && pre.length ? pre : files.slice(-1).map((x) => x.id)).includes(f.id)));
+  const [kind, setKind] = useState(kind0);
+  const [subj, setSubj] = useState(fill(tplOf(prac, kind0).subj));
+  const [body, setBody] = useState(fill(tplOf(prac, kind0).body));
+  const [edited, setEdited] = useState(false);
+  const [detail, setDetail] = useState('');
   const [conn, setConn] = useState(undefined); // undefined: sto controllando; null: Gmail non disponibile
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
@@ -44,10 +52,15 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   useEffect(() => { let on = true; mailConnector().then((c) => on && setConn(c)); return () => { on = false; }; }, []);
 
   const chosen = files.filter((f) => sel.has(f.id));
+  // la bozza segue i PDF scelti (diete, schede o altro) finché non cambi tu il testo
+  const applyTpl = (k) => { setKind(k); setSubj(fill(tplOf(prac, k).subj)); setBody(fill(tplOf(prac, k).body)); setEdited(false); };
+  const autoKind = tplKind(chosen);
+  useEffect(() => { if (!edited && chosen.length && autoKind !== kind) applyTpl(autoKind); }, [autoKind]); // eslint-disable-line react-hooks/exhaustive-deps
   const names = useMemo(() => attachNames(chosen), [chosen.map((f) => f.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const warn = healthWords(subj + ' ' + body);
   const missing = [
-    !isEmail(to) && 'un indirizzo email valido',
+    !isEmail(from) && 'la tua email (mittente)',
+    !isEmail(to) && 'l’email del paziente',
     !checked && 'la verifica dell’indirizzo',
     !consent && 'il consenso del paziente',
     !chosen.length && 'almeno un PDF',
@@ -58,6 +71,8 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   // salva subito consenso, verifica e password (anche se poi l'invio non parte): sono dati della cartella
   const persist = (logEntry) => {
     const today = todayStamp();
+    const pr = readPrac();
+    if (pr && (pr.mailFrom !== from.trim() || pr.mailCopy !== copyMe)) writePrac({ ...pr, mailFrom: from.trim(), mailCopy: copyMe });
     const anamPatch = { email: to.trim(), mailOk: consent ? a.mailOk || today : '', mailCheck: checked ? (a.mailCheck && to.trim() === (a.email || '') ? a.mailCheck : today) : '' };
     onSave(anamPatch, { pass, log: logEntry ? [...mail.log, logEntry] : mail.log });
   };
@@ -67,6 +82,7 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   const run = async (how) => {
     if (!ready) return;
     setErr('');
+    setDetail('');
     setBusy(how);
     let list;
     try {
@@ -74,15 +90,16 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
     } catch (e) {
       setBusy('');
       setErr('Non riesco a proteggere il PDF: ' + e.message + '. Esportalo di nuovo dal piano e riprova.');
+      setDetail(errDetail(e));
       return;
     }
     try {
       if (how === 'gmail' || how === 'gmail-bozza') {
-        const r = await gmailSend(conn, how === 'gmail' ? 'send' : 'draft', { to: to.trim(), subject: subj, text: body, files: list });
+        const r = await gmailSend(conn, how === 'gmail' ? 'send' : 'draft', { to: to.trim(), bcc: copyMe ? from.trim() : '', subject: subj, text: body, files: list });
         persist(entry(how, list));
         setDone({ how, url: r.url });
       } else if (how === 'eml') {
-        const eml = buildEml({ to: to.trim(), subject: subj, text: body, files: list });
+        const eml = buildEml({ to: to.trim(), from: from.trim(), bcc: copyMe ? from.trim() : '', subject: subj, text: body, files: list });
         await saveFile(`Email documenti ${todayStamp()}.eml`, eml);
         persist(entry(how, list));
         setDone({ how });
@@ -96,6 +113,7 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
         if (e && (e.code === 'server_not_connected' || e.code === 'needs_reauth')) resetConnector();
         setErr(gmailError(e));
       } else setErr(saveMessage(e));
+      setDetail(errDetail(e));
       persist(null);
     } finally {
       setBusy('');
@@ -137,12 +155,21 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
       }
     >
       <div className="mail" data-mail>
-        {err && <div className="callout bad" role="alert" data-mail-err><Ic n="alert" s={14} /><span>{err}</span></div>}
+        {err && <div className="callout bad" role="alert" data-mail-err><Ic n="alert" s={14} /><span>{err}{detail ? <small className="mail-det" data-mail-det>Dettaglio tecnico: {detail}</small> : null}</span></div>}
         {busy && <p className="hint" aria-live="polite">Proteggo i PDF con la password…</p>}
 
         <section className="mail-sec">
+          <h3>{step(isEmail(from))} Da</h3>
+          <label className="fld"><span>La tua email <small>(mittente: si salva nel Profilo e la usi sempre)</small></span>
+            <input className="inp" type="email" inputMode="email" value={from} onChange={(e) => setFrom(e.target.value)} placeholder="es. tuonome@gmail.com" autoComplete="email" data-mail-from />
+          </label>
+          <label className="chk"><input type="checkbox" checked={copyMe} onChange={(e) => setCopyMe(e.target.checked)} data-mail-copy /><span>Mandami una copia nascosta (Ccn) di ogni invio <small>(resta come ricevuta nella tua casella)</small></span></label>
+          {conn && <p className="hint">Con Gmail l’email parte dall’account Gmail collegato a Claude: deve essere questo indirizzo.</p>}
+        </section>
+
+        <section className="mail-sec">
           <h3>{step(isEmail(to) && checked)} A chi</h3>
-          <label className="fld"><span>Email del paziente</span>
+          <label className="fld"><span>Email del paziente <small>(destinatario)</small></span>
             <input className="inp" type="email" inputMode="email" value={to} onChange={(e) => { setTo(e.target.value); if (e.target.value.trim() !== (a.email || '')) setChecked(false); }} placeholder="es. nome@email.it" autoComplete="off" data-mail-to />
           </label>
           <label className="chk"><input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} data-mail-check />
@@ -185,11 +212,14 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
 
         <section className="mail-sec">
           <h3>{step(!warn.length)} Messaggio</h3>
-          <label className="fld"><span>Oggetto</span><input className="inp" value={subj} onChange={(e) => setSubj(e.target.value)} maxLength={160} data-mail-subj /></label>
-          <label className="fld"><span>Testo</span><textarea className="inp" rows={7} value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} data-mail-body /></label>
+          <div className="seg" role="group" aria-label="Bozza">
+            {TPL_KINDS.map(([k, l]) => <button type="button" key={k} className={cx('seg-b', kind === k && 'on')} onClick={() => applyTpl(k)} data-mail-tpl={k}>{l}</button>)}
+          </div>
+          <label className="fld"><span>Oggetto</span><input className="inp" value={subj} onChange={(e) => { setSubj(e.target.value); setEdited(true); }} maxLength={160} data-mail-subj /></label>
+          <label className="fld"><span>Testo</span><textarea className="inp" rows={7} value={body} onChange={(e) => { setBody(e.target.value); setEdited(true); }} maxLength={2000} data-mail-body /></label>
           {warn.length > 0
             ? <div className="callout warn" data-mail-warn><Ic n="alert" s={14} /><span>Nell’oggetto o nel testo ci sono parole che riguardano la salute ({warn.join(', ')}): l’email non è protetta, solo gli allegati lo sono. Meglio toglierle.</span></div>
-            : <p className="hint">Oggetto e testo non sono protetti: niente dati sulla salute, quelli stanno solo nei PDF. Il testo di serie si cambia nel Profilo.</p>}
+            : <p className="hint">Oggetto e testo non sono protetti: niente dati sulla salute, quelli stanno solo nei PDF. Le bozze per diete, schede e altri documenti si cambiano nel Profilo.</p>}
         </section>
 
         <details className="mail-why">

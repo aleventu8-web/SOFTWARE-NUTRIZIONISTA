@@ -63,7 +63,7 @@ export function splitName(full) {
 // ---- profilo professionale ----
 // name, title, studio, contact: intestazione dei PDF (le leggono anche dieta e allenamento); albo: iscrizione all'albo, nei PDF se pdfAlbo;
 // piva, pec: solo per il professionista; studios: gli studi (sedi) in cui lavora, scelti nell'anamnesi di ogni paziente; online: visite a distanza
-export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '', albo: '', pdfAlbo: true, piva: '', pec: '', studios: [], online: true, mailSubj: '', mailBody: '' });
+export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '', albo: '', pdfAlbo: true, piva: '', pec: '', studios: [], online: true, mailSubj: '', mailBody: '', mailFrom: '', mailCopy: true, mailTpl: {} });
 const str60 = (x, n = 60) => clean(x).slice(0, n);
 export const normStudios = (a) => {
   const out = [];
@@ -78,10 +78,20 @@ export const normStudios = (a) => {
   }
   return out.slice(0, 20);
 };
+// bozze dell'email ai pazienti, una per tipo di documento: diet (diete), train (schede di allenamento), altro (anamnesi, relazione…)
+const txt2k = (x, n) => String(x || '').replace(/\r\n?/g, '\n').slice(0, n);
+export const normMailTpl = (t) => {
+  const out = {};
+  for (const k of ['diet', 'train', 'altro']) {
+    const x = t && typeof t === 'object' && t[k] && typeof t[k] === 'object' ? t[k] : {};
+    out[k] = { subj: txt2k(x.subj, 160).replace(/\n/g, ' '), body: txt2k(x.body, 2000) };
+  }
+  return out;
+};
 export const readPrac = () => {
   const p = readJSON(K.prac, null);
   if (!p || typeof p !== 'object') return null;
-  return { ...emptyPrac(), ...p, studios: normStudios(p.studios), pdfAlbo: p.pdfAlbo !== false, online: p.online !== false };
+  return { ...emptyPrac(), ...p, studios: normStudios(p.studios), pdfAlbo: p.pdfAlbo !== false, online: p.online !== false, mailCopy: p.mailCopy !== false, mailTpl: normMailTpl(p.mailTpl) };
 };
 export const writePrac = (p) =>
   writeJSON(K.prac, {
@@ -89,6 +99,7 @@ export const writePrac = (p) =>
     albo: str60(p.albo, 120), pdfAlbo: p.pdfAlbo !== false, piva: str60(p.piva, 20), pec: str60(p.pec, 80),
     studios: normStudios(p.studios), online: p.online !== false,
     mailSubj: str60(p.mailSubj, 160), mailBody: String(p.mailBody || '').replace(/\r\n?/g, '\n').slice(0, 2000),
+    mailFrom: str60(p.mailFrom, 120), mailCopy: p.mailCopy !== false, mailTpl: normMailTpl(p.mailTpl),
   });
 // intestazione vecchia della parte dieta (se c'è già il nome scritto dall'utente, lo propone al primo avvio)
 export const legacyPrac = () => {

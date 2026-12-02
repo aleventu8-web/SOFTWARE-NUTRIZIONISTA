@@ -6,9 +6,35 @@
 // I PDF arrivano qui GIÀ CIFRATI (src/pdfcrypt.js): Gmail e Claude vedono solo il file protetto, l'indirizzo e il testo.
 
 export const MAIL_SERVER = 'Gmail'; // nome del connettore, come dichiarato nel manifest dell'artifact
-export const DEFAULT_SUBJ = 'Documenti da {professionista}';
-export const DEFAULT_BODY =
-  'Gentile {nome},\n\nin allegato trovi i documenti del tuo percorso.\nI file sono protetti: per aprirli usa la password che ti ho comunicato a parte (non è scritta in questa email).\n\nUn saluto,\n{professionista}';
+// bozze di serie, una per tipo: si cambiano nel Profilo («Email ai pazienti»). Niente dati sulla salute: quelli stanno negli allegati.
+export const DEFAULT_TPL = {
+  diet: {
+    subj: 'Il tuo piano alimentare – {professionista}',
+    body: 'Gentile {nome},\n\nin allegato trovi il tuo nuovo piano alimentare.\nIl file è protetto: per aprirlo usa la password che ti ho comunicato a parte (non è scritta in questa email).\n\nSe hai dubbi scrivimi pure.\n\nUn saluto,\n{professionista}',
+  },
+  train: {
+    subj: 'La tua scheda di allenamento – {professionista}',
+    body: 'Ciao {nome},\n\nin allegato trovi la tua nuova scheda di allenamento.\nIl file è protetto: per aprirlo usa la password che ti ho comunicato a parte (non è scritta in questa email).\n\nBuon allenamento!\n{professionista}',
+  },
+  altro: {
+    subj: 'Documenti da {professionista}',
+    body: 'Gentile {nome},\n\nin allegato trovi i documenti del tuo percorso.\nI file sono protetti: per aprirli usa la password che ti ho comunicato a parte (non è scritta in questa email).\n\nUn saluto,\n{professionista}',
+  },
+};
+export const DEFAULT_SUBJ = DEFAULT_TPL.altro.subj;
+export const DEFAULT_BODY = DEFAULT_TPL.altro.body;
+export const TPL_KINDS = [['diet', 'Diete'], ['train', 'Schede di allenamento'], ['altro', 'Altri documenti']];
+// quale bozza usare: diete se sono tutte diete, schede se sono tutte schede, altrimenti quella generica
+export const tplKind = (files) => {
+  const ks = [...new Set((files || []).map((f) => (f.kind === 'diet' || f.kind === 'train' ? f.kind : 'altro')))];
+  return ks.length === 1 ? ks[0] : 'altro';
+};
+// la bozza del Profilo per quel tipo (vuota = quella di serie; per «altro» vale anche il vecchio testo unico)
+export const tplOf = (prac, kind) => {
+  const t = (prac && prac.mailTpl && prac.mailTpl[kind]) || {};
+  const legacy = kind === 'altro' ? { subj: prac && prac.mailSubj, body: prac && prac.mailBody } : {};
+  return { subj: String(t.subj || legacy.subj || '').trim() || DEFAULT_TPL[kind].subj, body: String(t.body || legacy.body || '').trim() ? t.body || legacy.body : DEFAULT_TPL[kind].body };
+};
 
 export const fillTemplate = (tpl, v) => String(tpl || '').replace(/\{(nome|professionista)\}/g, (m, k) => String(v[k] || '').trim());
 export const isEmail = (s) => /^[^\s@<>(),;:"[\]]+@[^\s@<>(),;:"[\]]+\.[a-z]{2,}$/i.test(String(s || '').trim());
@@ -41,13 +67,15 @@ const wrap76 = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 // ---------- file .eml (RFC 5322 / MIME) ----------
 // X-Unsent: 1 → Outlook classico (Windows) e Thunderbird (dalla versione 91) lo aprono come messaggio nuovo da inviare.
 // Altri programmi (Mail del Mac, Outlook nuovo) possono aprirlo come messaggio ricevuto: lì si usa «Inoltra» o si allega il PDF a mano.
-export function buildEml({ to, subject, text, files, date = new Date() }) {
+export function buildEml({ to, from, bcc, subject, text, files, date = new Date() }) {
   const boundary = '----=_Coach_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   const encWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${utf8b64(s)}?=`);
   const ascii = (s) => s.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '');
   const lines = [
     'X-Unsent: 1',
+    ...(from ? [`From: ${from}`] : []),
     `To: ${to}`,
+    ...(bcc ? [`Bcc: ${bcc}`] : []),
     `Subject: ${encWord(subject)}`,
     `Date: ${date.toUTCString().replace('GMT', '+0000')}`,
     'MIME-Version: 1.0',
@@ -114,8 +142,9 @@ export function gmailAttachments(files, fileArgs) {
 }
 
 // mode: 'send' (invia subito) | 'draft' (bozza in Gmail). Restituisce { url } se Gmail dà il collegamento al messaggio.
-export async function gmailSend(conn, mode, { to, subject, text, files }) {
+export async function gmailSend(conn, mode, { to, bcc, subject, text, files }) {
   const input = { to: [to], subject, body: text, attachments: gmailAttachments(files, conn.fileArgs) };
+  if (bcc && bcc !== to) input.bcc = [bcc];
   const r = await conn.m.callTool(MAIL_SERVER, mode === 'send' ? 'send_message' : 'create_draft', input, { cache: false });
   const p = r && r.payload && typeof r.payload === 'object' ? r.payload : {};
   const url = typeof p.viewUrl === 'string' && /^https:\/\/mail\.google\.com\//.test(p.viewUrl) ? p.viewUrl : '';
@@ -123,6 +152,7 @@ export async function gmailSend(conn, mode, { to, subject, text, files }) {
 }
 
 // errore del connettore → frase per l'utente (codici della capability `mcp`)
+export const errDetail = (e) => [e && e.code, e && e.server, e && e.message].filter(Boolean).join(' · ').slice(0, 400);
 export function gmailError(e) {
   const c = e && e.code;
   if (c === 'too_big') return e.message;
