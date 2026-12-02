@@ -1,7 +1,7 @@
 // build.mjs — compila tutto in un unico file HTML autosufficiente (dist/index.html)
 import { build } from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
-import { APP_CSS, CS_CSS } from './src/style.js';
+import { APP_CSS, CS_CSS, PG_CSS } from './src/style.js';
 
 const CDN = process.argv.includes('--cdn');
 const ROOT = new URL('../', import.meta.url).pathname; // il progetto dieta (contiene pdfmake e i font Poppins)
@@ -34,7 +34,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Schede di allenamento — prototipo</title>
-<style>${FONT_CSS}${APP_CSS}${CS_CSS}</style>
+<style>${FONT_CSS}${APP_CSS}${CS_CSS}${PG_CSS}</style>
 </head>
 <body>
 <div id="root"></div>

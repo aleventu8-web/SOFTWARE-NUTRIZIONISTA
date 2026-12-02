@@ -1,4 +1,4 @@
-// Fogli di stile: APP_CSS (interfaccia), CS_CSS (scheda cliente), DOC_CSS (documento scaricabile)
+// Fogli di stile: APP_CSS (interfaccia), CS_CSS (scheda cliente), DOC_CSS (documento scaricabile), PG_CSS (vista Paziente a pagine A4)
 
 export const CS_CSS = `
 .cs tr.chg td,.cs tr.chg td b{color:#c62828}
@@ -797,4 +797,69 @@ button.chip.var-pick.flagged{border-color:#ecd9a0;color:var(--warn)}
 @media(max-width:640px){.auto .grid2{grid-template-columns:1fr}}
 
 
+`;
+
+// Vista Paziente a pagine A4 (clientpaged.js + src/paginate.js): misure in punti come in pdf.js.
+// pdfmake moltiplica l'interlinea per quella di Poppins (1,4): 1.22 → 1.708, 1.3 → 1.82, 1.15 → 1.61.
+// I contenitori sono colonne flex perché in pdfmake i margini fra blocchi si sommano invece di fondersi.
+export const PG_CSS = `
+.client-prev .pg-outer{position:relative;width:100%;max-width:794px;margin:0 auto}
+.pg-in{position:relative;transform-origin:0 0}
+.pg-sheet{position:absolute;left:0;background:#fff;border-radius:3px;box-shadow:0 1px 3px rgba(0,0,0,.12),0 10px 30px rgba(0,0,0,.12)}
+.pg-foot{position:absolute;display:grid;grid-template-columns:1fr auto 1fr;gap:8pt;border-top:.5pt solid #dbe2e9;padding-top:5pt;font:7.5pt/1.708 'Poppins',system-ui,sans-serif;color:#5b6a79}
+.pg-foot .c{text-align:center;white-space:nowrap}
+.pg-foot .r{text-align:right}
+.pg-flow{position:relative;z-index:1}
+.cs.pdfish{max-width:none;margin:0;font:10pt/1.708 'Poppins',system-ui,sans-serif;color:#18222d;display:flex;flex-direction:column}
+.cs.pdfish .pd-grp,.cs.pdfish .pd-sx,.cs.pdfish .pd-end{display:flex;flex-direction:column}
+.pdfish h1,.pdfish h2,.pdfish h3,.pdfish p,.pdfish ul{margin:0}
+.pdfish .pd-cover{background:#0f766e;color:#fff;padding:18pt 20pt 16pt;margin:0 0 14pt}
+.pdfish .pd-cover .k{font-size:8pt;font-weight:600;color:#d7efec;letter-spacing:1.8pt}
+.pdfish .pd-cover h1{font-size:24pt;font-weight:600;line-height:1.61;margin:5pt 0 3pt}
+.pdfish .pd-cover .m{font-size:9.5pt;color:#e8f6f4}
+.pdfish .pd-legend{font-size:9pt;color:#c62828;margin:0 0 8pt}
+.pdfish .pd-box{padding:6pt 8pt 6pt 10pt;border-left:3pt solid #0f766e;background:#f1f7f6;margin:0 0 10pt;font-size:9.5pt;white-space:normal}
+.pdfish .pd-wnote{background:#fff7e8;border-left-color:#e8a317}
+.pdfish .pd-h2{font-size:9.5pt;font-weight:600;color:#0f766e;letter-spacing:1.1pt;text-transform:uppercase;margin:14pt 0 7pt}
+.pdfish .pd-h2.first{margin-top:4pt}
+.pdfish .pd-h3{font-size:10.5pt;font-weight:600;margin:4pt 0 3pt}
+.pdfish .pd-p,.pdfish .pd-ul{font-size:9.5pt;line-height:1.82;color:#33414e;margin:0 0 6pt}
+.pdfish .pd-ul{padding-left:12pt}
+.pdfish .pd-ul li{margin:0}
+.pdfish .pd-pb{display:block;height:0}
+.pdfish .pd-wk{font-size:18pt;font-weight:600;color:#18222d;margin:0 0 4pt}
+.pdfish .pd-wk.has-sub{margin-bottom:1pt}
+.pdfish .pd-wsub{font-size:9pt;color:#5b6a79;margin:0 0 4pt}
+.pdfish .pd-wline{display:block;height:2pt;margin:0 0 8pt;border-top:1.6pt solid #0f766e}
+.pdfish .pd-sess{font-size:12.5pt;font-weight:600;margin:10pt 0 3pt;display:block}
+.pdfish .pd-dur{font-size:9pt;color:#5b6a79;font-weight:400;white-space:pre}
+.pdfish .pd-snote{font-size:9.5pt;font-style:italic;color:#5b6a79;margin:0 0 5pt}
+.pdfish .pd-t{width:100%;table-layout:fixed;border-collapse:collapse;margin:0 0 6pt;font-size:9.5pt}
+.pdfish .pd-t.part{margin:0}
+.pdfish .pd-t.part.last{margin-bottom:6pt}
+.pdfish .pd-t[data-kn]{margin:0}
+.pdfish .pd-t th{background:#0f766e;color:#fff;font-size:8.5pt;font-weight:600;padding:4.5pt 5pt;text-align:center}
+.pdfish .pd-t th.ex{text-align:left}
+.pdfish .pd-t td{padding:4.5pt 5pt;text-align:center;vertical-align:top;border-top:.4pt solid #dbe2e9}
+.pdfish .pd-t thead + tbody tr:first-child td,.pdfish .pd-t.part tbody tr:first-child td{border-top:.4pt solid #dbe2e9}
+.pdfish .pd-t thead + tbody tr:first-child td{border-top:0}
+.pdfish .pd-t td.n{color:#5b6a79;font-weight:600}
+.pdfish .pd-t td.ex{text-align:left}
+.pdfish .pd-t tr.gi td.ex{padding-left:15pt}
+.pdfish .pd-t tr.gh td{background:#e3f4f2}
+.pdfish .pd-t tr.gh td.n{color:#0f766e}
+.pdfish .pd-t tr.tx td{background:#fff7e8;text-align:left;font-size:9pt;color:#5b6a79}
+.pdfish .pd-t tr.tx td b{display:block;font-size:9.5pt;color:#18222d}
+.pdfish .pd-exname{font-size:10pt;font-weight:600}
+.pdfish .pd-exn{font-size:8.5pt;color:#5b6a79;margin-top:1pt}
+.pdfish .pd-exn.int{color:#0f766e}
+.pdfish .pd-t tr.chg td,.pdfish .pd-t tr.chg td b,.pdfish .pd-t tr.chg .pd-exn{color:#c62828}
+.pdfish .pd-exw{display:flex;gap:8pt;align-items:flex-start}
+.pdfish .pd-exw > div{min-width:0;flex:1}
+.pdfish .pd-xi{flex:none;display:block;width:34pt;height:34pt;object-fit:contain}
+.pdfish .pd-end{margin:16pt 0 0;font-size:8.5pt;color:#5b6a79}
+.pdfish .pd-endline{display:block;border-top:.6pt solid #dbe2e9;margin:0 0 8pt}
+.pdfish .pd-end .tip{font-size:9.5pt;color:#18222d;margin:0 0 3pt}
+.pdfish .pd-end .ref{font-size:8pt}
+.pdfish .pd-end b{font-size:10pt;color:#18222d;margin-top:8pt}
 `;

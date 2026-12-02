@@ -112,7 +112,7 @@ await rowC.locator('[data-intensity]').fill('pendenza 10%, 5,5 km/h'); await row
 const bc = (await plans())[0].sessions[0].blocks.at(-1);
 ok(bc.role === 'cardio' && bc.sets === 1 && JSON.stringify(bc.fixed.reps) === '[30,30]' && bc.intensity === 'pendenza 10%, 5,5 km/h', 'AC2. salvati 30 minuti per tutte le settimane e l’intensità');
 await page.locator('.seg button:has-text("Paziente")').click(); await T(500);
-const cv = await page.locator('.cs-t').first().innerText();
+const cv = await page.locator('.pd-t').first().innerText();
 ok(cv.includes('30 min') && cv.includes('pendenza 10%, 5,5 km/h'), 'AC3. vista Paziente: «30 min» e l’intensità sotto il nome');
 await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
 const sets = row0().locator('.c-sets input');
@@ -182,6 +182,18 @@ ok(/borraccia/.test(pgNote.split('\n').find((l) => l.trim()) || ''), 'AE2c. «Nu
 const pgPr = pagesAll.find((x) => /PRINCIPI DELL'ALLENAMENTO/.test(x)) || '';
 ok(/Progressione/.test(pgPr), 'AE2d. un titolo resta sulla stessa pagina del suo primo testo');
 ok(/2 mesi · dal 4 gen 2027 al 3 mar 2027/.test(txtAll) && /4 settimane · dal 4 mar 2027 al 31 mar 2027/.test(txtAll), 'AE2b. con «Mostra durata e date» il PDF le scrive sotto ogni scheda');
+// vista Paziente a pagine A4: stesse pagine del PDF, ogni scheda sulla stessa pagina
+await page.locator('.seg button:has-text("Paziente")').click(); await page.waitForSelector('.pg-sheet'); await page.evaluate(() => document.fonts.ready); await T(400);
+const vp = await page.evaluate(() => {
+  const sheets = [...document.querySelectorAll('.pg-sheet')].map((s) => s.getBoundingClientRect());
+  const at = (el) => sheets.findIndex((r) => el.getBoundingClientRect().top >= r.top - 1 && el.getBoundingClientRect().top < r.bottom);
+  return { n: +document.querySelector('.pg-outer').dataset.pages, wk: [...document.querySelectorAll('.pdfish .pd-wk')].map((e) => [e.textContent.trim(), at(e)]), h2: [...document.querySelectorAll('.pdfish .pd-h2')].map((e) => [e.textContent.trim().toUpperCase(), at(e)]) };
+});
+ok(vp.n === pagesAll.filter((x) => x.trim()).length, `AE7. vista Paziente a pagine: ${vp.n} pagine come il PDF (${pagesAll.filter((x) => x.trim()).length})`);
+const badPg = [...vp.wk, ...vp.h2].filter(([t, i]) => !(pagesAll[i] || '').includes(t));
+ok(badPg.length === 0, 'AE8. ogni scheda e ogni titolo sono sulla stessa pagina della vista e del PDF' + (badPg.length ? ': ' + badPg.map((x) => x.join('@')).join(', ') : ''));
+ok((await page.locator('.pg-foot').first().innerText()).includes('VERDI') || (await page.locator('.pg-foot').first().innerText()).includes('Verdi'), 'AE9. piè di pagina con il nome, come nel PDF');
+await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
 await page.click('[data-pdf-weeks]'); await T(200);
 const [dlW] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('.menu .mi:has-text("Solo scheda 3")').click()]);
 ok(/^ALLENAMENTO - VERDI ANNA - \d{4} \d{2} - SCHEDA 3\.pdf$/.test(dlW.suggestedFilename()), 'AE3. PDF di una scheda sola, col numero nel nome: ' + dlW.suggestedFilename());

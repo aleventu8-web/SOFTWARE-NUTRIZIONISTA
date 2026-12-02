@@ -116,7 +116,7 @@ function optHead(letter, title, nut) {
     margin: [0, 8, 0, 3],
   };
 }
-function countRows(b) {
+export function countRows(b) {
   let n = 0;
   const w = (x) => {
     if (x.hidden) return;

@@ -6,26 +6,37 @@ import { PortionsSwitch } from './portions.jsx';
 import { portionMode } from '../occhio.js';
 import { ops } from '../store.js';
 import { fmtDate } from '../dates.js';
+import { makePaged } from '../paginate.js';
+
+// fogli A4 con i margini e il piè di pagina del PDF (src/pdf.js: pageMargins [44, 50, 44, 60])
+const Paged = makePaged(React);
+const MARGINS = [44, 50, 44, 60];
 
 export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, setView }) {
   const { doc, db, calc, edit } = useContext(Ctx);
   const bad = calc.warnings.filter((w) => w.type === 'avoid');
   return (
     <div className="work patient">
-      <div className="paper-wrap">
-        <PatientDoc
-          doc={{ ...doc, patient: { ...doc.patient, date: fmtDate(doc.patient.date) } }}
-          db={db}
-          calc={calc}
-          withGrams={withGrams}
-          prac={prac}
-        />
+      <div className="paper-wrap" data-paged>
+        <Paged
+          margins={MARGINS}
+          foot={{ left: [prac.name, prac.title].filter(Boolean).join(' · '), center: doc.patient.name || '' }}
+        >
+          <PatientDoc
+            doc={{ ...doc, patient: { ...doc.patient, date: fmtDate(doc.patient.date) } }}
+            db={db}
+            calc={calc}
+            withGrams={withGrams}
+            prac={prac}
+            paged
+          />
+        </Paged>
       </div>
       <aside className="p-side">
         <div className="sum-card" data-tour="p-opts">
           <span className="eyebrow">Esporta per il paziente</span>
           <p className="muted">
-            Questa è l'anteprima del PDF: contiene solo parte generale, alimenti con grammature o misure casalinghe,
+            Questa è l'anteprima del PDF, divisa in pagine come il file: contiene solo parte generale, alimenti con grammature o misure casalinghe,
             testi e (se attive) le note finali. Calorie e valori nutrizionali non compaiono, a meno che tu li attivi qui
             sotto.
           </p>

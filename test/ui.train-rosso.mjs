@@ -65,7 +65,7 @@ ok((await row2.getAttribute('data-chg')) === 'manual', 'E. «Segna in rosso» su
 // vista Paziente
 await page.locator('.seg button:has-text("Paziente")').click(); await T(800);
 const html = await page.evaluate(() => { const f = document.querySelector('.cs') || document.querySelector('iframe'); return f ? (f.tagName === 'IFRAME' ? f.contentDocument.body.innerHTML : f.innerHTML) : ''; });
-ok(html.includes('cs-legend') && /class="[^"]*chg/.test(html), 'F. vista Paziente: legenda e righe in rosso');
+ok(html.includes('pd-legend') && /class="[^"]*chg/.test(html), 'F. vista Paziente: legenda e righe in rosso');
 await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
 // nascondi il rosso
 await page.click('[data-changes-toggle]'); await T(400);

@@ -140,7 +140,7 @@ I programmi di allenamento: da un protocollo (PPL, Upper/Lower, Full Body…) si
 
 ## 5. Cartelle paziente
 
-Il guscio («Studio»): elenco pazienti con ricerca (Ctrl/Cmd+K) e, per ciascuno, una cartella con sei schede: **Anamnesi**, **Controllo**, **Misurazioni**, **Dieta**, **Allenamento**, **Andamento**.
+Il guscio («Studio»): elenco pazienti con ricerca (Ctrl/Cmd+K) e, per ciascuno, una cartella con sette schede: **Anamnesi**, **Controllo**, **Misurazioni**, **Dieta**, **Allenamento**, **Andamento** (con le foto) e **PDF** (i PDF esportati).
 
 **File** (`studio/src/`)
 
@@ -191,6 +191,8 @@ Chi costruisce cosa e chi lo salva. pdfmake si carica solo alla prima esportazio
 - pdfmake 0.2.7 perde i blocchi `unbreakable` annidati: il codice tiene solo quello più esterno (`flat` in `src/pdf.js`). I test `pdf.all` e `week.pdf` verificano che nessun contenuto vada perso e che non ci siano pagine vuote.
 - Per vedere un PDF in un test si usa `pdftotext -layout` (poppler-utils); per un Excel, LibreOffice (`soffice`) ricalcola le formule e confronta con i valori scritti.
 - I PDF che escono dalla cartella di un paziente hanno solo ciò che serve a lui: vedi le regole di privacy in [CLAUDE.md](../CLAUDE.md).
+- **Vista Paziente = PDF (dal 2/12/2026).** Nella dieta e nell'allenamento la vista Paziente è divisa in fogli A4 con margini, piè di pagina («professionista · titolo», paziente, «Pagina x di n») e interruzioni di pagina uguali al PDF, così il file finito si vede da lì (non c'è un lettore di PDF: niente librerie in più). `src/paginate.js` (puro DOM, usato da tutte e due) sposta i blocchi segnati `data-pu` (non si spezza), `data-kn` (titolo: resta con il blocco dopo), `data-pb` (pagina nuova) con le stesse regole di `pdf.js`: pasto fino a 18 righe intero, altrimenti titolo con il primo blocco (i primi due se il primo è un testo); alternativa con titolo, introduzione e prima opzione insieme, opzioni fino a 14 righe intere; tabelle fino a 12 righe intere; nell'allenamento ogni scheda su una pagina nuova, sedute fino a 16 righe (9 con le immagini) intere, gruppi della parte generale come `genGroups`. Misure in punti come pdfmake: interlinea moltiplicata per quella di Poppins (1,4) e margini che si sommano (contenitori flex). `makePaged(React)` disegna i fogli e rimpicciolisce tutto alla larghezza disponibile. Dieta: `PatientDoc` con `paged` (`src/ui/patientdoc.jsx`, stili `.pdfish` in fondo a `src/styles.css`); allenamento: `schede-allenamento/src/clientpaged.js` (`pagedSheetHtml`, `endHtml`, stili `PG_CSS` in `style.js`). Chi cambia `pdf.js` deve cambiare anche la vista. Test: `ui.paziente-pagine` (stesse pagine e stessi pasti per pagina del PDF, interruzione di pagina, finestra stretta), `ui.train-struttura` AE7–AE9.
+- **PDF salvati nella cartella (dal 2/12/2026).** Ogni PDF esportato dallo Studio (dieta, scheda, anamnesi, relazione, qualunque altro) si archivia nella cartella del paziente aperto, o di quello il cui nome è nel nome del file (`keepPdf` in `studio/src/App.jsx`), nella scheda «PDF» della cartella (`studio/src/Documenti.jsx`): elenco per tipo, «Salva sul computer», «Togli» e «Anteprima (vista Paziente)» che apre il piano nella vista a pagine. I file stanno in IndexedDB `studio-media` (`studio/src/media.js`), solo sul dispositivo.
 
 ## 7. Libreria e copie di sicurezza
 
@@ -258,6 +260,10 @@ Ogni paziente può avere uno stato (`status` nel record di `studio.patients.v1`:
 ## Sedute dell'allenamento come una tabella
 
 Le righe degli esercizi sono compatte (una riga per esercizio, celle accostate). Le celle Esercizio, Serie, Reps, Recupero e RIR/RPE di una seduta formano una griglia (`schede-allenamento/src/grid.jsx`, `GridProvider` attorno all'editor in `App.jsx`): trascinando o con Maiusc+clic si selezionano più celle, Ctrl+C le copia con le tabulazioni (si incollano in Excel), Ctrl+V incolla un blocco copiato da Excel o Fogli Google dalla cella in alto a sinistra, e un valore solo riempie tutte le celle scelte. Incollando un nome nella colonna Esercizio si cerca l'esercizio in libreria (`src/fuzzy.js`). Tutto l'incolla è una sola modifica (`{type:'batch'}` nel riduttore), quindi si annulla in un passo. Frecce su/giù e Invio passano alla cella sotto. Prova: `ui.train-griglia`.
+
+## Foto del paziente nell'Andamento
+
+Nella pagina Andamento, prima dei grafici, il riquadro «Foto» (`studio/src/Foto.jsx`): si caricano più foto alla volta con data, posa (fronte, lato, retro, altro) e nota; si rimpiccioliscono a 1280 px JPEG (più una miniatura da 320 px) per occupare poco; righe per data (le ultime 3, poi «Mostra tutte»), clic per vedere grande, cambiare o togliere; «Confronta» mette fianco a fianco due date nella stessa posa. Le foto sono in IndexedDB `studio-media` (`studio/src/media.js`, archivi `photos` e `files` con indice `pid`), **solo sul dispositivo**: né copie né `db`; si cancellano con il paziente (`deleteAllOf` in `deletePatient`). Prova: `ui.studio-foto`.
 
 ## Primo grafico dell'Andamento: massa grassa e massa muscolare in kg
 

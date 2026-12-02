@@ -1,4 +1,5 @@
-// Vista Paziente: la scheda pulita come la riceve la persona (nessun appunto privato). Qui anche il testo da copiare (WhatsApp) e la pagina stampabile; il PDF vero e proprio è in pdf.js.
+// Vista Paziente: la scheda pulita come la riceve la persona (nessun appunto privato), a pagine A4 come il PDF (clientpaged.js).
+// Qui anche il testo da copiare (WhatsApp) e la pagina stampabile; il PDF vero e proprio è in pdf.js.
 import React, { useMemo, useState } from 'react';
 import { Icon, cx } from './ui.jsx';
 import { weekList, fmtRange, fmtRest, fmtRir, fmtDur, rowCells, planFileName } from './engine.js';
@@ -7,6 +8,12 @@ import { proOf } from './embed.js';
 import { images, blobUrlOf, useExImages } from './eximg.js';
 import { genForClient } from './general.js';
 import { phaseList, phaseOf, onlyText, isWeekly, fmtPhaseDur, fmtDay } from '../../src/phases.js';
+import { makePaged } from '../../src/paginate.js';
+import { pagedSheetHtml, endHtml } from './clientpaged.js';
+
+// fogli A4 con i margini e il piè di pagina del PDF (pdf.js: pageMargins [44, 50, 44, 60])
+const Paged = makePaged(React);
+const MARGINS = [44, 50, 44, 60];
 
 // ---------- utilità ----------
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -196,7 +203,11 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
   const page = isWeekly(plan.params) ? 'Settimane' : 'Schede';
   const im = useExImages();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const html = useMemo(() => clientSheetHtml(plan, allWeeks, 'blob'), [plan, allWeeks, im.rev]);
+  const sheet = useMemo(() => {
+    const pro = proOf(plan);
+    const s = pagedSheetHtml(plan, allWeeks);
+    return { html: s.html + endHtml(s.tip, s.ref, pro), left: [pro.name, pro.web].filter(Boolean).join('  ·  '), who: s.who };
+  }, [plan, allWeeks, im.rev]);
   const hidden = useMemo(() => coachOnlyStats(plan), [plan]);
   const [tw, setTw] = useState(weeks.includes(week) ? week : '1');
   const twSafe = weeks.includes(tw) ? tw : weeks[0];
@@ -257,7 +268,9 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
         </div>
       </aside>
       <div className="client-prev">
-        <div className="paper"><main className="cs" dangerouslySetInnerHTML={{ __html: html }} /></div>
+        <Paged margins={MARGINS} foot={{ left: sheet.left, center: sheet.who }}>
+          <main className="cs pdfish" dangerouslySetInnerHTML={{ __html: sheet.html }} />
+        </Paged>
       </div>
     </div>
   );
