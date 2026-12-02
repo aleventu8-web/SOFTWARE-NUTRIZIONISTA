@@ -92,9 +92,12 @@ export function PatientDialog({ title, initial, yes, onSave, onClose, onDuplicat
 }
 
 // ---------------- elenco pazienti ----------------
+// piani «in sospeso» (in lavorazione, non ancora salvati) di un paziente, per l'elenco
+const wipOf = (p) => [p.dPlans.some((x) => x.draft) && ['diet', 'dieta'], p.tPlans.some((x) => x.draft) && ['train', 'allenamento']].filter(Boolean);
 function Row({ p, sel, onOpen, onNew, late }) {
   const due = isDue(p);
   const empty = !p.dPlans.length && !p.tPlans.length;
+  const wip = wipOf(p);
   return (
     <div className={cx('prow', sel && 'sel', p.status === 'done' && 'finished')} role="button" tabIndex={0} data-pid={p.id}
       onClick={() => onOpen(p.id)}
@@ -107,6 +110,7 @@ function Row({ p, sel, onOpen, onNew, late }) {
           {due && <span className="badge warn"><Ic n="clock" s={11} /> Da ricontrollare</span>}
           {p.status && <span className={cx('badge', 'st-' + statusOf(p).cls)} data-status-badge={p.status}><Ic n={statusOf(p).icon} s={11} /> {statusOf(p).label}</span>}
           {p.status && p.statusNote && <span className="st-note" data-status-note title={p.statusNote}>{p.statusNote}</span>}
+          {wip.length > 0 && <span className="badge draft" data-wip-badge={wip.map((w) => w[0]).join(' ')} title="Piani non ancora salvati: aprili, finiscili e premi «Salva»"><Ic n="edit" s={11} /> In lavorazione: {wip.map((w) => w[1]).join(' e ')}</span>}
           {late && <span className="badge warn" data-late-badge title={'Ultima misurazione: ' + fmtDay(lastVisit(p))}><Ic n="ruler" s={11} /> Ultima visita {fmtDay(lastVisit(p))}</span>}
         </span>
       </div>
@@ -132,10 +136,11 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
   const late = (p) => isLate(p, limitDay);
   // senza visita: prima chi manca da più tempo
   const shown = useMemo(
-    () => (filter === 'due' ? found.filter(isDue) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : filter.startsWith('st:') ? found.filter((p) => (p.status || '') === filter.slice(3)) : found),
+    () => (filter === 'due' ? found.filter(isDue) : filter === 'wip' ? found.filter((p) => wipOf(p).length) : filter === 'late' ? found.filter(late).sort((a, b) => (lastVisit(a) < lastVisit(b) ? -1 : lastVisit(a) > lastVisit(b) ? 1 : 0)) : filter.startsWith('st:') ? found.filter((p) => (p.status || '') === filter.slice(3)) : found),
     [found, filter, limitDay] // eslint-disable-line react-hooks/exhaustive-deps
   );
   const dueCount = useMemo(() => list.filter(isDue).length, [list]);
+  const wipCount = useMemo(() => list.filter((p) => wipOf(p).length).length, [list]);
   const stCount = useMemo(() => Object.fromEntries(STATUS.map((st) => [st.id, list.filter((p) => (p.status || '') === st.id).length])), [list]);
   const anyStatus = STATUS.some((st) => st.id && stCount[st.id]);
   const lateCount = useMemo(() => list.filter(late).length, [list, limitDay]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -184,6 +189,11 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
           <button type="button" className={cx('chipb', filter === 'late' && 'on')} onClick={() => setFilter(filter === 'late' ? 'all' : 'late')} disabled={!lateCount} title="Pazienti con l’ultima misurazione di più di 2 mesi fa (prima chi manca da più tempo)" data-filter-late>
             <Ic n="ruler" s={13} /> Senza visita da 2 mesi <b>{lateCount}</b>
           </button>
+          {wipCount > 0 && (
+            <button type="button" className={cx('chipb', 'wip', filter === 'wip' && 'on')} onClick={() => setFilter(filter === 'wip' ? 'all' : 'wip')} title="Pazienti con una dieta o un allenamento non ancora salvati" data-filter-wip>
+              <Ic n="edit" s={13} /> In lavorazione <b>{wipCount}</b>
+            </button>
+          )}
           {anyStatus && <span className="chips-sep" />}
           {anyStatus && STATUS.filter((st) => !st.id || stCount[st.id]).map((st) => (
             <button key={st.id || 'run'} type="button" className={cx('chipb', 'st-' + st.cls, filter === 'st:' + st.id && 'on')} onClick={() => setFilter(filter === 'st:' + st.id ? 'all' : 'st:' + st.id)} data-filter-status={st.id || 'run'}>

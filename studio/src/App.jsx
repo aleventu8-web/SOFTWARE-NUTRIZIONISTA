@@ -14,12 +14,13 @@ import { DataDialog, RestoreDialog, ConflictDialog, PasswordSaveDialog, Password
 import { encryptText, decryptText, isProtected, cryptoReady } from './crypt.js';
 import Tour, { tourSeen } from './Tour.jsx';
 import Cestino from './Cestino.jsx';
+import { UscitaDialog } from './Uscita.jsx';
 import { sheetFileName } from '../../src/anamSheet.js';
 import {
   K, DATA_KEYS, SYNC_KEYS, LIB_KEYS, reconcile, deriveList, searchPatients, splitName, createPatient, updatePatientFields,
   renamePatient, deletePatient, copyPlanTo, deleteDietPlan, deleteTrainPlan, exportPatientFile, buildBackup, markBackup, readBackupInfo,
   sigOfKeys, parseAnyFile, applyBackup, applyPatientFile, applyLegacy, undoRestore, readPrac, writePrac, legacyPrac, emptyPrac,
-  readSettings, writeSettings, readFatt, writeFatt, setMkt, setMail, renameStudio, readCustom, normStudios,
+  readSettings, writeSettings, readFatt, writeFatt, setMkt, setMail, planRecord, restorePlanFrom, renameStudio, readCustom, normStudios,
 } from './data.js';
 import { startCloud, syncNow, getCloud, onCloud, resolveConflict } from './cloud.js';
 import { saveFile, saveMessage, toLocalData } from './host.js';
@@ -316,13 +317,56 @@ export default function App() {
   }, [searchFocus]);
 
   // ---------- navigazione ----------
+  // uscendo da un piano «in sospeso» si chiede se salvarlo, lasciarlo in lavorazione o uscire senza salvare (Uscita.jsx).
+  // enterRef: i piani com'erano entrando in dieta o allenamento, per tornare indietro con «Esci senza salvare».
+  const enterRef = useRef(null);
+  const openPlanStatus = useCallback(async () => {
+    const pg = pageRef.current;
+    if (pg.name !== 'app' || pg.lib || !mountedRef.current[pg.app] || !readyRef.current[pg.app]) return null;
+    await callApp(pg.app, 'flush');
+    const w = await callApp(pg.app, 'where');
+    const planId = pg.app === 'diet' ? (w && w.screen === 'work' && !w.editProto ? w.planId : null) : w && w.plan;
+    if (!planId) return null;
+    const now = planRecord(pg.app, planId);
+    if (!now || !now.draft) return null;
+    const enter = enterRef.current && enterRef.current.app === pg.app ? enterRef.current.raw : undefined;
+    const before = enter === undefined ? now : planRecord(pg.app, planId, enter);
+    return { app: pg.app, planId, isNew: !before, wasDraft: !!(before && before.draft), label: (pg.app === 'diet' ? now.label : now.protocolName) || (pg.app === 'diet' ? 'Piano alimentare' : 'Programma'), who: now.who, enter, canDiscard: enter !== undefined };
+  }, [callApp]);
+  const leaveGuard = useCallback(async (to) => {
+    const st = await openPlanStatus();
+    if (!st) return true;
+    if (to && to.name === 'app' && to.app === st.app && to.intent && to.intent.t === 'open' && to.intent.planId === st.planId) return true; // resti sullo stesso piano
+    const choice = await new Promise((res) => setDlg({ t: 'leave', st, res }));
+    setDlg(null);
+    if (choice === 'stay') return false;
+    if (choice === 'save') {
+      if (await callApp(st.app, 'settle')) toast(st.app === 'diet' ? 'Piano salvato' : 'Programma salvato');
+    } else if (choice === 'discard' && st.enter !== undefined) {
+      // chiude il piano nella parte e aspetta che sia chiuso davvero (altrimenti il salvataggio successivo lo riscriverebbe),
+      // poi si torna alla versione di prima
+      await callApp(st.app, 'chooser', null);
+      for (let i = 0; i < 40; i++) {
+        const w = await callApp(st.app, 'where');
+        const open = st.app === 'diet' ? w && w.screen === 'work' : w && w.plan;
+        if (!open) break;
+        await new Promise((r) => setTimeout(r, 25));
+      }
+      const r = restorePlanFrom(st.app, st.planId, st.enter);
+      toast(r === 'removed' ? 'Piano nuovo eliminato senza salvarlo' : 'Uscito senza salvare: il piano è tornato com’era');
+    } else if (choice === 'keep') toast('Lasciato in lavorazione: lo trovi nella cartella e nell’elenco dei pazienti');
+    setTick((t) => t + 1);
+    return true;
+  }, [openPlanStatus, callApp]);
   const go = useCallback(async (to) => {
+    if (!(await leaveGuard(to))) return false;
     await flushAll();
+    if (to.name === 'app' && !to.lib) enterRef.current = { app: to.app, raw: lsRaw(to.app === 'diet' ? K.diet : K.train) };
     if (to.name === 'app') setMounted((m) => (m[to.app] ? m : { ...m, [to.app]: true }));
     setPage(to);
     setTimeout(() => { const el = document.querySelector('main.page'); if (el) el.scrollTop = 0; }, 0);
     return true;
-  }, [flushAll]);
+  }, [flushAll, leaveGuard]);
   const patientOf = (id) => lst.find((p) => p.id === id) || null;
   const openFolder = (id) => { setQ(''); go({ name: 'folder', id }); };
   const newPlan = (id, app) => go({ name: 'app', app, id, intent: { t: 'chooser' } });
@@ -595,7 +639,7 @@ export default function App() {
         )}
         {inApp && (
           <div className="crumb" aria-label="Dove sei">
-            {cur ? <><button type="button" className="crumb-b" onClick={() => go({ name: 'folder', id: cur.id })} data-crumb-folder><Ic n="left" s={14} /> {cur.full}</button><span className="crumb-sep">/</span><b>{crumb}</b></>
+            {cur ? <><button type="button" className="crumb-b" onClick={() => go({ name: 'folder', id: cur.id, tab: page.app, n: Date.now() })} data-crumb-folder title={page.app === 'diet' ? 'Torna alle diete del paziente' : 'Torna agli allenamenti del paziente'}><Ic n="left" s={14} /> {cur.full}</button><span className="crumb-sep">/</span><b>{crumb}</b></>
               : <><button type="button" className="crumb-b" onClick={() => go({ name: 'lib' })} data-crumb-lib><Ic n="left" s={14} /> Libreria</button><span className="crumb-sep">/</span><b>{crumb}</b></>}
           </div>
         )}
@@ -651,6 +695,7 @@ export default function App() {
         <DataDialog cloud={cloud} cloudOn={readSettings().cloud} onCloud={setCloudOn} onRetry={retryCloud} info={readBackupInfo()} dirtyData={dirty.data} dirtyLib={dirty.lib} usage={dirty.usage}
           undo={undo} onUndo={doUndo} onSave={doSave} onOpenFile={() => fileInput.current && fileInput.current.click()} onClose={() => setDlg(null)} />
       )}
+      {dlg && dlg.t === 'leave' && <UscitaDialog st={dlg.st} onChoose={dlg.res} />}
       {dlg && dlg.t === 'pwd-save' && <PasswordSaveDialog onSave={dlg.go} onClose={() => setDlg(null)} />}
       {dlg && dlg.t === 'pwd-open' && <PasswordOpenDialog key={dlg.error || 'p'} name={dlg.name} error={dlg.error} busy={dlg.busy} onOpen={(pwd) => openProtected(dlg.name, dlg.text, pwd)} onClose={() => setDlg(null)} />}
       {dlg && dlg.t === 'restore' && <RestoreDialog parsed={dlg.parsed} name={dlg.name} onApply={(opt) => doRestore(dlg.parsed, opt)} onClose={() => setDlg(null)} />}

@@ -6,7 +6,7 @@ import { clone } from '../engine.js';
 // nome e cognome in forma confrontabile: minuscolo, senza accenti né spazi doppi
 const nk = (c) => `${(c && c.surname) || ''} ${(c && c.name) || ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
-export function makeEmbedApi({ plansRef, planRef, persistNow, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, setView, state }) {
+export function makeEmbedApi({ plansRef, planRef, persistNow, settlePlan, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, setView, state }) {
   const { plan, protoEdit, ctxPatient, view, showEx } = state;
   return {
     flush: () => persistNow(),
@@ -43,5 +43,12 @@ export function makeEmbedApi({ plansRef, planRef, persistNow, nextCycle, leavePr
     visible: (v) => { setVis(!!v); if (!v) setTour(null); },
     guide: () => setTour(tourKeyNow()),
     where: () => ({ plan: plan && !protoEdit ? plan.id : null, client: plan && !protoEdit ? plan.client : ctxPatient, view, exercises: showEx }),
+    // «Salva» chiesto dal programma principale quando esci da un programma in sospeso (come «Salva scheda»)
+    settle: () => {
+      if (!plan || protoEdit || !settlePlan) return false;
+      persistNow();
+      settlePlan();
+      return true;
+    },
   };
 }

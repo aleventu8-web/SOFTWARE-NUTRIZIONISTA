@@ -191,6 +191,12 @@ function App() {
     },
     guide: () => setTour(showFoods ? 'foods' : tourKey),
     where: () => ({ screen, view, editProto: !!editProto, patient: doc.patient.name, planId: doc.id, foods: showFoods }),
+    // «Salva» chiesto dal programma principale quando esci da un piano in sospeso (stesso effetto del pulsante «Salva»)
+    settle: () => {
+      if (screen !== 'work' || editProto || !doc.patient.name.trim()) return false;
+      pats.settle(doc.id);
+      return true;
+    },
   };
   useEffect(() => {
     if (!EMBED) return undefined;

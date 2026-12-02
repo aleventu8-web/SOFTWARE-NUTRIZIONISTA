@@ -356,7 +356,7 @@ function App() {
 
   // comandi usati dal programma unico che contiene il programma (solo in modalità incorporata)
   const apiRef = useRef(null);
-  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, nextCycle: continuePlan, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, setView, state: { plan, protoEdit, ctxPatient, view, showEx } });
+  apiRef.current = makeEmbedApi({ plansRef, planRef, persistNow, settlePlan, nextCycle: continuePlan, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, setView, state: { plan, protoEdit, ctxPatient, view, showEx } });
   useEffect(() => {
     if (!EMBED) return undefined;
     window.__studioApp = { app: 'train', call: (n, ...a) => apiRef.current[n](...a) };

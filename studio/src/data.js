@@ -341,6 +341,46 @@ export function deleteTrainPlan(planId) {
   writeJSON(K.train, train.filter((x) => x.id !== planId));
 }
 
+// ---- uscita da un piano aperto (studio/src/Uscita.jsx) ----
+// Entrando in dieta o allenamento il guscio tiene il contenuto della chiave dei piani com'era (`raw`): uscendo da un piano
+// «in sospeso» si può tornare a quella versione («Esci senza salvare»). Un piano che allora non c'era si toglie e basta.
+const planList = (app, raw) => {
+  try { const v = JSON.parse(raw == null ? 'null' : raw); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+};
+export function planRecord(app, planId, raw) {
+  const list = planList(app, raw === undefined ? lsRaw(app === 'diet' ? K.diet : K.train) : raw);
+  if (app === 'diet') {
+    for (const pz of list) {
+      const pl = (pz.plans || []).find((y) => y.id === planId);
+      if (pl) return { ...pl, who: pz.name, pzId: pz.id };
+    }
+    return null;
+  }
+  const pl = list.find((x) => x && x.id === planId);
+  return pl ? { ...pl, who: trainName(pl) } : null;
+}
+export function restorePlanFrom(app, planId, raw) {
+  const before = planRecord(app, planId, raw);
+  if (app === 'diet') {
+    const cur = readAll().diet;
+    const was = planList('diet', raw);
+    const next = cur
+      .map((pz) => {
+        if (!pz.plans.some((y) => y.id === planId)) return pz;
+        const { who, pzId, ...entry } = before || {}; // eslint-disable-line no-unused-vars
+        const plans = before ? pz.plans.map((y) => (y.id === planId ? entry : y)) : pz.plans.filter((y) => y.id !== planId);
+        return { ...pz, plans };
+      })
+      .filter((pz) => pz.plans.length || was.some((x) => x.id === pz.id)); // cartella dieta nata solo per quel piano: si toglie
+    writeJSON(K.diet, next);
+  } else {
+    const cur = readAll().train;
+    const { who, ...entry } = before || {}; // eslint-disable-line no-unused-vars
+    writeJSON(K.train, before ? cur.map((x) => (x.id === planId ? entry : x)) : cur.filter((x) => x.id !== planId));
+  }
+  return before ? 'restored' : 'removed';
+}
+
 // ---- file di una cartella paziente ----
 export function exportPatientFile(id) {
   const p = deriveList().find((x) => x.id === id);
