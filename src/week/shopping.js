@@ -35,16 +35,19 @@ const BY_CAT = {
   'Grassi e condimenti': 'fats',
   'Frutta secca, semi e creme': 'fats',
   'Dolcificanti, condimenti dolci e spezie': 'pantry',
+  'Salse e condimenti': 'pantry',
   'Cioccolato e cacao': 'pantry',
+  'Dolci e snack': 'pantry',
   Bevande: 'pantry',
   'Proteine in polvere': 'supp',
   'Prodotti proteici pronti': 'supp',
   'Sport e integrazione': 'supp',
 };
-// per gli alimenti aggiunti a mano (categorie libere) e per le eccezioni nei nomi (l'avocado sta fra i «grassi» ma si compra con la frutta)
+// per gli alimenti aggiunti a mano (categorie libere) e per le eccezioni nei nomi (l'avocado sta fra i «grassi» ma si compra con la frutta,
+// burro e panna con i latticini)
 const NAME_RULES = [
   [/\bavocado\b/, 'veg'],
-  [/^burro\b(?!.*(arachid|mandorl|frutta secca|nocciol|pistacc))/, 'dairy'],
+  [/^(burro|panna)\b(?!.*(arachid|mandorl|frutta secca|nocciol|pistacc))/, 'dairy'],
   [/\b(banan|platano|mela\b|mele\b|pera\b|pere\b|arancia|arance|mandarin|kiwi|fragol|mirtill|lampon|frutti di bosco|frutta|uva\b|ananas|pesca|pesche|albicocc|melone|anguria|limone|verdur|insalata|rucola|pomodor|zucchin|spinaci|carota|carote|finocch|cetriol|sedano|peperon|melanzan|broccol|cavolfior|cavolo|funghi|patata|patate)/, 'veg'],
   [/\b(pane|pasta|riso|farro|orzo|quinoa|couscous|cous cous|avena|fiocchi|cornflakes|fette biscottate|gallette|crackers|cracker|grissini|tortilla|wrap|piadina|gnocchi|noodles|biscott|wasa|friselle|panko|weetabix|muesli|granola|brioche|cornett|croissant|plumcake|pancake)/, 'bread'],
   [/\b(pollo|tacchino|manzo|vitello|maiale|agnello|coniglio|prosciutto|bresaola|speck|salume|affettat|carne|hamburger|salsiccia|fesa)/, 'meat'],
@@ -74,7 +77,7 @@ const isLiquid = (food, name) => !!(food && (food.cat === 'Latte e bevande veget
 // prodotti che si comprano in confezione e durano più di una settimana (frutta secca e creme, semi, olio, burro, olive, miele, marmellate,
 // zucchero e dolcificanti, spezie, cacao, proteine in polvere, maltodestrine): nella lista solo il nome, «20 g di burro di arachidi» non serve a chi fa la spesa
 const PACK_CAT = new Set(['Frutta secca, semi e creme', 'Dolcificanti, condimenti dolci e spezie', 'Proteine in polvere']);
-const PACK_RE = /^(olio|olive|burro|frutta secca|crema di|mandorl|noci\b|nocciol|pistacc|anacard|arachid|semi\b|tahin|cocco grattugiat|miele|marmellat|confettur|zucchero|dolcificant|eritritolo|stevia|cannella|vaniglia|spezie|sale\b|pepe\b|aceto|cacao|proteine in polvere|whey|maltodestrin|destrosio)/;
+const PACK_RE = /^(olio|olive|burro|margarina|frutta secca|crema di|crema spalmabile|mandorl|noci\b|nocciol|pistacc|anacard|arachid|pinoli|semi\b|tahin|cocco grattugiat|miele|sciroppo|marmellat|confettur|zucchero|dolcificant|eritritolo|stevia|cannella|vaniglia|spezie|sale\b|pepe\b|aceto|maionese|ketchup|senape|salsa di soia|succo di limone|cacao|proteine in polvere|whey|maltodestrin|destrosio)/;
 export const isPackaged = (food, name) => {
   const n = norm(name || (food && food.name) || '');
   if (/^burro\b/.test(n) || PACK_RE.test(n)) return true;

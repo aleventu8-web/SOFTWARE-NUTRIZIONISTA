@@ -30,6 +30,15 @@ ok(weeklySets({ level: 'intermedio', volume: 'basso' }, 'petto') < weeklySets({ 
 ok(weeklySets({ level: 'intermedio', priority: ['petto'] }, 'petto') > weeklySets({ level: 'intermedio' }, 'petto'), 'la priorità aumenta le serie del muscolo');
 ok(weeklySets({ level: 'principiante' }, 'petto') <= weeklySets({ level: 'avanzato' }, 'petto'), 'il livello alza il volume');
 ok(equipOf({ name: 'Panca piana con bilanciere' }).includes('bilanciere') && equipOf({ name: 'Curl con manubri' }).includes('manubri') && equipOf({ name: 'Lat machine' }).includes('cavi') && equipOf({ name: 'Plank' })[0] === 'corpo', 'attrezzatura dedotta dal nome');
+const eqs = (name, extra) => equipOf({ name, ...extra }).sort().join('+');
+ok(
+  eqs('Shoulder press da seduto con manubri') === 'manubri' && eqs('Military press in piedi con bilanciere') === 'bilanciere' && eqs('Chest press') === 'macchine' && eqs('Leg press a 45 gradi') === 'macchine',
+  '«press» da solo non vuol dire macchina: shoulder e military press con manubri o bilanciere',
+);
+ok(eqs('Calf raise a corpo libero') === 'corpo' && eqs('Calf raise da seduto') === 'macchine' && eqs('Leg curl con fitball') === 'corpo' && eqs('Leg curl') === 'macchine', 'calf raise e leg curl: macchina solo quando serve');
+ok(eqs('Pushdown tricipiti con elastico') === 'elastici' && eqs('Face pull') === 'cavi' && eqs('Face pull con elastico') === 'elastici' && eqs('Pulley con barra') === 'cavi', 'pushdown e face pull: cavi, oppure solo elastico');
+ok([...lib.values()].filter((e) => e.auto === false).length >= 8, 'esercizi di recupero (cuffia, isometrie per i tendini) esclusi dalla scheda automatica: «auto: false»');
+ok(eqs('Landmine press') === 'bilanciere' && eqs('Rack pull') === 'bilanciere' && eqs('Alzate posteriori da seduto', { eq: ['manubri'] }) === 'manubri', 'landmine e rack pull: bilanciere; attrezzatura scritta a mano (eq) vince sul nome');
 
 // ---- tutte le combinazioni principali
 let combos = 0, fail = [];
@@ -47,6 +56,7 @@ for (const goal of GOALS.map((g) => g.id)) for (const days of [1, 2, 3, 4, 5, 6]
   if (!ex.every((b) => lib.get(b.exId).lv <= maxLv)) issues.push('livello');
   if (equip === 'casa' && !ex.every((b) => equipOf(lib.get(b.exId)).every((q) => EQUIP_PRESETS.casa.includes(q)))) issues.push('attrezzatura');
   if (!p.sessions.every((s) => new Set(s.blocks.map((b) => b.exId)).size === s.blocks.length)) issues.push('esercizio doppio nella seduta');
+  if (ex.some((b) => lib.get(b.exId).auto === false)) issues.push('esercizio di recupero proposto in automatico');
   const wk = resolveWeek(p, '1', lib);
   if (!wk.sessions.every((s) => s.rows.length && s.minutes > 10)) issues.push('settimana non calcolabile');
   if (issues.length) fail.push(`${goal}/${days}/${level}/${equip}: ${issues.join(', ')}`);

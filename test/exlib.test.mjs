@@ -75,4 +75,27 @@ ok(G.near(cur.id, 6).includes(alt[0].id), 'la prima alternativa è una variante 
 const alt2 = exerciseAlternatives(cur, LIB, { ginocchio: 1 }, [], 4, '', G.near(cur.id, 6));
 ok(alt2.every((e) => !exerciseFlags(e, { ginocchio: 1 }, [], '').some((f) => f.level === 'hard')), 'con un limite attuale le alternative non sono vietate');
 
+// famiglie di movimento (blk): servono alla scheda automatica per non scegliere due esercizi uguali per lo stesso muscolo
+ok(LIB.every((e) => Number.isInteger(e.blk) && e.blk >= 0 && e.blk <= 31), 'ogni esercizio ha una famiglia di movimento (0-31)');
+const fam = (id) => by.get(id).blk;
+ok(fam('squat-con-bilanciere') === fam('hack-squat') && fam('squat-con-bilanciere') !== fam('leg-extension') && fam('squat-con-bilanciere') !== fam('affondi-con-manubri'), 'squat e hack squat nella stessa famiglia; leg extension e affondi in altre');
+ok(fam('panca-piana-con-bilanciere') !== fam('croci-con-manubri') && fam('lat-machine') !== fam('rematore-con-bilanciere') && fam('curl-con-manubri') === fam('curl-su-panca-scott-con-bilanciere'), 'panca e croci, lat machine e rematore in famiglie diverse; i curl insieme');
+ok(fam('stacco-rumeno-con-manubri') !== fam('leg-curl') && fam('hip-thrust-con-bilanciere') !== fam('stacco-da-terra-con-bilanciere'), 'stacchi, leg curl e hip thrust in famiglie diverse');
+
+// esercizi aggiunti (revisione dicembre 2026) e correzioni
+ok(LIB.length >= 380, `libreria completa: ${LIB.length} esercizi`);
+for (const id of ['panca-piana-al-multipower', 'leg-curl-da-seduto', 'leg-curl-sdraiato', 'hip-thrust-al-multipower', 'spanish-squat-con-elastico', 'estensione-del-ginocchio-con-elastico-tke', 'calf-raise-eccentrico-su-gradino', 'adduzione-isometrica-con-palla', 'rotazioni-esterne-ai-cavi', 'nuoto', 'cyclette-reclinata', 'chin-tuck', 'respirazione-diaframmatica'])
+  ok(by.has(id), `esercizio nuovo: ${by.get(id) ? by.get(id).name : id}`);
+ok(by.get('push-up-inclinati-mani-rialzate').role === 'sec1015' && by.get('straight-arm-pulldown-ai-cavi').role === 'iso1015', 'ruoli corretti: push up inclinati (multiarticolare), pulldown a braccia tese (isolamento)');
+ok(/pulldown a braccia tese/.test(by.get('pushdown-ai-cavi').alias), '«Pushdown ai cavi» si trova anche come «pulldown a braccia tese»');
+ok(LIB.filter((e) => e.eq).every((e) => e.eq.every((q) => ['bilanciere', 'manubri', 'cavi', 'macchine', 'elastici', 'corpo'].includes(q))), 'attrezzatura scritta a mano: solo valori validi');
+// condizioni (dal nome): gli esercizi nuovi a rischio sono segnalati
+const cond = (id, c) => exerciseFlags(by.get(id), {}, [c], '').some((f) => f.zone === c);
+ok(cond('sit-up', 'gravidanza') && cond('sit-up', 'osteoporosi') && cond('v-up', 'osteoporosi'), 'sit up e V-up: segnalati in gravidanza e con osteoporosi');
+ok(cond('thruster-con-manubri', 'ipertensione') && cond('affondi-saltati', 'gravidanza') && cond('skip-alto', 'cardiopatia'), 'esercizi intensi o con salti: segnalati con ipertensione, gravidanza, cardiopatia');
+ok(!cond('cyclette-reclinata', 'ipertensione') && !cond('respirazione-diaframmatica', 'gravidanza'), 'cyclette reclinata e respirazione: nessuna segnalazione');
+// zone di carico degli esercizi nuovi
+ok(exerciseFlags(by.get('leg-extension-a-una-gamba'), { ginocchio: 1 }, [], '').some((f) => f.level === 'hard'), 'leg extension a una gamba: sconsigliata con dolore al ginocchio');
+ok(!exerciseFlags(by.get('estensione-del-ginocchio-con-elastico-tke'), { ginocchio: 1 }, [], '').some((f) => f.level === 'hard'), 'TKE con elastico: solo da valutare con dolore al ginocchio (è un esercizio di recupero)');
+
 process.exit(bad ? 1 : 0);

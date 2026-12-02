@@ -42,6 +42,7 @@
    "label": "Cerniera d'anca e stacchi",
    "steps": [
     "hip-hinge-con-bastone",
+    "stacco-rumeno-con-elastico",
     "stacco-con-kettlebell",
     "stacco-rumeno-con-manubri",
     "stacco-rumeno-con-bilanciere",
@@ -70,6 +71,7 @@
    "label": "Hip thrust",
    "steps": [
     "hip-thrust-a-corpo-libero",
+    "hip-thrust-con-elastico",
     "hip-thrust-con-manubrio",
     "hip-thrust-con-bilanciere"
    ]
@@ -80,6 +82,7 @@
    "steps": [
     "leg-curl",
     "leg-curl-con-fitball",
+    "leg-curl-con-slider",
     "nordic-curl-assistito",
     "nordic-curl"
    ]
@@ -121,6 +124,7 @@
     "shoulder-press-con-elastico",
     "shoulder-press-alla-macchina",
     "shoulder-press-da-seduto-con-manubri",
+    "shoulder-press-in-piedi-con-manubri",
     "military-press-in-piedi-con-bilanciere",
     "push-press"
    ]
@@ -159,6 +163,7 @@
    "label": "Rematori a corpo libero",
    "steps": [
     "rematore-con-elastico",
+    "rematore-al-trx",
     "rematore-inverso-a-ginocchia-flesse",
     "rematore-inverso-australian-row",
     "rematore-inverso-con-piedi-rialzati"
@@ -198,6 +203,56 @@
    "steps": [
     "dead-bug",
     "hollow-hold"
+   ]
+  },
+  {
+   "id": "crunch",
+   "label": "Crunch e sit up",
+   "steps": [
+    "crunch-a-terra-abs",
+    "crunch-su-fitball",
+    "sit-up",
+    "v-up"
+   ]
+  },
+  {
+   "id": "gambe-sollevate",
+   "label": "Sollevamento delle gambe",
+   "steps": [
+    "leg-raise-a-terra",
+    "alzate-gambe-alla-sedia-romana",
+    "alzate-ginocchia-in-sospensione",
+    "alzate-gambe-in-sospensione-abs",
+    "toes-to-bar"
+   ]
+  },
+  {
+   "id": "cuffia",
+   "label": "Cuffia dei rotatori",
+   "steps": [
+    "rotazioni-esterne-con-elastico",
+    "rotazioni-esterne-da-sdraiato-con-manubrio",
+    "rotazioni-esterne-ai-cavi"
+   ]
+  },
+  {
+   "id": "adduttori",
+   "label": "Adduttori",
+   "steps": [
+    "adduzione-isometrica-con-palla",
+    "adduzione-da-sdraiato-su-un-fianco",
+    "copenhagen-plank-a-ginocchio-piegato",
+    "copenhagen-plank"
+   ]
+  },
+  {
+   "id": "ginocchio",
+   "label": "Ginocchio: dal recupero alla forza",
+   "steps": [
+    "estensione-del-ginocchio-con-elastico-tke",
+    "spanish-squat-con-elastico",
+    "leg-extension-a-una-gamba",
+    "step-down-discesa-controllata"
    ]
   }
  ]

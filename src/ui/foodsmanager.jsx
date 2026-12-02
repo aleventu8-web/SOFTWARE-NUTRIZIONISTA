@@ -341,7 +341,9 @@ export function FoodsManager({ onClose }) {
                   ))}
                 </datalist>
               </label>
-              <h4>Valori per 100 g</h4>
+              <h4>
+                Valori per 100 g <small>carboidrati senza la fibra, come nelle etichette europee</small>
+              </h4>
               <div className="fld-row">
                 {NF('Proteine', 'pro')}
                 {NF('Grassi', 'fat')}
@@ -349,6 +351,11 @@ export function FoodsManager({ onClose }) {
                 {NF('Fibre', 'fib')}
                 {NF('kcal', 'kcal')}
               </div>
+              {f.src && (
+                <p className="fm-src" data-food-src>
+                  Fonte dei valori: {f.src}
+                </p>
+              )}
               <p className={'fm-check' + (Math.abs(atw - f.per100.kcal) > 3 ? ' off' : '')}>
                 {Math.abs(atw - f.per100.kcal) > 3 ? (
                   <>

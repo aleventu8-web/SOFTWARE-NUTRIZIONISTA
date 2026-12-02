@@ -1889,6 +1889,11 @@ body.dragging .slot-line {
 .fm-check.off {
   color: var(--warn);
 }
+.fm-src {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
 .fm-units {
   width: 100%;
   border-collapse: collapse;

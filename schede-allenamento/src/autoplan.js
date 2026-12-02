@@ -118,14 +118,20 @@ export function weeklySets(auto, muscle) {
 
 // ============================================================== attrezzatura (stimata dal nome)
 const norm = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+// ex.eq (facoltativo) = attrezzatura scritta a mano, per i nomi che non la dicono («Alzate posteriori da seduto» si fa con i manubri)
 export function equipOf(ex) {
+  if (ex && Array.isArray(ex.eq) && ex.eq.length) return [...new Set(ex.eq)];
   const n = norm(ex.name);
   const out = new Set();
-  if (/elastic/.test(n)) out.add('elastici');
-  if (/bilanciere|safety bar|t-bar|v bar|barra|smith|multipower|trap bar/.test(n)) out.add('bilanciere');
-  if (/manubri|manubrio|kettlebell/.test(n)) out.add('manubri');
-  if (/\bcavi\b|\bcavo\b|lat machine|pulley|pushdown|low row|pulldown/.test(n)) out.add('cavi');
-  if (/machine|macchina|\bpress\b|leg press|leg curl|leg extension|pec deck|hack|multipower|calf|pendulum|belt squat|reverse hyper/.test(n)) out.add('macchine');
+  const band = /elastic/.test(n);
+  if (band) out.add('elastici');
+  if (/bilanciere|safety bar|t-bar|v bar|smith|multipower|trap bar|landmine|rack pull|push press|pendlay/.test(n)) out.add('bilanciere');
+  if (/manubri|manubrio|kettlebell|\bdisco\b|svend|wrist curl/.test(n)) out.add('manubri');
+  // pushdown, pulldown, face pull e pallof si fanno ai cavi, salvo la versione con l'elastico
+  if (/\bcavi\b|\bcavo\b|lat machine|pulley|low row/.test(n) || (!band && /pushdown|pulldown|face pull|pallof/.test(n))) out.add('cavi');
+  // «press» da solo non basta: military, shoulder e floor press si fanno con bilanciere o manubri
+  if (/machine|macchina|chest press|leg press|leg extension|pec deck|hack|multipower|pendulum|belt squat|reverse hyper|hyperextension|hip extension|glute ham|sedia romana|calf raise (da seduto|in piedi)$|calf raise alla pressa/.test(n)) out.add('macchine');
+  if (/leg curl/.test(n) && !/fitball|slider|elastic|asciugamano/.test(n)) out.add('macchine');
   if (!out.size) out.add('corpo');
   return [...out];
 }
@@ -147,7 +153,8 @@ export function buildSessions(lib, autoIn, opts = {}) {
   const struct = opts.structure || structureOf(a);
   const maxLv = LV_NUM[a.level] || 2;
   const notes = [];
-  const pool = lib.filter((e) => e.p && e.p.length && e.cat !== 'cardio' && e.cat !== 'mobilità' && e.cat !== 'condizionamento' && e.role !== undefined);
+  // auto: false = esercizio di recupero o di preparazione (cuffia dei rotatori, isometrie per i tendini…): si sceglie a mano
+  const pool = lib.filter((e) => e.p && e.p.length && e.cat !== 'cardio' && e.cat !== 'mobilità' && e.cat !== 'condizionamento' && e.role !== undefined && e.auto !== false);
   const ok = pool.filter((e) => (e.lv || 1) <= maxLv && allowedEquip(e, a.equip) && !flagsOf(e).some((f) => f.level === 'hard'));
   const used = new Map(opts.usedInit || []); // id esercizio → quante volte nel piano (per variare tra le sedute)
   const usedPat = new Map(); // famiglia di movimento (blk) → volte

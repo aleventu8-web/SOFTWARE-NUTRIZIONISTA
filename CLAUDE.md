@@ -116,6 +116,7 @@ I test che le difendono: `crypt.test` e `ui.studio` (copia dei pazienti cifrata,
 - **Formattazione**: il riferimento è Prettier (`.prettierrc.json`), ma oggi `npm run format:check` segnala 140 file. Non riformattare interi file dentro una modifica di funzionalità (diff illeggibile): si segue lo stile del file e, se serve, si formatta in una modifica a parte.
 - **Modifiche strutturali** (spostare, spezzare, rinominare) non cambiano il comportamento: sposta il codice identico, poi `npm run check` e test (punto 6 di «Come si testa»).
 - Dopo una modifica che cambia ciò che vede o ottiene l'utente, aggiornare le note del progetto nel Project di claude.ai e, se cambia struttura o dati, `docs/MAPPA.md` e questo file.
+- **Dati di serie (alimenti ed esercizi)**: valori degli alimenti solo da fonti che ne permettono l'uso anche commerciale, con la fonte scritta nel campo `src` (oggi: Banca dati svizzera dei valori nutritivi, da citare; USDA FoodData Central, dominio pubblico); **mai** copiare le tabelle CREA o BDA-IEO. Carboidrati = disponibili (senza la fibra). Un alimento corretto va con `rev` e `was`/`was100` (`src/foodsync.js`), uno nuovo con `since`, così arriva anche nelle tabelle già salvate. Gli `id` di alimenti ed esercizi non cambiano mai: li usano piani, schede e protocolli. Un esercizio nuovo ha muscoli, ruolo, famiglia (`blk`), livello, zone di carico (`z`) e nomi inglesi (`exalias.js`); se il nome non dice l'attrezzo, `eq`.
 
 ## Dove mettere le cose nuove
 

@@ -410,27 +410,28 @@ export const consOfName = (name) => constraintsOf(anamOfName(name));
 // «soft»: può contenerlo (dipende da marca o ricetta). Il nome mostrato non basta per i prodotti confezionati: vedi 'etichetta'.
 const RULES = [
   // latte (proteine): non è il lattosio
-  ['latte', 'hard', /\b(latte|yogurt|yoghurt|skyr|kefir|formagg\w*|grana|parmigian\w*|pecorino|provolone|scamorza|taleggio|brie|feta|burrata|mozzarell\w*|crescenza|stracchino|ricotta|philadelphia|quark|caciotta|robiola|gorgonzola|burro|panna|milk|milbona|danacol|caseina|whey|brioche\w*)\b/, /(latte|yogurt|bevanda|burro) (di|d') ?(soia|cocco|mandorl\w*|riso|avena|arachidi)|o vegetale/],
+  ['latte', 'hard', /\b(latte|yogurt|yoghurt|skyr|kefir|formagg\w*|grana|parmigian\w*|pecorino|provolone|scamorza|taleggio|brie|feta|burrata|mozzarell\w*|crescenza|stracchino|ricotta|philadelphia|quark|caciotta|robiola|gorgonzola|mascarpone|emmental|groviera|gruyere|camembert|tomino|burro|panna|gelat\w*|budin\w*|milk|milbona|danacol|caseina|whey|brioche\w*)\b/, /(latte|yogurt|bevanda|burro) (di|d') ?(soia|cocco|mandorl\w*|riso|avena|arachidi)|o vegetale/],
   ['latte', 'hard', /proteine in polvere (concentrate|isolate|idrolizzate)/],
-  ['latte', 'soft', /o vegetale|high protein|enervit|protein bar|zuppa proteica|biscotti|cioccolato|granola|muesli|pancake|maio/],
+  ['latte', 'soft', /o vegetale|high protein|enervit|protein bar|zuppa proteica|biscotti|cioccolato|granola|muesli|pancake|maio|cornett\w*|croissant|panettone|crema spalmabile|w[uü]rstel|mortadella/],
   // glutine
-  ['glutine', 'hard', /\b(pane|pasta|farro|orzo|seitan|couscous|cous cous|semola|fette biscottate|grissini|crackers|taralli|piadina|crostini|pan grattato|panko|cornflakes|granola|muesli|weetabix|biscotti|brioche\w*|tortillas|wasa|friselle|pizza|ravioli|gnocchi|spatzle|noodles|frumento|segale|kamut|bulgur)\b/, /senza glutine|di legumi|di soia|di riso|di ceci|di mais|di mandorle|di cocco/],
+  ['glutine', 'hard', /\b(pane|pasta|farro|orzo|seitan|couscous|cous cous|semola|semolino|fette biscottate|grissini|crackers|taralli|piadina|crostini|pan grattato|panko|cornflakes|granola|muesli|weetabix|biscotti|brioche\w*|cornett\w*|croissant|panettone|pandoro|tortillas|wasa|friselle|pizza|ravioli|gnocchi|spatzle|noodles|frumento|segale|kamut|bulgur|bastoncini di pesce|impanat\w*)\b/, /senza glutine|di legumi|di soia|di riso|di ceci|di mais|di mandorle|di cocco/],
+  ['glutine', 'hard', /salsa di soia/, /tamari|senza glutine/],
   ['glutine', 'hard', /farina( 00|,| integrale| di (grano|frumento|farro|orzo|segale))/],
-  ['glutine', 'soft', /avena|pane di soia|barretta|enervit|protein bar|pancake|zuppa proteica/],
+  ['glutine', 'soft', /avena|pane di soia|barretta|enervit|protein bar|pancake|zuppa proteica|surimi|w[uü]rstel|salsicc\w*/],
   // uova
   ['uova', 'hard', /\buov\w*|albume|tuorlo|maionese/],
-  ['uova', 'soft', /pasta fresca|ravioli|gnocchi|spatzle|brioche\w*|biscotti|pancake|maio|dessert proteico|muesli|granola|tortillas|piadina/],
+  ['uova', 'soft', /pasta fresca|ravioli|gnocchi|spatzle|brioche\w*|biscotti|pancake|maio|dessert proteico|muesli|granola|tortillas|piadina|cornett\w*|croissant|panettone|gelat\w*|budin\w*|surimi|bastoncini di pesce/],
   // pesce e frutti di mare
-  ['pesce', 'hard', /\bpesce\b|tonno|salmone|merluzzo|nasello|orata|branzino|acciug\w*|alici|sgombro|trota|sardin\w*|baccal\w*|stoccafisso|pesce spada|halibut/],
+  ['pesce', 'hard', /\bpesce\b|tonno|salmone|merluzzo|nasello|orata|branzino|acciug\w*|alici|sgombro|trota|sardin\w*|baccal\w*|stoccafisso|pesce spada|halibut|sogliola|platessa|persico|coregone|lavarello|surimi/],
   ['crostacei', 'hard', /gamber\w*|scampi|aragosta|astice|granchio|mazzancolle|crostace\w*/],
-  ['crostacei', 'soft', /\bpesce (magro|medio|grasso|\(qualsiasi)/],
+  ['crostacei', 'soft', /\bpesce (magro|medio|grasso|\(qualsiasi)|surimi/],
   ['molluschi', 'hard', /\bcozze|vongole|calamar\w*|polpo|seppi\w*|totan\w*|ostric\w*|molluschi|capesante/],
   ['molluschi', 'soft', /\bpesce (magro|medio|grasso|\(qualsiasi)/],
   // frutta a guscio e arachidi
   ['arachidi', 'hard', /arachid\w*/],
   ['arachidi', 'soft', /frutta secca|enervit|protein bar|barretta|muesli|granola/],
   ['guscio', 'hard', /mandorl\w*|nocciol\w*|\bnoci\b|\bnoce\b|pistacch\w*|anacard\w*|pecan|macadamia|frutta secca/],
-  ['guscio', 'soft', /enervit|protein bar|barretta|muesli|granola|cioccolato/],
+  ['guscio', 'soft', /enervit|protein bar|barretta|muesli|granola|cioccolato|mortadella|panettone|gelat\w*/],
   // soia, sesamo, sedano, senape, lupini, solfiti
   ['soia', 'hard', /\bsoia\b|tofu|tempeh|edamame|\bmiso\b/],
   ['soia', 'soft', /nuggets vegetali|burger vegetale|enervit|protein bar|barretta|dessert proteico|pancake|zuppa proteica|high protein/],
@@ -440,17 +441,17 @@ const RULES = [
   ['senape', 'hard', /senape/],
   ['senape', 'soft', /\bmaio\b/],
   ['lupini', 'hard', /lupin\w*/],
-  ['solfiti', 'soft', /frutta disidratata|frutta essiccata|datteri secchi|succo di frutta/],
+  ['solfiti', 'soft', /frutta disidratata|frutta essiccata|datteri secchi|succo di frutta|(albicocch\w*|prugn\w*|fich\w*) secch\w*|uvett\w*|aceto/],
   // per le scelte alimentari
-  ['carne', 'hard', /\bcarne\b|manzo|vitello|maiale|suino|pollo|tacchino|prosciutto|bresaola|affettat\w*|speck|salame|mortadella|wurstel|pancetta|ravioli \(con carne\)|mopur/, /vegetal\w*|soia/],
-  ['maiale', 'hard', /maiale|suino|prosciutto|speck|salame|mortadella|wurstel|pancetta|mopur/],
-  ['maiale', 'soft', /\bcarne\b|ravioli|\baffettati\b/],
+  ['carne', 'hard', /\bcarne\b|manzo|vitello|maiale|suino|pollo|tacchino|agnello|coniglio|cavallo|prosciutto|bresaola|affettat\w*|speck|salame|mortadella|wurstel|salsicc\w*|coppa|capocollo|pancetta|ragu|ravioli \(con carne\)|mopur/, /vegetal\w*|soia/],
+  ['maiale', 'hard', /maiale|suino|prosciutto|speck|salame|mortadella|wurstel|salsicc\w*|coppa|capocollo|pancetta|mopur/],
+  ['maiale', 'soft', /\bcarne\b|ravioli|\baffettati\b|ragu/],
   ['miele', 'hard', /\bmiele\b/],
   // prodotti confezionati o preparati: gli ingredienti non si leggono dal nome
-  ['etichetta', 'soft', /enervit|protein bar|barretta|high protein|zuppa proteica|dessert proteico|pancake|burger vegetale|nuggets|maio|stefy|mopur|weetabix|muesli|granola|brioche\w*|biscotti|danacol|proteic\w*|gel energetico|bevanda isotonica|tortillas|wasa|friselle|crackers|taralli|piadina|pizza|ravioli|gnocchi|spatzle|noodles|panko|pan grattato|cornflakes|crostini|milk pro|milbona/],
+  ['etichetta', 'soft', /enervit|protein bar|barretta|high protein|zuppa proteica|dessert proteico|pancake|burger vegetale|nuggets|maio|stefy|mopur|weetabix|muesli|granola|brioche\w*|biscotti|danacol|proteic\w*|gel energetico|bevanda isotonica|tortillas|wasa|friselle|crackers|taralli|piadina|pizza|ravioli|gnocchi|spatzle|noodles|panko|pan grattato|cornflakes|crostini|milk pro|milbona|cornett\w*|panettone|gelat\w*|sorbett\w*|budin\w*|crema spalmabile|patatine|popcorn|ketchup|maionese|margarina|senape|salsa di|ragu|surimi|bastoncini di pesce|w[uü]rstel|salsicc\w*|mortadella|salame|bevanda tipo cola|te freddo/],
 ];
 // formaggi e latticini con pochissimo lattosio: la dieta «senza lattosio» non li esclude
-const LOW_LACTOSE = /grana|parmigian|pecorino stagionat|provolone|scamorza|taleggio|brie|formaggio stagionato|burro\b|caciotta stagionat/;
+const LOW_LACTOSE = /grana|parmigian|pecorino stagionat|provolone|scamorza|taleggio|brie|camembert|emmental|groviera|gruyere|gorgonzola|formaggio stagionato|burro\b|caciotta stagionat/;
 const TAG_LABEL = { latte: 'latte', glutine: 'glutine', uova: 'uova', pesce: 'pesce', crostacei: 'crostacei', molluschi: 'molluschi', arachidi: 'arachidi', guscio: 'frutta a guscio', soia: 'soia', sesamo: 'sesamo', sedano: 'sedano', senape: 'senape', lupini: 'lupini', solfiti: 'solfiti', carne: 'carne', maiale: 'maiale', miele: 'miele' };
 
 const memo = new Map();
@@ -582,9 +583,9 @@ const X = [
 ];
 // condizioni: solo segnalazioni da valutare (mai «sconsigliato»)
 const XC = [
-  ['ipertensione', /burpees|box jump|jump squat|salto alla corda|assault bike|sled push|battle rope|sedia al muro|hollow hold|plank|stacco da terra|squat con bilanciere|leg press|panca piana con bilanciere/, 'sforzi intensi o apnea (Valsalva): valuta con il medico'],
-  ['osteoporosi', /russian twist|crunch|toe touch|elbow to knee|bicycle|good morning|stacco rumeno|hyperextension|wood chop|ab wheel|sit up/, 'flessione o torsione della colonna sotto carico'],
-  ['gravidanza', /burpees|box jump|jump squat|salto alla corda|jumping jack|crunch|ab wheel|leg raise|hollow|reverse crunch|russian twist|toe touch|bicycle|elbow to knee|panca piana|hyperextension|mountain climber|stacco da terra|squat con bilanciere/, 'impatti, pressione addominale o posizioni da evitare: valuta con il medico'],
+  ['ipertensione', /burpees|box jump|jump squat|salto alla corda|assault bike|sled (push|pull)|battle rope|sedia al muro|hollow hold|plank|stacco da terra|squat con bilanciere|leg press|panca piana con bilanciere|thruster|wall ball|slam ball|affondi saltati|skater jump|skip alto|navette|shuttle run/, 'sforzi intensi o apnea (Valsalva): valuta con il medico'],
+  ['osteoporosi', /russian twist|crunch|toe touch|elbow to knee|bicycle|good morning|stacco rumeno|hyperextension|wood chop|ab wheel|sit up|v-up|toes to bar|flessioni laterali|rotazioni al landmine|slam ball/, 'flessione o torsione della colonna sotto carico'],
+  ['gravidanza', /burpees|box jump|jump squat|salto alla corda|jumping jack|crunch|ab wheel|leg raise|hollow|reverse crunch|russian twist|toe touch|bicycle|elbow to knee|panca piana|hyperextension|mountain climber|stacco da terra|squat con bilanciere|sit up|v-up|toes to bar|alzate gambe|thruster|wall ball|slam ball|affondi saltati|skater jump|skip alto|navette|shuttle run/, 'impatti, pressione addominale o posizioni da evitare: valuta con il medico'],
 ];
 XC.push(['cardiopatia', XC[0][1], XC[0][2]]);
 
