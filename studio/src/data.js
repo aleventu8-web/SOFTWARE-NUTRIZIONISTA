@@ -257,6 +257,24 @@ export function renameStudio(from, to) {
   if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0)) writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
   return n;
 }
+// voce sbagliata fra gli studi trovati nelle anamnesi (es. un testo finito per errore nel campo «Studio»): si toglie da tutte
+// le anamnesi che la usano (il campo resta vuoto) e dalle voci scritte a mano. Restituisce quante anamnesi ha cambiato.
+export function dropFoundStudio(name) {
+  const a0 = normName(name);
+  if (!a0) return 0;
+  const { reg } = readAll();
+  let n = 0;
+  const now = Date.now();
+  const out = reg.map((p) => {
+    if (!p.anam || normName(p.anam.studio) !== a0) return p;
+    n++;
+    return { ...p, anam: { ...p.anam, studio: '', mktAt: now }, updatedAt: now };
+  });
+  if (n) writeJSON(K.pats, out);
+  const c = readJSON(K.custom, null);
+  if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0)) writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
+  return n;
+}
 // voci scritte a mano nell'anamnesi (studi di prima del Profilo, «come ci ha trovato» aggiunti da te)
 export const readCustom = () => {
   const o = readJSON(K.custom, {}) || {};

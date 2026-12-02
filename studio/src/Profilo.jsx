@@ -11,7 +11,7 @@ import { DEFAULT_SUBJ, DEFAULT_BODY, healthWords } from './mail.js';
 
 const sameName = (a, b) => normName(a) === normName(b);
 
-export function Profilo({ prac, list, custom, onSave, onRenameStudio, onOpenMkt, onAsk }) {
+export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFound, onOpenMkt, onAsk }) {
   const [v, setV] = useState(prac);
   const [savedAt, setSavedAt] = useState(0);
   const [focusId, setFocusId] = useState(null); // studio appena aggiunto: il cursore va sul suo nome, subito dopo averlo disegnato
@@ -51,6 +51,15 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onOpenMkt,
     const add = names.map((name) => ({ id: uid('st'), name, addr: '', city: '', note: '' }));
     add.forEach((x) => { committed.current[x.id] = x.name; });
     change({ ...v, studios: [...studios, ...add] });
+  };
+  // voce trovata nelle anamnesi che non è uno studio: si toglie dalle anamnesi che la usano, dopo aver detto quali
+  const dropFound = (name) => {
+    const who = (list || []).filter((p) => p.anam && sameName(p.anam.studio, name)).map((p) => p.full);
+    const body = who.length
+      ? `Compare come studio nell’anamnesi di: ${who.slice(0, 8).join(', ')}${who.length > 8 ? ` e altri ${who.length - 8}` : ''}. Il campo «Studio» di queste anamnesi resta vuoto: se serve, scegli lo studio giusto nell’anamnesi.`
+      : 'È fra le voci scritte a mano nell’anamnesi: la tolgo dall’elenco.';
+    if (!onAsk) { onDropFound(name); return; }
+    onAsk({ title: `Togliere «${name}» dagli studi?`, body, yes: 'Togli', danger: true, onYes: () => onDropFound(name) });
   };
   const dropStudio = (s) => {
     const n = (list || []).filter((p) => p.anam && sameName(p.anam.studio, s.name)).length;
@@ -164,8 +173,8 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onOpenMkt,
               <div className="callout info" data-found-studios>
                 <Ic n="info" s={14} />
                 <span>Nelle anamnesi ci sono anche: {found.map((s, i) => (
-                  <React.Fragment key={s.name}>{i ? ', ' : ''}<button type="button" className="link" onClick={() => addStudio(s.name)} data-add-found={s.name}>{s.name}</button>{usage.get(normName(s.name)) ? ` (${usage.get(normName(s.name))})` : ''}</React.Fragment>
-                ))}. Clicca un nome per aggiungerlo ai tuoi studi{found.length > 1 ? <>, oppure <button type="button" className="link" onClick={() => addAll(found.map((s) => s.name))} data-add-all-found>aggiungili tutti</button></> : null}.</span>
+                  <React.Fragment key={s.name}>{i ? ', ' : ''}<button type="button" className="link" onClick={() => addStudio(s.name)} data-add-found={s.name}>{s.name}</button>{usage.get(normName(s.name)) ? ` (${usage.get(normName(s.name))})` : ''}{onDropFound && <button type="button" className="found-x" onClick={() => dropFound(s.name)} aria-label={`Non è uno studio: togli «${s.name}»`} title="Non è uno studio: toglilo" data-drop-found={s.name}><Ic n="x" s={11} /></button>}</React.Fragment>
+                ))}. Clicca un nome per aggiungerlo ai tuoi studi, la × se non è uno studio (es. un testo finito lì per errore){found.length > 1 ? <>, oppure <button type="button" className="link" onClick={() => addAll(found.map((s) => s.name))} data-add-all-found>aggiungili tutti</button></> : null}.</span>
               </div>
             )}
             <div className="sw-row">

@@ -20,7 +20,7 @@ import {
   K, DATA_KEYS, SYNC_KEYS, LIB_KEYS, reconcile, deriveList, searchPatients, splitName, createPatient, updatePatientFields,
   renamePatient, deletePatient, copyPlanTo, deleteDietPlan, deleteTrainPlan, exportPatientFile, buildBackup, markBackup, readBackupInfo,
   sigOfKeys, parseAnyFile, applyBackup, applyPatientFile, applyLegacy, undoRestore, readPrac, writePrac, legacyPrac, emptyPrac,
-  readSettings, writeSettings, readFatt, writeFatt, setMkt, setMail, planRecord, restorePlanFrom, renameStudio, readCustom, normStudios,
+  readSettings, writeSettings, readFatt, writeFatt, setMkt, setMail, dropFoundStudio, planRecord, restorePlanFrom, renameStudio, readCustom, normStudios,
 } from './data.js';
 import { startCloud, syncNow, getCloud, onCloud, resolveConflict } from './cloud.js';
 import { saveFile, saveMessage, toLocalData } from './host.js';
@@ -681,7 +681,7 @@ export default function App() {
             studios={studioNames} onAddStudio={addStudio} />
         : <main className="page"><p className="empty">Paziente non trovato. <button type="button" className="link" onClick={() => go({ name: 'home' })}>Torna all’elenco</button></p></main>)}
       {page.name === 'lib' && <Library onOpen={openLib} />}
-      {page.name === 'profile' && <Profilo key={'pr' + gen} prac={prac || emptyPrac()} list={lst} custom={custom} onSave={saveProfile} onRenameStudio={doRenameStudio} onOpenMkt={() => go({ name: 'mkt' })} onAsk={setAsk} />}
+      {page.name === 'profile' && <Profilo key={'pr' + gen} prac={prac || emptyPrac()} list={lst} custom={custom} onSave={saveProfile} onRenameStudio={doRenameStudio} onDropFound={(name) => { const n = dropFoundStudio(name); afterOwnWrite(); toast(n ? `«${name}» tolto da ${n} ${n === 1 ? 'anamnesi' : 'anamnesi'}` : `«${name}» tolto dall’elenco`); }} onOpenMkt={() => go({ name: 'mkt' })} onAsk={setAsk} />}
       {page.name === 'mkt' && <Marketing list={lst} prac={prac || emptyPrac()} fatt={fatt} custom={custom} onSetMkt={doSetMkt} onOpen={openFolder} onOpenProfile={() => go({ name: 'profile' })} />}
       {page.name === 'fatt' && <Fatturato fatt={fatt} onChange={saveFatt} onAsk={setAsk} />}
       {page.name === 'trash' && <Cestino onAsk={setAsk} onAfter={afterOwnWrite}
