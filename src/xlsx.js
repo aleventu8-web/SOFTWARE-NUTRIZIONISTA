@@ -40,8 +40,15 @@ export const serialOf = (iso) => {
 };
 const num = (x) => (typeof x === 'number' && Number.isFinite(x) ? x : null);
 const fmtNum = (x) => String(Number(x.toPrecision(15)));
-const cleanSheetName = (n) => String(n).replace(/[\\/?*[\]:]/g, ' ').trim().slice(0, 31) || 'Foglio';
-const rgb = (c) => String(c || '000000').replace('#', '').toUpperCase();
+const cleanSheetName = (n) =>
+  String(n)
+    .replace(/[\\/?*[\]:]/g, ' ')
+    .trim()
+    .slice(0, 31) || 'Foglio';
+const rgb = (c) =>
+  String(c || '000000')
+    .replace('#', '')
+    .toUpperCase();
 
 // ============================================================== cartella di lavoro
 export class Workbook {
@@ -66,17 +73,32 @@ export class Workbook {
   }
   // stile di cella: { b, i, sz, color, bg, bd ('tblr' o parte), bdColor, fmt, h, v, wrap, indent } → numero da dare a set()
   style(spec = {}) {
-    const font = this._idx(this.fonts, { sz: spec.sz || 10, color: rgb(spec.color || '1F2933'), b: !!spec.b, i: !!spec.i }, (a, b) => a.sz === b.sz && a.color === b.color && a.b === b.b && a.i === b.i);
+    const font = this._idx(
+      this.fonts,
+      { sz: spec.sz || 10, color: rgb(spec.color || '1F2933'), b: !!spec.b, i: !!spec.i },
+      (a, b) => a.sz === b.sz && a.color === b.color && a.b === b.b && a.i === b.i,
+    );
     const fill = spec.bg ? this._idx(this.fills, rgb(spec.bg), (a, b) => a === b) : 0;
-    const bd = spec.bd ? [...new Set(String(spec.bd).split(''))].sort().join('') + ':' + rgb(spec.bdColor || 'C9D2DA') : '';
+    const bd = spec.bd
+      ? [...new Set(String(spec.bd).split(''))].sort().join('') + ':' + rgb(spec.bdColor || 'C9D2DA')
+      : '';
     const border = this._idx(this.borders, bd, (a, b) => a === b);
     let fmt = 0;
     if (spec.fmt) {
-      const builtin = { 0: 0, General: 0, '0': 1, '0.00': 2, '#,##0': 3, '#,##0.00': 4, '0%': 9, '0.00%': 10 };
+      const builtin = { 0: 0, General: 0, 0: 1, '0.00': 2, '#,##0': 3, '#,##0.00': 4, '0%': 9, '0.00%': 10 };
       if (spec.fmt in builtin) fmt = builtin[spec.fmt];
       else fmt = 164 + this._idx(this.fmts, String(spec.fmt), (a, b) => a === b);
     }
-    const xf = { font, fill, border, fmt, h: spec.h || '', v: spec.v || '', wrap: !!spec.wrap, indent: spec.indent || 0 };
+    const xf = {
+      font,
+      fill,
+      border,
+      fmt,
+      h: spec.h || '',
+      v: spec.v || '',
+      wrap: !!spec.wrap,
+      indent: spec.indent || 0,
+    };
     const key = JSON.stringify(xf);
     if (this.xfKey.has(key)) return this.xfKey.get(key);
     this.xfs.push(xf);
@@ -86,7 +108,8 @@ export class Workbook {
   sheet(name, opts = {}) {
     let n = cleanSheetName(name);
     let k = 2;
-    while (this.sheets.some((s) => s.name.toLowerCase() === n.toLowerCase())) n = cleanSheetName(name).slice(0, 28) + ' ' + k++;
+    while (this.sheets.some((s) => s.name.toLowerCase() === n.toLowerCase()))
+      n = cleanSheetName(name).slice(0, 28) + ' ' + k++;
     const s = new Sheet(this, n, opts);
     this.sheets.push(s);
     return s;
@@ -100,19 +123,36 @@ export class Workbook {
   }
   _stylesXml() {
     const fmts = this.fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(f)}"/>`).join('');
-    const fonts = this.fonts.map((f) => `<font>${f.b ? '<b/>' : ''}${f.i ? '<i/>' : ''}<sz val="${f.sz}"/><color rgb="FF${f.color}"/><name val="Calibri"/><family val="2"/></font>`).join('');
-    const fills = this.fills.map((f) => (f === null ? '<fill><patternFill patternType="none"/></fill>' : f === 'gray125' ? '<fill><patternFill patternType="gray125"/></fill>' : `<fill><patternFill patternType="solid"><fgColor rgb="FF${f}"/><bgColor indexed="64"/></patternFill></fill>`)).join('');
+    const fonts = this.fonts
+      .map(
+        (f) =>
+          `<font>${f.b ? '<b/>' : ''}${f.i ? '<i/>' : ''}<sz val="${f.sz}"/><color rgb="FF${f.color}"/><name val="Calibri"/><family val="2"/></font>`,
+      )
+      .join('');
+    const fills = this.fills
+      .map((f) =>
+        f === null
+          ? '<fill><patternFill patternType="none"/></fill>'
+          : f === 'gray125'
+            ? '<fill><patternFill patternType="gray125"/></fill>'
+            : `<fill><patternFill patternType="solid"><fgColor rgb="FF${f}"/><bgColor indexed="64"/></patternFill></fill>`,
+      )
+      .join('');
     const borders = this.borders
       .map((b) => {
         if (!b) return '<border><left/><right/><top/><bottom/><diagonal/></border>';
         const [sides, color] = b.split(':');
-        const side = (ch, tag) => (sides.includes(ch) ? `<${tag} style="thin"><color rgb="FF${color}"/></${tag}>` : `<${tag}/>`);
+        const side = (ch, tag) =>
+          sides.includes(ch) ? `<${tag} style="thin"><color rgb="FF${color}"/></${tag}>` : `<${tag}/>`;
         return `<border>${side('l', 'left')}${side('r', 'right')}${side('t', 'top')}${side('b', 'bottom')}<diagonal/></border>`;
       })
       .join('');
     const xfs = this.xfs
       .map((x) => {
-        const al = x.h || x.v || x.wrap || x.indent ? `<alignment${x.h ? ` horizontal="${x.h}"` : ''}${x.v ? ` vertical="${x.v}"` : ''}${x.wrap ? ' wrapText="1"' : ''}${x.indent ? ` indent="${x.indent}"` : ''}/>` : '';
+        const al =
+          x.h || x.v || x.wrap || x.indent
+            ? `<alignment${x.h ? ` horizontal="${x.h}"` : ''}${x.v ? ` vertical="${x.v}"` : ''}${x.wrap ? ' wrapText="1"' : ''}${x.indent ? ` indent="${x.indent}"` : ''}/>`
+            : '';
         return `<xf numFmtId="${x.fmt}" fontId="${x.font}" fillId="${x.fill}" borderId="${x.border}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al ? ' applyAlignment="1">' + al + '</xf>' : '/>'}`;
       })
       .join('');
@@ -143,32 +183,91 @@ export class Workbook {
         const anchors = charts.map((ch, j) => {
           chartN++;
           files.push({ name: `xl/charts/chart${chartN}.xml`, data: chartXml(ch) });
-          ct.push(`<Override PartName="/xl/charts/chart${chartN}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`);
+          ct.push(
+            `<Override PartName="/xl/charts/chart${chartN}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawingml.chart+xml"/>`,
+          );
           dRels.push(`<Relationship Id="rId${j + 1}" Type="${NS_R}/chart" Target="../charts/chart${chartN}.xml"/>`);
           return anchorXml(ch.anchor, j + 1, ch.title || 'Grafico ' + (j + 1));
         });
-        files.push({ name: `xl/drawings/drawing${dn}.xml`, data: XML + `<xdr:wsDr xmlns:xdr="${NS_XDR}" xmlns:a="${NS_A}" xmlns:r="${NS_R}" xmlns:c="${NS_C}">${anchors.join('')}</xdr:wsDr>` });
-        files.push({ name: `xl/drawings/_rels/drawing${dn}.xml.rels`, data: XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${dRels.join('')}</Relationships>` });
-        ct.push(`<Override PartName="/xl/drawings/drawing${dn}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`);
-        files.push({ name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`, data: XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/drawing" Target="../drawings/drawing${dn}.xml"/></Relationships>` });
+        files.push({
+          name: `xl/drawings/drawing${dn}.xml`,
+          data:
+            XML +
+            `<xdr:wsDr xmlns:xdr="${NS_XDR}" xmlns:a="${NS_A}" xmlns:r="${NS_R}" xmlns:c="${NS_C}">${anchors.join('')}</xdr:wsDr>`,
+        });
+        files.push({
+          name: `xl/drawings/_rels/drawing${dn}.xml.rels`,
+          data:
+            XML +
+            `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${dRels.join('')}</Relationships>`,
+        });
+        ct.push(
+          `<Override PartName="/xl/drawings/drawing${dn}.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>`,
+        );
+        files.push({
+          name: `xl/worksheets/_rels/sheet${i + 1}.xml.rels`,
+          data:
+            XML +
+            `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/drawing" Target="../drawings/drawing${dn}.xml"/></Relationships>`,
+        });
         drawingRid = 'rId1';
       }
-      ct.push(`<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`);
+      ct.push(
+        `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+      );
       rels.push(`<Relationship Id="rId${i + 1}" Type="${NS_R}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`);
       return sh._xml(drawingRid);
     });
     sheetXmls.forEach((x, i) => files.push({ name: `xl/worksheets/sheet${i + 1}.xml`, data: x }));
     const n = this.sheets.length;
-    rels.push(`<Relationship Id="rId${n + 1}" Type="${NS_R}/styles" Target="styles.xml"/>`, `<Relationship Id="rId${n + 2}" Type="${NS_R}/sharedStrings" Target="sharedStrings.xml"/>`);
+    rels.push(
+      `<Relationship Id="rId${n + 1}" Type="${NS_R}/styles" Target="styles.xml"/>`,
+      `<Relationship Id="rId${n + 2}" Type="${NS_R}/sharedStrings" Target="sharedStrings.xml"/>`,
+    );
     files.unshift(
-      { name: '[Content_Types].xml', data: XML + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${ct.join('')}</Types>` },
-      { name: '_rels/.rels', data: XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="${NS_R}/extended-properties" Target="docProps/app.xml"/></Relationships>` },
-      { name: 'docProps/core.xml', data: XML + `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(this.title)}</dc:title><dc:creator>${esc(this.creator)}</dc:creator></cp:coreProperties>` },
-      { name: 'docProps/app.xml', data: XML + '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Software Coach</Application></Properties>' },
-      { name: 'xl/workbook.xml', data: XML + `<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_R}"><workbookPr/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>${this.sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>` },
-      { name: 'xl/_rels/workbook.xml.rels', data: XML + `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>` },
+      {
+        name: '[Content_Types].xml',
+        data:
+          XML +
+          `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/>${ct.join('')}</Types>`,
+      },
+      {
+        name: '_rels/.rels',
+        data:
+          XML +
+          `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${NS_R}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="${NS_R}/extended-properties" Target="docProps/app.xml"/></Relationships>`,
+      },
+      {
+        name: 'docProps/core.xml',
+        data:
+          XML +
+          `<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(this.title)}</dc:title><dc:creator>${esc(this.creator)}</dc:creator></cp:coreProperties>`,
+      },
+      {
+        name: 'docProps/app.xml',
+        data:
+          XML +
+          '<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>Software Coach</Application></Properties>',
+      },
+      {
+        name: 'xl/workbook.xml',
+        data:
+          XML +
+          `<workbook xmlns="${NS_MAIN}" xmlns:r="${NS_R}"><workbookPr/><bookViews><workbookView xWindow="0" yWindow="0" windowWidth="24000" windowHeight="12000"/></bookViews><sheets>${this.sheets.map((s, i) => `<sheet name="${esc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`,
+      },
+      {
+        name: 'xl/_rels/workbook.xml.rels',
+        data:
+          XML +
+          `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${rels.join('')}</Relationships>`,
+      },
       { name: 'xl/styles.xml', data: this._stylesXml() },
-      { name: 'xl/sharedStrings.xml', data: XML + `<sst xmlns="${NS_MAIN}" count="${this.sst.length}" uniqueCount="${this.sst.length}">${this.sst.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('')}</sst>` },
+      {
+        name: 'xl/sharedStrings.xml',
+        data:
+          XML +
+          `<sst xmlns="${NS_MAIN}" count="${this.sst.length}" uniqueCount="${this.sst.length}">${this.sst.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('')}</sst>`,
+      },
     );
     return zip(files);
   }
@@ -233,7 +332,8 @@ class Sheet {
     const s = x.s ? ` s="${x.s}"` : '';
     const v = x.v;
     if (v == null || v === '') return x.s ? `<c r="${a}"${s}/>` : '';
-    if (typeof v === 'number') return Number.isFinite(v) ? `<c r="${a}"${s}><v>${fmtNum(v)}</v></c>` : `<c r="${a}"${s}/>`;
+    if (typeof v === 'number')
+      return Number.isFinite(v) ? `<c r="${a}"${s}><v>${fmtNum(v)}</v></c>` : `<c r="${a}"${s}/>`;
     if (typeof v === 'boolean') return `<c r="${a}"${s} t="b"><v>${v ? 1 : 0}</v></c>`;
     if (typeof v === 'string') return `<c r="${a}"${s} t="s"><v>${this.wb._str(v)}</v></c>`;
     if ('date' in v) {
@@ -244,7 +344,8 @@ class Sheet {
       const cv = v.v;
       if (typeof cv === 'string') return `<c r="${a}"${s} t="str"><f>${esc(v.f)}</f><v>${esc(cv)}</v></c>`;
       if (typeof cv === 'boolean') return `<c r="${a}"${s} t="b"><f>${esc(v.f)}</f><v>${cv ? 1 : 0}</v></c>`;
-      if (typeof cv === 'number' && Number.isFinite(cv)) return `<c r="${a}"${s}><f>${esc(v.f)}</f><v>${fmtNum(cv)}</v></c>`;
+      if (typeof cv === 'number' && Number.isFinite(cv))
+        return `<c r="${a}"${s}><f>${esc(v.f)}</f><v>${fmtNum(cv)}</v></c>`;
       return `<c r="${a}"${s}><f>${esc(v.f)}</f></c>`;
     }
     return `<c r="${a}"${s}/>`;
@@ -253,24 +354,35 @@ class Sheet {
     const o = this.opts;
     let maxR = 0;
     let maxC = 0;
-    for (const [r, row] of this.cells) for (const c of row.keys()) { if (r > maxR) maxR = r; if (c > maxC) maxC = c; }
+    for (const [r, row] of this.cells)
+      for (const c of row.keys()) {
+        if (r > maxR) maxR = r;
+        if (c > maxC) maxC = c;
+      }
     const rows = [...this.cells.keys()].sort((a, b) => a - b);
     const heightRows = [...this.heights.keys()].filter((r) => !this.cells.has(r));
     const allRows = [...new Set([...rows, ...heightRows])].sort((a, b) => a - b);
     const sheetData = allRows
       .map((r) => {
         const row = this.cells.get(r) || new Map();
-        const cs = [...row.keys()].sort((a, b) => a - b).map((c) => this._cellXml(r, c, row.get(c))).join('');
+        const cs = [...row.keys()]
+          .sort((a, b) => a - b)
+          .map((c) => this._cellXml(r, c, row.get(c)))
+          .join('');
         const h = this.heights.get(r);
         return `<row r="${r + 1}"${h ? ` ht="${h}" customHeight="1"` : ''}>${cs}</row>`;
       })
       .join('');
     const widths = o.widths || [];
-    const cols = widths.length ? `<cols>${widths.map((w, i) => (w ? `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>` : '')).join('')}</cols>` : '';
+    const cols = widths.length
+      ? `<cols>${widths.map((w, i) => (w ? `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>` : '')).join('')}</cols>`
+      : '';
     const pane = this.frozen
       ? `<pane${this.frozen.c ? ` xSplit="${this.frozen.c}"` : ''}${this.frozen.r ? ` ySplit="${this.frozen.r}"` : ''} topLeftCell="${addr(this.frozen.r, this.frozen.c)}" activePane="${this.frozen.r && this.frozen.c ? 'bottomRight' : this.frozen.r ? 'bottomLeft' : 'topRight'}" state="frozen"/>`
       : '';
-    const merges = this.merges.length ? `<mergeCells count="${this.merges.length}">${this.merges.map(([a, b, c, d]) => `<mergeCell ref="${addr(a, b)}:${addr(c, d)}"/>`).join('')}</mergeCells>` : '';
+    const merges = this.merges.length
+      ? `<mergeCells count="${this.merges.length}">${this.merges.map(([a, b, c, d]) => `<mergeCell ref="${addr(a, b)}:${addr(c, d)}"/>`).join('')}</mergeCells>`
+      : '';
     return (
       XML +
       `<worksheet xmlns="${NS_MAIN}" xmlns:r="${NS_R}">` +
@@ -305,21 +417,35 @@ const strCache = (vals) =>
 const numCache = (vals, fmt) =>
   `<c:numCache><c:formatCode>${esc(fmt || 'General')}</c:formatCode><c:ptCount val="${vals.length}"/>${vals.map((v, i) => (num(v) == null ? '' : `<c:pt idx="${i}"><c:v>${fmtNum(v)}</c:v></c:pt>`)).join('')}</c:numCache>`;
 const solid = (color) => `<a:solidFill><a:srgbClr val="${rgb(color)}"/></a:solidFill>`;
-const txPr = (sz = 900, color = '5B6A79', b = false) => `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${b ? 1 : 0}">${solid(color)}</a:defRPr></a:pPr><a:endParaRPr lang="it-IT"/></a:p></c:txPr>`;
-const richTitle = (t, sz = 1200) => `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="1">${solid('18222D')}</a:defRPr></a:pPr><a:r><a:rPr lang="it-IT" sz="${sz}" b="1">${solid('18222D')}</a:rPr><a:t>${esc(t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`;
+const txPr = (sz = 900, color = '5B6A79', b = false) =>
+  `<c:txPr><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="${b ? 1 : 0}">${solid(color)}</a:defRPr></a:pPr><a:endParaRPr lang="it-IT"/></a:p></c:txPr>`;
+const richTitle = (t, sz = 1200) =>
+  `<c:title><c:tx><c:rich><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="${sz}" b="1">${solid('18222D')}</a:defRPr></a:pPr><a:r><a:rPr lang="it-IT" sz="${sz}" b="1">${solid('18222D')}</a:rPr><a:t>${esc(t)}</a:t></a:r></a:p></c:rich></c:tx><c:overlay val="0"/></c:title>`;
 
 function serXml(ch, s, i) {
   const pie = ch.type === 'pie' || ch.type === 'doughnut';
   const line = ch.type === 'line';
   const cats = ch.cats ? cellsOf(ch.cats) : [];
   const vals = cellsOf(s.vals);
-  const name = s.nameRef ? `<c:tx><c:strRef><c:f>${esc(refOf(s.nameRef))}</c:f>${strCache(cellsOf(s.nameRef))}</c:strRef></c:tx>` : `<c:tx><c:v>${esc(s.name || 'Serie ' + (i + 1))}</c:v></c:tx>`;
+  const name = s.nameRef
+    ? `<c:tx><c:strRef><c:f>${esc(refOf(s.nameRef))}</c:f>${strCache(cellsOf(s.nameRef))}</c:strRef></c:tx>`
+    : `<c:tx><c:v>${esc(s.name || 'Serie ' + (i + 1))}</c:v></c:tx>`;
   let sp;
   if (line) sp = `<c:spPr><a:ln w="28575" cap="rnd">${solid(s.color || '0F766E')}<a:round/></a:ln></c:spPr>`;
   else if (pie) sp = '';
   else sp = `<c:spPr>${s.color ? solid(s.color) : ''}</c:spPr>`;
-  const marker = line ? `<c:marker><c:symbol val="${s.marker === false ? 'none' : 'circle'}"/><c:size val="6"/><c:spPr>${solid('FFFFFF')}<a:ln w="19050">${solid(s.color || '0F766E')}</a:ln></c:spPr></c:marker>` : '';
-  const dPts = pie && s.colors ? s.colors.map((col, k) => `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr>${solid(col)}<a:ln w="19050">${solid('FFFFFF')}</a:ln></c:spPr></c:dPt>`).join('') : '';
+  const marker = line
+    ? `<c:marker><c:symbol val="${s.marker === false ? 'none' : 'circle'}"/><c:size val="6"/><c:spPr>${solid('FFFFFF')}<a:ln w="19050">${solid(s.color || '0F766E')}</a:ln></c:spPr></c:marker>`
+    : '';
+  const dPts =
+    pie && s.colors
+      ? s.colors
+          .map(
+            (col, k) =>
+              `<c:dPt><c:idx val="${k}"/><c:bubble3D val="0"/><c:spPr>${solid(col)}<a:ln w="19050">${solid('FFFFFF')}</a:ln></c:spPr></c:dPt>`,
+          )
+          .join('')
+      : '';
   const pos = pie ? 'bestFit' : ch.grouping === 'stacked' || ch.grouping === 'percent' ? 'ctr' : line ? 't' : 'outEnd';
   const lbl = s.labels
     ? `<c:dLbls><c:numFmt formatCode="${esc(s.fmt || (pie ? '0%' : 'General'))}" sourceLinked="0"/><c:spPr><a:noFill/><a:ln><a:noFill/></a:ln></c:spPr>${txPr(900, pie ? '18222D' : ch.grouping === 'stacked' ? 'FFFFFF' : '18222D', true)}<c:dLblPos val="${pos}"/><c:showLegendKey val="0"/><c:showVal val="${pie ? 0 : 1}"/><c:showCatName val="0"/><c:showSerName val="0"/><c:showPercent val="${pie ? 1 : 0}"/><c:showBubbleSize val="0"/>${pie ? '<c:showLeaderLines val="1"/>' : ''}</c:dLbls>`
@@ -338,7 +464,10 @@ export function chartXml(ch) {
   const valId = 5002;
   let plot;
   if (pie) {
-    plot = ch.type === 'pie' ? `<c:pieChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/></c:pieChart>` : `<c:doughnutChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/><c:holeSize val="58"/></c:doughnutChart>`;
+    plot =
+      ch.type === 'pie'
+        ? `<c:pieChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/></c:pieChart>`
+        : `<c:doughnutChart><c:varyColors val="1"/>${sers}<c:firstSliceAng val="0"/><c:holeSize val="58"/></c:doughnutChart>`;
   } else {
     const grouping = ch.grouping === 'stacked' ? 'stacked' : ch.grouping === 'percent' ? 'percentStacked' : 'clustered';
     const body =
@@ -353,7 +482,10 @@ export function chartXml(ch) {
     const valAx = `<c:valAx><c:axId val="${valId}"/>${scaling}<c:delete val="${ax.hidden ? 1 : 0}"/><c:axPos val="${horiz ? 'b' : 'l'}"/>${grid}${axTitle}<c:numFmt formatCode="${esc(ax.fmt || 'General')}" sourceLinked="0"/><c:majorTickMark val="none"/><c:minorTickMark val="none"/><c:tickLblPos val="nextTo"/><c:spPr><a:ln><a:noFill/></a:ln></c:spPr>${txPr(900)}<c:crossAx val="${catId}"/><c:crosses val="${horiz ? 'max' : 'autoZero'}"/><c:crossBetween val="between"/>${ax.unit ? `<c:majorUnit val="${ax.unit}"/>` : ''}</c:valAx>`;
     plot = body + catAx + valAx;
   }
-  const legend = ch.legend === '' || ch.legend === false ? '' : `<c:legend><c:legendPos val="${ch.legend || 'b'}"/><c:overlay val="0"/>${txPr(900)}</c:legend>`;
+  const legend =
+    ch.legend === '' || ch.legend === false
+      ? ''
+      : `<c:legend><c:legendPos val="${ch.legend || 'b'}"/><c:overlay val="0"/>${txPr(900)}</c:legend>`;
   return (
     XML +
     `<c:chartSpace xmlns:c="${NS_C}" xmlns:a="${NS_A}" xmlns:r="${NS_R}"><c:roundedCorners val="0"/><c:chart>` +

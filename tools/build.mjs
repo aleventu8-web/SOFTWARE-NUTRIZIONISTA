@@ -4,15 +4,18 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { faviconLink } from '../src/brand.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CDN = process.argv.includes('--cdn'); // versione da pubblicare: pdfmake da cdnjs, niente cartella vendor/
-const dist = path.join(root, CDN ? 'dist-cdn' : 'dist');
+// --vendita: versione per gli altri professionisti, con il solo protocollo di esempio (i protocolli di Alessio restano solo nella sua)
+const VENDITA = process.argv.includes('--vendita');
+const dist = path.join(root, (CDN ? 'dist-cdn' : 'dist') + (VENDITA ? '-vendita' : ''));
 fs.rmSync(dist, { recursive: true, force: true });
 for (const d of CDN ? ['data'] : ['data', 'vendor']) fs.mkdirSync(path.join(dist, d), { recursive: true });
 
 const out = await build({
-  entryPoints: [path.join(root, 'src/app.jsx')],
+  entryPoints: [path.join(root, 'src/main.jsx')],
   bundle: true,
   minify: true,
   format: 'iife',
@@ -48,8 +51,8 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Software Dieta · prototipo</title>
-${CDN ? '' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#1f6f5c">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'}<style>${css}</style>
+<title>Software Dieta</title>
+${CDN ? faviconLink() + '\n' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#1f6f5c">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'}<style>${css}</style>
 </head>
 <body>
 <div id="root"><p style="font:14px system-ui;padding:24px;color:#647174">Caricamento…</p></div>
@@ -60,9 +63,14 @@ ${CDN ? '' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="the
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 
 // Alimenti e protocolli: la fonte è data/*.json (leggibile, modificabile); nel pacchetto vanno in forma compatta
-for (const name of ['foods', 'protocols']) {
-  const src = JSON.parse(fs.readFileSync(path.join(root, `data/${name}.json`), 'utf8'));
-  fs.writeFileSync(path.join(dist, `data/${name}.json`), JSON.stringify(src));
+// Protocolli: data/protocols.json sono quelli di Alessio (solo nella sua versione), data/protocols-esempio.json l'esempio per tutti
+{
+  const rd = (f) => JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8'));
+  fs.writeFileSync(path.join(dist, 'data/foods.json'), JSON.stringify(rd('foods.json')));
+  fs.writeFileSync(
+    path.join(dist, 'data/protocols.json'),
+    JSON.stringify([...(VENDITA ? [] : rd('protocols.json')), ...rd('protocols-esempio.json')]),
+  );
 }
 if (!CDN)
   for (const f of ['pdfmake.min.js', 'vfs_fonts.js'])

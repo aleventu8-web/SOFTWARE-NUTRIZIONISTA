@@ -37,7 +37,9 @@ export function ShoppingDialog({ doc, db, week, onPdf, busy, onClose }) {
   const list = useMemo(() => shoppingList(week, db, { days }), [week, db, days]);
   const all = days.length === 7;
   const toggleDay = (d) =>
-    setDays((cur) => (cur.includes(d) ? (cur.length > 1 ? cur.filter((x) => x !== d) : cur) : [...cur, d].sort((a, b) => a - b)));
+    setDays((cur) =>
+      cur.includes(d) ? (cur.length > 1 ? cur.filter((x) => x !== d) : cur) : [...cur, d].sort((a, b) => a - b),
+    );
   const ticked = list.sections.reduce((n, s) => n + s.items.filter((i) => done[i.key]).length, 0);
   const copy = async () => {
     const text = shoppingText(list, { patient: doc.patient.name || '' });
@@ -80,18 +82,19 @@ export function ShoppingDialog({ doc, db, week, onPdf, busy, onClose }) {
               {DAYS_S[i]}
             </button>
           ))}
-          <button type="button" className="btn tiny" data-shop-all disabled={all} onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])}>
+          <button
+            type="button"
+            className="btn tiny"
+            data-shop-all
+            disabled={all}
+            onClick={() => setDays([0, 1, 2, 3, 4, 5, 6])}
+          >
             Tutta la settimana
           </button>
         </div>
         <p className="shop-sum" data-shop-sum>
           <b>{list.count}</b> {list.count === 1 ? 'voce' : 'voci'} · {daysLabel(list.days)}
-          {ticked > 0 && (
-            <span className="muted">
-              {' '}
-              · {ticked} già nel carrello
-            </span>
-          )}
+          {ticked > 0 && <span className="muted"> · {ticked} già nel carrello</span>}
         </p>
         {!list.count && <p className="muted">Nessun alimento nei giorni scelti.</p>}
         <div className="shop-cols">
@@ -101,7 +104,13 @@ export function ShoppingDialog({ doc, db, week, onPdf, busy, onClose }) {
               <ul>
                 {s.items.map((i) => (
                   <li key={i.key} className={done[i.key] ? 'done' : ''}>
-                    <label title={i.times > 1 ? `Compare ${i.times} volte: ${i.days.map((d) => DAYS_S[d]).join(', ')}` : DAYS[i.days[0]]}>
+                    <label
+                      title={
+                        i.times > 1
+                          ? `Compare ${i.times} volte: ${i.days.map((d) => DAYS_S[d]).join(', ')}`
+                          : DAYS[i.days[0]]
+                      }
+                    >
                       <input
                         type="checkbox"
                         data-shop-item={i.key}

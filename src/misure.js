@@ -68,8 +68,25 @@ export const JP3_SITES = { M: ['pl_pet', 'pl_add', 'pl_cos'], F: ['pl_cos', 'pl_
 // Righe da compilare. La circonferenza del torace non si misura nelle donne.
 export function layoutOf(sex) {
   return [
-    { id: 'body', title: 'Misure', ids: ['altezza', 'peso', 'vita', 'addome', 'fianchi', 'coscia', ...(sex === 'F' ? [] : ['torace']), 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio'] },
-    { id: 'other', title: 'Dinamometro e altro', ids: ['grip', 'grasso', 'pas', 'pad', 'fc'] },
+    {
+      id: 'body',
+      title: 'Misure',
+      ids: [
+        'altezza',
+        'peso',
+        'vita',
+        'addome',
+        'fianchi',
+        'coscia',
+        ...(sex === 'F' ? [] : ['torace']),
+        'braccio',
+        'bflesso',
+        'spalle',
+        'polpaccio',
+        'avambraccio',
+      ],
+    },
+    { id: 'other', title: 'Dinamometro e altro', ids: ['grip', 'grasso', 'muscolo', 'pas', 'pad', 'fc'] },
     { id: 'skin', title: 'Pliche', ids: SKIN.map(([id]) => id) },
   ];
 }
@@ -78,6 +95,7 @@ const LABELS = {
   torace: 'Torace (petto)',
   grip: 'Dinamometro (forza di presa)',
   grasso: 'Massa grassa misurata',
+  muscolo: 'Massa muscolare misurata',
 };
 // valori calcolati mostrati sotto la tabella
 export const CALC_LAYOUT = [
@@ -85,7 +103,12 @@ export const CALC_LAYOUT = [
   { id: 'skinc', title: 'Dalle pliche: % di grasso corporeo totale (3 e 7 siti)', ids: ['jp7', 'jp7b', 'jp3', 'jp3b'] },
 ];
 const EXTRA = {
-  fatBest: { label: '% di grasso usata nei calcoli', unit: '%', dec: 1, needs: 'massa grassa misurata, oppure pliche o vita con sesso e altezza' },
+  fatBest: {
+    label: '% di grasso usata nei calcoli',
+    unit: '%',
+    dec: 1,
+    needs: 'massa grassa misurata, oppure pliche o vita con sesso e altezza',
+  },
   fatKg: { label: 'Massa grassa', unit: 'kg', dec: 1, needs: 'peso e % di grasso' },
   leanKg: { label: 'Massa magra', unit: 'kg', dec: 1, needs: 'peso e % di grasso' },
 };
@@ -141,9 +164,32 @@ export function seriesAt(meas, id, ctx = {}, from = '') {
 export function rateOf(delta, days, base) {
   if (!fin(delta) || !fin(days) || days <= 0) return null;
   const perDay = delta / days;
-  return { perWeek: perDay * 7, perMonth: perDay * 30, pctWeek: fin(base) && base ? ((perDay * 7) / Math.abs(base)) * 100 : null };
+  return {
+    perWeek: perDay * 7,
+    perMonth: perDay * 30,
+    pctWeek: fin(base) && base ? ((perDay * 7) / Math.abs(base)) * 100 : null,
+  };
 }
-export const COMPARE_IDS = ['peso', 'bmi', 'fatBest', 'fatKg', 'leanKg', 'vita', 'addome', 'fianchi', 'coscia', 'torace', 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio', 'whr', 'whtr', 'grip'];
+export const COMPARE_IDS = [
+  'peso',
+  'bmi',
+  'fatBest',
+  'fatKg',
+  'leanKg',
+  'vita',
+  'addome',
+  'fianchi',
+  'coscia',
+  'torace',
+  'braccio',
+  'bflesso',
+  'spalle',
+  'polpaccio',
+  'avambraccio',
+  'whr',
+  'whtr',
+  'grip',
+];
 // Confronto fra due controlli (righe). delta = valore del secondo − valore del primo.
 export function compareRows(a, b, ctx = {}, ids = COMPARE_IDS) {
   const days = daysBetween(a.d, b.d);
@@ -154,7 +200,16 @@ export function compareRows(a, b, ctx = {}, ids = COMPARE_IDS) {
     const vb = valueAt(b, id, ctx);
     if (va == null || vb == null) continue;
     const m = metaOf(id);
-    items.push({ id, label: m.label, unit: m.unit, dec: m.dec, a: va, b: vb, delta: vb - va, pct: va ? ((vb - va) / Math.abs(va)) * 100 : null });
+    items.push({
+      id,
+      label: m.label,
+      unit: m.unit,
+      dec: m.dec,
+      a: va,
+      b: vb,
+      delta: vb - va,
+      pct: va ? ((vb - va) / Math.abs(va)) * 100 : null,
+    });
   }
   const w = items.find((i) => i.id === 'peso');
   return { a: a.d, b: b.d, days, weeks: days / 7, items, rate: w ? rateOf(w.delta, days, w.a) : null };
@@ -169,7 +224,10 @@ export function weightSteps(meas) {
     const delta = prev ? r.v.peso - prev.v.peso : null;
     const daysFirst = i ? daysBetween(first.d, r.d) : null;
     return {
-      d: r.d, v: r.v.peso, days, delta,
+      d: r.d,
+      v: r.v.peso,
+      days,
+      delta,
       pct: prev && prev.v.peso ? (delta / prev.v.peso) * 100 : null,
       perWeek: days > 0 ? (delta / days) * 7 : null,
       fromFirst: i ? r.v.peso - first.v.peso : null,
@@ -217,7 +275,18 @@ export function goalRateMonth(en) {
 
 // ============================================================== riepilogo per il professionista e per il paziente
 export const SUMMARY_IDS = ['peso', 'vita', 'fatBest', 'fatKg', 'leanKg', 'fianchi', 'addome'];
-export const CIRC_IDS = ['vita', 'addome', 'fianchi', 'coscia', 'torace', 'braccio', 'bflesso', 'spalle', 'polpaccio', 'avambraccio'];
+export const CIRC_IDS = [
+  'vita',
+  'addome',
+  'fianchi',
+  'coscia',
+  'torace',
+  'braccio',
+  'bflesso',
+  'spalle',
+  'polpaccio',
+  'avambraccio',
+];
 // from: data (AAAA-MM-GG) da cui partire, vuota = dall'inizio
 export function reportModel(meas, ctx = {}, { from = '' } = {}) {
   const rows = meas.rows.filter((r) => !from || r.d >= from);
@@ -232,16 +301,28 @@ export function reportModel(meas, ctx = {}, { from = '' } = {}) {
     const b = s[s.length - 1];
     const multi = s.length > 1;
     return {
-      id, label: m.label, unit: m.unit, dec: m.dec, n: s.length, firstDate: a.d, lastDate: b.d, from: a.v, to: b.v,
+      id,
+      label: m.label,
+      unit: m.unit,
+      dec: m.dec,
+      n: s.length,
+      firstDate: a.d,
+      lastDate: b.d,
+      from: a.v,
+      to: b.v,
       delta: multi ? b.v - a.v : null,
       pct: multi && a.v ? ((b.v - a.v) / Math.abs(a.v)) * 100 : null,
       days: multi ? daysBetween(a.d, b.d) : null,
     };
   };
-  const tiles = SUMMARY_IDS.filter((id) => !(id === 'torace' && ctx.sex === 'F')).map(tile).filter(Boolean);
+  const tiles = SUMMARY_IDS.filter((id) => !(id === 'torace' && ctx.sex === 'F'))
+    .map(tile)
+    .filter(Boolean);
   const weight = seriesAt(meas, 'peso', ctx, from);
   const trend = trendOf(weight);
-  const circ = CIRC_IDS.filter((id) => !(id === 'torace' && ctx.sex === 'F')).map(tile).filter((t) => t && t.n > 1);
+  const circ = CIRC_IDS.filter((id) => !(id === 'torace' && ctx.sex === 'F'))
+    .map(tile)
+    .filter((t) => t && t.n > 1);
   const comp = rows
     .map((r) => {
       const f = fatOf(r, ctx);
@@ -252,8 +333,15 @@ export function reportModel(meas, ctx = {}, { from = '' } = {}) {
     })
     .filter(Boolean);
   return {
-    from: first.d, to: last.d, days: daysBetween(first.d, last.d), visits: rows.length,
-    tiles, weight, trend, circ, comp,
+    from: first.d,
+    to: last.d,
+    days: daysBetween(first.d, last.d),
+    visits: rows.length,
+    tiles,
+    weight,
+    trend,
+    circ,
+    comp,
     steps: weightSteps({ rows }),
     goalWeight: meas.goals && fin(meas.goals.peso) ? meas.goals.peso : null,
     waist: seriesAt(meas, 'vita', ctx, from),
@@ -272,16 +360,32 @@ export function reportModel(meas, ctx = {}, { from = '' } = {}) {
 // riga del fumetto: { l: livello, t: testo } · { h: titolo } · { n: nota }
 const L = (l, t) => ({ l, t });
 const N = (t) => ({ n: t });
-const FAT_NOTE = N('Stima con un margine di errore di alcuni punti: conta soprattutto il confronto nel tempo, con lo stesso operatore e lo stesso strumento.');
+const FAT_NOTE = N(
+  'Stima con un margine di errore di alcuni punti: conta soprattutto il confronto nel tempo, con lo stesso operatore e lo stesso strumento.',
+);
 function fatRef(sex) {
   if (sex === 'F') {
     return {
-      lines: [L(2, '< 10 %: grasso essenziale, rischio per la salute'), L(1, '10–14 %: molto magra, solo per brevi periodi (atlete)'), L(0, '14–32 %: fascia di riferimento (dal foglio)'), L(1, '32–40 %: sopra la fascia, sovrappeso'), L(2, '> 40 %: obesità'), FAT_NOTE],
+      lines: [
+        L(2, '< 10 %: grasso essenziale, rischio per la salute'),
+        L(1, '10–14 %: molto magra, solo per brevi periodi (atlete)'),
+        L(0, '14–32 %: fascia di riferimento (dal foglio)'),
+        L(1, '32–40 %: sopra la fascia, sovrappeso'),
+        L(2, '> 40 %: obesità'),
+        FAT_NOTE,
+      ],
       level: (v) => (v < 10 || v > 40 ? 2 : v < 14 || v > 32 ? 1 : 0),
     };
   }
   return {
-    lines: [L(2, '< 5 %: grasso essenziale, rischio per la salute'), L(1, '5–12 %: molto magro, solo per brevi periodi (atleti)'), L(0, '12–24 %: fascia di riferimento (dal foglio)'), L(1, '24–30 %: sopra la fascia, sovrappeso'), L(2, '> 30 %: obesità'), FAT_NOTE],
+    lines: [
+      L(2, '< 5 %: grasso essenziale, rischio per la salute'),
+      L(1, '5–12 %: molto magro, solo per brevi periodi (atleti)'),
+      L(0, '12–24 %: fascia di riferimento (dal foglio)'),
+      L(1, '24–30 %: sopra la fascia, sovrappeso'),
+      L(2, '> 30 %: obesità'),
+      FAT_NOTE,
+    ],
     level: (v) => (v < 5 || v > 30 ? 2 : v < 12 || v > 24 ? 1 : 0),
   };
 }
@@ -291,47 +395,134 @@ function oneRef(id, sex, { age = null, height = null } = {}) {
   switch (id) {
     case 'vita': {
       const [a, b] = F ? [80, 88] : [94, 102];
-      return { lines: [L(0, `≤ ${a} cm: nella norma`), L(1, `> ${a} cm: obesità viscerale e rischio cardiovascolare moderato`), L(2, `> ${b} cm: rischio cardiovascolare elevato`), N('Soglie dell’OMS per la circonferenza vita.')], level: (v) => (v > b ? 2 : v > a ? 1 : 0) };
+      return {
+        lines: [
+          L(0, `≤ ${a} cm: nella norma`),
+          L(1, `> ${a} cm: obesità viscerale e rischio cardiovascolare moderato`),
+          L(2, `> ${b} cm: rischio cardiovascolare elevato`),
+          N('Soglie dell’OMS per la circonferenza vita.'),
+        ],
+        level: (v) => (v > b ? 2 : v > a ? 1 : 0),
+      };
     }
     case 'whr': {
       const [a, b] = F ? [0.8, 0.85] : [0.9, 1];
       return {
-        lines: [L(0, `< ${fmt(a, 2)}: nella norma`), L(1, `${fmt(a, 2)}–${fmt(b, 2)}: da monitorare${F ? '' : ' (soglia OMS di obesità addominale)'}`), L(2, F ? `> ${fmt(b, 2)}: obesità addominale (OMS)` : `> ${fmt(b, 2)}: forma androide, rischio elevato`)],
+        lines: [
+          L(0, `< ${fmt(a, 2)}: nella norma`),
+          L(1, `${fmt(a, 2)}–${fmt(b, 2)}: da monitorare${F ? '' : ' (soglia OMS di obesità addominale)'}`),
+          L(2, F ? `> ${fmt(b, 2)}: obesità addominale (OMS)` : `> ${fmt(b, 2)}: forma androide, rischio elevato`),
+        ],
         level: (v) => (v > b ? 2 : v >= a ? 1 : 0),
       };
     }
     case 'whtr':
-      return { lines: [L(1, '< 0,40: molto basso, verifica che non sia sottopeso'), L(0, '0,40–0,49: nella norma'), L(1, '0,50–0,59: rischio cardiometabolico aumentato'), L(2, '≥ 0,60: rischio elevato'), N('La vita dovrebbe stare entro metà dell’altezza (indicazioni NICE).')], level: (v) => (v >= 0.6 ? 2 : v >= 0.5 ? 1 : v < 0.4 ? 1 : 0) };
+      return {
+        lines: [
+          L(1, '< 0,40: molto basso, verifica che non sia sottopeso'),
+          L(0, '0,40–0,49: nella norma'),
+          L(1, '0,50–0,59: rischio cardiometabolico aumentato'),
+          L(2, '≥ 0,60: rischio elevato'),
+          N('La vita dovrebbe stare entro metà dell’altezza (indicazioni NICE).'),
+        ],
+        level: (v) => (v >= 0.6 ? 2 : v >= 0.5 ? 1 : v < 0.4 ? 1 : 0),
+      };
     case 'bmi':
       return {
-        lines: [L(2, '< 16: magrezza grave'), L(1, '16–18,5: sottopeso'), L(0, '18,5–24,9: normopeso'), L(1, '25–29,9: sovrappeso'), L(2, '≥ 30: obesità'), N('Classi dell’OMS per gli adulti. Con molta massa muscolare il BMI sovrastima il grasso: guarda anche % di grasso e vita.')],
+        lines: [
+          L(2, '< 16: magrezza grave'),
+          L(1, '16–18,5: sottopeso'),
+          L(0, '18,5–24,9: normopeso'),
+          L(1, '25–29,9: sovrappeso'),
+          L(2, '≥ 30: obesità'),
+          N(
+            'Classi dell’OMS per gli adulti. Con molta massa muscolare il BMI sovrastima il grasso: guarda anche % di grasso e vita.',
+          ),
+        ],
         level: (v) => (v < 16 || v >= 30 ? 2 : v < 18.5 || v >= 25 ? 1 : 0),
       };
-    case 'fatBest': case 'jp7': case 'jp7b': case 'jp3': case 'jp3b': case 'grasso':
+    case 'fatBest':
+    case 'jp7':
+    case 'jp7b':
+    case 'jp3':
+    case 'jp3b':
+    case 'grasso':
       return fatRef(sex);
     case 'braccio':
-      return { lines: [L(2, '< 21 cm: indice di malnutrizione'), L(1, '21–22 cm: zona di attenzione'), L(0, '≥ 22 cm: nella norma'), N('Circonferenza del braccio rilassato (MNA): la soglia è la stessa per uomini e donne. Sotto 23,5 cm il BMI è probabilmente < 20 (MUST).')], level: (v) => (v < 21 ? 2 : v < 22 ? 1 : 0) };
+      return {
+        lines: [
+          L(2, '< 21 cm: indice di malnutrizione'),
+          L(1, '21–22 cm: zona di attenzione'),
+          L(0, '≥ 22 cm: nella norma'),
+          N(
+            'Circonferenza del braccio rilassato (MNA): la soglia è la stessa per uomini e donne. Sotto 23,5 cm il BMI è probabilmente < 20 (MUST).',
+          ),
+        ],
+        level: (v) => (v < 21 ? 2 : v < 22 ? 1 : 0),
+      };
     case 'polpaccio':
-      return { lines: [L(1, '< 31 cm: possibile perdita di massa muscolare, rischio di malnutrizione'), L(0, '≥ 31 cm: nella norma'), N('Soglia dell’MNA e dell’EWGSOP2; nello sportivo il polpaccio è di norma più grande.')], level: (v) => (v < 31 ? 1 : 0) };
+      return {
+        lines: [
+          L(1, '< 31 cm: possibile perdita di massa muscolare, rischio di malnutrizione'),
+          L(0, '≥ 31 cm: nella norma'),
+          N('Soglia dell’MNA e dell’EWGSOP2; nello sportivo il polpaccio è di norma più grande.'),
+        ],
+        level: (v) => (v < 31 ? 1 : 0),
+      };
     case 'grip': {
       const low = GRIP_LOW[F ? 'F' : 'M'];
       const g = gripRef(F ? 'F' : 'M', age);
       const lines = [L(2, `< ${low} kg: forza ridotta (soglia EWGSOP2)`)];
-      if (g && g.lo != null) lines.push(L(1, `< ${g.lo} kg: sotto l’atteso per l’età`), L(0, `${g.text}: atteso a ${age} anni`));
+      if (g && g.lo != null)
+        lines.push(L(1, `< ${g.lo} kg: sotto l’atteso per l’età`), L(0, `${g.text}: atteso a ${age} anni`));
       else if (g) lines.push(L(0, `${g.text}: atteso per l’età`));
       else lines.push(N('Indica la data di nascita nell’anamnesi per l’atteso per età.'));
       lines.push(N('Miglior valore su 2–3 prove, stessa mano.'));
       return { lines, level: (v) => (v < low ? 2 : g && g.lo != null && v < g.lo ? 1 : 0) };
     }
     case 'pas':
-      return { lines: [L(1, '< 90 mmHg: bassa'), L(0, '90–129 mmHg: ottimale o normale'), L(1, '130–139 mmHg: normale-alta'), L(2, '≥ 140 mmHg: ipertensione'), N('Valori dell’ESC/ESH; la diagnosi richiede misure ripetute.')], level: (v) => (v >= 140 ? 2 : v >= 130 || v < 90 ? 1 : 0) };
+      return {
+        lines: [
+          L(1, '< 90 mmHg: bassa'),
+          L(0, '90–129 mmHg: ottimale o normale'),
+          L(1, '130–139 mmHg: normale-alta'),
+          L(2, '≥ 140 mmHg: ipertensione'),
+          N('Valori dell’ESC/ESH; la diagnosi richiede misure ripetute.'),
+        ],
+        level: (v) => (v >= 140 ? 2 : v >= 130 || v < 90 ? 1 : 0),
+      };
     case 'pad':
-      return { lines: [L(1, '< 60 mmHg: bassa'), L(0, '60–84 mmHg: ottimale o normale'), L(1, '85–89 mmHg: normale-alta'), L(2, '≥ 90 mmHg: ipertensione'), N('Valori dell’ESC/ESH; la diagnosi richiede misure ripetute.')], level: (v) => (v >= 90 ? 2 : v >= 85 || v < 60 ? 1 : 0) };
+      return {
+        lines: [
+          L(1, '< 60 mmHg: bassa'),
+          L(0, '60–84 mmHg: ottimale o normale'),
+          L(1, '85–89 mmHg: normale-alta'),
+          L(2, '≥ 90 mmHg: ipertensione'),
+          N('Valori dell’ESC/ESH; la diagnosi richiede misure ripetute.'),
+        ],
+        level: (v) => (v >= 90 ? 2 : v >= 85 || v < 60 ? 1 : 0),
+      };
     case 'fc':
-      return { lines: [L(0, '60–100 bpm: normale'), L(1, '> 100 bpm: frequenza alta a riposo'), L(1, '< 40 bpm: molto bassa'), N('Negli atleti allenati 40–60 bpm è normale. Misurala al mattino, da sdraiati.')], level: (v) => (v > 100 || v < 40 ? 1 : 0) };
+      return {
+        lines: [
+          L(0, '60–100 bpm: normale'),
+          L(1, '> 100 bpm: frequenza alta a riposo'),
+          L(1, '< 40 bpm: molto bassa'),
+          N('Negli atleti allenati 40–60 bpm è normale. Misurala al mattino, da sdraiati.'),
+        ],
+        level: (v) => (v > 100 || v < 40 ? 1 : 0),
+      };
     case 'peso': {
       const b = weightBand(height);
-      return b ? { lines: [N(`Per ${fmt(height, 0)} cm il peso con BMI 18,5–25 va da ${fmt(b.min, 1)} a ${fmt(b.max, 1)} kg.`), N('Per lo sportivo conta di più la composizione corporea (% di grasso) del solo peso.')], level: () => 0 } : null;
+      return b
+        ? {
+            lines: [
+              N(`Per ${fmt(height, 0)} cm il peso con BMI 18,5–25 va da ${fmt(b.min, 1)} a ${fmt(b.max, 1)} kg.`),
+              N('Per lo sportivo conta di più la composizione corporea (% di grasso) del solo peso.'),
+            ],
+            level: () => 0,
+          }
+        : null;
     }
     default:
       return null;
@@ -344,7 +535,16 @@ export function refOf(id, ctx = {}) {
   const m = oneRef(id, 'M', ctx);
   const f = oneRef(id, 'F', ctx);
   if (!m || !f) return null;
-  return { lines: [{ h: 'Uomo' }, ...m.lines, { h: 'Donna' }, ...f.lines, N('Indica il sesso nell’anamnesi per colorare i valori.')], level: () => 0 };
+  return {
+    lines: [
+      { h: 'Uomo' },
+      ...m.lines,
+      { h: 'Donna' },
+      ...f.lines,
+      N('Indica il sesso nell’anamnesi per colorare i valori.'),
+    ],
+    level: () => 0,
+  };
 }
 export const levelOf = (id, v, ctx) => {
   if (!fin(v)) return 0;
@@ -353,14 +553,19 @@ export const levelOf = (id, v, ctx) => {
 };
 
 // ============================================================== incolla e copia da Excel
-const strip = (s) => String(s == null ? '' : s).replace(/^﻿/, '').trim();
+const strip = (s) =>
+  String(s == null ? '' : s)
+    .replace(/^﻿/, '')
+    .trim();
 const unquote = (c) => {
   const t = strip(c);
   return t.length >= 2 && t[0] === '"' && t[t.length - 1] === '"' ? t.slice(1, -1).replace(/""/g, '"') : t;
 };
 // testo degli appunti (Excel: celle separate da tabulazioni, righe da a capo) → matrice di testi
 export function parseClipboard(text) {
-  const lines = String(text == null ? '' : text).replace(/^﻿/, '').split(/\r\n|\n|\r/);
+  const lines = String(text == null ? '' : text)
+    .replace(/^﻿/, '')
+    .split(/\r\n|\n|\r/);
   while (lines.length && !lines[lines.length - 1].replace(/\t/g, '').trim()) lines.pop();
   return lines.map((l) => l.split('\t').map(unquote));
 }
@@ -426,7 +631,24 @@ const ALIASES = {
   polpaccio: ['polpaccio', 'circonferenza polpaccio'],
   avambraccio: ['avambraccio', 'circonferenza avambraccio'],
   grip: ['dinamometro', 'dinamometria', 'forza di presa', 'grip', 'handgrip'],
-  grasso: ['massa grassa misurata', 'grasso misurato', 'grasso corporeo', 'massa grassa %', '% massa grassa', 'bf', 'body fat'], // «% grasso» e «massa grassa» da soli no: sono risultati calcolati (dalle pliche, in kg)
+  muscolo: [
+    'massa muscolare misurata',
+    'massa muscolare',
+    'muscolo',
+    'muscoli',
+    'smm',
+    'massa muscolare scheletrica',
+    'muscle mass',
+  ],
+  grasso: [
+    'massa grassa misurata',
+    'grasso misurato',
+    'grasso corporeo',
+    'massa grassa %',
+    '% massa grassa',
+    'bf',
+    'body fat',
+  ], // «% grasso» e «massa grassa» da soli no: sono risultati calcolati (dalle pliche, in kg)
   pas: ['pressione massima', 'pas', 'sistolica', 'pressione sistolica'],
   pad: ['pressione minima', 'pad', 'diastolica', 'pressione diastolica'],
   fc: ['fc', 'frequenza a riposo', 'frequenza cardiaca', 'battiti'],
@@ -434,21 +656,115 @@ const ALIASES = {
   pl_add: ['addominale', 'plica addominale'],
   pl_cos: ['plica coscia', 'coscia plica', 'plica della coscia'],
   pl_tri: ['tricipite', 'tricipitale', 'plica tricipite', 'plica tricipitale'],
-  pl_sop: ['soprailiaca', 'sovrailiaca', 'sopra iliaca', 'sovra iliaca', 'iliaca', 'plica soprailiaca', 'plica sovrailiaca'],
-  pl_sub: ['sottoscapolare', 'subscapolare', 'sub scapolare', 'sotto scapolare', 'scapolare', 'plica sottoscapolare', 'plica subscapolare'],
+  pl_sop: [
+    'soprailiaca',
+    'sovrailiaca',
+    'sopra iliaca',
+    'sovra iliaca',
+    'iliaca',
+    'plica soprailiaca',
+    'plica sovrailiaca',
+  ],
+  pl_sub: [
+    'sottoscapolare',
+    'subscapolare',
+    'sub scapolare',
+    'sotto scapolare',
+    'scapolare',
+    'plica sottoscapolare',
+    'plica subscapolare',
+  ],
   pl_asc: ['ascellare', 'medio ascellare', 'ascellare media', 'plica ascellare'],
 };
 const ALIAS_MAP = new Map();
 for (const [id, list] of Object.entries(ALIASES)) for (const a of list) ALIAS_MAP.set(a, id);
 // righe del foglio che non sono misure da incollare (dati anagrafici e risultati calcolati)
-const SILENT = new Set(['data', 'eta', 'misura', 'misure', 'misurazioni', 'misurazione', 'pliche', 'plica', 'risultati', 'm', 'dc', 's', 'd', '% grasso', 'grasso', 'densita', 'densita corporea', 'bmi', 'somma pliche', '3 punti', '7 punti', 'unita', 'misurazioni antropometriche', 'antropometria', 'circonferenze', 'pliche cutanee', 'plicometria', 'obiettivo', 'dati', 'movimento', 'metabolismo basale', 'composizione corporea']);
+const SILENT = new Set([
+  'data',
+  'eta',
+  'misura',
+  'misure',
+  'misurazioni',
+  'misurazione',
+  'pliche',
+  'plica',
+  'risultati',
+  'm',
+  'dc',
+  's',
+  'd',
+  '% grasso',
+  'grasso',
+  'densita',
+  'densita corporea',
+  'bmi',
+  'somma pliche',
+  '3 punti',
+  '7 punti',
+  'unita',
+  'misurazioni antropometriche',
+  'antropometria',
+  'circonferenze',
+  'pliche cutanee',
+  'plicometria',
+  'obiettivo',
+  'dati',
+  'movimento',
+  'metabolismo basale',
+  'composizione corporea',
+]);
 // righe di RISULTATO: si calcolano da sole, quindi se si incollano non vengono scritte (e lo si dice)
 const RESULT_ROWS = new Set([
   ...CALC_LAYOUT.flatMap((g) => g.ids).map((id) => normLabel(rowLabel(id))),
-  '% grasso', 'grasso', 'massa grassa', 'massa magra', 'densita', 'densita corporea', 'bmi', 'somma pliche', 'rapporto vita fianchi', 'rapporto vita altezza',
+  '% grasso',
+  'grasso',
+  'massa grassa',
+  'massa magra',
+  'densita',
+  'densita corporea',
+  'bmi',
+  'somma pliche',
+  'rapporto vita fianchi',
+  'rapporto vita altezza',
 ]);
-const PLICA_ONLY = new Set(['pettorale', 'addominale', 'tricipite', 'tricipitale', 'soprailiaca', 'sovrailiaca', 'sopra iliaca', 'sovra iliaca', 'iliaca', 'sottoscapolare', 'subscapolare', 'sub scapolare', 'sotto scapolare', 'scapolare', 'ascellare', 'medio ascellare', 'bicipite', 'bicipitale']);
-const CIRC_ONLY = new Set(['vita', 'girovita', 'cintura', 'addome', 'fianchi', 'fianco', 'torace', 'petto', 'braccio', 'braccio rilassato', 'spalle', 'spalla', 'polpaccio', 'avambraccio', 'b flesso', 'braccio flesso']);
+const PLICA_ONLY = new Set([
+  'pettorale',
+  'addominale',
+  'tricipite',
+  'tricipitale',
+  'soprailiaca',
+  'sovrailiaca',
+  'sopra iliaca',
+  'sovra iliaca',
+  'iliaca',
+  'sottoscapolare',
+  'subscapolare',
+  'sub scapolare',
+  'sotto scapolare',
+  'scapolare',
+  'ascellare',
+  'medio ascellare',
+  'bicipite',
+  'bicipitale',
+]);
+const CIRC_ONLY = new Set([
+  'vita',
+  'girovita',
+  'cintura',
+  'addome',
+  'fianchi',
+  'fianco',
+  'torace',
+  'petto',
+  'braccio',
+  'braccio rilassato',
+  'spalle',
+  'spalla',
+  'polpaccio',
+  'avambraccio',
+  'b flesso',
+  'braccio flesso',
+]);
 // «Coscia» è sia una circonferenza sia una plica: lo decidono le altre etichette incollate o, in mancanza, il punto in cui si incolla
 export function resolveLabel(label, { plica = false } = {}) {
   const n = normLabel(label);
@@ -468,8 +784,15 @@ const groupHint = (labels, anchorGroup) => {
 // Dopo una plica (tricipite, soprailiaca…) o un titolo «Pliche» è una plica; dopo una circonferenza (vita, fianchi…) è una circonferenza;
 // senza indizi vale la sezione in cui si incolla.
 const SECTION_SKIN = new Set(['pliche', 'plica', 'pliche cutanee', 'plicometria']);
-const SECTION_BODY = new Set(['misure', 'misurazioni', 'misurazioni antropometriche', 'circonferenze', 'antropometria']);
-const kindOf = (n) => (PLICA_ONLY.has(n) || SECTION_SKIN.has(n) ? 'skin' : CIRC_ONLY.has(n) || SECTION_BODY.has(n) ? 'body' : null);
+const SECTION_BODY = new Set([
+  'misure',
+  'misurazioni',
+  'misurazioni antropometriche',
+  'circonferenze',
+  'antropometria',
+]);
+const kindOf = (n) =>
+  PLICA_ONLY.has(n) || SECTION_SKIN.has(n) ? 'skin' : CIRC_ONLY.has(n) || SECTION_BODY.has(n) ? 'body' : null;
 export function resolveSeq(labels, anchorGroup = '') {
   const norm = labels.map(normLabel);
   const kinds = norm.map((n) => (n === 'coscia' ? null : kindOf(n)));
@@ -503,7 +826,14 @@ export function checkCell(id, text) {
 //  · con le date nella prima colonna e i nomi delle misure in alto (registro «una riga per visita») → una visita per riga;
 //  · solo numeri → si parte dalla cella in cui si incolla e si va verso il basso e verso destra.
 // rows: id delle righe visibili (nell'ordine), cols: date delle colonne visibili. Le celle vuote non cancellano nulla.
-export function planPaste({ text, anchor = { row: 0, col: 0 }, rows = [], cols = [], sex = '', anchorGroup = '' } = {}) {
+export function planPaste({
+  text,
+  anchor = { row: 0, col: 0 },
+  rows = [],
+  cols = [],
+  sex = '',
+  anchorGroup = '',
+} = {}) {
   const grid = parseClipboard(text);
   if (!grid.length || grid.every((r) => r.every((c) => !c))) return null;
   const ignored = { rows: [], calc: 0, nonNumeric: 0, outOfScale: 0, overflowRows: 0, overflowCols: 0, hidden: 0 };
@@ -522,8 +852,14 @@ export function planPaste({ text, anchor = { row: 0, col: 0 }, rows = [], cols =
   const put = (d, id, cell) => {
     const c = parseNumCell(cell);
     if (c.empty) return;
-    if (c.bad) { ignored.nonNumeric++; return; }
-    if (!inScale(id, c.n)) { ignored.outOfScale++; return; }
+    if (c.bad) {
+      ignored.nonNumeric++;
+      return;
+    }
+    if (!inScale(id, c.n)) {
+      ignored.outOfScale++;
+      return;
+    }
     writes.push({ d, id, text: numText(c.n) });
   };
   // la riga esiste fra quelle visibili? (il torace non c'è per le donne)
@@ -551,7 +887,9 @@ export function planPaste({ text, anchor = { row: 0, col: 0 }, rows = [], cols =
           put(d, id, r[j + 1] == null ? '' : r[j + 1]);
         });
       }
-      labels.forEach((l, j) => { if (!ids[j]) note(l); });
+      labels.forEach((l, j) => {
+        if (!ids[j]) note(l);
+      });
       return finish();
     }
   }
@@ -590,7 +928,12 @@ export function planPaste({ text, anchor = { row: 0, col: 0 }, rows = [], cols =
     const sec = body.filter((r) => r.some((c) => c) && strip(r[1]));
     if (hdr < 0 && sec.length && sec.every((r) => parseNumCell(r[1]).bad && !parseDateCell(r[1]))) L = 2;
   }
-  const seq = labelled ? resolveSeq(body.map((r) => r[0]), anchorGroup) : [];
+  const seq = labelled
+    ? resolveSeq(
+        body.map((r) => r[0]),
+        anchorGroup,
+      )
+    : [];
   mode = hdr >= 0 ? 'dated' : labelled ? 'labelled' : 'positional';
 
   let k = 0;
@@ -633,7 +976,11 @@ export function planPaste({ text, anchor = { row: 0, col: 0 }, rows = [], cols =
     const dates = [...new Set(writes.map((w) => w.d))].sort();
     const idsUsed = [...new Set(writes.map((w) => w.id))];
     return {
-      mode, writes, count: writes.length, dates, ids: idsUsed,
+      mode,
+      writes,
+      count: writes.length,
+      dates,
+      ids: idsUsed,
       newDates: dates.filter((d) => !cols.includes(d)),
       ignored,
     };
@@ -641,22 +988,33 @@ export function planPaste({ text, anchor = { row: 0, col: 0 }, rows = [], cols =
 }
 // testo da mettere negli appunti: tabella (Excel capisce tabulazioni e a capo) con o senza intestazione di date e nomi delle righe
 // nel testo copiato non ci sono i titoli «Misure» e «Pliche»: la coscia ha quindi due nomi diversi
-export const copyLabel = (id) => (id === 'coscia' ? 'Circonferenza coscia' : id === 'pl_cos' ? 'Plica coscia' : rowLabel(id));
+export const copyLabel = (id) =>
+  id === 'coscia' ? 'Circonferenza coscia' : id === 'pl_cos' ? 'Plica coscia' : rowLabel(id);
 export function tableTSV({ dates, ids, cellText, labelOf = copyLabel, withHeader = true }) {
   const out = [];
   if (withHeader) out.push(['', ...dates.map(itDate)].join('\t'));
-  for (const id of ids) out.push([...(withHeader ? [labelOf(id)] : []), ...dates.map((d) => cellText(d, id))].join('\t'));
+  for (const id of ids)
+    out.push([...(withHeader ? [labelOf(id)] : []), ...dates.map((d) => cellText(d, id))].join('\t'));
   return out.join('\n');
 }
 // frase che riassume l'esito di un incolla
 export function pasteSummary(plan) {
   if (!plan) return 'Gli appunti sono vuoti';
   const bits = [];
-  if (plan.count) bits.push(`Incollati ${plan.count} ${plan.count === 1 ? 'valore' : 'valori'} in ${plan.dates.length} ${plan.dates.length === 1 ? 'data' : 'date'}`);
+  if (plan.count)
+    bits.push(
+      `Incollati ${plan.count} ${plan.count === 1 ? 'valore' : 'valori'} in ${plan.dates.length} ${plan.dates.length === 1 ? 'data' : 'date'}`,
+    );
   else bits.push('Nessun valore incollato');
   const ig = plan.ignored;
-  if (ig.rows.length) bits.push(`righe non riconosciute: ${[...new Set(ig.rows)].slice(0, 4).join(', ')}${new Set(ig.rows).size > 4 ? '…' : ''}`);
-  if (ig.calc) bits.push(`${ig.calc} ${ig.calc === 1 ? 'riga di risultati ignorata' : 'righe di risultati ignorate'} (si calcolano da sole)`);
+  if (ig.rows.length)
+    bits.push(
+      `righe non riconosciute: ${[...new Set(ig.rows)].slice(0, 4).join(', ')}${new Set(ig.rows).size > 4 ? '…' : ''}`,
+    );
+  if (ig.calc)
+    bits.push(
+      `${ig.calc} ${ig.calc === 1 ? 'riga di risultati ignorata' : 'righe di risultati ignorate'} (si calcolano da sole)`,
+    );
   if (ig.nonNumeric) bits.push(`${ig.nonNumeric} celle non numeriche`);
   if (ig.outOfScale) bits.push(`${ig.outOfScale} fuori scala`);
   if (ig.overflowRows) bits.push(`${ig.overflowRows} oltre l’ultima riga`);

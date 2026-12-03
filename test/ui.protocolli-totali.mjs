@@ -29,7 +29,8 @@ for (const [id, name, kcal] of protoNames) {
   const warns = await page.locator('.warns li').count();
   ok(true, `${name}: totale ${t} kcal${kcal ? ' (Excel ' + kcal + ')' : ''} · ${nrows} righe · ${warns} avvisi`);
   const exp = kcal && expDay(id); // come prima, solo per i protocolli che vengono dall'Excel
-  if (kcal) ok(Math.abs(t - exp) <= 1, `   → coincide con il calcolo (${Math.round(exp)} kcal, media delle alternative)`);
+  if (kcal)
+    ok(Math.abs(t - exp) <= 1, `   → coincide con il calcolo (${Math.round(exp)} kcal, media delle alternative)`);
   await page.getByRole('tab', { name: 'Paziente' }).click();
   await page.waitForSelector('.paper');
   const txt = await page.locator('.paper').innerText();
@@ -50,15 +51,11 @@ await page
   .locator('button:has-text("Usa per questo paziente")')
   .click();
 await page.waitForTimeout(200);
-const namesBefore = await page.evaluate(() =>
-  [...document.querySelectorAll('[data-cell$=":f"]')].map((i) => i.value),
-);
+const namesBefore = await page.evaluate(() => [...document.querySelectorAll('[data-cell$=":f"]')].map((i) => i.value));
 await page.getByRole('button', { name: /Nessuna variante/ }).click();
 await page.locator('.menu-pop .menu-item', { hasText: 'Senza lattosio' }).click();
 await page.waitForTimeout(200);
-const namesAfter = await page.evaluate(() =>
-  [...document.querySelectorAll('[data-cell$=":f"]')].map((i) => i.value),
-);
+const namesAfter = await page.evaluate(() => [...document.querySelectorAll('[data-cell$=":f"]')].map((i) => i.value));
 const changed = namesBefore.map((n, i) => [n, namesAfter[i]]).filter(([a, b]) => a !== b);
 ok(
   changed.length > 0,

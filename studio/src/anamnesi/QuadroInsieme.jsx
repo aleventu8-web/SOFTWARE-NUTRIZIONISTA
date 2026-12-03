@@ -17,7 +17,11 @@ export function QuadroInsieme({ f, p, snap, onExport }) {
     flush();
     setXbusy(true);
     try {
-      const bytes = buildAnamSheet({ name: `${p.surname || ''} ${p.first || ''}`.trim(), anam: aRef.current, meas: p.meas });
+      const bytes = buildAnamSheet({
+        name: `${p.surname || ''} ${p.first || ''}`.trim(),
+        anam: aRef.current,
+        meas: p.meas,
+      });
       await onExport(sheetFileName(`${p.surname || ''} ${p.first || ''}`.trim()), bytes);
     } finally {
       if (alive.current) setXbusy(false);
@@ -53,33 +57,113 @@ export function QuadroInsieme({ f, p, snap, onExport }) {
       <div className="gl-tab" data-gl-table>
         <table>
           <tbody>
-            <tr className="gt-h"><th colSpan="2">Dati</th></tr>
-            <tr><td>Altezza (cm)</td><td>{hNow ? fmt0(hNow) : '—'}</td></tr>
-            <tr><td>Peso (kg)</td><td>{kgNow ? fmt1(kgNow) : '—'}</td></tr>
-            <tr><td>Età (anni)</td><td>{ageNow != null ? Math.floor(ageNow) : '—'}</td></tr>
-            <tr><td>Sesso (M o F)</td><td>{sexNow || '—'}</td></tr>
+            <tr className="gt-h">
+              <th colSpan="2">Dati</th>
+            </tr>
+            <tr>
+              <td>Altezza (cm)</td>
+              <td>{hNow ? fmt0(hNow) : '—'}</td>
+            </tr>
+            <tr>
+              <td>Peso (kg)</td>
+              <td>{kgNow ? fmt1(kgNow) : '—'}</td>
+            </tr>
+            <tr>
+              <td>Età (anni)</td>
+              <td>{ageNow != null ? Math.floor(ageNow) : '—'}</td>
+            </tr>
+            <tr>
+              <td>Sesso (M o F)</td>
+              <td>{sexNow || '—'}</td>
+            </tr>
             {hNow > 0 && kgNow > 0 && ageNow > 0 && (
               <>
-                <tr className="gt-h"><th colSpan="2">Metabolismo basale</th></tr>
-                {[['Harris-Benedict', harrisBenedict], ['Mifflin-St Jeor', mifflin]].map(([nm, fn]) => (
-                  <tr key={nm} data-gl-bmr={nm}><td>{nm}</td><td>{(sexNow ? [sexNow] : ['F', 'M']).map((sx, k) => (<span key={sx}>{k > 0 ? ' · ' : ''}{!sexNow && sx + ' '}<b>{fmt0(fn(sx, kgNow, hNow, ageNow))}</b></span>))}</td></tr>
+                <tr className="gt-h">
+                  <th colSpan="2">Metabolismo basale</th>
+                </tr>
+                {[
+                  ['Harris-Benedict', harrisBenedict],
+                  ['Mifflin-St Jeor', mifflin],
+                ].map(([nm, fn]) => (
+                  <tr key={nm} data-gl-bmr={nm}>
+                    <td>{nm}</td>
+                    <td>
+                      {(sexNow ? [sexNow] : ['F', 'M']).map((sx, k) => (
+                        <span key={sx}>
+                          {k > 0 ? ' · ' : ''}
+                          {!sexNow && sx + ' '}
+                          <b>{fmt0(fn(sx, kgNow, hNow, ageNow))}</b>
+                        </span>
+                      ))}
+                    </td>
+                  </tr>
                 ))}
               </>
             )}
             {en.ok && (
               <>
-                <tr className="gt-h"><th colSpan="2">Risultati</th></tr>
-                <tr><td>BMR</td><td><b>{fmt0(en.bmr.avg)}</b></td></tr>
-                <tr><td>Quota TEF/NEAT</td><td><b>{fmt0(en.tef)}</b></td></tr>
-                <tr><td>Consumo passi</td><td><b>{fmt0(en.walk.total)}</b></td></tr>
-                <tr><td>Sport</td><td><b>{fmt0(en.sportDay)}</b></td></tr>
-                <tr><td>Obiettivo</td><td><b>{en.goal > 0 ? '+' : ''}{fmt0(en.goal)}</b></td></tr>
-                <tr className="gt-t"><td>TDEE (fabbisogno)</td><td><b>{fmt0(en.target)}</b> kcal</td></tr>
+                <tr className="gt-h">
+                  <th colSpan="2">Risultati</th>
+                </tr>
+                <tr>
+                  <td>BMR</td>
+                  <td>
+                    <b>{fmt0(en.bmr.avg)}</b>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Quota TEF/NEAT</td>
+                  <td>
+                    <b>{fmt0(en.tef)}</b>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Consumo passi</td>
+                  <td>
+                    <b>{fmt0(en.walk.total)}</b>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Sport</td>
+                  <td>
+                    <b>{fmt0(en.sportDay)}</b>
+                  </td>
+                </tr>
+                <tr>
+                  <td>Obiettivo</td>
+                  <td>
+                    <b>
+                      {en.goal > 0 ? '+' : ''}
+                      {fmt0(en.goal)}
+                    </b>
+                  </td>
+                </tr>
+                <tr className="gt-t">
+                  <td>TDEE (fabbisogno)</td>
+                  <td>
+                    <b>{fmt0(en.target)}</b> kcal
+                  </td>
+                </tr>
                 {en.prot && en.prot.g != null && (
                   <>
-                    <tr><td>Proteine</td><td><b>{fmt0(en.prot.g)}</b> g · {fmt0(en.prot.kcal)} kcal</td></tr>
-                    <tr><td>Carboidrati</td><td><b>{fmt0(Math.max(0, en.carb.g))}</b> g · {fmt0(Math.max(0, en.carb.kcal))} kcal</td></tr>
-                    <tr><td>Grassi</td><td><b>{fmt0(en.fat.g)}</b> g · {fmt0(en.fat.kcal)} kcal</td></tr>
+                    <tr>
+                      <td>Proteine</td>
+                      <td>
+                        <b>{fmt0(en.prot.g)}</b> g · {fmt0(en.prot.kcal)} kcal
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Carboidrati</td>
+                      <td>
+                        <b>{fmt0(Math.max(0, en.carb.g))}</b> g · {fmt0(Math.max(0, en.carb.kcal))} kcal
+                      </td>
+                    </tr>
+                    <tr>
+                      <td>Grassi</td>
+                      <td>
+                        <b>{fmt0(en.fat.g)}</b> g · {fmt0(en.fat.kcal)} kcal
+                      </td>
+                    </tr>
                   </>
                 )}
               </>
@@ -117,7 +201,20 @@ export function QuadroInsieme({ f, p, snap, onExport }) {
           text={`${an.fatClass} · riferimento ${an.fatBand.lo}–${an.fatBand.hi}%`}
         />
       )}
-      {an.fm && kgNow && <Donut parts={[{ label: 'Massa grassa', value: an.fm.pct, color: COL.fat, note: `${Math.round(an.fmKg * 10) / 10} kg` }, { label: 'Massa magra', value: 100 - an.fm.pct, color: COL.lean, note: `${Math.round(an.ffmKg * 10) / 10} kg` }]} center={`${Math.round(an.fm.pct)}%`} />}
+      {an.fm && kgNow && (
+        <Donut
+          parts={[
+            { label: 'Massa grassa', value: an.fm.pct, color: COL.fat, note: `${Math.round(an.fmKg * 10) / 10} kg` },
+            {
+              label: 'Massa magra',
+              value: 100 - an.fm.pct,
+              color: COL.lean,
+              note: `${Math.round(an.ffmKg * 10) / 10} kg`,
+            },
+          ]}
+          center={`${Math.round(an.fm.pct)}%`}
+        />
+      )}
       {an.volumes.length > 0 && (
         <div>
           <small className="gl-t">Volumi rispetto all’atleta</small>
@@ -127,7 +224,13 @@ export function QuadroInsieme({ f, p, snap, onExport }) {
       {en.ok && (
         <div>
           <small className="gl-t">Da dove vengono le kcal</small>
-          <Stack parts={en.parts.map((x, i) => ({ label: x.label, value: x.kcal, color: ['#0f766e', '#6d28d9', '#b45309', '#2563eb'][i] }))} />
+          <Stack
+            parts={en.parts.map((x, i) => ({
+              label: x.label,
+              value: x.kcal,
+              color: ['#0f766e', '#6d28d9', '#b45309', '#2563eb'][i],
+            }))}
+          />
         </div>
       )}
       {en.ok && en.prot && en.prot.g != null && (
@@ -136,7 +239,12 @@ export function QuadroInsieme({ f, p, snap, onExport }) {
           <Donut
             parts={[
               { label: 'Proteine', value: en.prot.kcal, color: COL.p, note: `${Math.round(en.prot.g)} g` },
-              { label: 'Carboidrati', value: Math.max(0, en.carb.kcal), color: COL.c, note: `${Math.round(Math.max(0, en.carb.g))} g` },
+              {
+                label: 'Carboidrati',
+                value: Math.max(0, en.carb.kcal),
+                color: COL.c,
+                note: `${Math.round(Math.max(0, en.carb.g))} g`,
+              },
               { label: 'Grassi', value: en.fat.kcal, color: COL.f, note: `${Math.round(en.fat.g)} g` },
             ]}
             center={`${Math.round(en.target)}`}
@@ -144,13 +252,20 @@ export function QuadroInsieme({ f, p, snap, onExport }) {
           {en.fatDefault && <p className="hint">Grassi al 30 % delle kcal (valore di partenza).</p>}
         </div>
       )}
-      {!an.fm && !en.ok && !an.bmi && <p className="hint">Inserisci sesso e data di nascita (Anagrafica) e peso e altezza (Misurazioni): compaiono indici e grafici.</p>}
+      {!an.fm && !en.ok && !an.bmi && (
+        <p className="hint">
+          Inserisci sesso e data di nascita (Anagrafica) e peso e altezza (Misurazioni): compaiono indici e grafici.
+        </p>
+      )}
       {onExport && (
         <button type="button" className="btn primary" onClick={doExport} disabled={xbusy} data-anam-xlsx>
           <Ic n="download" s={14} /> {xbusy ? 'Preparo il foglio…' : 'Scarica il foglio Excel'}
         </button>
       )}
-      <small className="hint">Il foglio contiene tutti i dati, le percentuali, le formule e i grafici. Sono dati sanitari: consegnalo solo al paziente.</small>
+      <small className="hint">
+        Il foglio contiene tutti i dati, le percentuali, le formule e i grafici. Sono dati sanitari: consegnalo solo al
+        paziente.
+      </small>
     </div>
   );
 }

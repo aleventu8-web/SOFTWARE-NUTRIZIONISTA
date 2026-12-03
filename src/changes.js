@@ -14,7 +14,12 @@ export function rowShown(doc, calc, row) {
   return [name, r && food ? qtyText(food, r, true) : '', String(row.note || '').trim()];
 }
 export const textShown = (b) =>
-  (b.kind === 'ul' ? (b.items || []).map((x) => String(x).trim()).filter(Boolean).join('\n') : String(b.text || '').trim());
+  b.kind === 'ul'
+    ? (b.items || [])
+        .map((x) => String(x).trim())
+        .filter(Boolean)
+        .join('\n')
+    : String(b.text || '').trim();
 
 // scorre tutti i blocchi del documento (parte generale, piano, note finali)
 function eachBlock(doc, f) {
@@ -73,7 +78,8 @@ export function baseFor(db, oldDoc, newDoc, at) {
 function redMarks(doc) {
   const out = new Map();
   eachBlock(doc, (b) => {
-    if (b.rows && b.type !== 'table') for (const r of b.rows) if (r.red === true || r.red === false) out.set(r.id, r.red);
+    if (b.rows && b.type !== 'table')
+      for (const r of b.rows) if (r.red === true || r.red === false) out.set(r.id, r.red);
   });
   return out;
 }
@@ -131,4 +137,5 @@ export function clearRedMarks(doc) {
   return doc;
 }
 // «era: Pane 50 g» per il suggerimento sulla riga cambiata
-export const wasText = (c) => (c && c.was ? [c.was[0], c.was[1]].filter(Boolean).join(' · ') + (c.was[2] ? ` (${c.was[2]})` : '') : '');
+export const wasText = (c) =>
+  c && c.was ? [c.was[0], c.was[1]].filter(Boolean).join(' · ') + (c.was[2] ? ` (${c.was[2]})` : '') : '';

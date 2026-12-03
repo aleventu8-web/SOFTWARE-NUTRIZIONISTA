@@ -38,7 +38,10 @@ await page.waitForTimeout(100);
 const t1 = await total();
 // lo yogurt è nell'opzione A della colazione: nel totale del giorno conta la media delle opzioni, quindi +26 kcal diviso il numero di opzioni
 const nOpt = await page.locator('.block.b-alts').first().locator('[data-option]').count();
-ok(Math.abs(t1 - t0 - 26 / nOpt) < 1, `A. 200 g di yogurt: totale giornaliero ${t0} -> ${t1} (atteso +26/${nOpt} opzioni)`);
+ok(
+  Math.abs(t1 - t0 - 26 / nOpt) < 1,
+  `A. 200 g di yogurt: totale giornaliero ${t0} -> ${t1} (atteso +26/${nOpt} opzioni)`,
+);
 const optA = num(await page.locator('[data-option] .option-head .chips b').first().innerText());
 ok(Math.abs(optA - 230) < 1, `A. totale dell'alternativa A = ${optA} (atteso ≈ 230)`);
 

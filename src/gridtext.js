@@ -66,7 +66,8 @@ export function gridText(rows, rect) {
   const lines = [];
   for (let r = rect.r1; r <= rect.r2; r++) {
     const cells = [];
-    for (let c = rect.c1; c <= rect.c2; c++) cells.push(quote(String((rows[r] && rows[r][c]) == null ? '' : rows[r][c])));
+    for (let c = rect.c1; c <= rect.c2; c++)
+      cells.push(quote(String((rows[r] && rows[r][c]) == null ? '' : rows[r][c])));
     lines.push(cells.join('\t'));
   }
   return lines.join('\n');

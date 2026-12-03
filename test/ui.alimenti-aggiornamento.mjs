@@ -1,4 +1,4 @@
-// Tabella alimenti già salvata nel browser (o dentro un piano .json): riceve gli alimenti nuovi e le etichette corrette della
+// Tabella alimenti già salvata nel browser (o dentro un piano .json): riceve gli alimenti nuovi e i valori e le etichette corretti della
 // revisione di serie, avvisa una volta sola, non tocca ciò che l'utente ha scritto e non ripete l'operazione.
 import { launch, out } from './harness.mjs';
 import { FOODS } from '../data/load.mjs';
@@ -12,14 +12,16 @@ const rev = foodsRev(FOODS);
 const NEW = FOODS.filter((f) => f.since).map((f) => f.name);
 const FIXED = FOODS.filter((f) => f.rev).length;
 
-// la tabella «di prima»: quella di serie senza gli alimenti nuovi e con le etichette com'erano
+// la tabella «di prima»: quella di serie senza gli alimenti nuovi e con le etichette e i valori com'erano
 const before = (f) => {
   const g = JSON.parse(JSON.stringify(f));
   for (const [k, v] of Object.entries(g.was || {})) {
     if (v === false) delete g.labels[k];
     else g.labels[k] = v;
   }
+  if (g.was100) g.per100 = g.was100;
   delete g.was;
+  delete g.was100;
   delete g.rev;
   return g;
 };
@@ -34,16 +36,16 @@ oldDb.push({
   labels: {},
   units: [],
 });
-ok(NEW.length === 4 && FIXED >= 30, `A. la revisione di serie ha ${NEW.length} alimenti nuovi e ${FIXED} correzioni`);
+ok(NEW.length >= 150 && FIXED >= 50, `A. la revisione di serie ha ${NEW.length} alimenti nuovi e ${FIXED} correzioni`);
 
 await page.waitForTimeout(900);
-const doc0 = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1') || 'null'));
+const doc0 = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1') || 'null'));
 ok(doc0 && Array.isArray(doc0.plan), 'A2. il piano aperto è salvato nel browser (si userà come file da aprire)');
 
 const stored = () =>
   page.evaluate(() => ({
-    foods: JSON.parse(localStorage.getItem('sd.foods.v1') || 'null'),
-    seen: JSON.parse(localStorage.getItem('sd.foods.seen.v1') || 'null'),
+    foods: JSON.parse(window.__kv.getItem('sd.foods.v1') || 'null'),
+    seen: JSON.parse(window.__kv.getItem('sd.foods.seen.v1') || 'null'),
   }));
 const toastText = () => page.locator('.toast').innerText();
 
@@ -54,26 +56,61 @@ await page.evaluate((db) => {
 }, oldDb);
 await page.reload();
 await page.waitForSelector('.topbar');
-await page.waitForFunction(() => /Tabella alimenti aggiornata/.test(document.querySelector('.toast')?.textContent || ''));
+await page.waitForFunction(() =>
+  /Tabella alimenti aggiornata/.test(document.querySelector('.toast')?.textContent || ''),
+);
 ok(
-  new RegExp(`Tabella alimenti aggiornata: ${NEW.length} alimenti nuovi, ${FIXED} alimenti con etichette corrette`).test(await toastText()),
+  new RegExp(
+    `Tabella alimenti aggiornata: ${NEW.length} alimenti nuovi, ${FIXED} alimenti corretti \\(valori o etichette\\)`,
+  ).test(await toastText()),
   `B. all'apertura un avviso dice cosa è stato aggiornato («${(await toastText()).slice(0, 90)}»)`,
 );
 let s = await stored();
 ok(s.seen === rev, `C. segnata la revisione applicata (${s.seen})`);
-ok(s.foods.length === FOODS.length + 1, `D. tabella salvata: ${FOODS.length} di serie + 1 dell'utente = ${s.foods.length}`);
-ok(NEW.every((n) => s.foods.some((f) => f.name === n)), 'E. i 4 alimenti nuovi (muesli, marmellata senza zuccheri) ci sono');
-ok(s.foods.some((f) => f.id === 'mio-1'), "F. l'alimento dell'utente è ancora lì");
+ok(
+  s.foods.length === FOODS.length + 1,
+  `D. tabella salvata: ${FOODS.length} di serie + 1 dell'utente = ${s.foods.length}`,
+);
+ok(
+  NEW.every((n) => s.foods.some((f) => f.name === n)),
+  `E. i ${NEW.length} alimenti nuovi (muesli, marmellata senza zuccheri, frutta, verdura, pesce…) ci sono`,
+);
+ok(
+  s.foods.find((f) => f.id === 'f-semi-di-chia').per100.cho === 7.7,
+  'E2. i valori corretti arrivano (chia: 7,7 g di carboidrati senza la fibra, prima 42,1)',
+);
+ok(
+  s.foods.some((f) => f.id === 'mio-1'),
+  "F. l'alimento dell'utente è ancora lì",
+);
 const moz = s.foods.find((f) => f.id === 'f-mozzarella');
-ok(moz.labels.sl === 'Mozzarella senza lattosio (Granarolo)', "G. l'etichetta scritta a mano dall'utente non viene sovrascritta");
-ok(moz.labels.sg === 'Mozzarella' && moz.labels.rf === 'Mozzarella light (porzione moderata)', 'H. le altre etichette della mozzarella sono corrette');
-ok(s.foods.every((f) => !('since' in f) && !('rev' in f) && !('was' in f)), 'I. nella tabella salvata non restano i campi di servizio');
+ok(
+  moz.labels.sl === 'Mozzarella senza lattosio (Granarolo)',
+  "G. l'etichetta scritta a mano dall'utente non viene sovrascritta",
+);
+ok(
+  moz.labels.sg === 'Mozzarella' && moz.labels.rf === 'Mozzarella light (porzione moderata)',
+  'H. le altre etichette della mozzarella sono corrette',
+);
+ok(
+  s.foods.every((f) => !('since' in f) && !('rev' in f) && !('was' in f) && !('was100' in f)),
+  'I. nella tabella salvata non restano i campi di servizio',
+);
 
 // J. nella schermata «Alimenti» i nuovi alimenti si trovano e le proteine concentrate hanno la versione senza lattosio
 await page.click('button:has-text("Alimenti")');
 await page.fill('.fm-search input', 'Muesli');
 const list = await page.locator('.fm-list').innerText();
-ok(/Muesli classico/.test(list) && /Muesli con frutta secca/.test(list) && /Muesli con frutta essiccata/.test(list), 'J. cercando «Muesli» compaiono i tre muesli nuovi');
+ok(
+  /Muesli classico/.test(list) && /Muesli con frutta secca/.test(list) && /Muesli con frutta essiccata/.test(list),
+  'J. cercando «Muesli» compaiono i tre muesli nuovi',
+);
+await page.fill('.fm-search input', 'Sgombro');
+await page.locator('.fm-list button').first().click();
+ok(
+  /Fonte dei valori: USDA FoodData Central/.test(await page.locator('[data-food-src]').innerText()),
+  'J2. un alimento nuovo mostra la fonte dei valori',
+);
 await page.fill('.fm-search input', 'Proteine in polvere concentrate');
 await page.locator('.fm-list button').first().click();
 const vals = await page.locator('.fm-ed input').evaluateAll((els) => els.map((e) => e.value));
@@ -88,7 +125,7 @@ const snap = JSON.stringify(s.foods);
 await page.reload();
 await page.waitForSelector('.topbar');
 await page.waitForTimeout(1200);
-ok((await page.locator('.toast').count()) === 0, 'L. riaprendo non compare più l\'avviso');
+ok((await page.locator('.toast').count()) === 0, "L. riaprendo non compare più l'avviso");
 s = await stored();
 ok(JSON.stringify(s.foods) === snap && s.seen === rev, 'M. la tabella salvata è identica a prima');
 
@@ -105,7 +142,10 @@ await page.reload();
 await page.waitForSelector('.topbar');
 await page.waitForTimeout(900);
 s = await stored();
-ok(s.foods.find((f) => f.id === 'f-ricotta-proteica').labels.sl === 'Ricotta proteica (mia versione)', 'N. una modifica fatta dopo si conserva');
+ok(
+  s.foods.find((f) => f.id === 'f-ricotta-proteica').labels.sl === 'Ricotta proteica (mia versione)',
+  'N. una modifica fatta dopo si conserva',
+);
 ok((await page.locator('.toast').count()) === 0, 'N2. e non compare nessun avviso di aggiornamento');
 
 // O. un piano salvato (.json) con la tabella vecchia dentro: aprendolo si aggiornano anche le novità, senza perdere gli alimenti suoi
@@ -131,16 +171,28 @@ await page.waitForFunction(() => /Piano caricato/.test(document.querySelector('.
 await page.waitForTimeout(900); // il salvataggio nel browser parte dopo mezzo secondo
 s = await stored();
 ok(
-  s.foods && s.foods.length === FOODS.length + 2 && NEW.every((n) => s.foods.some((f) => f.name === n)) && s.foods.some((f) => f.id === 'mio-2'),
+  s.foods &&
+    s.foods.length === FOODS.length + 2 &&
+    NEW.every((n) => s.foods.some((f) => f.name === n)) &&
+    s.foods.some((f) => f.id === 'mio-2'),
   `O. aprendo un piano con la tabella vecchia: alimenti nuovi aggiunti, quelli del piano conservati (${s.foods && s.foods.length})`,
 );
 ok(s.seen === rev, `P. e la revisione risulta applicata (${s.seen})`);
-ok(s.foods.find((f) => f.id === 'f-mozzarella').labels.sl === 'Mozzarella senza lattosio (Granarolo)', 'Q. anche qui l\'etichetta scritta a mano resta');
-ok(s.foods.find((f) => f.id === 'f-ricotta-proteica').labels.sl === 'Ricotta proteica senza lattosio', 'Q2. la tabella del piano sostituisce quella di prima (e riceve le correzioni di serie)');
+ok(
+  s.foods.find((f) => f.id === 'f-mozzarella').labels.sl === 'Mozzarella senza lattosio (Granarolo)',
+  "Q. anche qui l'etichetta scritta a mano resta",
+);
+ok(
+  s.foods.find((f) => f.id === 'f-ricotta-proteica').labels.sl === 'Ricotta proteica senza lattosio',
+  'Q2. la tabella del piano sostituisce quella di prima (e riceve le correzioni di serie)',
+);
 
 // R. la tabella esportata dalla schermata «Alimenti» porta la revisione, e importando una copia senza revisione si aggiorna
 await page.click('button:has-text("Alimenti")');
-const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('button:has-text("Esporta alimenti")')]);
+const [dl] = await Promise.all([
+  page.waitForEvent('download', { timeout: 20000 }),
+  page.click('button:has-text("Esporta alimenti")'),
+]);
 const fexp = path.join(out, 'alimenti_rev.json');
 await dl.saveAs(fexp);
 const jx = JSON.parse(fs.readFileSync(fexp, 'utf8'));
@@ -155,7 +207,10 @@ ok(
   `S. importando un file senza revisione la tabella si aggiorna e il messaggio lo dice («${msg}»)`,
 );
 await page.fill('.fm-search input', 'Marmellata senza zuccheri');
-ok(/Marmellata senza zuccheri aggiunti/.test(await page.locator('.fm-list').innerText()), 'T. dopo l\'importazione c\'è «Marmellata senza zuccheri aggiunti»');
+ok(
+  /Marmellata senza zuccheri aggiunti/.test(await page.locator('.fm-list').innerText()),
+  "T. dopo l'importazione c'è «Marmellata senza zuccheri aggiunti»",
+);
 
 ok(h.errors.length === 0, 'U. nessun errore in console');
 h.errors.length && console.log(h.errors);

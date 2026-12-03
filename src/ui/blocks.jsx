@@ -47,10 +47,10 @@ const ADD_ITEMS = (insert, openLib, scope, openReady) =>
       },
     openReady &&
       (scope === 'plan' || scope === 'meal' || scope === 'option') && {
-      icon: 'lib',
-      label: scope === 'plan' ? 'Alternativa pronta (colazione, spuntino…)' : 'Alternativa pronta…',
-      onClick: openReady,
-    },
+        icon: 'lib',
+        label: scope === 'plan' ? 'Alternativa pronta (colazione, spuntino…)' : 'Alternativa pronta…',
+        onClick: openReady,
+      },
     scope !== 'general' && scope !== 'notes' && { sep: true },
     { head: 'Testo' },
     { icon: 'plus', label: 'Titolo di sezione', onClick: () => insert('h2') },
@@ -83,7 +83,12 @@ export function AddMenu({ containerId, index, scope, label, cls = '' }) {
           <Ic n="plus" s={14} />
         )
       }
-      items={ADD_ITEMS(insert, openLib ? () => openLib({ containerId, index }) : null, scope, openAltPick ? () => openAltPick({ containerId, index, scope }) : null)}
+      items={ADD_ITEMS(
+        insert,
+        openLib ? () => openLib({ containerId, index }) : null,
+        scope,
+        openAltPick ? () => openAltPick({ containerId, index, scope }) : null,
+      )}
     />
   );
 }
@@ -216,7 +221,9 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
           </button>
         )}
         {/* etichetta del tipo («Pasto», «Alimenti», «Scambio»…) solo per i blocchi senza titolo (27/11/2026) */}
-        {(tag || b.type === 'pagebreak' || b.type === 'text') && <span className="tag">{tag || TYPE_LABEL[b.type]}</span>}
+        {(tag || b.type === 'pagebreak' || b.type === 'text') && (
+          <span className="tag">{tag || TYPE_LABEL[b.type]}</span>
+        )}
         {title}
         {kindSel}
         <span className="grow" />
@@ -244,6 +251,12 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
               onClick: () => edit(ops.patchBlock(b.id, { hidden: !b.hidden })),
             },
             ...(extraMenu || []),
+            b.type !== 'pagebreak' &&
+              dc && {
+                icon: 'plus',
+                label: 'Nuova pagina prima di questo blocco',
+                onClick: () => edit(ops.insertBlock(dc.containerId, dc.index, newBlock('pagebreak'))),
+              },
             { sep: true },
             { icon: 'trash', label: 'Elimina blocco', danger: true, onClick: () => edit(ops.removeBlock(b.id)) },
           ]}
@@ -256,7 +269,8 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
             <li key={i} className={f.level} data-txt-flag={f.level}>
               <Ic n="warn" s={13} />
               <span>
-                <b>«{f.word}»</b> — {f.why}. <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
+                <b>«{f.word}»</b> — {f.why}.{' '}
+                <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
               </span>
             </li>
           ))}
@@ -417,6 +431,16 @@ function ExchangeBlock({ b, list, index }) {
         }
       });
     });
+  // passo di arrotondamento comune alle righe in grammi (5 g se non scelto); null se le righe ne hanno di diversi
+  const gRows = b.rows.filter((r) => r.foodId && !r.hidden && (!r.unit || r.unit === 'g'));
+  const steps = [...new Set(gRows.map((r) => r.step || 5))];
+  const curStep = steps.length === 1 ? steps[0] : null;
+  const setStep = (st) =>
+    edit((d) => {
+      blockOf(d, b.id).rows.forEach((r) => {
+        if (!r.unit || r.unit === 'g') r.step = st;
+      });
+    });
   return (
     <Shell
       b={b}
@@ -443,6 +467,26 @@ function ExchangeBlock({ b, list, index }) {
     >
       {b.hint && b.hint !== b.title && <div className="hint-line">{b.hint}</div>}
       <div className="ex-ctl">
+        {/* passo di arrotondamento di tutto il gruppo in un clic (1/12/2026); la singola riga si cambia ancora dal suo menu ⋯ */}
+        {(b.rule || 'free') !== 'free' && gRows.length > 1 && (
+          <div className="ex-step" role="group" aria-label="Passo di arrotondamento" data-ex-step>
+            <span className="ex-step-l">Arrotonda</span>
+            <div className="seg small">
+              {GROUP_STEPS.map((st) => (
+                <button
+                  key={st}
+                  className={curStep === st ? 'on' : ''}
+                  title={`Grammi arrotondati a ${st} g in tutto il gruppo`}
+                  data-step={st}
+                  onClick={() => setStep(st)}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+            <span className="ex-step-l">g</span>
+          </div>
+        )}
         {b.repaired && view === 'pro' && (
           <span
             className="chip-warn"
@@ -455,18 +499,19 @@ function ExchangeBlock({ b, list, index }) {
       <RowsTable block={b} exchange />
       {b.note ? (
         <div className="note-in">
-        <AutoTextarea
-          className="t-note"
-          value={b.note || ''}
-          placeholder="Nota sotto il gruppo (facoltativa), es. indicazioni per i legumi"
-          onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
-        />
-      </div>
+          <AutoTextarea
+            className="t-note"
+            value={b.note || ''}
+            placeholder="Nota sotto il gruppo (facoltativa), es. indicazioni per i legumi"
+            onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
+          />
+        </div>
       ) : null}
     </Shell>
   );
 }
 
+const GROUP_STEPS = [1, 5, 10, 25];
 function PageBreakBlock({ b, list, index }) {
   return (
     <Shell
@@ -635,7 +680,13 @@ function AltsBlock({ b, list, index }) {
                       icon: 'lib',
                       label: 'Salva tra le alternative pronte…',
                       onClick: () =>
-                        openAltSave({ option: o, name: o.title || '', cat, desc: optionDesc(doc, calc, o), nut: ot || null }),
+                        openAltSave({
+                          option: o,
+                          name: o.title || '',
+                          cat,
+                          desc: optionDesc(doc, calc, o),
+                          nut: ot || null,
+                        }),
                     },
                     { sep: true },
                     {

@@ -28,7 +28,11 @@ const setBase = (sig, at) => writeJSON(K.cloud, { base: sig, at: at || Date.now(
 // libreria locale come testo stabile: coppie [chiave, valore] in ordine, senza i valori vuoti
 export function localSnapshot() {
   const data = collect(SYNC_KEYS);
-  const text = JSON.stringify(Object.keys(data).sort().map((k) => [k, data[k]]));
+  const text = JSON.stringify(
+    Object.keys(data)
+      .sort()
+      .map((k) => [k, data[k]]),
+  );
   return { text, sig: sigStr(text) };
 }
 function applySnapshot(text) {
@@ -40,7 +44,10 @@ async function connect() {
   if (conn) return conn;
   const c = typeof window !== 'undefined' ? window.claude : null;
   if (!c || typeof c.use !== 'function') return null;
-  const [db, user] = await Promise.all([withTimeout(c.use('db'), 9000, 'db'), withTimeout(c.use('user'), 9000, 'user')]);
+  const [db, user] = await Promise.all([
+    withTimeout(c.use('db'), 9000, 'db'),
+    withTimeout(c.use('user'), 9000, 'user'),
+  ]);
   if (!db || !user || typeof user.id !== 'function') return null;
   const id = await withTimeout(user.id(), 8000, 'id');
   if (!id) return null;
@@ -53,7 +60,17 @@ const readMeta = async () => {
   return s.exists ? s.data() : null;
 };
 async function readText(meta) {
-  const parts = await Promise.all(Array.from({ length: meta.n }, (_, i) => withTimeout(col().doc('lib~' + i).get(), 12000, 'blocco')));
+  const parts = await Promise.all(
+    Array.from({ length: meta.n }, (_, i) =>
+      withTimeout(
+        col()
+          .doc('lib~' + i)
+          .get(),
+        12000,
+        'blocco',
+      ),
+    ),
+  );
   if (parts.some((p) => !p.exists)) throw Object.assign(new Error('incompleto'), { code: 'incomplete' });
   const text = parts.map((p) => p.data().s).join('');
   if (sigStr(text) !== meta.sig) throw Object.assign(new Error('non corrisponde'), { code: 'corrupt' });
@@ -63,10 +80,21 @@ async function writeText(snap, prev) {
   const chunks = [];
   for (let i = 0; i < snap.text.length; i += CH) chunks.push(snap.text.slice(i, i + CH));
   if (!chunks.length) chunks.push('[]');
-  for (let i = 0; i < chunks.length; i++) await withTimeout(col().doc('lib~' + i).set({ s: chunks[i] }), 15000, 'scrittura');
+  for (let i = 0; i < chunks.length; i++)
+    await withTimeout(
+      col()
+        .doc('lib~' + i)
+        .set({ s: chunks[i] }),
+      15000,
+      'scrittura',
+    );
   const meta = { v: 1, n: chunks.length, sig: snap.sig, bytes: snap.text.length, at: Date.now() };
   await withTimeout(col().doc('lib~meta').set(meta), 15000, 'scrittura');
-  if (prev && prev.n > chunks.length) for (let i = chunks.length; i < prev.n; i++) await col().doc('lib~' + i).delete();
+  if (prev && prev.n > chunks.length)
+    for (let i = chunks.length; i < prev.n; i++)
+      await col()
+        .doc('lib~' + i)
+        .delete();
   return meta;
 }
 const why = (e) => {
@@ -192,4 +220,3 @@ export async function syncNow() {
   }
   running = false;
 }
-

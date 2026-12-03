@@ -3,7 +3,7 @@
 
 // I dati arrivano da un altro riquadro (altro «mondo» JavaScript): si copiano nel mondo di questa pagina,
 // perché il permesso di salvataggio controlla il tipo dei dati e non riconoscerebbe Blob e ArrayBuffer di un altro riquadro.
-async function toLocalData(data) {
+export async function toLocalData(data) {
   if (typeof data === 'string') return data;
   const tag = Object.prototype.toString.call(data);
   if (tag === '[object Blob]' || tag === '[object File]') return new Uint8Array(await data.arrayBuffer());
@@ -22,7 +22,10 @@ export async function saveFile(filename, data) {
     } catch (e) {
       dl = null;
     }
-    if (!dl) throw Object.assign(new Error('Il salvataggio di file non è disponibile in questa vista'), { code: 'unavailable' });
+    if (!dl)
+      throw Object.assign(new Error('Il salvataggio di file non è disponibile in questa vista'), {
+        code: 'unavailable',
+      });
     return dl.save({ filename, data: local }); // rifiuta con {code, message} se l'utente annulla
   }
   // fuori da Claude (pagina aperta direttamente in un browser): download classico
@@ -42,6 +45,7 @@ export const saveMessage = (e) => {
   const c = e && e.code;
   if (c === 'declined') return 'Salvataggio annullato';
   if (c === 'rate_limited') return 'C’è già una richiesta di salvataggio aperta: attendi un momento e riprova';
-  if (c === 'unavailable' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai';
+  if (c === 'unavailable' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed')
+    return 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai';
   return 'Salvataggio non riuscito: ' + ((e && e.message) || 'errore');
 };

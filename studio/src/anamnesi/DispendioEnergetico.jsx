@@ -11,9 +11,15 @@ import { num, fmt0, fmt1 } from './helpers.js';
 function SportKcal({ row, id }) {
   return (
     <div className="sport-k" data-sport-kcal={id}>
-      <span title="kcal di una seduta"><b data-sport-session>{fmt0(row.f > 0 ? row.week / row.f : 0)}</b> kcal/seduta</span>
-      <span title="kcal totali della settimana (tutte le sedute)"><b data-sport-week>{fmt0(row.week)}</b> kcal/sett.</span>
-      <span title="kcal della settimana spalmate su 7 giorni: è questo valore che entra nel fabbisogno"><b data-sport-day>{fmt0(row.day)}</b> kcal/giorno</span>
+      <span title="kcal di una seduta">
+        <b data-sport-session>{fmt0(row.f > 0 ? row.week / row.f : 0)}</b> kcal/seduta
+      </span>
+      <span title="kcal totali della settimana (tutte le sedute)">
+        <b data-sport-week>{fmt0(row.week)}</b> kcal/sett.
+      </span>
+      <span title="kcal della settimana spalmate su 7 giorni: è questo valore che entra nel fabbisogno">
+        <b data-sport-day>{fmt0(row.day)}</b> kcal/giorno
+      </span>
     </div>
   );
 }
@@ -35,7 +41,8 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
     else cur[id] = { h: '', f: '' };
     setEn({ sport: cur });
   };
-  const setExtra = (i, patch) => setEn({ extra: aRef.current.en.extra.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
+  const setExtra = (i, patch) =>
+    setEn({ extra: aRef.current.en.extra.map((x, k) => (k === i ? { ...x, ...patch } : x)) });
   // un solo elenco «Sport»: gli sport con il MET già pronto, tutte le altre attività del Compendium e quelle scritte a mano (voci in `extra`)
   const MAX_EXTRA = 12;
   const pickSport = (id) => {
@@ -44,7 +51,12 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
     if (!d) return undefined;
     const cur = aRef.current.en.extra;
     const i = cur.findIndex((x) => x.n === d.label);
-    return setEn({ extra: i >= 0 ? cur.filter((_, k) => k !== i) : [...cur, { n: d.label, met: String(d.met).replace('.', ','), h: '', f: '' }].slice(0, MAX_EXTRA) });
+    return setEn({
+      extra:
+        i >= 0
+          ? cur.filter((_, k) => k !== i)
+          : [...cur, { n: d.label, met: String(d.met).replace('.', ','), h: '', f: '' }].slice(0, MAX_EXTRA),
+    });
   };
   const addCustomSport = (t) => {
     const cur = aRef.current.en.extra;
@@ -54,7 +66,9 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
   const dropCustomSport = (t) => setEn({ extra: aRef.current.en.extra.filter((x) => x.n !== t) });
   // cammino (passi, km o minuti: tre modi di dire la stessa cosa, ne vale uno) e obiettivo di peso (perdere o aumentare)
   const hasN = (x) => num(x) > 0;
-  const [walkSel, setWalkSel] = useState(() => (hasN(a.en.steps) ? 'steps' : hasN(a.en.km) ? 'km' : hasN(a.en.walk) ? 'min' : 'steps'));
+  const [walkSel, setWalkSel] = useState(() =>
+    hasN(a.en.steps) ? 'steps' : hasN(a.en.km) ? 'km' : hasN(a.en.walk) ? 'min' : 'steps',
+  );
   const [goalSel, setGoalSel] = useState(() => (hasN(a.en.gain) && !hasN(a.en.loss) ? 'gain' : 'loss'));
   const WALK_F = { steps: 'steps', km: 'km', min: 'walk' };
   const setWalkVal = (v) => setEn({ steps: '', km: '', walk: '', [WALK_F[walkSel]]: v });
@@ -90,18 +104,45 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
           )}
         </span>
         {onOpenMeas && (
-          <button type="button" className="link small" onClick={() => { flush(); onOpenMeas(); }} data-anam-meas-open>
+          <button
+            type="button"
+            className="link small"
+            onClick={() => {
+              flush();
+              onOpenMeas();
+            }}
+            data-anam-meas-open
+          >
             Misurazioni
           </button>
         )}
         {pRow && <span className="en-s">dall’ultima misurazione, {fmtDay(pRow.d)}</span>}
       </p>
       <div className="en-r" data-en-walk>
-        <span className="en-l">Cammino al giorno</span>
-        <div className="en-in">
+        <div className="en-h">
+          <span className="en-l">Cammino al giorno</span>
+          {en.walk.total > 0 && (
+            <small className="en-k" data-en-walk-kcal title="kcal spese camminando, in media al giorno">
+              ≈ <b>{fmt0(en.walk.total)}</b> kcal/giorno
+            </small>
+          )}
+        </div>
+        <div className="en-in eq">
           <div className="seg sm" role="radiogroup" aria-label="Unità del cammino">
-            {[['steps', 'Passi'], ['km', 'Km'], ['min', 'Minuti']].map(([u, l]) => (
-              <button type="button" key={u} role="radio" aria-checked={walkSel === u} className={cx('seg-b', walkSel === u && 'on')} onClick={() => setWalkUnit(u)} data-walk-unit={u}>
+            {[
+              ['steps', 'Passi'],
+              ['km', 'Km'],
+              ['min', 'Minuti'],
+            ].map(([u, l]) => (
+              <button
+                type="button"
+                key={u}
+                role="radio"
+                aria-checked={walkSel === u}
+                className={cx('seg-b', walkSel === u && 'on')}
+                onClick={() => setWalkUnit(u)}
+                data-walk-unit={u}
+              >
                 {l}
               </button>
             ))}
@@ -113,22 +154,42 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             value={a.en[WALK_F[walkSel]]}
             onChange={(e) => setWalkVal(e.target.value)}
             placeholder={walkSel === 'steps' ? 'es. 8000' : walkSel === 'km' ? 'es. 5' : 'es. 60'}
-            aria-label={walkSel === 'steps' ? 'Passi al giorno' : walkSel === 'km' ? 'Km a piedi al giorno' : 'Minuti di cammino al giorno'}
+            aria-label={
+              walkSel === 'steps'
+                ? 'Passi al giorno'
+                : walkSel === 'km'
+                  ? 'Km a piedi al giorno'
+                  : 'Minuti di cammino al giorno'
+            }
             data-f={'en-' + WALK_F[walkSel]}
           />
         </div>
-        {en.walk.total > 0 && (
-          <small className="en-k" data-en-walk-kcal>
-            ≈ <b>{fmt0(en.walk.total)}</b> kcal al giorno
-          </small>
-        )}
       </div>
       <div className="en-r" data-en-goal>
-        <span className="en-l">Obiettivo di peso</span>
-        <div className="en-in">
+        <div className="en-h">
+          <span className="en-l">Obiettivo di peso</span>
+          {en.goal !== 0 && (
+            <small className="en-k" data-en-goal-kcal title="kcal al giorno rispetto al mantenimento">
+              {en.goal > 0 ? '+' : '−'}
+              <b>{fmt0(Math.abs(en.goal))}</b> kcal/giorno
+            </small>
+          )}
+        </div>
+        <div className="en-in eq">
           <div className="seg sm" role="radiogroup" aria-label="Perdere o aumentare di peso">
-            {[['loss', 'Perdere'], ['gain', 'Aumentare']].map(([m, l]) => (
-              <button type="button" key={m} role="radio" aria-checked={goalSel === m} className={cx('seg-b', goalSel === m && 'on')} onClick={() => setGoalMode(m)} data-goal-mode={m}>
+            {[
+              ['loss', 'Perdere'],
+              ['gain', 'Aumentare'],
+            ].map(([m, l]) => (
+              <button
+                type="button"
+                key={m}
+                role="radio"
+                aria-checked={goalSel === m}
+                className={cx('seg-b', goalSel === m && 'on')}
+                onClick={() => setGoalMode(m)}
+                data-goal-mode={m}
+              >
                 {l}
               </button>
             ))}
@@ -138,31 +199,43 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             inputMode="decimal"
             maxLength={5}
             value={goalSel === 'gain' ? a.en.gain : a.en.loss}
-            onChange={(e) => setEn(goalSel === 'gain' ? { gain: e.target.value, loss: '' } : { loss: e.target.value, gain: '' })}
+            onChange={(e) =>
+              setEn(goalSel === 'gain' ? { gain: e.target.value, loss: '' } : { loss: e.target.value, gain: '' })
+            }
             placeholder="kg al mese"
             aria-label={goalSel === 'gain' ? 'Peso da prendere, kg al mese' : 'Peso da perdere, kg al mese'}
             data-f={goalSel === 'gain' ? 'en-gain' : 'en-loss'}
           />
         </div>
-        {en.goal !== 0 && (
-          <small className="en-k" data-en-goal-kcal>
-            {en.goal > 0 ? '+' : '−'}
-            <b>{fmt0(Math.abs(en.goal))}</b> kcal al giorno rispetto al mantenimento
-          </small>
-        )}
       </div>
       <div className="en-r two">
         <label>
           <span className="en-l">Proteine</span>
           <span className="en-in">
-            <input className="inp" inputMode="decimal" maxLength={5} value={a.en.prot} onChange={(e) => setEn({ prot: e.target.value })} placeholder="es. 1,6" data-f="en-prot" />
+            <input
+              className="inp"
+              inputMode="decimal"
+              maxLength={5}
+              value={a.en.prot}
+              onChange={(e) => setEn({ prot: e.target.value })}
+              placeholder="es. 1,6"
+              data-f="en-prot"
+            />
             <span className="en-u">g per kg</span>
           </span>
         </label>
         <label>
           <span className="en-l">Grassi</span>
           <span className="en-in">
-            <input className="inp" inputMode="decimal" maxLength={4} value={a.en.fat} onChange={(e) => setEn({ fat: e.target.value })} placeholder="30" data-f="en-fat" />
+            <input
+              className="inp"
+              inputMode="decimal"
+              maxLength={4}
+              value={a.en.fat}
+              onChange={(e) => setEn({ fat: e.target.value })}
+              placeholder="30"
+              data-f="en-fat"
+            />
             <span className="en-u">% delle kcal</span>
           </span>
         </label>
@@ -170,7 +243,8 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
           <small className="en-k wide" data-en-prot-g>
             {kgNow ? (
               <>
-                {fmt1(num(a.en.prot))} g × {fmt1(kgNow)} kg (peso dell’ultima misurazione) = <b>{fmt0(num(a.en.prot) * kgNow)}</b> g di proteine al giorno
+                {fmt1(num(a.en.prot))} g × {fmt1(kgNow)} kg (peso dell’ultima misurazione) ={' '}
+                <b>{fmt0(num(a.en.prot) * kgNow)}</b> g di proteine al giorno
               </>
             ) : (
               <>Per i grammi serve il peso: inseriscilo nelle Misurazioni.</>
@@ -183,7 +257,10 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
         <Drop
           multi
           items={ALL_SPORTS}
-          value={[...SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id), ...EXTRA_SPORTS.filter((d) => a.en.extra.some((x) => x.n === d.label)).map((d) => d.id)]}
+          value={[
+            ...SPORTS.filter((sp) => a.en.sport[sp.id]).map((sp) => sp.id),
+            ...EXTRA_SPORTS.filter((d) => a.en.extra.some((x) => x.n === d.label)).map((d) => d.id),
+          ]}
           onPick={pickSport}
           dk="sport"
           label="Sport"
@@ -201,15 +278,38 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             <b>{sp.label}</b>
             <label>
               <span>MET</span>
-              <input className="inp" inputMode="decimal" maxLength={5} value={cur.met !== undefined && cur.met !== '' ? cur.met : ''} placeholder={String(sp.met).replace('.', ',')} onChange={(e) => setSport(sp.id, { met: e.target.value })} data-f={'sp-met-' + sp.id} title="Equivalente metabolico: lo puoi cambiare" />
+              <input
+                className="inp"
+                inputMode="decimal"
+                maxLength={5}
+                value={cur.met !== undefined && cur.met !== '' ? cur.met : ''}
+                placeholder={String(sp.met).replace('.', ',')}
+                onChange={(e) => setSport(sp.id, { met: e.target.value })}
+                data-f={'sp-met-' + sp.id}
+                title="Equivalente metabolico: lo puoi cambiare"
+              />
             </label>
             <label>
               <span>ore a seduta</span>
-              <input className="inp" inputMode="decimal" maxLength={4} value={cur.h} onChange={(e) => setSport(sp.id, { h: e.target.value })} data-f={'sp-h-' + sp.id} />
+              <input
+                className="inp"
+                inputMode="decimal"
+                maxLength={4}
+                value={cur.h}
+                onChange={(e) => setSport(sp.id, { h: e.target.value })}
+                data-f={'sp-h-' + sp.id}
+              />
             </label>
             <label>
               <span>sedute/sett.</span>
-              <input className="inp" inputMode="numeric" maxLength={2} value={cur.f} onChange={(e) => setSport(sp.id, { f: e.target.value })} data-f={'sp-f-' + sp.id} />
+              <input
+                className="inp"
+                inputMode="numeric"
+                maxLength={2}
+                value={cur.f}
+                onChange={(e) => setSport(sp.id, { f: e.target.value })}
+                data-f={'sp-f-' + sp.id}
+              />
             </label>
             {row && row.week > 0 && <SportKcal row={row} id={sp.id} />}
           </div>
@@ -222,15 +322,38 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             <b>{x.n || 'Altra attività'}</b>
             <label>
               <span>MET</span>
-              <input className="inp" inputMode="decimal" maxLength={5} value={x.met} placeholder="es. 6" onChange={(e) => setExtra(i, { met: e.target.value })} data-f={'xs-met-' + i} title="Equivalente metabolico: per le attività scritte a mano va indicato" />
+              <input
+                className="inp"
+                inputMode="decimal"
+                maxLength={5}
+                value={x.met}
+                placeholder="es. 6"
+                onChange={(e) => setExtra(i, { met: e.target.value })}
+                data-f={'xs-met-' + i}
+                title="Equivalente metabolico: per le attività scritte a mano va indicato"
+              />
             </label>
             <label>
               <span>ore a seduta</span>
-              <input className="inp" inputMode="decimal" maxLength={4} value={x.h} onChange={(e) => setExtra(i, { h: e.target.value })} data-f={'xs-h-' + i} />
+              <input
+                className="inp"
+                inputMode="decimal"
+                maxLength={4}
+                value={x.h}
+                onChange={(e) => setExtra(i, { h: e.target.value })}
+                data-f={'xs-h-' + i}
+              />
             </label>
             <label>
               <span>sedute/sett.</span>
-              <input className="inp" inputMode="numeric" maxLength={2} value={x.f} onChange={(e) => setExtra(i, { f: e.target.value })} data-f={'xs-f-' + i} />
+              <input
+                className="inp"
+                inputMode="numeric"
+                maxLength={2}
+                value={x.f}
+                onChange={(e) => setExtra(i, { f: e.target.value })}
+                data-f={'xs-f-' + i}
+              />
             </label>
             {row && row.week > 0 && <SportKcal row={row} id={'x' + i} />}
           </div>
@@ -244,20 +367,34 @@ export function DispendioEnergetico({ f, snap, onOpenMeas }) {
             <em>kcal al giorno</em>
           </div>
           <div className="er-sub">
-            Basale {fmt0(en.bmr.avg)} · TEF/NEAT {fmt0(en.tef)} · cammino {fmt0(en.walk.total)} · sport {fmt0(en.sportDay)}
-            {en.goal !== 0 && <> · obiettivo {en.goal > 0 ? '+' : '−'}{fmt0(Math.abs(en.goal))}</>}
+            Basale {fmt0(en.bmr.avg)} · TEF/NEAT {fmt0(en.tef)} · cammino {fmt0(en.walk.total)} · sport{' '}
+            {fmt0(en.sportDay)}
+            {en.goal !== 0 && (
+              <>
+                {' '}
+                · obiettivo {en.goal > 0 ? '+' : '−'}
+                {fmt0(Math.abs(en.goal))}
+              </>
+            )}
           </div>
           {en.prot && en.prot.g != null && (
             <div className="er-mac">
-              <span>P <b>{fmt0(en.prot.g)}</b> g</span>
-              <span>C <b>{fmt0(Math.max(0, en.carb.g))}</b> g</span>
-              <span>G <b>{fmt0(en.fat.g)}</b> g</span>
+              <span>
+                P <b>{fmt0(en.prot.g)}</b> g
+              </span>
+              <span>
+                C <b>{fmt0(Math.max(0, en.carb.g))}</b> g
+              </span>
+              <span>
+                G <b>{fmt0(en.fat.g)}</b> g
+              </span>
             </div>
           )}
         </div>
       ) : (
         <p className="hint" data-en-missing>
-          Per calcolare il fabbisogno mancano: {en.missing.join(', ')}. Sesso e data di nascita sono in Anagrafica, peso e altezza nelle Misurazioni.
+          Per calcolare il fabbisogno mancano: {en.missing.join(', ')}. Sesso e data di nascita sono in Anagrafica, peso
+          e altezza nelle Misurazioni.
         </p>
       )}
       {en.warn.map((w) => (

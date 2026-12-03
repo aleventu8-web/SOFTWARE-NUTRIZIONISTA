@@ -3,6 +3,7 @@ import { React, useState, useMemo } from '../../react-shim.js';
 import { Ic } from '../common.jsx';
 import { DAYS, weekStats, weekSigOf, buildModel, lineParts } from '../../week/index.js';
 import { WeekSide } from './side.jsx';
+import { lineEye } from '../../occhio.js';
 import { CellEditor } from './celleditor.jsx';
 import { WeekDbEditor } from './dbeditor.jsx';
 import { ShoppingDialog } from './shopping.jsx';
@@ -59,6 +60,7 @@ function WeekEditor({ doc, db, calc, wdb, edit, onGen, onRegram, onDb, onShop, g
   const week = doc.week;
   const [sel, setSel] = useState(null);
   const stats = useMemo(() => weekStats(doc, db, calc, week, wdb), [doc, db, calc, week, wdb]);
+  const eye = lineEye(doc, db); // porzioni a occhio del piano, come nel PDF
   const stale = week.sig !== weekSigOf(doc);
   const meals = week.meals.filter((m) => m.on && week.cells[m.id]);
   return (
@@ -143,7 +145,7 @@ function WeekEditor({ doc, db, calc, wdb, edit, onGen, onRegram, onDb, onShop, g
                         >
                           {c && c.lines.length ? (
                             c.lines.map((l) => {
-                              const p = lineParts(l);
+                              const p = lineParts(l, eye);
                               return (
                                 <span className={'wk-line' + (l.mx ? ' mixed' : '')} key={l.id}>
                                   <span className="wk-n">{p.name || '—'}</span>

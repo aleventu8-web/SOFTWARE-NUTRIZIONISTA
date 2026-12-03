@@ -36,7 +36,10 @@ export function ConsBanner() {
     kind = 'drift';
     body = (
       <>
-        <b>L'anamnesi di {first} prevede: {what || 'nessun vincolo'}.</b> Questo piano non la rispetta ancora.
+        <b>
+          L'anamnesi di {first} prevede: {what || 'nessun vincolo'}.
+        </b>{' '}
+        Questo piano non la rispetta ancora.
       </>
     );
   } else if (!cons.diet && !cons.fromPlan) {
@@ -51,15 +54,19 @@ export function ConsBanner() {
           {nHard && nTxtHard ? ' e ' : ''}
           {nTxtHard ? `${nTxt} ${nTxt === 1 ? 'frase' : 'frasi'} dei testi da rivedere` : ''}
         </b>{' '}
-        ({what}): gli alimenti sono segnati in rosso e nel riquadro «Da controllare», i testi (linee guida, note, tabelle) hanno un avviso sotto la frase.
+        ({what}): gli alimenti sono segnati in rosso e nel riquadro «Da controllare», i testi (linee guida, note,
+        tabelle) hanno un avviso sotto la frase.
       </>
     );
   } else {
     body = (
       <>
-        <b>{cons.fromPlan ? 'Il piano segue le condizioni scelte' : "Il piano segue l'anamnesi"}:</b> {what || labelsOf(cons)}. Nessun conflitto rilevato dai nomi degli alimenti.
+        <b>{cons.fromPlan ? 'Il piano segue le condizioni scelte' : "Il piano segue l'anamnesi"}:</b>{' '}
+        {what || labelsOf(cons)}. Nessun conflitto rilevato dai nomi degli alimenti.
         {nSoft ? ` ${nSoft} da verificare in etichetta.` : ''}
-        {nTxt ? ` ${nTxt} ${nTxt === 1 ? 'frase dei testi' : 'frasi dei testi'} da valutare (avviso sotto la frase).` : ''}
+        {nTxt
+          ? ` ${nTxt} ${nTxt === 1 ? 'frase dei testi' : 'frasi dei testi'} da valutare (avviso sotto la frase).`
+          : ''}
       </>
     );
   }
@@ -75,8 +82,12 @@ export function ConsBanner() {
         )}
         {cons.items.some((i) => i.kind === 'cond' && i.id !== 'dca') && (
           <small data-cons-conds>
-            Condizioni segnalate: {cons.items.filter((i) => i.kind === 'cond' && i.id !== 'dca').map((i) => labelOf('cond', i.id).toLowerCase()).join(', ')}. Il programma non dà indicazioni cliniche: la
-            valutazione resta tua.
+            Condizioni segnalate:{' '}
+            {cons.items
+              .filter((i) => i.kind === 'cond' && i.id !== 'dca')
+              .map((i) => labelOf('cond', i.id).toLowerCase())
+              .join(', ')}
+            . Il programma non dà indicazioni cliniche: la valutazione resta tua.
           </small>
         )}
         {labs && labs.length > 0 && (
@@ -133,7 +144,9 @@ export function CondPanel() {
     next[key] = next[key].includes(id) ? next[key].filter((x) => x !== id) : [...next[key], id];
     setCond(next);
   };
-  const chosen = GROUPS.flatMap(([key, , list]) => list.filter((it) => on(key, it.id)).map((it) => ({ key, it, lock: (fromAnam[key] || []).includes(it.id) })));
+  const chosen = GROUPS.flatMap(([key, , list]) =>
+    list.filter((it) => on(key, it.id)).map((it) => ({ key, it, lock: (fromAnam[key] || []).includes(it.id) })),
+  );
   const nTxt = (textFind || []).length;
   return (
     <div className="cond-panel" data-cond>
@@ -146,9 +159,16 @@ export function CondPanel() {
       {chosen.length > 0 ? (
         <div className="cp-chips" data-cond-chips>
           {chosen.map(({ key, it, lock }) => (
-            <span className={'cp-chip' + (lock ? ' lock' : '')} key={key + it.id} data-cond-on={it.id} title={lock ? "Arriva dall'anamnesi: si cambia da lì" : 'Clic per togliere'}>
+            <span
+              className={'cp-chip' + (lock ? ' lock' : '')}
+              key={key + it.id}
+              data-cond-on={it.id}
+              title={lock ? "Arriva dall'anamnesi: si cambia da lì" : 'Clic per togliere'}
+            >
               {it.label}
-              {lock ? <small> · anamnesi</small> : (
+              {lock ? (
+                <small> · anamnesi</small>
+              ) : (
                 <button aria-label={'Togli ' + it.label} onClick={() => toggle(key, it.id)}>
                   ×
                 </button>
@@ -157,7 +177,10 @@ export function CondPanel() {
           ))}
         </div>
       ) : (
-        <small className="cp-none">Nessuna scelta. Puoi sceglierne più di una (per esempio senza glutine + senza lattosio): alimenti, note, linee guida e tabelle vengono controllati di conseguenza.</small>
+        <small className="cp-none">
+          Nessuna scelta. Puoi sceglierne più di una (per esempio senza glutine + senza lattosio): alimenti, note, linee
+          guida e tabelle vengono controllati di conseguenza.
+        </small>
       )}
       {open && (
         <div className="cp-list" data-cond-list>
@@ -171,7 +194,13 @@ export function CondPanel() {
                     const lock = (fromAnam[key] || []).includes(it.id);
                     return (
                       <label key={it.id} className={'cp-opt' + (on(key, it.id) ? ' on' : '')} title={it.hint || ''}>
-                        <input type="checkbox" checked={on(key, it.id)} disabled={lock} onChange={() => toggle(key, it.id)} data-cond-opt={it.id} />
+                        <input
+                          type="checkbox"
+                          checked={on(key, it.id)}
+                          disabled={lock}
+                          onChange={() => toggle(key, it.id)}
+                          data-cond-opt={it.id}
+                        />
                         {it.label}
                       </label>
                     );
@@ -179,10 +208,18 @@ export function CondPanel() {
               </div>
             </fieldset>
           ))}
-          <small>Il programma segnala alimenti e frasi che contrastano con la scelta; non dà indicazioni cliniche e la decisione resta tua.</small>
+          <small>
+            Il programma segnala alimenti e frasi che contrastano con la scelta; non dà indicazioni cliniche e la
+            decisione resta tua.
+          </small>
         </div>
       )}
-      {nTxt > 0 && <small className="cp-txt" data-cond-txt>{nTxt} {nTxt === 1 ? 'frase' : 'frasi'} dei testi da rivedere: cerca l'avviso sotto la frase nella parte generale, nelle note e nelle tabelle.</small>}
+      {nTxt > 0 && (
+        <small className="cp-txt" data-cond-txt>
+          {nTxt} {nTxt === 1 ? 'frase' : 'frasi'} dei testi da rivedere: cerca l'avviso sotto la frase nella parte
+          generale, nelle note e nelle tabelle.
+        </small>
+      )}
     </div>
   );
 }

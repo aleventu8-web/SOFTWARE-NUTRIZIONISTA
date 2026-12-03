@@ -1,4 +1,5 @@
 // Cartelle dei pazienti: ogni piano aperto con un nome si salva da solo nella cartella; riaprire, continuare, eliminare, esportare, importare.
+import { addToTrash, TRASH_DAYS } from '../trash.js';
 import { useState, useEffect, useRef } from '../react-shim.js';
 import { uid, cloneWithNewIds } from '../engine.js';
 import { saveFile } from '../pdf.js';
@@ -32,10 +33,33 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     // un piano «in sospeso» dello stesso protocollo non si duplica: si riapre e si continua (le copie nascono solo da «Nuovo piano dall'ultimo»)
     const pz = patients.find((x) => norm(x.name) === norm(name));
     const lbl = protoLabel(planFromProtocol(p));
-    const pend = pz && pz.plans.filter((y) => y.draft && !(y.doc && y.doc.copyOfLast) && y.label === lbl).sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
+    const pend =
+      pz &&
+      pz.plans
+        .filter((y) => y.draft && !(y.doc && y.doc.copyOfLast) && y.label === lbl)
+        .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))[0];
     if (pend) return openSaved(pz, pend);
     const nd = startVisit(planFromProtocol(p), name, date);
     openPlan(nd, `Piano di ${nd.patient.name} avviato da «${p.name}»`);
+  };
+  // piano letto da un PDF (src/importpdf.js, bozza rivista in src/ui/importpdf.jsx): i pasti dal PDF, parte generale e note dal protocollo
+  // scelto; nasce in sospeso nella cartella del paziente, come uno da protocollo, e si salva solo con «Salva»
+  const startFromImport = (plan, p, name, date, file) => {
+    const base = p
+      ? planFromProtocol(p)
+      : planFromProtocol({ id: 'import', name: 'Importato da PDF', general: [], plan: [], notes: [] });
+    const nd = startVisit({ ...base, target: null, plan: plan.map(cloneWithNewIds), importedFrom: file }, name, date);
+    let n = 0;
+    const walk = (b) => {
+      (b.rows || []).forEach((r) => !r.foodId && n++);
+      (b.children || []).forEach(walk);
+      (b.options || []).forEach((o) => o.children.forEach(walk));
+    };
+    nd.plan.forEach(walk);
+    openPlan(
+      nd,
+      `Piano di ${nd.patient.name} importato da «${file}»` + (n ? `: ${n} righe da collegare a un alimento` : ''),
+    );
   };
   // «Nuovo piano dall'ultimo»: un file nuovo, copia dell'ultimo piano salvato; in rosso ciò che cambia rispetto a quello.
   // Il rosso messo a mano nel piano di partenza non si porta dietro. Se c'è già una copia in sospeso dallo stesso piano, si riapre quella.
@@ -69,7 +93,10 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     // le modifiche rispetto al piano di partenza si vedono in rosso: la base è ciò che il paziente vedeva in quel piano
     nd = { ...nd, base: baseFor(db, d, nd, last.date) };
     setPatients((l) => upsertPlan(l, nd, 0, true));
-    openPlan(nd, quiet ? null : `Nuovo piano di ${pz.name} partito da quello del ${fmtDate(last.date) || 'precedente'}`);
+    openPlan(
+      nd,
+      quiet ? null : `Nuovo piano di ${pz.name} partito da quello del ${fmtDate(last.date) || 'precedente'}`,
+    );
   };
   // riapre un piano della cartella così com'è: la base del rosso resta quella con cui è nato (il piano da cui è partito)
   const openSaved = (pz, pl, quiet) => {
@@ -85,12 +112,13 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     return null;
   };
   const delPlan = (pz, pl) => {
+    addToTrash('diet', pl, { id: pz.id, name: pz.name });
     setPatients((l) =>
       l
         .map((x) => (x.id === pz.id ? { ...x, plans: x.plans.filter((y) => y.id !== pl.id) } : x))
         .filter((x) => x.plans.length),
     );
-    toast('Piano eliminato');
+    toast(`Piano spostato nel cestino: si cancella tra ${TRASH_DAYS} giorni`);
   };
   const delPatient = (pz) => {
     setPatients((l) => l.filter((x) => x.id !== pz.id));
@@ -135,7 +163,10 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
   // «Salva»: il piano non è più in sospeso
   const settle = (planId) => {
     const c = now.current;
-    const base = c.screen === 'work' && !c.editProto && c.doc.patient.name.trim() ? c.upsertPlan(c.patients, c.doc, c.calc.day.kcal) : c.patients;
+    const base =
+      c.screen === 'work' && !c.editProto && c.doc.patient.name.trim()
+        ? c.upsertPlan(c.patients, c.doc, c.calc.day.kcal)
+        : c.patients;
     const next = settlePlan(base, planId);
     lsSet(LS.pat, next);
     setPatients(next);
@@ -190,6 +221,7 @@ export function usePatients({ doc, calc, db, screen, editProto, setEditProto, op
     savedAt,
     settle,
     startFromProtocol,
+    startFromImport,
     continueFrom,
     openSaved,
     delPlan,

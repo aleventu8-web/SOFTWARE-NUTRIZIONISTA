@@ -1,8 +1,10 @@
 // PDF della scheda per il cliente (pdfmake). Stessa logica della vista Cliente: niente appunti privati, contenuti scelti dal coach.
 import { proOf } from './embed.js';
-import { weekList, fmtRange, fmtRest, fmtRir, planFileName } from './engine.js';
-import { legendFor, whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks } from './Client.jsx';
-import { images, jpegOf } from './eximg.js';
+import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
+import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
+import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf, sessPage } from './Client.jsx';
+import { images, jpegOf, loadImages, loadLibrary, creditLine } from './eximg.js';
+import { genForClient, genGroups } from './general.js';
 
 export const INK = '#18222d';
 export const MUTED = '#5b6a79';
@@ -39,7 +41,7 @@ const box = (nodes, fill, bar) => ({
   margin: [0, 0, 0, 10],
 });
 
-const PIC = 34; // lato dell'immagine di un esercizio nel PDF (punti)
+const PIC = 44; // lato dell'immagine di un esercizio nel PDF (punti)
 // cella del nome: se la scheda ha le immagini, miniatura a sinistra (o uno spazio vuoto, per tenere allineati i nomi)
 const nameCell = (imgs, exId, nodes, extra) => {
   if (!imgs) return { stack: nodes, ...(extra || {}) };
@@ -48,18 +50,25 @@ const nameCell = (imgs, exId, nodes, extra) => {
   return { columns: [pic, { width: '*', stack: nodes }], columnGap: 8, ...(extra || {}) };
 };
 
+// cv.showLoad (calcolato per tutte le schede scelte) aggiunge la colonna «Carico» dopo le ripetizioni
 function sessionNode(plan, rs, cv, scale, imgs) {
-  const showRest = cv.showRest, showRir = cv.showRir;
+  const showRest = cv.showRest,
+    showRir = cv.showRir,
+    showLoad = cv.showLoad;
   const widths = [20, '*', 34, 52];
+  if (showLoad) widths.push(54);
   if (showRest) widths.push(48);
   if (showRir) widths.push(44);
   const N = widths.length;
   const th = (t, al) => ({ text: t, style: 'th', alignment: al || 'center' });
   const head = [th('#'), th('Esercizio', 'left'), th('Serie'), th('Reps')];
+  if (showLoad) head.push(th('Carico'));
   if (showRest) head.push(th('Rec.'));
   if (showRir) head.push(th(scale));
   const body = [head];
   const note = (n) => (cv.showNotes && n ? [{ text: clean(n), style: 'exNote' }] : []);
+  // tempo, tecnica, riscaldamento e dettagli del cardio sotto il nome (prima: solo il testo libero del cardio)
+  const more = (r) => detailLines(r, cv).map((t) => ({ text: clean(t), style: 'exNote', color: ACC }));
   const cell = (t, extra) => ({ text: clean(t), style: 'td', alignment: 'center', ...(extra || {}) });
   let nRows = 0;
   for (const r of rs.rows) {
@@ -74,12 +83,13 @@ function sessionNode(plan, rs, cv, scale, imgs) {
     } else if (r.kind === 'ex') {
       const row = [
         cell(r.label, { color: MUTED, bold: true }),
-        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...note(r.noteClient)]),
+        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...more(r), ...note(r.noteClient)]),
         cell(String(r.sets)),
-        cell(fmtRange(r.reps)),
+        cell(rowCells(r, scale).reps),
       ];
-      if (showRest) row.push(cell(fmtRest(r.rest)));
-      if (showRir) row.push(cell(fmtRir(r.rir, scale)));
+      if (showLoad) row.push(cell(r.cardio ? '—' : fmtLoad(r.load)));
+      if (showRest) row.push(cell(rowCells(r, scale).rest));
+      if (showRir) row.push(cell(rowCells(r, scale).rir));
       body.push(row);
       nRows++;
     } else {
@@ -88,7 +98,7 @@ function sessionNode(plan, rs, cv, scale, imgs) {
         {
           stack: [
             { text: clean(`${r.kindLabel} ${r.letter}`), style: 'exName' },
-            { text: 'Esercizi uno di seguito all\'altro, recupero solo a fine giro.', style: 'exNote' },
+            { text: "Esercizi uno di seguito all'altro, recupero solo a fine giro.", style: 'exNote' },
             ...note(r.noteClient),
           ],
           fillColor: TINT,
@@ -96,16 +106,23 @@ function sessionNode(plan, rs, cv, scale, imgs) {
         cell(String(r.sets), { fillColor: TINT }),
         cell('', { fillColor: TINT }),
       ];
+      if (showLoad) grp.push(cell('', { fillColor: TINT }));
       if (showRest) grp.push(cell(fmtRest(r.rest), { fillColor: TINT }));
       if (showRir) grp.push(cell('', { fillColor: TINT }));
       body.push(grp);
       for (const it of r.items) {
         const row = [
           cell(it.label, { color: MUTED, bold: true }),
-          nameCell(imgs, it.exId, [{ text: clean(it.name || '-'), style: 'exName' }, ...note(it.noteClient)], { margin: [10, 0, 0, 0] }),
+          nameCell(
+            imgs,
+            it.exId,
+            [{ text: clean(it.name || '-'), style: 'exName' }, ...more(it), ...note(it.noteClient)],
+            { margin: [10, 0, 0, 0] },
+          ),
           cell(''),
           cell(fmtRange(it.reps)),
         ];
+        if (showLoad) row.push(cell(fmtLoad(it.load)));
         if (showRest) row.push(cell(''));
         if (showRir) row.push(cell(fmtRir(it.rir, scale)));
         body.push(row);
@@ -116,7 +133,10 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   }
   const dur = cv.showDuration ? `  ·  circa ${Math.round(rs.minutes + plan.params.warmupMin)} min` : '';
   const title = {
-    text: [{ text: clean(rs.name), style: 'sess' }, { text: dur, style: 'sessDur' }],
+    text: [
+      { text: clean(rs.name), style: 'sess' },
+      { text: dur, style: 'sessDur' },
+    ],
     margin: [0, 10, 0, 3],
   };
   const parts = [title];
@@ -137,7 +157,9 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   };
   parts.push(tb);
   // una seduta di dimensioni normali non si spezza fra due pagine
-  return nRows <= (imgs ? 9 : 16) ? [{ stack: parts, unbreakable: true }] : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
+  return nRows <= (imgs ? 9 : 16)
+    ? [{ stack: parts, unbreakable: true }]
+    : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
 }
 
 // colora di rosso il testo di una cella (anche dentro le pile di testo)
@@ -149,88 +171,134 @@ function redden(c) {
   if (Array.isArray(c.columns)) c.columns.forEach(redden);
 }
 
+// parte generale: titoli, sottotitoli, paragrafi, elenchi e note, nell'ordine scritto dal professionista
+function genPdf(blocks) {
+  const one = (b, first) => {
+    const t = clean(b.text);
+    if (b.kind === 'h2') return { text: t.toUpperCase(), style: 'h2', ...(first ? { margin: [0, 4, 0, 7] } : {}) };
+    if (b.kind === 'h3') return { text: t, bold: true, fontSize: 10.5, color: INK, margin: [0, 4, 0, 3] };
+    if (b.kind === 'ul')
+      return {
+        ul: t
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean),
+        style: 'p',
+        margin: [0, 0, 0, 6],
+      };
+    if (b.kind === 'note') return box([{ text: t, fontSize: 9.5 }], '#f1f7f6', ACC);
+    return { text: t, style: 'p' };
+  };
+  // ogni titolo resta sulla stessa pagina dei suoi testi; un gruppo più lungo di una pagina tiene unito almeno il titolo e il primo testo
+  return genGroups(blocks).map((g, gi) => {
+    const items = g.blocks.map((b, i) => one(b, gi === 0 && i === 0));
+    let node;
+    if (g.size <= 2600) node = { stack: items, unbreakable: true };
+    else node = { stack: [{ stack: items.slice(0, 2), unbreakable: true }, ...items.slice(2)] };
+    if (g.breakBefore) node.pageBreak = 'before';
+    return node;
+  });
+}
+
 export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
-  const cv = plan.clientView;
   const t = plan.text;
   const scale = plan.params.scale;
   const weeks = weekList(plan.params);
-  const only = allWeeks.filter((_, i) => cv.weeks === 'all' || weeks[i] === cv.weeks);
+  const only = allWeeks.filter((_, i) => plan.clientView.weeks === 'all' || weeks[i] === plan.clientView.weeks);
   const chosen = only.length ? only : allWeeks;
+  const cv = { ...plan.clientView, showLoad: wantLoadCol(plan.clientView, chosen) };
   const who = whoOf(plan);
   const pro = prac || proOf(plan);
   const content = [];
 
-  const meta = [plan.date && clean(fmtDate(plan.date)), `${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + clean(plan.variant) : ''}`].filter(Boolean).join('  ·  ');
+  const meta = [
+    plan.date && clean(fmtDate(plan.date)),
+    `${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + clean(plan.variant) : ''}`,
+  ]
+    .filter(Boolean)
+    .join('  ·  ');
   content.push({
     table: {
       widths: ['*'],
-      body: [[{
-        stack: [
-          { text: 'SCHEDA DI ALLENAMENTO', fontSize: 8, color: '#d7efec', characterSpacing: 1.8, bold: true },
-          { text: clean(who ? who.toUpperCase() : 'NOME COGNOME'), fontSize: 24, bold: true, color: '#ffffff', margin: [0, 5, 0, 3], lineHeight: 1.15 },
-          { text: meta, fontSize: 9.5, color: '#e8f6f4' },
+      body: [
+        [
+          {
+            stack: [
+              {
+                text: kickerOf(plan, chosen).toUpperCase(),
+                fontSize: 8,
+                color: '#d7efec',
+                characterSpacing: 1.8,
+                bold: true,
+              },
+              {
+                text: clean(who ? who.toUpperCase() : 'NOME COGNOME'),
+                fontSize: 24,
+                bold: true,
+                color: '#ffffff',
+                margin: [0, 5, 0, 3],
+                lineHeight: 1.15,
+              },
+              { text: meta, fontSize: 9.5, color: '#e8f6f4' },
+            ],
+          },
         ],
-      }]],
+      ],
     },
-    layout: { fillColor: () => ACC, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 20, paddingRight: () => 20, paddingTop: () => 18, paddingBottom: () => 16 },
+    layout: {
+      fillColor: () => ACC,
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      paddingLeft: () => 20,
+      paddingRight: () => 20,
+      paddingTop: () => 18,
+      paddingBottom: () => 16,
+    },
     margin: [0, 0, 0, 14],
   });
-  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)))) content.push({ text: 'In rosso le modifiche rispetto alla scheda precedente.', fontSize: 9, color: RED, margin: [0, 0, 0, 8] });
-  if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], '#f1f7f6', ACC));
-
-  if (cv.principi && t.principi.length) {
-    content.push({ text: 'PRINCIPI DELL\'ALLENAMENTO', style: 'h2' });
+  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg))))
     content.push({
-      columns: t.principi.map((x) => ({
-        width: '*',
-        table: { widths: ['*'], body: [[{ stack: [
-          { text: clean(x.title), bold: true, fontSize: 10.5, color: INK, margin: [0, 0, 0, 3] },
-          { text: clean(x.body), fontSize: 9, color: MUTED },
-        ] }]] },
-        layout: { hLineWidth: () => 0.7, vLineWidth: () => 0.7, hLineColor: () => '#e3e9ee', vLineColor: () => '#e3e9ee', paddingLeft: () => 10, paddingRight: () => 10, paddingTop: () => 9, paddingBottom: () => 9 },
-      })),
-      columnGap: 10,
+      text: 'In rosso le modifiche rispetto al programma precedente.',
+      fontSize: 9,
+      color: RED,
       margin: [0, 0, 0, 8],
     });
-  }
-  if (cv.riscaldamento && t.riscaldamento.length) {
-    content.push({ text: 'RISCALDAMENTO', style: 'h2' });
-    content.push({
-      table: {
-        widths: [46, '*'],
-        body: t.riscaldamento.map((x) => [
-          { text: clean(x.time), style: 'pill' },
-          { stack: [{ text: clean(x.title), bold: true, fontSize: 10 }, { text: clean(x.body), fontSize: 9, color: MUTED }] },
-        ]),
-      },
-      layout: { hLineWidth: () => 0, vLineWidth: () => 0, paddingTop: () => 3, paddingBottom: () => 3, paddingLeft: () => 0, paddingRight: () => 6 },
-      margin: [0, 0, 0, 6],
-    });
-  }
-  if (cv.progressione && t.progressione) {
-    content.push({ text: 'COME PROGREDIRE', style: 'h2' });
-    content.push({ text: clean(t.progressione), style: 'p' });
-  }
-  const leg = legendFor(plan);
-  if (cv.legenda && leg.length) {
-    content.push({ text: 'LEGENDA', style: 'h2' });
-    content.push({
-      table: { widths: [44, '*'], body: leg.map((x) => [{ text: clean(x.k), bold: true, color: ACC, fontSize: 9.5 }, { text: clean(x.v), fontSize: 9, color: MUTED }]) },
-      layout: { hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 0.4), vLineWidth: () => 0, hLineColor: () => LINE, paddingTop: () => 3.5, paddingBottom: () => 3.5, paddingLeft: () => 0, paddingRight: () => 4 },
-      margin: [0, 0, 0, 6],
-    });
-  }
+  if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], '#f1f7f6', ACC));
+
+  genPdf(genForClient(plan)).forEach((n) => content.push(n));
 
   chosen.forEach((w, i) => {
-    const title = w.deload ? 'Settimana di scarico (deload)' : `Settimana ${w.n}`;
-    content.push({ text: title, style: 'wk', pageBreak: 'before', margin: [0, 0, 0, 4] });
-    content.push({ canvas: [{ type: 'line', x1: 0, y1: 1, x2: 507, y2: 1, lineWidth: 1.6, lineColor: ACC }], margin: [0, 0, 0, 8] });
+    const sub = phaseSub(w, cv);
+    content.push({ text: clean(w.label), style: 'wk', pageBreak: 'before', margin: [0, 0, 0, sub ? 1 : 4] });
+    if (sub) content.push({ text: clean(sub), fontSize: 9, color: MUTED, margin: [0, 0, 0, 4] });
+    content.push({
+      canvas: [{ type: 'line', x1: 0, y1: 1, x2: 507, y2: 1, lineWidth: 1.6, lineColor: ACC }],
+      margin: [0, 0, 0, 8],
+    });
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
-    w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
+    w.sessions.forEach((rs, j) => {
+      const nodes = sessionNode(plan, rs, cv, scale, imgs);
+      if (j > 0 && sessPage(cv)) nodes[0].pageBreak = 'before'; // ogni seduta su una pagina nuova (la prima resta col titolo della scheda)
+      nodes.forEach((n) => content.push(n));
+    });
   });
+  const legend = docLegend(cv, chosen);
+  const credit = imgs ? creditLine([...imgs.map.keys()]) : '';
+  if (credit) legend.push(credit);
+  if (legend.length)
+    content.push({
+      stack: legend.map((x) => ({ text: clean(x), fontSize: 8.5, color: MUTED })),
+      margin: [0, 10, 0, 0],
+      unbreakable: true,
+    });
 
   if (t.footerTip || t.footerRef || pro.name) {
-    const parts = [{ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.6, lineColor: LINE }], margin: [0, 0, 0, 8] }];
+    const parts = [
+      {
+        canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.6, lineColor: LINE }],
+        margin: [0, 0, 0, 8],
+      },
+    ];
     if (t.footerTip) parts.push({ text: clean(t.footerTip), fontSize: 9.5, color: INK, margin: [0, 0, 0, 3] });
     if (t.footerRef) parts.push({ text: clean(t.footerRef), fontSize: 8, color: MUTED });
     if (pro.name) parts.push({ text: clean(pro.name), bold: true, fontSize: 10, margin: [0, 8, 0, 0] });
@@ -242,12 +310,15 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
   return {
     pageSize: 'A4',
     pageMargins: [44, 50, 44, 60],
-    info: { title: clean(planFileName(plan)), author: clean(pro.name || '') },
+    info: { title: clean(planFileName(plan, cv.weeks)), author: clean(pro.name || '') },
     ...(imgs ? { images: imgs.dict } : {}),
     content,
     footer: (cur, total) => ({
       stack: [
-        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.5, lineColor: LINE }], margin: [0, 0, 0, 5] },
+        {
+          canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.5, lineColor: LINE }],
+          margin: [0, 0, 0, 5],
+        },
         {
           columns: [
             { text: clean([pro.name, pro.web].filter(Boolean).join('  ·  ')), style: 'foot', width: '*' },
@@ -292,7 +363,8 @@ export async function ensurePdfMake() {
       const s = document.createElement('script');
       s.src = src;
       s.onload = res;
-      s.onerror = () => rej(new Error('Impossibile caricare ' + src.split('/').pop() + ': controlla la connessione e riprova'));
+      s.onerror = () =>
+        rej(new Error('Impossibile caricare ' + src.split('/').pop() + ': controlla la connessione e riprova'));
       document.head.appendChild(s);
     });
   if (!window.pdfMake) await load(PDFMAKE_BASE + 'pdfmake.min.js');
@@ -301,27 +373,49 @@ export async function ensurePdfMake() {
   return window.pdfMake;
 }
 async function ensurePoppins(pm) {
-  if (pm.fonts && pm.fonts.Poppins) { PDF_FONT.name = 'Poppins'; return; }
+  if (pm.fonts && pm.fonts.Poppins) {
+    PDF_FONT.name = 'Poppins';
+    return;
+  }
   try {
     const r = await fetch('data/poppins-vfs.json');
     if (!r.ok) throw new Error('font');
     Object.assign(pm.vfs, await r.json());
-    pm.fonts = { ...(pm.fonts || {}), Poppins: { normal: 'Poppins-Regular.ttf', bold: 'Poppins-SemiBold.ttf', italics: 'Poppins-Italic.ttf', bolditalics: 'Poppins-SemiBoldItalic.ttf' } };
+    pm.fonts = {
+      ...(pm.fonts || {}),
+      Poppins: {
+        normal: 'Poppins-Regular.ttf',
+        bold: 'Poppins-SemiBold.ttf',
+        italics: 'Poppins-Italic.ttf',
+        bolditalics: 'Poppins-SemiBoldItalic.ttf',
+      },
+    };
     PDF_FONT.name = 'Poppins';
-  } catch (e) { PDF_FONT.name = 'Roboto'; } // se il font non si carica si usa quello di riserva
+  } catch (e) {
+    PDF_FONT.name = 'Roboto';
+  } // se il font non si carica si usa quello di riserva
 }
 
 // immagini degli esercizi usate nella scheda, in JPEG piccolo; ogni immagine entra nel PDF una volta sola anche se l'esercizio compare più volte
 export async function preparePdfImages(plan, allWeeks) {
+  await Promise.all([loadImages(), loadLibrary()]); // le immagini di serie arrivano con la prima richiesta
   if (!imagesWanted(plan.clientView)) return null;
   const ids = [...exIdsOf(chosenWeeks(plan, allWeeks))].filter((id) => images.has(id));
   if (!ids.length) return null;
-  const dict = {}; const map = new Map(); let n = 0;
+  const dict = {};
+  const map = new Map();
+  let n = 0;
   for (const id of ids) {
     try {
       const j = await jpegOf(id);
-      if (j) { n += 1; dict['ex' + n] = j.src; map.set(id, 'ex' + n); }
-    } catch (e) { /* quell'esercizio resta senza immagine */ }
+      if (j) {
+        n += 1;
+        dict['ex' + n] = j.src;
+        map.set(id, 'ex' + n);
+      }
+    } catch (e) {
+      /* quell'esercizio resta senza immagine */
+    }
   }
   return map.size ? { dict, map } : null;
 }
@@ -331,6 +425,10 @@ export async function makePlanPdfBlob(args) {
   const imgs = args.imgs === undefined ? await preparePdfImages(args.plan, args.allWeeks) : args.imgs;
   const def = buildPlanPdfDef({ ...args, imgs });
   return new Promise((resolve, reject) => {
-    try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
+    try {
+      pm.createPdf(def).getBlob(resolve);
+    } catch (e) {
+      reject(e);
+    }
   });
 }

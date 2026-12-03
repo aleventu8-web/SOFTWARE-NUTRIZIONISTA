@@ -4,6 +4,7 @@ import { Ctx, Toast } from './ui/common.jsx';
 import { NotesModal } from './ui/notes.jsx';
 import { SaveReadyAlt, ManageReadyAlts, PickReadyAlt } from './ui/readyalts.jsx';
 import { Home } from './ui/home.jsx';
+import { ImportPdfDialog } from './ui/importpdf.jsx';
 import { LibraryModal } from './ui/librarymodal.jsx';
 import { FoodsManager } from './ui/foodsmanager.jsx';
 import { NameModal, PracModal, IOModal } from './ui/dialogs.jsx';
@@ -23,7 +24,15 @@ import { LS, sigOf, useStored, setSaveFailHandler } from './storage.js';
 import { startOffline } from './offline.js';
 import { Tour, tourSeen } from './ui/tour.jsx';
 import { EMBED, host, useStudioPrac, usePatientCons, usePatientLabs } from './embed.js';
-import { applyToDoc, docDrift, effectiveCons, setDocCond, textFindings, findingsByBlock, hasCond } from './constraints.js';
+import {
+  applyToDoc,
+  docDrift,
+  effectiveCons,
+  setDocCond,
+  textFindings,
+  findingsByBlock,
+  hasCond,
+} from './constraints.js';
 import { norm } from './text.js';
 import { lastPlanOf } from './app/plans.js';
 import { useDocState } from './app/docstate.js';
@@ -32,6 +41,7 @@ import { useProtocols } from './app/protocols.js';
 import { usePatients } from './app/patients.js';
 import { useWeekPlan } from './app/weekplan.js';
 import { useExports } from './app/exports.js';
+import { kv } from './kv.js';
 
 function App() {
   // documento aperto (con annulla/ripeti) e calcoli derivati
@@ -54,6 +64,7 @@ function App() {
   const [showFoods, setShowFoods] = useState(false);
   const [showPrac, setShowPrac] = useState(false);
   const [showIO, setShowIO] = useState(false);
+  const [importFor, setImportFor] = useState(null); // «Importa da PDF»: { name, date } del paziente
   const [toastMsg, toast] = useToast();
   // preferenze e dati propri del professionista
   const [customNotes, setCustomNotes] = useStored(LS.notes, (a) => (Array.isArray(a) ? a : []));
@@ -93,7 +104,8 @@ function App() {
   // guida a finestrelle: parte da sola la prima volta che si apre una schermata, e si rivede dal pulsante «Guida»
   const [tour, setTour] = useState(null);
   const [vis, setVis] = useState(!EMBED); // dentro il programma unico l'app resta caricata anche quando non si vede: le guide partono solo se visibile
-  const tourKey = screen === 'home' ? (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home') : view === 'pro' ? 'work' : view;
+  const tourKey =
+    screen === 'home' ? (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home') : view === 'pro' ? 'work' : view;
   useEffect(() => {
     if (!vis || editProto || showFoods || tourSeen(tourKey)) return undefined;
     const t = setTimeout(() => setTour(tourKey), 600);
@@ -160,13 +172,15 @@ function App() {
       setShowFoods(false);
       setScreen('home');
     },
-    open: (planId) => {
+    // v = 'patient': si apre direttamente la vista Paziente (dall'archivio dei PDF della cartella)
+    open: (planId, v) => {
       const hit = pats.findPlan(planId);
       if (!hit) return false;
       pats.flushNow();
       setCtxPatient({ name: hit.pz.name });
       setShowFoods(false);
       pats.openSaved(hit.pz, hit.pl, true);
+      if (v === 'patient') setTimeout(() => setView('patient'), 0);
       return true;
     },
     next: (name) => {
@@ -186,7 +200,20 @@ function App() {
       if (!v) setTour(null);
     },
     guide: () => setTour(showFoods ? 'foods' : tourKey),
-    where: () => ({ screen, view, editProto: !!editProto, patient: doc.patient.name, planId: doc.id, foods: showFoods }),
+    where: () => ({
+      screen,
+      view,
+      editProto: !!editProto,
+      patient: doc.patient.name,
+      planId: doc.id,
+      foods: showFoods,
+    }),
+    // «Salva» chiesto dal programma principale quando esci da un piano in sospeso (stesso effetto del pulsante «Salva»)
+    settle: () => {
+      if (screen !== 'work' || editProto || !doc.patient.name.trim()) return false;
+      pats.settle(doc.id);
+      return true;
+    },
   };
   useEffect(() => {
     if (!EMBED) return undefined;
@@ -214,17 +241,21 @@ function App() {
   const { importText } = files;
   // prima di esportare un piano con alimenti in conflitto con l'anamnesi si chiede una seconda conferma (premere di nuovo)
   const armed = useRef(0);
-  const guard = (fn, withText = false) => (...args) => {
-    const bad = calc.warnings.filter((w) => w.type === 'avoid').length + (withText ? textFind.filter((f) => f.level === 'hard').length : 0);
-    if (!bad || Date.now() - armed.current < 12000) {
-      armed.current = 0;
-      return fn(...args);
-    }
-    armed.current = Date.now();
-    toast(
-      `Attenzione: ${bad} ${bad === 1 ? 'punto è' : 'punti sono'} in conflitto con le condizioni di ${doc.patient.name || 'questo piano'} (alimenti o testi). Premi di nuovo per esportare comunque`,
-    );
-  };
+  const guard =
+    (fn, withText = false) =>
+    (...args) => {
+      const bad =
+        calc.warnings.filter((w) => w.type === 'avoid').length +
+        (withText ? textFind.filter((f) => f.level === 'hard').length : 0);
+      if (!bad || Date.now() - armed.current < 12000) {
+        armed.current = 0;
+        return fn(...args);
+      }
+      armed.current = Date.now();
+      toast(
+        `Attenzione: ${bad} ${bad === 1 ? 'punto è' : 'punti sono'} in conflitto con le condizioni di ${doc.patient.name || 'questo piano'} (alimenti o testi). Premi di nuovo per esportare comunque`,
+      );
+    };
   const pdfGuarded = guard(files.exportPdf, true); // il PDF del piano contiene anche i testi (linee guida, note, tabelle)
   const weekPdfGuarded = guard(files.exportWeekPdf);
   const shopPdfGuarded = guard(files.exportShoppingPdf);
@@ -235,8 +266,8 @@ function App() {
   };
   const resetLocal = () => {
     try {
-      localStorage.removeItem(LS.doc);
-      localStorage.removeItem(LS.foods);
+      kv.removeItem(LS.doc);
+      kv.removeItem(LS.foods);
     } catch (e) {
       /* storage non disponibile */
     }
@@ -266,6 +297,7 @@ function App() {
   const homeH = {
     moveTo: protocols.moveProtoTo,
     use: pats.startFromProtocol,
+    importPdf: (name, date) => setImportFor({ name, date }),
     dup: protocols.dupProto,
     edit: protocols.startEdit,
     rename: protocols.renameProto,
@@ -403,6 +435,24 @@ function App() {
           />
         )}
         {showPrac && <PracModal prac={prac} onSave={setPrac} onClose={() => setShowPrac(false)} />}
+        {importFor && (
+          <ImportPdfDialog
+            foods={foods}
+            protocols={allProts}
+            patientName={importFor.name}
+            onClose={() => setImportFor(null)}
+            onCreate={({ plan, protocolId, file }) => {
+              setImportFor(null);
+              pats.startFromImport(
+                plan,
+                allProts.find((p) => p.id === protocolId) || null,
+                importFor.name,
+                importFor.date,
+                file,
+              );
+            }}
+          />
+        )}
         {showIO && (
           <IOModal
             doc={doc}

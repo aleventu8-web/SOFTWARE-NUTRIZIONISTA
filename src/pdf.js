@@ -2,8 +2,9 @@
 import { host } from './embed.js';
 import { displayName, qtyText, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE } from './engine.js';
 import { changesOf, RED } from './changes.js';
+import { portionMode, eyeSummary, EYE_NOTE } from './occhio.js';
 import { fmtDate } from './dates.js';
-import { INK, MUTED, ACC, TINT } from './pdftheme.js';
+import { INK, MUTED, ACC } from './pdftheme.js';
 
 const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]/gu;
 export const clean = (s) =>
@@ -15,7 +16,9 @@ export const clean = (s) =>
     .trim();
 
 export const PDF_FONT = { name: 'Roboto' };
-const LINE = '#e3e8e5';
+const LINE = '#edf1ef';
+const ZEBRA = '#f5faf9'; // righe alterne degli alimenti e delle tabelle
+const ON_ACC = '#d7efec'; // testi secondari sulle fasce colorate
 
 function rowsFor(doc, calc, rows, withGrams, chg) {
   const out = [];
@@ -29,10 +32,15 @@ function rowsFor(doc, calc, rows, withGrams, chg) {
     const note = clean(row.note);
     out.push([
       note
-        ? { stack: [{ text: name, style: 'rowName', color: red ? RED : undefined }, { text: note, style: 'rowNote' }] }
+        ? {
+            stack: [
+              { text: name, style: 'rowName', color: red ? RED : undefined },
+              { text: note, style: 'rowNote' },
+            ],
+          }
         : { text: name, style: 'rowName', color: red ? RED : undefined },
       {
-        text: r && food ? clean(qtyText(food, r, withGrams)) : '',
+        text: r && food ? clean(qtyText(food, r, withGrams, portionMode(doc))) : '',
         style: 'rowQty',
         alignment: 'right',
         noWrap: true,
@@ -48,10 +56,11 @@ const rowsTable = (body) => ({
     hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 0.4),
     vLineWidth: () => 0,
     hLineColor: () => LINE,
+    fillColor: (i) => (i % 2 === 1 ? ZEBRA : null),
     paddingTop: () => 4.5,
     paddingBottom: () => 4.5,
-    paddingLeft: () => 0,
-    paddingRight: () => 0,
+    paddingLeft: (i) => (i === 0 ? 6 : 0),
+    paddingRight: (i) => (i === 1 ? 6 : 0),
   },
   margin: [0, 0, 0, 4],
 });
@@ -76,8 +85,8 @@ function bandTitle(t, nut, sub, size) {
         { ...left, margin: [0, 3, 0, 0] },
         ...nut.map((v, i) => ({
           stack: [
-            { text: NUTRI_HEAD[i], style: 'nutH', alignment: 'right' },
-            { text: v, style: i === 0 ? 'nutK' : 'nutV', alignment: 'right' },
+            { text: NUTRI_HEAD[i], style: 'nutH', color: ON_ACC, alignment: 'right' },
+            { text: v, style: i === 0 ? 'nutK' : 'nutV', color: '#ffffff', alignment: 'right' },
           ],
         })),
       ]
@@ -85,7 +94,7 @@ function bandTitle(t, nut, sub, size) {
   return {
     table: { widths: nut ? ['*', ...NUT_W] : ['*'], body: [cells] },
     layout: {
-      fillColor: () => TINT,
+      fillColor: () => ACC,
       hLineWidth: () => 0,
       vLineWidth: (k) => (k === 0 ? 3 : 0),
       vLineColor: () => ACC,
@@ -109,13 +118,23 @@ function optHead(letter, title, nut) {
   return {
     table: {
       widths: ['*', ...NUT_W],
-      body: [[left, ...nut.map((v, i) => ({ text: v, style: i === 0 ? 'optK' : 'optV', alignment: 'right', margin: [0, 2, 0, 0] }))]],
+      body: [
+        [
+          left,
+          ...nut.map((v, i) => ({
+            text: v,
+            style: i === 0 ? 'optK' : 'optV',
+            alignment: 'right',
+            margin: [0, 2, 0, 0],
+          })),
+        ],
+      ],
     },
     layout: { ...nutLayout, paddingLeft: () => 0 },
     margin: [0, 8, 0, 3],
   };
 }
-function countRows(b) {
+export function countRows(b) {
   let n = 0;
   const w = (x) => {
     if (x.hidden) return;
@@ -185,7 +204,7 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
           Array.from({ length: cols }).map((_, j) => ({
             text: clean(r[j]),
             style: b.header && i === 0 ? 'th' : 'td',
-            fillColor: b.header && i === 0 ? TINT : null,
+            fillColor: b.header && i === 0 ? ACC : (b.header ? i % 2 === 0 : i % 2 === 1) ? ZEBRA : null,
           })),
         );
         const tb = {
@@ -237,7 +256,10 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       }
       case 'meal': {
         const kids = b.children.flatMap(blockNodes);
-        const head = bandTitle(clean(b.title), doc.nutriMeals && calc.byBlock[b.id] ? nutOf(calc.byBlock[b.id].tot) : null);
+        const head = bandTitle(
+          clean(b.title),
+          doc.nutriMeals && calc.byBlock[b.id] ? nutOf(calc.byBlock[b.id].tot) : null,
+        );
         const nRows = countRows(b);
         if (nRows <= 18 && !kids.some((k) => k._pb))
           return [{ stack: [head, ...kids], unbreakable: true, margin: [0, 0, 0, 6] }]; // un pasto non si spezza fra due pagine
@@ -291,35 +313,66 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
     }
   }
   const content = [];
-  if (prac.name) content.push({ text: clean(prac.name).toUpperCase(), style: 'prac' });
+  // intestazione: riquadro colorato con professionista, titolo, paziente e data (come nelle schede di allenamento)
   const sub = clean([prac.title, prac.contact].filter(Boolean).join('  ·  '));
-  if (sub) content.push({ text: sub, style: 'pracSub' });
-  content.push({ text: clean(doc.title || 'Piano alimentare'), style: 'title' });
   const meta = [
     doc.patient.name && `Paziente: ${clean(doc.patient.name)}`,
     doc.patient.date && `Data: ${clean(doc.patient.date)}`,
   ]
     .filter(Boolean)
     .join('      ');
-  if (meta) content.push({ text: meta, style: 'meta' });
+  content.push({
+    table: {
+      widths: ['*'],
+      body: [
+        [
+          {
+            stack: J([
+              prac.name ? { text: clean(prac.name).toUpperCase(), style: 'prac' } : null,
+              sub ? { text: sub, style: 'pracSub' } : null,
+              { text: clean(doc.title || 'Piano alimentare'), style: 'title' },
+              meta ? { text: meta, style: 'meta' } : null,
+            ]),
+          },
+        ],
+      ],
+    },
+    layout: {
+      fillColor: () => ACC,
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      paddingLeft: () => 20,
+      paddingRight: () => 20,
+      paddingTop: () => 18,
+      paddingBottom: () => 16,
+    },
+    margin: [0, 0, 0, 12],
+  });
   if (chg && (chg.rows.size || chg.texts.size))
     content.push({
-      text: chg.at ? `In rosso le modifiche rispetto al piano del ${clean(fmtDate(chg.at))}` : 'In rosso le modifiche rispetto al piano precedente',
+      text: chg.at
+        ? `In rosso le modifiche rispetto al piano del ${clean(fmtDate(chg.at))}`
+        : 'In rosso le modifiche rispetto al piano precedente',
       style: 'legendRed',
     });
   if (doc.nutriMeals || doc.nutriTotal)
     content.push({ text: 'kcal · P proteine · G grassi · C carboidrati (in grammi)', style: 'legend' });
-  content.push({
-    canvas: [
-      { type: 'rect', x: 0, y: 0, w: 56, h: 3, color: ACC },
-      { type: 'line', x1: 56, y1: 1.5, x2: 507, y2: 1.5, lineWidth: 0.6, lineColor: LINE },
-    ],
-    margin: [0, 8, 0, 12],
-  });
   const imp = doc.showImportant ? clean(doc.important) : '';
   if (imp)
     content.push({
-      table: { widths: ['*'], body: [[{ stack: [{ text: 'Note importanti', style: 'impT' }, { text: imp, style: 'impP' }] }]] },
+      table: {
+        widths: ['*'],
+        body: [
+          [
+            {
+              stack: [
+                { text: 'Note importanti', style: 'impT' },
+                { text: imp, style: 'impP' },
+              ],
+            },
+          ],
+        ],
+      },
       layout: {
         fillColor: () => '#fdf3dc',
         hLineWidth: () => 0,
@@ -342,12 +395,28 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
     content.push(tot);
   }
   {
+    // come leggere le porzioni a occhio: solo le misure usate nel piano
+    const eye = eyeSummary(doc, calc);
+    if (eye.legend.length) {
+      content.push({
+        stack: [
+          { text: 'Come misurare le porzioni a occhio', style: 'eyeT' },
+          ...eye.legend.map((x) => ({ text: [{ text: x.name + ': ', bold: true }, clean(x.text)], style: 'eyeP' })),
+          { text: EYE_NOTE, style: 'eyeN' },
+        ],
+        margin: [0, 14, 0, 4],
+        unbreakable: true,
+      });
+    }
+  }
+  {
     const nn = keepHeads(doc.notes.blocks.flatMap(blockNodes));
     if (nn.length) {
       content.push({ text: 'Note', style: 'h2' });
       nn.forEach((n) => content.push(n));
     }
   }
+  while (content.length && content[content.length - 1]._pb) content.pop(); // un'interruzione in fondo non crea una pagina vuota
   for (let i = 0; i < content.length; i++) {
     const r = flattenNested(content[i], false);
     content.splice(i, 1, ...r);
@@ -356,6 +425,8 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
   return {
     pageSize: 'A4',
     pageMargins: [44, 50, 44, 60],
+    // sottile fascia colorata in cima a ogni pagina (non sposta il testo)
+    background: () => ({ canvas: [{ type: 'rect', x: 0, y: 0, w: 595.28, h: 5, color: ACC }] }),
     info: { title: clean(doc.title || 'Piano alimentare'), author: clean(prac.name || '') },
     content,
     footer: (cur, total) => ({
@@ -376,25 +447,25 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
     }),
     defaultStyle: { font: PDF_FONT.name, fontSize: 10, color: INK, lineHeight: 1.22 },
     styles: {
-      prac: { fontSize: 9, bold: true, color: ACC, characterSpacing: 1.4 },
-      pracSub: { fontSize: 8.5, color: MUTED, margin: [0, 2, 0, 14] },
-      title: { fontSize: 26, bold: true, margin: [0, 0, 0, 4], lineHeight: 1.15 },
-      meta: { fontSize: 10, color: MUTED },
+      prac: { fontSize: 8.5, bold: true, color: ON_ACC, characterSpacing: 1.6 },
+      pracSub: { fontSize: 8, color: ON_ACC, margin: [0, 1, 0, 0] },
+      title: { fontSize: 24, bold: true, color: '#ffffff', margin: [0, 6, 0, 3], lineHeight: 1.15 },
+      meta: { fontSize: 9.5, color: '#e8f6f4' },
       h2: { fontSize: 15, bold: true, color: ACC, margin: [0, 18, 0, 6] },
       h3: { fontSize: 12.5, bold: true, margin: [0, 10, 0, 3] },
       p: { margin: [0, 0, 0, 6], lineHeight: 1.3 },
       note: { italics: true, color: MUTED, fontSize: 9.5, margin: [0, 1, 0, 6] },
       intro: { color: MUTED, italics: true, margin: [0, 0, 0, 4] },
-      meal: { fontSize: 15, bold: true, color: INK },
+      meal: { fontSize: 15, bold: true, color: '#ffffff' },
       gt: { fontSize: 11, bold: true, color: ACC, margin: [0, 10, 0, 2] },
-      mealSub: { fontSize: 7.5, color: MUTED, italics: true, margin: [0, 1, 0, 0] },
+      mealSub: { fontSize: 7.5, color: ON_ACC, italics: true, margin: [0, 1, 0, 0] },
       nutH: { fontSize: 6.5, color: MUTED, characterSpacing: 0.3 },
       nutK: { fontSize: 11, bold: true, color: ACC },
       nutV: { fontSize: 9.5, bold: true, color: INK },
       optK: { fontSize: 9.5, bold: true, color: ACC },
       optV: { fontSize: 9, color: INK },
-      legend: { fontSize: 7.5, color: MUTED, margin: [0, 2, 0, 0] },
-      legendRed: { fontSize: 8.5, color: RED, bold: true, margin: [0, 3, 0, 0] },
+      legend: { fontSize: 7.5, color: MUTED, margin: [0, 0, 0, 8] },
+      legendRed: { fontSize: 8.5, color: RED, bold: true, margin: [0, 0, 0, 8] },
       rowNote: { fontSize: 8.5, italics: true, color: MUTED, margin: [0, 1, 0, 0] },
       impT: { fontSize: 9, bold: true, color: '#8a5a12', margin: [0, 0, 0, 2] },
       impP: { fontSize: 9.5, color: INK, lineHeight: 1.25 },
@@ -402,9 +473,12 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       optT: { bold: true, fontSize: 11.5 },
       rowName: { fontSize: 10.5 },
       rowQty: { fontSize: 10.5, bold: true },
-      th: { bold: true, fontSize: 9, color: ACC },
+      th: { bold: true, fontSize: 9, color: '#ffffff' },
       td: { fontSize: 9.5 },
       foot: { fontSize: 7.5, color: MUTED },
+      eyeT: { fontSize: 11, bold: true, color: ACC, margin: [0, 0, 0, 3] },
+      eyeP: { fontSize: 9.5, margin: [0, 0, 0, 1.5] },
+      eyeN: { fontSize: 8.5, italics: true, color: MUTED, margin: [0, 3, 0, 0] },
     },
   };
 }

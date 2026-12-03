@@ -21,10 +21,19 @@ function sectionBlock(s, fs) {
   const body = s.items.map((i) => [
     checkbox(),
     { text: pdfText(i.name), fontSize: fs },
-    i.qty ? { text: pdfText(i.qty).replace(/ /g, NB), bold: true, color: ACC, alignment: 'right', fontSize: fs } : { text: '' },
+    i.qty
+      ? { text: pdfText(i.qty).replace(/ /g, NB), bold: true, color: ACC, alignment: 'right', fontSize: fs }
+      : { text: '' },
   ]);
   return [
-    { text: pdfText(s.label).toUpperCase(), bold: true, color: ACC, fontSize: fs - 1.2, characterSpacing: 0.9, margin: [0, 9, 0, 3] },
+    {
+      text: pdfText(s.label).toUpperCase(),
+      bold: true,
+      color: ACC,
+      fontSize: fs - 1.2,
+      characterSpacing: 0.9,
+      margin: [0, 9, 0, 3],
+    },
     {
       table: { widths: [14, '*', 'auto'], body, dontBreakRows: true },
       layout: {
@@ -63,14 +72,21 @@ export function buildShoppingPdfDef({ list, doc, prac, fs = 10 }) {
   const [a, b] = splitColumns(list.sections);
   const stack = (secs) => ({ stack: secs.flatMap((s) => sectionBlock(s, fs)) });
   const sub = clean([pr.title, pr.contact].filter(Boolean).join('  ·  '));
-  const meta = [doc.patient && doc.patient.name && `Paziente: ${clean(doc.patient.name)}`, doc.patient && doc.patient.date && `Data: ${clean(doc.patient.date)}`].filter(Boolean).join('      ');
+  const meta = [
+    doc.patient && doc.patient.name && `Paziente: ${clean(doc.patient.name)}`,
+    doc.patient && doc.patient.date && `Data: ${clean(doc.patient.date)}`,
+  ]
+    .filter(Boolean)
+    .join('      ');
   const content = [
     {
       columns: [
         {
           width: '*',
           stack: [
-            pr.name ? { text: clean(pr.name).toUpperCase(), fontSize: 8.5, bold: true, color: ACC, characterSpacing: 1.3 } : { text: '' },
+            pr.name
+              ? { text: clean(pr.name).toUpperCase(), fontSize: 8.5, bold: true, color: ACC, characterSpacing: 1.3 }
+              : { text: '' },
             sub ? { text: sub, fontSize: 7.5, color: MUTED, margin: [0, 2, 0, 0] } : { text: '' },
           ],
         },
@@ -102,8 +118,20 @@ export function buildShoppingPdfDef({ list, doc, prac, fs = 10 }) {
     footer: (cur, total) => ({
       columns: [
         { text: clean([pr.name, pr.title].filter(Boolean).join(' · ')), fontSize: 7, color: MUTED, width: '*' },
-        { text: clean((doc.patient && doc.patient.name) || ''), fontSize: 7, color: MUTED, alignment: 'center', width: 'auto' },
-        { text: total > 1 ? `Pagina ${cur} di ${total}` : 'Lista della spesa', alignment: 'right', fontSize: 7, color: MUTED, width: '*' },
+        {
+          text: clean((doc.patient && doc.patient.name) || ''),
+          fontSize: 7,
+          color: MUTED,
+          alignment: 'center',
+          width: 'auto',
+        },
+        {
+          text: total > 1 ? `Pagina ${cur} di ${total}` : 'Lista della spesa',
+          alignment: 'right',
+          fontSize: 7,
+          color: MUTED,
+          width: '*',
+        },
       ],
       margin: [M.l, 12, M.r, 0],
     }),

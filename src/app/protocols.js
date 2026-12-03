@@ -8,9 +8,22 @@ import { LS, useStored } from '../storage.js';
 import { MINE, protoDoc, planFromProtocol, snapshotOf } from './plans.js';
 import { saveError } from './exports.js';
 
+// «Quali pesci scegliere? quali tagli di carne preparare?» è un sottotitolo (2/12/2026): anche nei protocolli già salvati
+// dall'utente, dove era rimasto un paragrafo, diventa sottotitolo alla lettura
+const FISH_MEAT = /^\s*quali pesci scegliere\?\s*quali tagli di carne preparare\?\s*$/i;
+export const fixSubtitles = (x) => {
+  const g = x && x.snapshot && x.snapshot.general;
+  if (!Array.isArray(g) || !g.some((b) => b && b.type === 'text' && b.kind === 'p' && FISH_MEAT.test(b.text || '')))
+    return x;
+  const general = g.map((b) =>
+    b && b.type === 'text' && b.kind === 'p' && FISH_MEAT.test(b.text || '') ? { ...b, kind: 'h3' } : b,
+  );
+  return { ...x, snapshot: { ...x.snapshot, general } };
+};
+
 export function useProtocols({ doc, dispatch, toast, openPlan, setScreen, setNameDlg }) {
   const [userProts, setUserProts] = useStored(LS.prot, (a) =>
-    Array.isArray(a) ? a.filter((x) => x && x.id && x.name && x.snapshot) : [],
+    Array.isArray(a) ? a.filter((x) => x && x.id && x.name && x.snapshot).map(fixSubtitles) : [],
   );
   const [hidden, setHidden] = useStored(LS.hid, (a) => (Array.isArray(a) ? a : []));
   const [order, setOrder] = useStored(LS.ord, (a) => (Array.isArray(a) ? a : []));

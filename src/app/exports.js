@@ -5,6 +5,7 @@ import { makeWeekPdf } from '../week/pdf.js';
 import { makeShoppingPdf } from '../week/shoppingpdf.js';
 import { sanitizeWdb, wdbIsDefault } from '../week/db.js';
 import { REG } from '../registry.js';
+import { makeDB } from '../engine.js';
 import { LS, lsSet } from '../storage.js';
 import { foodsRev, syncFoods } from '../foodsync.js';
 import { todayIso, fmtDate } from '../dates.js';
@@ -63,6 +64,7 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
         doc: { ...doc, patient: { ...doc.patient, date: fmtDate(doc.patient.date) } },
         week: doc.week,
         prac,
+        db: makeDB(foods),
       });
       await saveFile(`${fileBase().replace(/^DIETA/, 'DIETA SETTIMANALE')}.pdf`, r.blob);
       toast(

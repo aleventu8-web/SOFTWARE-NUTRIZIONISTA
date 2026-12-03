@@ -17,7 +17,7 @@ const menu = async (label) => {
   await page.locator('.menu-pop .menu-item', { hasText: label }).click();
 };
 const toastText = () => page.locator('.toast').innerText();
-const lsGet = (k) => page.evaluate((key) => localStorage.getItem(key), k);
+const lsGet = (k) => page.evaluate((key) => window.__kv.getItem(key), k);
 const t0 = await title();
 
 // 1. Salva piano (.json): nome file e contenuto

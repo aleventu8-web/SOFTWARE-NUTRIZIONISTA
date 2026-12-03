@@ -4,6 +4,7 @@
 import { useState, useEffect } from './react-shim.js';
 import { REG_KEY, consOfName } from './constraints.js';
 import { labAlertsOfName } from './track.js';
+import { kv } from './kv.js';
 
 export const EMBED = (() => {
   try {
@@ -27,7 +28,7 @@ export const host = () => {
 export const PRAC_KEY = 'studio.prac.v1';
 const readJson = (k) => {
   try {
-    const v = localStorage.getItem(k);
+    const v = kv.getItem(k);
     return v ? JSON.parse(v) : null;
   } catch (e) {
     return null;
@@ -38,7 +39,13 @@ const str = (x) => (typeof x === 'string' ? x.trim() : '');
 export const studioPrac = () => {
   const p = readJson(PRAC_KEY);
   if (!p || typeof p !== 'object') return null;
-  return { name: str(p.name), title: [str(p.title), str(p.studio)].filter(Boolean).join(' · '), contact: str(p.contact) };
+  // l'iscrizione all'albo (Profilo) segue la qualifica, se il professionista vuole mostrarla nei PDF
+  const albo = p.pdfAlbo === false ? '' : str(p.albo);
+  return {
+    name: str(p.name),
+    title: [str(p.title), str(p.studio), albo].filter(Boolean).join(' · '),
+    contact: str(p.contact),
+  };
 };
 // come studioPrac, ma si aggiorna da solo quando l'intestazione cambia nel programma unico
 export function useStudioPrac() {
@@ -48,8 +55,7 @@ export function useStudioPrac() {
     const on = (e) => {
       if (e.key === PRAC_KEY || e.key === null) setP(studioPrac());
     };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
+    return kv.onChange(on);
   }, []);
   return p;
 }
@@ -84,8 +90,7 @@ export function usePatientLabs(name) {
     const on = (e) => {
       if (e.key === REG_KEY || e.key === null) setL(labAlertsOfName(name));
     };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
+    return kv.onChange(on);
   }, [name]);
   return l;
 }
@@ -100,8 +105,7 @@ export function usePatientCons(name) {
     const on = (e) => {
       if (e.key === REG_KEY || e.key === null) setC(consOfName(name));
     };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
+    return kv.onChange(on);
   }, [name]);
   return c;
 }

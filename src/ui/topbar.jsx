@@ -34,7 +34,10 @@ export function TopBar({
   const fileRef = useRef(null);
   const vk = variantKeys(doc.variant);
   // le varianti si possono combinare (es. senza lattosio + senza glutine): ogni voce si accende e si spegne
-  const varName = vk.map((k) => (REG.variants.find((v) => v.key === k) || {}).name).filter(Boolean).join(' + ');
+  const varName = vk
+    .map((k) => (REG.variants.find((v) => v.key === k) || {}).name)
+    .filter(Boolean)
+    .join(' + ');
   return (
     <header className="topbar">
       <div
@@ -57,30 +60,35 @@ export function TopBar({
       </button>
       {screen === 'work' && (
         <span className="tb-wrap" data-tour="tb-var">
-        <Menu
-          align="left"
-          title="Variante alimentare"
-          btn="tb-btn"
-          trigger={
-            <>
-              {varName || 'Nessuna variante'} <Ic n="down" s={13} />
-            </>
-          }
-          items={[
-            { head: 'Variante (cambia i nomi degli alimenti): se ne possono unire più di una' },
-            {
-              label: 'Nessuna variante',
-              checked: !doc.variant,
-              onClick: () => edit(ops.setField(['variant'], null)),
-            },
-            ...REG.variants.map((v) => ({
-              label: v.name,
-              checked: vk.includes(v.key),
-              onClick: () =>
-                edit(ops.setField(['variant'], joinVariants(vk.includes(v.key) ? vk.filter((k) => k !== v.key) : [...vk, v.key]))),
-            })),
-          ]}
-        />
+          <Menu
+            align="left"
+            title="Variante alimentare"
+            btn="tb-btn"
+            trigger={
+              <>
+                {varName || 'Nessuna variante'} <Ic n="down" s={13} />
+              </>
+            }
+            items={[
+              { head: 'Variante (cambia i nomi degli alimenti): se ne possono unire più di una' },
+              {
+                label: 'Nessuna variante',
+                checked: !doc.variant,
+                onClick: () => edit(ops.setField(['variant'], null)),
+              },
+              ...REG.variants.map((v) => ({
+                label: v.name,
+                checked: vk.includes(v.key),
+                onClick: () =>
+                  edit(
+                    ops.setField(
+                      ['variant'],
+                      joinVariants(vk.includes(v.key) ? vk.filter((k) => k !== v.key) : [...vk, v.key]),
+                    ),
+                  ),
+              })),
+            ]}
+          />
         </span>
       )}
       <button className="tb-btn" data-tour="tb-foods" onClick={() => setShowFoods(true)}>
@@ -92,7 +100,11 @@ export function TopBar({
       </button>
       {screen === 'work' && !editProto && doc.patient.name.trim() && draft && (
         <>
-          <span className="saved-note draft" data-draft title="Il piano resta in lavorazione nella cartella del paziente finché non lo salvi">
+          <span
+            className="saved-note draft"
+            data-draft
+            title="Il piano resta in lavorazione nella cartella del paziente finché non lo salvi"
+          >
             In sospeso{doc.copyOfLast ? " · nuovo piano dall'ultimo" : ''}
           </span>
           <button className="tb-btn" onClick={onSettle} data-settle>
@@ -180,7 +192,7 @@ export function TopBar({
               { sep: true },
               {
                 icon: 'file',
-                label: EMBED ? 'Il mio studio (intestazione dei PDF)…' : 'Intestazione del documento…',
+                label: EMBED ? 'Profilo (intestazione dei PDF)…' : 'Intestazione del documento…',
                 onClick: () => setShowPrac(true),
               },
               ...(resetLocal

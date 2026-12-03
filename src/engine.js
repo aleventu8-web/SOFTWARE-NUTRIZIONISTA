@@ -1,6 +1,7 @@
 // Motore di calcolo del piano: funzioni pure, nessuna dipendenza (usato dall'app e dai test Node).
 // Tutti i calcoli lavorano su grammi ESATTI e su valori per 100 g del database alimenti.
 import { variantKeys, foodConflicts } from './constraints.js';
+import { eyePortion, eyeConvertible } from './occhio.js';
 
 export const zero = () => ({ kcal: 0, pro: 0, fat: 0, cho: 0, fib: 0 });
 export const add = (a, b) => ({
@@ -304,14 +305,20 @@ export function plural(food, unit, qty) {
   if (!u) return unit;
   return Math.abs(qty - 1) < 1e-9 ? u.name : u.plural || u.name;
 }
-// testo quantità per il paziente: "150 g" / "2 cucchiai (20 g)"
-export function qtyText(food, r, withGrams) {
+// testo quantità per il paziente: "150 g" / "2 cucchiai (20 g)".
+// mode (doc.portions): 'both' aggiunge la porzione a occhio ai grammi ("80 g ≈ 1 pugno"), 'eye' mostra solo quella ("1 pugno").
+// Le righe già scritte in unità («2 uova», «1 cucchiaio») restano come sono: sono già una misura a occhio (non «1 porzione», troppo vaga).
+export function qtyText(food, r, withGrams, mode) {
   if (r == null || r.qty == null) return '';
   const q = fmtNum(r.qty, 2);
-  if (r.unit === 'g' || r.unit === 'ml') return `${q} ${r.unit}`;
-  const base = `${q} ${plural(food, r.unit, r.qty)}`;
   const g = r.shownGrams != null ? r.shownGrams : r.grams;
-  return withGrams && g != null && r.unit !== 'g' ? `${base} (${fmtNum(g, 0)} g)` : base;
+  const base = r.unit === 'g' || r.unit === 'ml' ? `${q} ${r.unit}` : `${q} ${plural(food, r.unit, r.qty)}`;
+  if ((mode === 'both' || mode === 'eye') && eyeConvertible(r.unit)) {
+    const e = eyePortion(food, g);
+    if (e) return mode === 'eye' ? e.text : `${base} ≈ ${e.text}`;
+  }
+  if (r.unit === 'g' || r.unit === 'ml') return base;
+  return withGrams && mode !== 'eye' && g != null ? `${base} (${fmtNum(g, 0)} g)` : base;
 }
 
 // ---- operazioni sull'albero di blocchi ----------------------------------------------------------

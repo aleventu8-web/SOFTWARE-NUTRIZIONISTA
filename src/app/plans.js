@@ -39,7 +39,20 @@ export function planFromProtocol(p, { keepNotes = false } = {}) {
 
 // il piano settimanale è di un paziente: non entra nei protocolli. Nemmeno i vincoli dell'anamnesi (dati sanitari del paziente) né le note importanti del piano.
 export const snapshotOf = (d) => {
-  const { week, avoid, cond, anamSig, anamVariants, important, showImportant, base, showChanges, sent, copyOfLast, ...rest } = d; // eslint-disable-line no-unused-vars
+  const {
+    week,
+    avoid,
+    cond,
+    anamSig,
+    anamVariants,
+    important,
+    showImportant,
+    base,
+    showChanges,
+    sent,
+    copyOfLast,
+    ...rest
+  } = d; // eslint-disable-line no-unused-vars
   const out = { ...rest, patient: { name: '', date: '' } };
   if (anamSig || anamVariants) out.variant = ownVariant(d); // la variante arrivata dall'anamnesi (es. senza lattosio) non entra nel protocollo
   return out;
@@ -89,4 +102,15 @@ export const putPlan = (list, d, kcal, label, draftNew = false) => {
 };
 // segna il piano come salvato (toglie «in sospeso»)
 export const settlePlan = (list, planId) =>
-  list.map((x) => (x.plans.some((y) => y.id === planId && y.draft) ? { ...x, plans: x.plans.map((y) => { if (y.id !== planId) return y; const { draft, ...r } = y; return r; }) } : x)); // eslint-disable-line no-unused-vars
+  list.map((x) =>
+    x.plans.some((y) => y.id === planId && y.draft)
+      ? {
+          ...x,
+          plans: x.plans.map((y) => {
+            if (y.id !== planId) return y;
+            const { draft, ...r } = y;
+            return r;
+          }),
+        }
+      : x,
+  ); // eslint-disable-line no-unused-vars
