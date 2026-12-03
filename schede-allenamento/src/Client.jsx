@@ -8,7 +8,7 @@ import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
 import { StepHead, StepNav } from './app/Steps.jsx';
 import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
-import { images, blobUrlOf, useExImages } from './eximg.js';
+import { images, blobUrlOf, useExImages, creditLine } from './eximg.js';
 import { genForClient } from './general.js';
 import { phaseList, phaseOf, onlyText, isWeekly, fmtPhaseDur, fmtDay } from '../../src/phases.js';
 import { makePaged } from '../../src/paginate.js';
@@ -177,6 +177,8 @@ export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
   const legend = docLegend(cv, chosen);
   const ctx = imgCtx(plan, allWeeks, mode);
   if (ctxOut) ctxOut.ctx = ctx;
+  const credit = ctx ? creditLine([...ctx.used]) : '';
+  if (credit) legend.push(credit);
   const t = plan.text;
   const pro = proOf(plan);
   const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(pro.name)}</b><span>${esc(pro.role)}</span><span>${esc(pro.web)}</span></div></footer>`;

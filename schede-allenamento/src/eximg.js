@@ -1,5 +1,7 @@
-// Immagini degli esercizi: miniature molto leggere, tenute solo su questo dispositivo (IndexedDB).
-// Non fanno parte della libreria sincronizzata né dei file di copia: si possono togliere in qualsiasi momento senza toccare esercizi e schede.
+// Immagini degli esercizi. Due fonti:
+// - immagini di serie: disegni vettoriali inclusi nel programma (data/eximg-lib.json, CC BY-SA 4.0: Workout Guide di Bryl Lim ed Everkinetic), abbinati a mano agli esercizi della libreria;
+// - immagini proprie: miniature molto leggere caricate da chi usa il programma, tenute solo su questo dispositivo (IndexedDB). Se ci sono, vincono su quelle di serie.
+// Né le une né le altre entrano nella libreria sincronizzata o nei file di copia: si possono togliere in qualsiasi momento senza toccare esercizi e schede.
 import { useEffect, useState } from 'react';
 import { store } from './store.js';
 import { EN_ALIAS } from './exalias.js';
@@ -10,6 +12,9 @@ const ST = 'imgs';
 const MAX_SIDE = 280; // lato lungo della miniatura, in pixel
 const MAX_BYTES = 14 * 1024; // peso massimo di una miniatura (circa)
 const PREF = 'imgs.on';
+const HIDE = 'imgs.hidden'; // esercizi a cui chi usa il programma ha tolto l'immagine di serie
+const LIB_URL = 'data/eximg-lib.json';
+const INK = '#1f2937'; // colore dei disegni di serie
 
 const mem = new Map(); // id esercizio -> { src (data URL), w, h, bytes }
 const subs = new Set();
@@ -99,6 +104,106 @@ export function loadImages() {
   return loading;
 }
 
+// ---------- immagini di serie (si scaricano una volta, la prima volta che servono) ----------
+const lib = { ex: null, img: null, sources: null, license: '', licenseUrl: '' };
+const libSrc = new Map(); // 'id|fotogramma' -> data URL dell'SVG
+let libLoading = null;
+export function loadLibrary() {
+  if (libLoading) return libLoading;
+  libLoading = (async () => {
+    try {
+      const r = await fetch(LIB_URL);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      lib.ex = d.ex || {};
+      lib.img = d.img || {};
+      lib.sources = d.sources || {};
+      lib.license = d.license || '';
+      lib.licenseUrl = d.licenseUrl || '';
+    } catch (e) {
+      lib.ex = {};
+      lib.img = {};
+    }
+    emit();
+  })();
+  return libLoading;
+}
+// nelle miniature (piccole a schermo e nel PDF) il tratto si ingrossa un po' perché resti leggibile
+const svgOf = (im, f, bold) => {
+  const side = Number(String(im.vb).split(' ')[2]) || 512;
+  const st = bold ? ` stroke="${INK}" stroke-width="${(side * 0.007).toFixed(1)}" stroke-linejoin="round"` : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="${im.vb}"><path fill="${INK}" fill-rule="evenodd"${st} d="${f}"/></svg>`;
+};
+const b64 = (txt) => {
+  try {
+    return btoa(txt);
+  } catch (e) {
+    return btoa(unescape(encodeURIComponent(txt)));
+  }
+};
+const hiddenSet = () => new Set(store.get(HIDE, []) || []);
+// immagine di serie di un esercizio (anche se nascosta): { key, thumb, frames }
+function libOf(id) {
+  if (!lib.ex || !id) return null;
+  const e = lib.ex[id];
+  if (!e) return null;
+  const im = lib.img[e[0]];
+  if (!im || !im.f || !im.f.length) return null;
+  return { key: e[0], thumb: Math.min(e[1] || 0, im.f.length - 1), im };
+}
+function libSrcOf(id, frame) {
+  const b = libOf(id);
+  if (!b) return '';
+  const thumb = frame == null;
+  const fr = thumb ? b.thumb : frame;
+  const k = id + '|' + (thumb ? 't' : fr);
+  if (!libSrc.has(k)) libSrc.set(k, 'data:image/svg+xml;base64,' + b64(svgOf(b.im, b.im.f[fr], thumb)));
+  return libSrc.get(k);
+}
+const libVisible = (id, hid) => !!libOf(id) && !(hid || hiddenSet()).has(id);
+// l'immagine che si vede per un esercizio: la propria se c'è, altrimenti quella di serie (se non è stata tolta)
+function current(id) {
+  if (mem.has(id)) return mem.get(id);
+  if (libVisible(id)) return { src: libSrcOf(id), w: 512, h: 512, bytes: 0, lib: true };
+  return null;
+}
+// riga dei crediti per le schede (PDF, vista Paziente, pagina stampabile) quando compare almeno un'immagine di serie
+export function creditLine(ids) {
+  if (!lib.ex || !lib.sources) return '';
+  const used = new Set();
+  for (const id of ids || []) if (!mem.has(id) && libVisible(id)) used.add(lib.ex[id][0].split(':')[0]);
+  if (!used.size) return '';
+  const who = [...used]
+    .sort((a, b) => (a === 'wg' ? -1 : b === 'wg' ? 1 : 0))
+    .map((k) => {
+      const x = lib.sources[k] || {};
+      return x.author && x.author !== x.name ? `${x.name} (${x.author})` : x.name;
+    })
+    .filter(Boolean);
+  const list = who.length > 1 ? who.slice(0, -1).join(', ') + ' ed ' + who[who.length - 1] : who[0];
+  return `Illustrazioni degli esercizi: ${list}, licenza ${lib.license || 'CC BY-SA 4.0'} (creativecommons.org/licenses/by-sa/4.0).`;
+}
+
+export function hideLibImage(id) {
+  const h = hiddenSet();
+  h.add(id);
+  store.set(HIDE, [...h]);
+  dropUrl(id);
+  emit();
+}
+export function restoreLibImage(id) {
+  const h = hiddenSet();
+  h.delete(id);
+  store.set(HIDE, [...h]);
+  dropUrl(id);
+  emit();
+}
+export function restoreAllLibImages() {
+  store.set(HIDE, []);
+  [...urls.keys()].forEach(dropUrl);
+  emit();
+}
+
 try {
   if (typeof BroadcastChannel !== 'undefined') {
     chan = new BroadcastChannel('schede-img');
@@ -108,7 +213,10 @@ try {
     }; // un'altra scheda del browser ha cambiato le immagini
   }
   kv.onChange((e) => {
-    if (e.key === store_key()) emit();
+    if (e.key === store_key() || e.key === 'schede.v1.' + HIDE) {
+      [...urls.keys()].forEach(dropUrl);
+      emit();
+    }
   });
 } catch (e) {
   /* nessun aggiornamento fra schede */
@@ -192,7 +300,7 @@ const dropUrl = (id) => {
 };
 // indirizzo breve (blob:) di un'immagine: va bene per l'anteprima a schermo; nei file scaricati si usano i dati veri
 export function blobUrlOf(id) {
-  const it = mem.get(id);
+  const it = current(id);
   if (!it) return '';
   const c = urls.get(id);
   if (c && c.src === it.src) return c.url;
@@ -257,11 +365,40 @@ export const images = {
     store.set(PREF, !!v);
     emit();
   },
-  has: (id) => mem.has(id),
-  get: (id) => mem.get(id) || null,
-  src: (id) => (mem.has(id) ? mem.get(id).src : ''),
+  has: (id) => mem.has(id) || libVisible(id),
+  get: (id) => current(id),
+  src: (id) => {
+    const c = current(id);
+    return c ? c.src : '';
+  },
+  // immagini che si vedono (proprie + di serie non tolte)
   get count() {
+    if (!lib.ex) return mem.size;
+    const hid = hiddenSet();
+    let n = mem.size;
+    for (const id of Object.keys(lib.ex)) if (!mem.has(id) && libVisible(id, hid)) n++;
+    return n;
+  },
+  get ownCount() {
     return mem.size;
+  },
+  own: (id) => mem.has(id),
+  // immagine di serie: c'è? è stata tolta? fotogrammi (partenza → arrivo) da mostrare in grande
+  hasLib: (id) => !!libOf(id),
+  libHidden: (id) => !!libOf(id) && hiddenSet().has(id),
+  get hiddenCount() {
+    return lib.ex ? [...hiddenSet()].filter((id) => !!libOf(id)).length : 0;
+  },
+  get libCount() {
+    return lib.ex ? Object.keys(lib.ex).length : 0;
+  },
+  frames: (id) => {
+    if (mem.has(id) || !libVisible(id)) return [];
+    const b = libOf(id);
+    return b.im.f.map((_, i) => libSrcOf(id, i));
+  },
+  get credits() {
+    return lib.sources ? { sources: lib.sources, license: lib.license, licenseUrl: lib.licenseUrl } : null;
   },
   get bytes() {
     let n = 0;
@@ -271,7 +408,7 @@ export const images = {
     return n;
   },
   get ready() {
-    return ready;
+    return ready && !!lib.ex;
   },
   get persistent() {
     return persistent;
@@ -294,6 +431,7 @@ export function useExImages() {
     const f = () => setN((n) => n + 1);
     subs.add(f);
     loadImages();
+    loadLibrary();
     probeImages();
     return () => {
       subs.delete(f);
@@ -368,7 +506,8 @@ export async function makeThumb(file) {
 
 // per il PDF servono JPEG o PNG: si converte al momento dell'uso (e si riduce ancora: in stampa bastano ~200 px)
 export async function jpegOf(id, q = 0.82, maxSide = 200) {
-  const it = mem.get(id);
+  const it = current(id);
+  if (it && it.lib) maxSide = Math.max(maxSide, 260); // disegni al tratto: un po' più definiti in stampa
   if (!it) return null;
   let im = null;
   try {

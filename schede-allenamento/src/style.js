@@ -408,6 +408,12 @@ label.btn{cursor:pointer}
 .xthumb-btn:hover .xthumb{border-color:var(--pri)}
 .xbig{display:flex;justify-content:center}
 .xbig img{width:min(100%,380px);border-radius:10px;border:1px solid var(--line2);background:#fff}
+.xbig{flex-direction:column;align-items:center;gap:6px}
+.xbig-seq{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;width:100%}
+.xbig-seq figure{margin:0;flex:1 1 0;min-width:120px;max-width:240px;text-align:center}
+.xbig-seq img{width:100%;aspect-ratio:1;object-fit:contain}
+.xbig-seq figcaption{font-size:12px;color:var(--mut,#6b7785);margin-top:3px}
+.xbig-cr{margin:0;font-size:11px;color:var(--mut,#6b7785)}
 .nm-wrap{display:flex;gap:10px;align-items:flex-start}
 .nm-body{min-width:0;flex:1}
 .pitem .xthumb{margin-right:2px}

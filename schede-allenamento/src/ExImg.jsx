@@ -7,6 +7,9 @@ import {
   putImages,
   removeImage,
   clearImages,
+  hideLibImage,
+  restoreLibImage,
+  restoreAllLibImages,
   makeThumb,
   matchFiles,
   blobUrlOf,
@@ -56,14 +59,37 @@ export function Thumb({ id, size = 40, ph = false, zoom = false, name = '' }) {
         createPortal(
           <div onClick={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}>
             <Modal title={name || 'Esercizio'} onClose={() => setOpen(false)}>
-              <div className="xbig">
-                <img src={blobUrlOf(id)} alt={name || ''} />
-              </div>
+              <BigImage id={id} name={name} />
             </Modal>
           </div>,
           document.body,
         )}
     </>
+  );
+}
+
+// Immagine grande: con le immagini di serie si vedono tutti i fotogrammi del movimento (partenza → arrivo)
+export function BigImage({ id, name = '' }) {
+  const im = useExImages();
+  const fr = im.frames(id);
+  if (fr.length > 1)
+    return (
+      <div className="xbig">
+        <div className="xbig-seq">
+          {fr.map((src, i) => (
+            <figure key={i}>
+              <img src={src} alt={`${name || 'Esercizio'}: fase ${i + 1} di ${fr.length}`} />
+              <figcaption>{i === 0 ? 'Partenza' : i === fr.length - 1 ? 'Arrivo' : 'Metà'}</figcaption>
+            </figure>
+          ))}
+        </div>
+        <p className="xbig-cr">Illustrazione di serie · licenza CC BY-SA 4.0</p>
+      </div>
+    );
+  return (
+    <div className="xbig">
+      <img src={blobUrlOf(id)} alt={name || ''} />
+    </div>
   );
 }
 
@@ -74,6 +100,9 @@ export function ExImgEditor({ ex, flash }) {
   const [err, setErr] = useState('');
   if (!im.canShow) return null;
   const has = im.has(ex.id);
+  const own = im.own(ex.id);
+  const fromLib = has && !own;
+  const libHidden = im.libHidden(ex.id);
   const pick = async (file) => {
     if (!file) return;
     setErr('');
@@ -93,13 +122,27 @@ export function ExImgEditor({ ex, flash }) {
   };
   return (
     <div className="xi-ed" data-tour="x-img-one">
-      <div className="xi-prev">{has ? <img src={blobUrlOf(ex.id)} alt="" /> : <Icon n="image" s={26} />}</div>
+      <div className="xi-prev">
+        {has ? (
+          im.on ? (
+            <Thumb id={ex.id} size={112} zoom name={ex.name} />
+          ) : (
+            <img src={blobUrlOf(ex.id)} alt="" />
+          )
+        ) : (
+          <Icon n="image" s={26} />
+        )}
+      </div>
       <div className="xi-side">
         <b>Immagine</b>
         <span className="sub">
-          {has
-            ? `Peso: ${fmtBytes(images.get(ex.id).bytes)} · solo su questo dispositivo`
-            : 'Facoltativa. Viene ridotta a poche decine di KB e resta su questo dispositivo.'}
+          {own
+            ? `Tua · peso: ${fmtBytes(images.get(ex.id).bytes)} · solo su questo dispositivo${im.hasLib(ex.id) ? ' (togliendola torna quella di serie)' : ''}`
+            : fromLib
+              ? 'Di serie (clic per vedere il movimento). Puoi sostituirla con una tua.'
+              : libHidden
+                ? "Hai tolto l'immagine di serie: puoi rimetterla o caricarne una tua."
+                : 'Facoltativa. Viene ridotta a poche decine di KB e resta su questo dispositivo.'}
         </span>
         <div className="xi-btns">
           <label className={cx('btn sm', busy && 'dis')}>
@@ -115,16 +158,40 @@ export function ExImgEditor({ ex, flash }) {
               }}
             />
           </label>
-          {has && (
+          {own && (
             <button
               type="button"
               className="btn sm ghost danger"
               onClick={() => {
                 removeImage(ex.id);
-                flash('Immagine tolta');
+                flash(im.hasLib(ex.id) && !libHidden ? 'Immagine tolta: torna quella di serie' : 'Immagine tolta');
               }}
             >
               <Icon n="trash" s={13} /> Togli
+            </button>
+          )}
+          {fromLib && (
+            <button
+              type="button"
+              className="btn sm ghost danger"
+              onClick={() => {
+                hideLibImage(ex.id);
+                flash('Immagine di serie tolta per questo esercizio');
+              }}
+            >
+              <Icon n="trash" s={13} /> Togli
+            </button>
+          )}
+          {libHidden && !own && (
+            <button
+              type="button"
+              className="btn sm ghost"
+              onClick={() => {
+                restoreLibImage(ex.id);
+                flash('Immagine di serie rimessa');
+              }}
+            >
+              <Icon n="undo" s={13} /> Rimetti quella di serie
             </button>
           )}
         </div>
@@ -171,7 +238,13 @@ export function ImgBar({ exercises, flash }) {
       <div className="fm-img-h">
         <Icon n="image" s={15} />
         <b>Immagini</b>
-        <span className="sub">{im.count ? `${im.count} immagini · ${fmtBytes(im.bytes)}` : 'nessuna ancora'}</span>
+        <span className="sub">
+          {im.count
+            ? `${im.count} esercizi con immagine` +
+              (im.ownCount ? ` · ${im.ownCount} tue (${fmtBytes(im.bytes)})` : '') +
+              (im.hiddenCount ? ` · ${im.hiddenCount} di serie tolte` : '')
+            : 'nessuna ancora'}
+        </span>
       </div>
       <div className="fm-io">
         <label className="btn sm" title="Scegli uno o più file immagine (anche GIF: si usa il primo fotogramma)">
@@ -208,17 +281,19 @@ export function ImgBar({ exercises, flash }) {
         <input type="checkbox" checked={im.on} onChange={(e) => images.setOn(e.target.checked)} /> Mostra le immagini
         nel programma e nelle schede
       </label>
-      {im.count > 0 &&
+      {im.ownCount > 0 &&
         (askClear ? (
           <div className="fm-img-ask">
-            <span className="sub">Togliere tutte le {im.count} immagini?</span>
+            <span className="sub">
+              Togliere tutte le {im.ownCount} immagini tue? Dove c'è, torna l'immagine di serie.
+            </span>
             <button
               type="button"
               className="btn sm danger"
               onClick={() => {
                 clearImages();
                 setAskClear(false);
-                flash('Immagini tolte: la tabella è tornata come prima');
+                flash('Immagini tue tolte');
               }}
             >
               Sì, togli tutte
@@ -229,11 +304,29 @@ export function ImgBar({ exercises, flash }) {
           </div>
         ) : (
           <button type="button" className="btn sm ghost danger" onClick={() => setAskClear(true)}>
-            <Icon n="trash" s={13} /> Togli tutte le immagini
+            <Icon n="trash" s={13} /> Togli tutte le immagini tue
           </button>
         ))}
+      {im.hiddenCount > 0 && (
+        <button
+          type="button"
+          className="btn sm ghost"
+          onClick={() => {
+            restoreAllLibImages();
+            flash('Immagini di serie rimesse');
+          }}
+        >
+          <Icon n="undo" s={13} /> Rimetti le {im.hiddenCount} immagini di serie tolte
+        </button>
+      )}
       <p className="fm-img-note">
-        I file scelti non vanno online: ne resta una copia piccola solo su questo dispositivo (non entra nelle copie di
+        {im.libCount} esercizi hanno già un'immagine di serie (disegni di Workout Guide di Bryl Lim ed Everkinetic,
+        licenza{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.it" target="_blank" rel="noopener noreferrer">
+          CC BY-SA 4.0
+        </a>
+        , ritagliati e ricolorati; nelle schede compare la riga dei crediti). Le tue immagini le sostituiscono: i file
+        scelti non vanno online, ne resta una copia piccola solo su questo dispositivo (non entra nelle copie di
         sicurezza).
       </p>
       {!im.persistent && (

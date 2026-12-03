@@ -3,7 +3,7 @@ import { proOf } from './embed.js';
 import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
 import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
 import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf } from './Client.jsx';
-import { images, jpegOf } from './eximg.js';
+import { images, jpegOf, loadImages, loadLibrary, creditLine } from './eximg.js';
 import { genForClient, genGroups } from './general.js';
 
 export const INK = '#18222d';
@@ -279,6 +279,8 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
   });
   const legend = docLegend(cv, chosen);
+  const credit = imgs ? creditLine([...imgs.map.keys()]) : '';
+  if (credit) legend.push(credit);
   if (legend.length)
     content.push({
       stack: legend.map((x) => ({ text: clean(x), fontSize: 8.5, color: MUTED })),
@@ -392,6 +394,7 @@ async function ensurePoppins(pm) {
 
 // immagini degli esercizi usate nella scheda, in JPEG piccolo; ogni immagine entra nel PDF una volta sola anche se l'esercizio compare più volte
 export async function preparePdfImages(plan, allWeeks) {
+  await Promise.all([loadImages(), loadLibrary()]); // le immagini di serie arrivano con la prima richiesta
   if (!imagesWanted(plan.clientView)) return null;
   const ids = [...exIdsOf(chosenWeeks(plan, allWeeks))].filter((id) => images.has(id));
   if (!ids.length) return null;

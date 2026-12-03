@@ -78,6 +78,8 @@ writeFileSync(
     'Poppins-SemiBoldItalic.ttf': tt('600SemiBold_Italic', 'Poppins_600SemiBold_Italic.ttf'),
   }),
 );
+// immagini di serie degli esercizi (CC BY-SA 4.0): file a parte, scaricato solo quando servono le immagini
+copyFileSync('data/eximg-lib.json', `${OUT}/data/eximg-lib.json`);
 if (!CDN) {
   mkdirSync(`${OUT}/vendor`, { recursive: true });
   for (const f of ['pdfmake.min.js', 'vfs_fonts.js'])

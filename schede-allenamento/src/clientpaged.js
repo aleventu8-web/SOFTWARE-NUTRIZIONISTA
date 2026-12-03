@@ -5,7 +5,7 @@
 import { fmtRange, fmtRest, fmtRir, rowCells } from './engine.js';
 import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
 import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf, anyChg } from './Client.jsx';
-import { images, blobUrlOf } from './eximg.js';
+import { images, blobUrlOf, creditLine } from './eximg.js';
 import { genForClient, genGroups } from './general.js';
 
 const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -149,6 +149,8 @@ export function pagedSheetHtml(plan, allWeeks) {
     for (const rs of w.sessions) out.push(sessionHtml(plan, rs, cv, ctx));
   }
   const legend = docLegend(cv, chosen);
+  const credit = ctx ? creditLine([...ctx.used]) : '';
+  if (credit) legend.push(credit);
   if (legend.length) out.push(`<p class="pd-legend2" data-pu>${legend.map(esc).join('<br>')}</p>`);
   const t = plan.text || {};
   return { html: out.join(''), who, tip: t.footerTip, ref: t.footerRef };
