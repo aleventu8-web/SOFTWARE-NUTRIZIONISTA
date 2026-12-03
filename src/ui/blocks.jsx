@@ -383,15 +383,18 @@ function FoodsBlock({ b, list, index }) {
   const { calc, dispatch } = useContext(Ctx);
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const t = calc.byBlock[b.id] && calc.byBlock[b.id].tot;
+  const tt = useTotalToggle(b);
   return (
     <Shell
       b={b}
       list={list}
       index={index}
-      cls={b.title ? '' : 'untitled'}
+      cls={[b.title ? '' : 'untitled', tt.cls].filter(Boolean).join(' ')}
       title={<TitleInput b={b} placeholder="Titolo (facoltativo)" />}
       chips={<Chips t={t} />}
+      extraMenu={tt.menu}
     >
+      {tt.hint}
       {(b.title || b.note) && (
         <div className="note-in">
           <AutoTextarea
@@ -441,11 +444,14 @@ function ExchangeBlock({ b, list, index }) {
         if (!r.unit || r.unit === 'g') r.step = st;
       });
     });
+  const tt = useTotalToggle(b);
   return (
     <Shell
       b={b}
       list={list}
       index={index}
+      cls={tt.cls}
+      extraMenu={tt.menu}
       title={<TitleInput b={b} placeholder="Titolo del gruppo (es. Carboidrati)" />}
       chips={
         <>
@@ -465,6 +471,7 @@ function ExchangeBlock({ b, list, index }) {
         </>
       }
     >
+      {tt.hint}
       {b.hint && b.hint !== b.title && <div className="hint-line">{b.hint}</div>}
       <div className="ex-ctl">
         {/* passo di arrotondamento di tutto il gruppo in un clic (1/12/2026); la singola riga si cambia ancora dal suo menu ⋯ */}
@@ -528,28 +535,61 @@ function PageBreakBlock({ b, list, index }) {
   );
 }
 
-function MealBlock({ b, list, index }) {
-  const { calc, dispatch } = useContext(Ctx);
-  const info = calc.byBlock[b.id];
+// «Conta nel totale»: un pasto, uno spuntino (anche con alternative), un gruppo di scambio o un elenco di alimenti si può tenere fuori
+// dal totale giornaliero (es. lo spuntino del giorno di allenamento, un pasto libero). Dentro un pasto vale per il totale del pasto.
+function useTotalToggle(b) {
+  const { dispatch, doc } = useContext(Ctx);
   const excl = b.inTotal === false;
+  const top = !!(doc && doc.plan && doc.plan.some((x) => x.id === b.id));
+  const where = top ? 'giornaliero' : 'del pasto';
+  return {
+    excl,
+    cls: excl ? 'excluded' : '',
+    menu: [
+      {
+        icon: 'check',
+        label: `Conta nel totale ${where}`,
+        checked: !excl,
+        onClick: () =>
+          dispatch({
+            type: 'edit',
+            fn: ops.patchBlock(b.id, { inTotal: excl ? undefined : false }),
+            key: 'intot:' + b.id,
+          }),
+      },
+    ],
+    hint: excl ? (
+      <div className="hint-line" data-excluded-hint>
+        Fuori dal totale {where}: i suoi valori restano visibili ma non si sommano.{' '}
+        <button
+          type="button"
+          className="link"
+          onClick={() =>
+            dispatch({ type: 'edit', fn: ops.patchBlock(b.id, { inTotal: undefined }), key: 'intot:' + b.id })
+          }
+        >
+          Rimetti nel totale
+        </button>
+      </div>
+    ) : null,
+  };
+}
+
+function MealBlock({ b, list, index }) {
+  const { calc } = useContext(Ctx);
+  const info = calc.byBlock[b.id];
+  const tt = useTotalToggle(b);
   return (
     <Shell
       b={b}
       list={list}
       index={index}
-      cls={excl ? 'excluded' : ''}
+      cls={tt.cls}
       title={<TitleInput b={b} placeholder="Nome del pasto" cls="meal-title" />}
       chips={<Chips t={info && info.tot} />}
-      extraMenu={[
-        {
-          icon: 'check',
-          label: 'Conta nel totale giornaliero',
-          checked: !excl,
-          onClick: () => dispatch({ type: 'edit', fn: ops.patchBlock(b.id, { inTotal: excl ? undefined : false }) }),
-        },
-      ]}
+      extraMenu={tt.menu}
     >
-      {excl && <div className="hint-line">Non conteggiato nel totale giornaliero</div>}
+      {tt.hint}
       <BlockList
         containerId={b.id}
         blocks={b.children}
@@ -599,11 +639,14 @@ function AltsBlock({ b, list, index }) {
     { sep: true },
     { icon: 'lib', label: 'Gestisci le alternative pronte…', onClick: openAltManage },
   ];
+  const tt = useTotalToggle(b);
   return (
     <Shell
       b={b}
       list={list}
       index={index}
+      cls={tt.cls}
+      extraMenu={tt.menu}
       title={<TitleInput b={b} placeholder="Nome (es. Colazione)" cls="meal-title" />}
       chips={
         <>
@@ -627,6 +670,7 @@ function AltsBlock({ b, list, index }) {
       }
     >
       {/* la riga «Tra le opzioni: …» è stata tolta (27/11/2026): i valori del blocco sono già in alto a destra */}
+      {tt.hint}
       <AutoTextarea
         className="t-intro"
         value={b.intro || ''}

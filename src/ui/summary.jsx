@@ -43,6 +43,13 @@ export function Summary({ doc, calc, withImportant = true }) {
   const pct = tgt ? Math.min(130, (d.kcal / tgt) * 100) : 0;
   const blocks = doc.plan.filter((b) => ['meal', 'alts', 'exchange', 'foods'].includes(b.type));
   const max = Math.max(1, ...blocks.map((b) => (calc.byBlock[b.id] ? calc.byBlock[b.id].tot.kcal : 0)));
+  const outs = blocks.filter((b) => b.inTotal === false);
+  const toggle = (b) =>
+    dispatch({
+      type: 'edit',
+      fn: ops.patchBlock(b.id, { inTotal: b.inTotal === false ? undefined : false }),
+      key: 'intot:' + b.id,
+    });
   const jump = (id) => {
     const el = document.getElementById('blk-' + id) || document.querySelector(`[data-cell^="${id}"]`);
     if (el) {
@@ -147,15 +154,38 @@ export function Summary({ doc, calc, withImportant = true }) {
           <span>Fibre</span>
           <b className="num">{fmtNum(d.fib, 1)} g</b>
         </div>
+        {outs.length > 0 && (
+          <p className="sum-out" data-sum-out>
+            Fuori dal totale:{' '}
+            {outs
+              .map((b) => {
+                const t = calc.byBlock[b.id] && calc.byBlock[b.id].tot;
+                return `${b.title || 'senza nome'}${t ? ` (${fmtNum(t.kcal, 0)} kcal)` : ''}`;
+              })
+              .join(', ')}
+          </p>
+        )}
       </div>
       <div className="sum-card">
         <span className="eyebrow">Per pasto</span>
+        <p className="sum-hint">Togli la spunta per tenere un pasto o uno spuntino fuori dal totale giornaliero.</p>
         <ul className="meals">
           {blocks.map((b) => {
             const t = calc.byBlock[b.id] && calc.byBlock[b.id].tot;
             const ex = b.inTotal === false;
             return (
               <li key={b.id} className={ex ? 'ex' : ''}>
+                <input
+                  type="checkbox"
+                  className="ml-in"
+                  checked={!ex}
+                  onChange={() => toggle(b)}
+                  data-in-total={b.id}
+                  title={
+                    ex ? 'Fuori dal totale: clicca per contarlo' : 'Conta nel totale: togli la spunta per escluderlo'
+                  }
+                  aria-label={`${b.title || 'Pasto'}: conta nel totale giornaliero`}
+                />
                 <button className="meal-link" onClick={() => jump(b.id)}>
                   <span className="ml-t">{b.title || (b.type === 'foods' ? 'Alimenti' : 'Gruppo')}</span>
                   <span className="ml-k num">{t ? fmtNum(t.kcal, 0) : '–'}</span>
@@ -163,7 +193,7 @@ export function Summary({ doc, calc, withImportant = true }) {
                     <i style={{ width: (t ? (t.kcal / max) * 100 : 0) + '%' }} />
                   </span>
                 </button>
-                {ex && <small>non conteggiato</small>}
+                {ex && <small>fuori dal totale</small>}
                 {b.type === 'alts' && <small>media</small>}
               </li>
             );

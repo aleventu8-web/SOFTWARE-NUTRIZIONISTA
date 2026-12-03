@@ -1364,15 +1364,45 @@ body.dragging .slot-line {
 }
 .meals li {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  column-gap: 2px;
 }
-.meals li.ex .ml-t {
-  opacity: 0.6;
+.meals li.ex .ml-t,
+.meals li.ex .ml-k {
+  opacity: 0.55;
+}
+.meals li.ex .ml-k {
+  text-decoration: line-through;
+}
+.meals li.ex .ml-b i {
+  background: var(--line);
+}
+.meals .ml-in {
+  margin: 8px 0 0 2px;
+  width: 15px;
+  height: 15px;
+  accent-color: var(--acc);
+  cursor: pointer;
 }
 .meals small {
+  grid-column: 2;
   color: var(--muted);
   font-size: 11px;
   padding-left: 6px;
   margin-top: -3px;
+}
+.sum-hint {
+  margin: -2px 0 2px;
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.35;
+}
+.sum-out {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.35;
 }
 .meal-link {
   display: grid;
