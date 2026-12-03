@@ -6,7 +6,7 @@ import { BlockList } from './blocks.jsx';
 import { GeneralDoc } from './general.jsx';
 import { Summary } from './summary.jsx';
 import { ConsBanner, CondPanel } from './consbanner.jsx';
-import { ops } from '../store.js';
+import { ops, newBlock } from '../store.js';
 import { equalizeAlts } from '../engine.js';
 import { REG } from '../registry.js';
 import { todayIso } from '../dates.js';
@@ -181,6 +181,14 @@ export function ProView({
               </button>
               <button
                 className="btn tiny"
+                data-add-pagebreak
+                title="Aggiunge in fondo al piano un'interruzione di pagina: trascinala dove vuoi che inizi la pagina nuova"
+                onClick={() => edit(ops.insertBlock('plan', null, newBlock('pagebreak')))}
+              >
+                <Ic n="plus" s={13} /> Interruzione di pagina
+              </button>
+              <button
+                className="btn tiny"
                 title="Comprime tutti i blocchi: utile per riordinarli trascinandoli"
                 onClick={() => setFold((f) => ({ n: f.n + 1, v: true }))}
               >
@@ -200,6 +208,13 @@ export function ProView({
           desc="Facoltative: se ne scrivi, compaiono in fondo al PDF."
           right={
             <>
+              <button
+                className="btn tiny"
+                title="Aggiunge in fondo alle note un'interruzione di pagina"
+                onClick={() => edit(ops.insertBlock('notes', null, newBlock('pagebreak')))}
+              >
+                <Ic n="plus" s={13} /> Interruzione di pagina
+              </button>
               <button className="btn tiny" data-notes-lib onClick={() => setNotesOpen(true)}>
                 <Ic n="plus" s={13} /> Note precompilate
               </button>

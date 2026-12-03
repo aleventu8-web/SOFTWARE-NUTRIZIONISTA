@@ -251,6 +251,12 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
               onClick: () => edit(ops.patchBlock(b.id, { hidden: !b.hidden })),
             },
             ...(extraMenu || []),
+            b.type !== 'pagebreak' &&
+              dc && {
+                icon: 'plus',
+                label: 'Nuova pagina prima di questo blocco',
+                onClick: () => edit(ops.insertBlock(dc.containerId, dc.index, newBlock('pagebreak'))),
+              },
             { sep: true },
             { icon: 'trash', label: 'Elimina blocco', danger: true, onClick: () => edit(ops.removeBlock(b.id)) },
           ]}

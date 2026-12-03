@@ -416,6 +416,7 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       nn.forEach((n) => content.push(n));
     }
   }
+  while (content.length && content[content.length - 1]._pb) content.pop(); // un'interruzione in fondo non crea una pagina vuota
   for (let i = 0; i < content.length; i++) {
     const r = flattenNested(content[i], false);
     content.splice(i, 1, ...r);

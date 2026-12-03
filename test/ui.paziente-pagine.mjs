@@ -81,7 +81,7 @@ await page.click('button:has-text("Professionista")');
 await page.waitForSelector('.row');
 const nPb = await page.locator('.b-pagebreak').count();
 await page.evaluate(() => document.querySelector('.slot-add button, .slot .icon-btn')?.click());
-await page.locator('button:has-text("Interruzione di pagina")').first().click();
+await page.locator('button:has-text("Interruzione di pagina (nuova pagina nel PDF)")').first().click();
 ok((await page.locator('.b-pagebreak').count()) === nPb + 1, 'B. interruzione di pagina aggiunta');
 await page.click('button:has-text("Paziente")');
 await page.waitForSelector('.pg-sheet');
@@ -105,6 +105,33 @@ ok(
 ok(d2.n >= d1.n, `B. l'interruzione non toglie pagine (${d1.n} → ${d2.n})`);
 
 // C. finestra stretta: i fogli si rimpiccioliscono, le pagine restano le stesse
+// E. dalla vista Professionista: pulsante «Interruzione di pagina» e voce del menu di un blocco
+{
+  await page.click('button:has-text("Professionista")');
+  await page.waitForSelector('.row');
+  const n0 = await page.locator('.b-pagebreak').count();
+  await page.locator('[data-add-pagebreak]').click();
+  ok(
+    (await page.locator('.b-pagebreak').count()) === n0 + 1,
+    'E1. pulsante «Interruzione di pagina» nell’intestazione del piano',
+  );
+  await page
+    .locator('.blist[data-container="plan"] > .block.b-meal .block-head [title="Opzioni blocco"]')
+    .first()
+    .click();
+  await page.locator('text=Nuova pagina prima di questo blocco').click();
+  ok(
+    (await page.locator('.b-pagebreak').count()) === n0 + 2,
+    'E2. «Nuova pagina prima di questo blocco» nel menu del blocco',
+  );
+  await page.keyboard.press('Control+z');
+  await page.keyboard.press('Control+z');
+  await page.waitForTimeout(200);
+  ok((await page.locator('.b-pagebreak').count()) === n0, 'E3. si annulla con Ctrl+Z');
+  await page.click('button:has-text("Paziente")');
+  await page.waitForSelector('.pg-sheet');
+  await page.waitForTimeout(300);
+}
 // D. interruzioni di pagina messe e tolte direttamente sui fogli (segni alti zero: non spostano l'impaginazione)
 {
   const before = await domPages();
