@@ -5547,3 +5547,69 @@ input[readonly] {
 .paper.pdfish .p-ot {
   font-weight: 600;
 }
+
+/* interruzioni di pagina sui fogli della vista Paziente: segni alti zero, non spostano l'impaginazione */
+.paper.pdfish .p-bmark {
+  position: relative;
+  height: 0;
+  z-index: 3;
+}
+.paper.pdfish .p-bmark button {
+  position: absolute;
+  top: 0;
+  left: -36pt;
+  transform: translateY(-2px);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px dashed #0f766e;
+  background: #fff;
+  color: #0f766e;
+  font: 600 14px/20px var(--ui);
+  cursor: pointer;
+  opacity: 0.6;
+}
+.paper.pdfish .p-bmark.add:hover::before {
+  content: '';
+  position: absolute;
+  left: -44pt;
+  right: -44pt;
+  top: 0;
+  border-top: 1.5px dashed #0f766e;
+}
+.paper.pdfish .p-bmark button:hover,
+.paper.pdfish .p-bmark button:focus-visible {
+  opacity: 1;
+  background: #e3f4f2;
+}
+.paper.pdfish .p-bmark.on::before {
+  content: '';
+  position: absolute;
+  left: -44pt;
+  right: -44pt;
+  top: 0;
+  border-top: 1.5px dashed #c0262d;
+}
+.paper.pdfish .p-bmark.on button {
+  left: 50%;
+  width: auto;
+  height: auto;
+  transform: translate(-50%, 2px);
+  padding: 1px 9px;
+  border-radius: 999px;
+  font: 600 10px/16px var(--ui);
+  white-space: nowrap;
+  background: #fff;
+  border: 1px solid #c0262d;
+  color: #c0262d;
+  opacity: 1;
+}
+.paper.pdfish .p-bmark.on button:hover {
+  background: #fdecec;
+}
+@media print {
+  .p-bmark {
+    display: none;
+  }
+}

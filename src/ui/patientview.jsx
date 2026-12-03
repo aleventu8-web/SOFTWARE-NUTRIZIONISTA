@@ -4,7 +4,7 @@ import { Ctx, Ic } from './common.jsx';
 import { PatientDoc } from './patientdoc.jsx';
 import { PortionsSwitch } from './portions.jsx';
 import { portionMode } from '../occhio.js';
-import { ops } from '../store.js';
+import { ops, newBlock } from '../store.js';
 import { fmtDate } from '../dates.js';
 import { makePaged } from '../paginate.js';
 
@@ -15,6 +15,13 @@ const MARGINS = [44, 50, 44, 60];
 export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, setView }) {
   const { doc, db, calc, edit } = useContext(Ctx);
   const bad = calc.warnings.filter((w) => w.type === 'avoid');
+  const [brkOn, setBrkOn] = React.useState(false); // segni per mettere e togliere le interruzioni di pagina sui fogli
+  const breaks = brkOn
+    ? {
+        add: (containerId, index) => edit(ops.insertBlock(containerId, index, newBlock('pagebreak'))),
+        del: (id) => edit(ops.removeBlock(id)),
+      }
+    : null;
   return (
     <div className="work patient">
       <div className="paper-wrap" data-paged>
@@ -29,6 +36,7 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
             withGrams={withGrams}
             prac={prac}
             paged
+            breaks={breaks}
           />
         </Paged>
       </div>
@@ -54,6 +62,13 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
               </span>
             </label>
           )}
+          <label className="switch" data-breaks-switch>
+            <input type="checkbox" checked={brkOn} onChange={(e) => setBrkOn(e.target.checked)} />
+            <span className="sw" />
+            <span>
+              Interruzioni di pagina: mostra sui fogli dove puoi far iniziare una nuova pagina (e toglierle con ✕)
+            </span>
+          </label>
           <PortionsSwitch card={false} />
           {portionMode(doc) !== 'eye' && (
             <label className="switch">

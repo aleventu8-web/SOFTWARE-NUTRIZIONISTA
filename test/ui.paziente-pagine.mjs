@@ -105,6 +105,32 @@ ok(
 ok(d2.n >= d1.n, `B. l'interruzione non toglie pagine (${d1.n} → ${d2.n})`);
 
 // C. finestra stretta: i fogli si rimpiccioliscono, le pagine restano le stesse
+// D. interruzioni di pagina messe e tolte direttamente sui fogli (segni alti zero: non spostano l'impaginazione)
+{
+  const before = await domPages();
+  await page.locator('[data-breaks-switch] .sw').click();
+  await page.waitForTimeout(200);
+  const after = await domPages();
+  ok(
+    after.n === before.n && JSON.stringify(after.res) === JSON.stringify(before.res),
+    'D1. i segni non cambiano le pagine',
+  );
+  const nOn = await page.locator('.p-bmark.on').count();
+  const lastAdd = page.locator('.p-bmark.add button').last();
+  await lastAdd.click();
+  await page.waitForTimeout(400);
+  const d4 = await domPages();
+  ok(
+    (await page.locator('.p-bmark.on').count()) === nOn + 1 && d4.n >= before.n,
+    `D2. «Nuova pagina qui» aggiunge l'interruzione (${before.n} → ${d4.n} pagine)`,
+  );
+  await page.locator('.p-bmark.on button').last().click();
+  await page.waitForTimeout(400);
+  const d5 = await domPages();
+  ok((await page.locator('.p-bmark.on').count()) === nOn && d5.n === before.n, 'D3. ✕ toglie l’interruzione');
+  await page.locator('[data-breaks-switch] .sw').click();
+  ok((await page.locator('.p-bmark').count()) === 0, 'D4. spento l’interruttore i segni spariscono');
+}
 await page.setViewportSize({ width: 640, height: 900 });
 await page.waitForTimeout(400);
 const d3 = await domPages();

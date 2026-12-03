@@ -220,11 +220,53 @@ function PBlock({ b, doc, db, calc, withGrams, chg, level = 0 }) {
   }
 }
 
-export function PatientDoc({ doc, db, calc, withGrams, prac, paged }) {
+// Segni per mettere e togliere le interruzioni di pagina direttamente sui fogli (vista Paziente a pagine).
+// Sono alti zero e disegnati sopra la pagina: non spostano niente, quindi l'impaginazione resta quella del PDF.
+function BreakMark({ kind, onClick }) {
+  return (
+    <div className={'p-bmark ' + kind} aria-hidden={false}>
+      <button
+        type="button"
+        onClick={onClick}
+        title={kind === 'on' ? 'Togli questa interruzione di pagina' : 'Da qui inizia una nuova pagina'}
+      >
+        {kind === 'on' ? 'Nuova pagina ✕' : '+'}
+      </button>
+    </div>
+  );
+}
+
+export function PatientDoc({ doc, db, calc, withGrams, prac, paged, breaks }) {
   const chg = changesOf(doc, calc); // in rosso ciò che è nuovo o cambiato rispetto al piano ripreso
   const props = { doc, db, calc, withGrams, chg };
   const has = (list) => list.some((b) => !b.hidden);
   const eye = eyeSummary(doc, calc); // le misure a occhio usate, spiegate in fondo
+  // blocchi di primo livello, con i segni delle interruzioni di pagina quando si modificano
+  const list = (blocks, containerId) =>
+    blocks.map((b, i) => {
+      const el = <PBlock key={b.id} b={b} {...props} />;
+      if (!breaks || b.hidden) return el;
+      if (b.type === 'pagebreak')
+        return (
+          <React.Fragment key={b.id}>
+            <BreakMark kind="on" onClick={() => breaks.del(b.id)} />
+            {el}
+          </React.Fragment>
+        );
+      const prev = blocks
+        .slice(0, i)
+        .filter((x) => !x.hidden)
+        .pop();
+      if ((i === 0 && containerId !== 'plan') || (prev && prev.type === 'pagebreak')) return el;
+      // solo dove ha senso iniziare una pagina: titoli, pasti, alternative, tabelle, elenchi di alimenti
+      if (b.type === 'text' && !['h2', 'h3'].includes(b.kind)) return el;
+      return (
+        <React.Fragment key={b.id}>
+          <BreakMark kind="add" onClick={() => breaks.add(containerId, i)} />
+          {el}
+        </React.Fragment>
+      );
+    });
   return (
     <article className={'paper' + (paged ? ' pdfish' : '')} aria-label="Anteprima per il paziente">
       <header className="p-head" data-pu>
@@ -271,18 +313,8 @@ export function PatientDoc({ doc, db, calc, withGrams, prac, paged }) {
           <p>{doc.important.trim()}</p>
         </div>
       )}
-      {has(doc.general) && (
-        <div className="p-sec">
-          {doc.general.map((b) => (
-            <PBlock key={b.id} b={b} {...props} />
-          ))}
-        </div>
-      )}
-      <div className="p-sec">
-        {doc.plan.map((b) => (
-          <PBlock key={b.id} b={b} {...props} />
-        ))}
-      </div>
+      {has(doc.general) && <div className="p-sec">{list(doc.general, 'general')}</div>}
+      <div className="p-sec">{list(doc.plan, 'plan')}</div>
       {doc.nutriTotal && (
         <div className="p-total" data-pu>
           <b>Totale giornaliero</b>
@@ -307,9 +339,7 @@ export function PatientDoc({ doc, db, calc, withGrams, prac, paged }) {
           <h2 className="p-h2" data-kn>
             Note
           </h2>
-          {doc.notes.blocks.map((b) => (
-            <PBlock key={b.id} b={b} {...props} />
-          ))}
+          {list(doc.notes.blocks, 'notes')}
         </div>
       )}
     </article>
