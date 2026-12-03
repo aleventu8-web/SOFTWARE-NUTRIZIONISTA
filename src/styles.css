@@ -5232,7 +5232,10 @@ input[readonly] {
 .pg-sheet {
   position: absolute;
   left: 0;
-  background: #fff;
+  /* fascia colorata in cima, come nel PDF (5pt) */
+  background:
+    linear-gradient(#0f766e, #0f766e) top / 100% 5pt no-repeat,
+    #fff;
   border-radius: 3px;
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.12),
@@ -5270,60 +5273,56 @@ input[readonly] {
 }
 .paper.pdfish .p-head {
   border: 0;
-  padding: 0;
-  margin: 0;
+  margin: 0 0 12pt;
+  padding: 18pt 20pt 16pt;
+  background: #0f766e;
+  color: #fff;
 }
 .paper.pdfish .p-prac {
   display: block;
   margin: 0;
-  font-size: 8.5pt;
-  color: #5b6a79;
+  font-size: 8pt;
+  color: #d7efec;
 }
 .paper.pdfish .p-prac b {
   display: block;
-  font-size: 9pt;
+  font-size: 8.5pt;
   font-weight: 600;
-  color: #0f766e;
-  letter-spacing: 1.4pt;
+  color: #d7efec;
+  letter-spacing: 1.6pt;
   text-transform: uppercase;
 }
 .paper.pdfish .p-prac span {
   display: block;
-  margin-top: 2pt;
-}
-.paper.pdfish .p-prac {
-  margin-bottom: 14pt;
+  margin-top: 1pt;
 }
 .paper.pdfish .p-title {
-  font: 600 26pt/1.61 var(--ui);
-  margin: 0 0 4pt;
+  font: 600 24pt/1.61 var(--ui);
+  margin: 6pt 0 3pt;
   letter-spacing: 0;
+  color: #fff;
 }
 .paper.pdfish .p-meta {
-  font-size: 10pt;
-  color: #5b6a79;
+  font-size: 9.5pt;
+  color: #e8f6f4;
   gap: 0 30pt;
   flex-wrap: wrap;
 }
 .paper.pdfish .p-meta b {
   font-weight: 400;
+  color: inherit;
 }
 .paper.pdfish .p-rule {
-  display: block;
-  height: 3pt;
-  margin: 8pt 0 12pt;
-  background:
-    linear-gradient(#e3e8e5, #e3e8e5) 56pt 1.2pt / calc(100% - 56pt) 0.6pt no-repeat,
-    linear-gradient(#0f766e, #0f766e) 0 0 / 56pt 3pt no-repeat;
+  display: none;
 }
 .paper.pdfish .p-legend {
   font-size: 7.5pt;
-  margin: 2pt 0 0;
+  margin: 0 0 8pt;
   color: #5b6a79;
 }
 .paper.pdfish .p-legend.red {
   font-size: 8.5pt;
-  margin-top: 3pt;
+  margin: 0 0 8pt;
   color: #c0262d;
 }
 .paper.pdfish .p-imp {
@@ -5382,16 +5381,24 @@ input[readonly] {
 .paper.pdfish .p-mt {
   margin: 12pt 0 5pt;
   padding: 5pt 8pt 5pt 10pt;
-  background: #e3f4f2;
+  background: #0f766e;
   border: 0;
   border-left: 3pt solid #0f766e;
   font: 600 15pt/1.708 var(--ui);
-  color: #18222d;
+  color: #fff;
 }
 .paper.pdfish .p-sub {
   font-size: 7.5pt;
   margin-top: 1pt;
-  color: #5b6a79;
+  color: #d7efec;
+}
+.paper.pdfish .p-mt .p-nut .pn i,
+.paper.pdfish .p-total .p-nut .pn i {
+  color: #d7efec;
+}
+.paper.pdfish .p-mt .p-nut .pn b,
+.paper.pdfish .p-total .p-nut .pn b {
+  color: #fff;
 }
 .paper.pdfish .p-group {
   margin: 0;
@@ -5405,10 +5412,13 @@ input[readonly] {
   margin: 0 0 4pt;
 }
 .paper.pdfish .p-rw + .p-rw {
-  border-top: 0.4pt solid #e3e8e5;
+  border-top: 0.4pt solid #edf1ef;
+}
+.paper.pdfish .p-rw:nth-child(even) {
+  background: #f5faf9;
 }
 .paper.pdfish .p-row {
-  padding: 4.5pt 0;
+  padding: 4.5pt 6pt;
 }
 .paper.pdfish .p-rw:has(.p-rnote) .p-row {
   padding-bottom: 0;
@@ -5416,7 +5426,7 @@ input[readonly] {
 .paper.pdfish .p-rnote {
   font-size: 8.5pt;
   margin: 1pt 0 0;
-  padding-bottom: 4.5pt;
+  padding: 0 6pt 4.5pt;
   color: #5b6a79;
 }
 .paper.pdfish .p-name {
@@ -5462,7 +5472,7 @@ input[readonly] {
 .paper.pdfish .p-table td,
 .paper.pdfish .p-table th {
   border: 0;
-  border-top: 0.4pt solid #e3e8e5;
+  border-top: 0.4pt solid #edf1ef;
   padding: 4.5pt 6pt;
 }
 .paper.pdfish .p-table tr:first-child > * {
@@ -5470,8 +5480,17 @@ input[readonly] {
 }
 .paper.pdfish .p-table th {
   font-size: 9pt;
-  color: #0f766e;
-  background: #e3f4f2;
+  color: #fff;
+  background: #0f766e;
+}
+.paper.pdfish .p-table tr:nth-child(even) > td {
+  background: #f5faf9;
+}
+.paper.pdfish .p-table tr:has(th) ~ tr:nth-child(even) > td {
+  background: none;
+}
+.paper.pdfish .p-table tr:has(th) ~ tr:nth-child(odd) > td {
+  background: #f5faf9;
 }
 .paper.pdfish .p-total {
   margin: 14pt 0 4pt;
@@ -5479,6 +5498,9 @@ input[readonly] {
   border-left-width: 3pt;
   border-radius: 0;
   font-size: 11.5pt;
+  background: #0f766e;
+  border-left-color: #0f766e;
+  color: #fff;
 }
 .paper.pdfish .p-eye {
   margin: 14pt 0 4pt;
