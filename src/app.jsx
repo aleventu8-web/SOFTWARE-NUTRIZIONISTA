@@ -41,6 +41,7 @@ import { useProtocols } from './app/protocols.js';
 import { usePatients } from './app/patients.js';
 import { useWeekPlan } from './app/weekplan.js';
 import { useExports } from './app/exports.js';
+import { kv } from './kv.js';
 
 function App() {
   // documento aperto (con annulla/ripeti) e calcoli derivati
@@ -265,8 +266,8 @@ function App() {
   };
   const resetLocal = () => {
     try {
-      localStorage.removeItem(LS.doc);
-      localStorage.removeItem(LS.foods);
+      kv.removeItem(LS.doc);
+      kv.removeItem(LS.foods);
     } catch (e) {
       /* storage non disponibile */
     }

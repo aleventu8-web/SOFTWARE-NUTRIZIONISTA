@@ -67,7 +67,7 @@ const ok = (c, msg) => {
   console.log((c ? 'OK   ' : 'FAIL ') + msg);
   if (!c) fails++;
 };
-const reg = () => page.evaluate(() => JSON.parse(localStorage.getItem('studio.patients.v1')));
+const reg = () => page.evaluate(() => JSON.parse(window.__kv.getItem('studio.patients.v1')));
 const setStatus = async (pid, label, note) => {
   await page.click(`[data-pid="${pid}"]`);
   await page.waitForSelector('[data-status-pick]');

@@ -1,6 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
-import App from './App.jsx';
+import { kvReady } from '../../src/kv.js';
 
 // chiede al browser di non cancellare i dati salvati (pazienti): vale per tutto il sito, quindi anche per le due parti
 try {
@@ -9,4 +9,7 @@ try {
   /* non disponibile: nessun problema */
 }
 
-createRoot(document.getElementById('root')).render(<App />);
+// prima si caricano in memoria i dati salvati nel browser (src/kv.js), poi parte il programma
+kvReady
+  .then(() => import('./App.jsx'))
+  .then(({ default: App }) => createRoot(document.getElementById('root')).render(<App />));

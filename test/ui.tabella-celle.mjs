@@ -9,7 +9,7 @@ try {
 await page.locator('#sec-general .gp-h').click(); // la parte generale è chiusa di default (come nelle schede di allenamento)
 await page.locator('#sec-general [data-gen-add=table]').click();
 // la tabella nuova va in fondo alla parte generale: la porto in cima con «Sposta su», così è la prima del piano
-const gen = () => page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')).general);
+const gen = () => page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1')).general);
 await page.waitForTimeout(700);
 const tid = (await gen()).filter((b) => b.type === 'table').at(-1).id;
 for (let k = 0; k < 40 && (await page.locator('#sec-general .gb').first().getAttribute('data-gb')) !== tid; k++)
@@ -19,7 +19,7 @@ await T.waitFor();
 const cell = (r, c) => T.locator(`[data-tc="${r}:${c}"]`);
 const val = async (r, c) => cell(r, c).inputValue();
 const rowsOf = () =>
-  page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')).general.find((b) => b.type === 'table').rows);
+  page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1')).general.find((b) => b.type === 'table').rows);
 const settle = () => page.waitForTimeout(700); // il piano si salva dopo mezzo secondo
 // ricarico la tabella con dei valori scritti a mano
 await cell(0, 0).fill('Pasto');

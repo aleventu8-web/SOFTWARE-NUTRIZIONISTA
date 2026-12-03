@@ -95,7 +95,7 @@ const ok = (c, msg) => {
   console.log((c ? 'OK   ' : 'FAIL ') + msg);
   if (!c) fails++;
 };
-const readLS = (k) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), k);
+const readLS = (k) => page.evaluate((key) => JSON.parse(window.__kv.getItem(key) || 'null'), k);
 const pz = async (id) => ((await readLS('studio.patients.v1')) || []).find((p) => p.id === id) || {};
 const T = (ms) => page.waitForTimeout(ms);
 const menu = async (id) => {
@@ -213,7 +213,7 @@ await page.keyboard.press('Escape');
 await page.fill('[data-f="ref"]', RIF);
 await page.fill('[data-f="promo"]', '2026-06-11');
 await page.waitForFunction(() => {
-  const p = JSON.parse(localStorage.getItem('studio.patients.v1')).find((x) => x.id === 'pz3');
+  const p = JSON.parse(window.__kv.getItem('studio.patients.v1')).find((x) => x.id === 'pz3');
   return p.anam && p.anam.studio === 'Studio Sud' && p.anam.ref && p.anam.promo;
 });
 ok(true, 'C2. studio, «Consigliato da» e consenso alle promozioni salvati nell’anamnesi');
@@ -240,7 +240,7 @@ await page.click('[data-ms-del="source:doctolib"]');
 await T(200);
 ok(
   (await page.locator('[data-ms="source"] [data-pk="source:doctolib"]').count()) === 0 &&
-    JSON.parse(await page.evaluate(() => localStorage.getItem('anam.custom.v1'))).hiddenSources.includes('doctolib'),
+    JSON.parse(await page.evaluate(() => window.__kv.getItem('anam.custom.v1'))).hiddenSources.includes('doctolib'),
   'C3c. la voce cancellata sparisce dall’elenco e resta cancellata',
 );
 await page.fill('[data-ms-open="source"]', 'Volantino');
@@ -256,7 +256,7 @@ await page.click('[data-ms-open="source"]');
 await page.click('[data-ms-del="source:x:Volantino"]');
 await T(200);
 ok(
-  !JSON.parse(await page.evaluate(() => localStorage.getItem('anam.custom.v1'))).sources.includes('Volantino'),
+  !JSON.parse(await page.evaluate(() => window.__kv.getItem('anam.custom.v1'))).sources.includes('Volantino'),
   'C3e. tolta dalla cartella, anche la voce aggiunta da te si cancella',
 );
 await page.keyboard.press('Escape');

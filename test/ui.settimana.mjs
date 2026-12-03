@@ -346,7 +346,7 @@ await tab('Settimana').click();
 await page.waitForSelector('[data-week-grid]');
 ok(JSON.stringify(await cells()) === JSON.stringify(C), "CN. cambiando vista la settimana resta com'è");
 await page.waitForTimeout(1200);
-const stored = await page.evaluate(() => localStorage.getItem('sd.pat.v1') || '');
+const stored = await page.evaluate(() => window.__kv.getItem('sd.pat.v1') || '');
 ok(/"week":\{"v":1/.test(stored), 'CO. il piano settimanale è salvato nella cartella del paziente');
 await page.reload();
 await page.waitForSelector('.pcard');

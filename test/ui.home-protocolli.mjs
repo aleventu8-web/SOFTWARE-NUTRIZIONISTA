@@ -88,7 +88,7 @@ await page.fill('.pcard .pc-ren', 'Gastrite acuta');
 await page.press('.pcard .pc-ren', 'Enter');
 ok((await page.locator('.pcard.mine:has-text("Gastrite acuta")').count()) === 1, 'AV. rinomina');
 // il protocollo creato dal piano non deve contenere il nome del paziente
-const stored = await page.evaluate(() => localStorage.getItem('sd.prot.v1'));
+const stored = await page.evaluate(() => window.__kv.getItem('sd.prot.v1'));
 ok(
   !/Prova Paziente/.test(stored) && !/Bianchi/.test(stored),
   'AW. il protocollo salvato non contiene i dati del paziente',

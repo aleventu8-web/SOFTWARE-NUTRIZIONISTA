@@ -8,6 +8,7 @@ import { ageAt, jp7, jp3, rfm, fatFromWaist, fatFromSkin, fatMean, sum7, SKIN } 
 import { cleanQ } from './checkup.js';
 
 import { normFuel, emptyFuel } from './fuel.js';
+import { kv } from './kv.js';
 
 export const MEAS_VERSION = 1;
 
@@ -840,7 +841,7 @@ function patientOfName(name) {
   const k = keyOfName(name);
   if (!k) return null;
   try {
-    const raw = localStorage.getItem(REG_KEY);
+    const raw = kv.getItem(REG_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return null;
     return list.find((x) => x && keyOfName(`${x.surname || ''} ${x.first || ''}`) === k) || null;

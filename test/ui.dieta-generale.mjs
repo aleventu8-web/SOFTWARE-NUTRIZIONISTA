@@ -8,7 +8,7 @@ const { page, ok } = h;
 try {
   await page.click('button:has-text("Ho capito")', { timeout: 1500 });
 } catch {}
-const gen = () => page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')).general);
+const gen = () => page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1')).general);
 const settle = () => page.waitForTimeout(700);
 const G = page.locator('#sec-general');
 

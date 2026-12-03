@@ -1,13 +1,14 @@
 import { host } from './embed.js';
+import { kv } from '../../src/kv.js';
 
-// Persistenza leggera: localStorage se disponibile, altrimenti solo memoria (il programma funziona comunque)
+// Persistenza leggera: archivio del browser (src/kv.js) se disponibile, altrimenti solo memoria (il programma funziona comunque)
 const mem = {};
 const PREFIX = 'schede.v1.';
 
 export const store = {
   get(key, fallback) {
     try {
-      const raw = window.localStorage.getItem(PREFIX + key);
+      const raw = kv.getItem(PREFIX + key);
       if (raw !== null && raw !== undefined) return JSON.parse(raw);
     } catch (e) {
       /* storage non disponibile o dato corrotto */
@@ -17,7 +18,7 @@ export const store = {
   set(key, value) {
     mem[key] = value;
     try {
-      window.localStorage.setItem(PREFIX + key, JSON.stringify(value));
+      kv.setItem(PREFIX + key, JSON.stringify(value));
       return true;
     } catch (e) {
       return false;
@@ -26,7 +27,7 @@ export const store = {
   remove(key) {
     delete mem[key];
     try {
-      window.localStorage.removeItem(PREFIX + key);
+      kv.removeItem(PREFIX + key);
     } catch (e) {
       /* ignora */
     }
@@ -103,7 +104,7 @@ export const todayIso = () => {
 // Pazienti della parte dieta (stesso browser): servono a proporre i nomi già in archivio anche qui.
 export function dietPatientNames() {
   try {
-    const a = JSON.parse(window.localStorage.getItem('sd.pat.v1') || '[]');
+    const a = JSON.parse(kv.getItem('sd.pat.v1') || '[]');
     return Array.isArray(a) ? a.map((x) => String((x && x.name) || '').trim()).filter(Boolean) : [];
   } catch (e) {
     return [];

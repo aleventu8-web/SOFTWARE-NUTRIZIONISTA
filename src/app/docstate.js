@@ -6,6 +6,7 @@ import { REG } from '../registry.js';
 import { LS, lsGet, lsSet } from '../storage.js';
 import { EMBED } from '../embed.js';
 import { foodsRev, syncFoods, syncNote } from '../foodsync.js';
+import { kv } from '../kv.js';
 
 // Tabella alimenti: quella salvata (modificata dall'utente) aggiornata con le novità della tabella di serie; altrimenti quella di serie.
 // Segna la revisione vista, così ogni novità arriva una volta sola e ciò che l'utente cancella non torna.
@@ -84,12 +85,11 @@ export function useDocState() {
   useEffect(() => {
     if (!EMBED) return undefined;
     const on = (e) => {
-      if ((e.key !== LS.foods && e.key !== LS.foodsSeen) || e.storageArea !== window.localStorage) return;
+      if (e.key !== LS.foods && e.key !== LS.foodsSeen) return;
       // si legge lo stato più recente di tutte e due le chiavi (arrivano separate): una copia vecchia riceve le novità di serie
       dispatch({ type: 'foodsExternal', foods: loadFoods(lsGet(LS.foods)).foods });
     };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
+    return kv.onChange(on);
   }, []);
   // chiudendo la scheda o passando ad altro non si aspetta il ritardo di mezzo secondo: si salva subito
   const latest = useRef(state);

@@ -97,7 +97,7 @@ const ok = (c, msg) => {
   console.log((c ? 'OK   ' : 'FAIL ') + msg);
   if (!c) fails++;
 };
-const trash = () => page.evaluate(() => JSON.parse(localStorage.getItem('studio.trash.v1') || '[]'));
+const trash = () => page.evaluate(() => JSON.parse(window.__kv.getItem('studio.trash.v1') || '[]'));
 const yes = (t) => page.locator('.modal').getByRole('button', { name: t, exact: true }).click();
 
 await page.goto(url);
@@ -125,9 +125,9 @@ await page.click('[data-tab="train"]');
 await page.locator('[data-plans="train"] .pl-list li .iconbtn').first().click();
 await page.getByRole('menuitem', { name: 'Elimina' }).click();
 await yes('Elimina');
-await page.waitForFunction(() => JSON.parse(localStorage.getItem('studio.trash.v1') || '[]').length === 2);
+await page.waitForFunction(() => JSON.parse(window.__kv.getItem('studio.trash.v1') || '[]').length === 2);
 ok(
-  (await page.evaluate(() => JSON.parse(localStorage.getItem('schede.v1.plans')).length)) === 0,
+  (await page.evaluate(() => JSON.parse(window.__kv.getItem('schede.v1.plans')).length)) === 0,
   'B. anche il programma va nel cestino',
 );
 
@@ -141,8 +141,8 @@ ok(
   'C. nel cestino i due piani, con i giorni che restano',
 );
 await page.locator('[data-trash-item="diet"] [data-trash-restore]').click();
-await page.waitForFunction(() => JSON.parse(localStorage.getItem('studio.trash.v1')).length === 1);
-const dietNow = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.pat.v1')));
+await page.waitForFunction(() => JSON.parse(window.__kv.getItem('studio.trash.v1')).length === 1);
+const dietNow = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.pat.v1')));
 ok(
   dietNow[0].plans.some((p) => p.id === 'd1'),
   'C2. «Ripristina» rimette la dieta nella cartella',

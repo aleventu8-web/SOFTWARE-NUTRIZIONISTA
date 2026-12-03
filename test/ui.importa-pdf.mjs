@@ -75,8 +75,8 @@ await h.shot('importa-pdf-bozza.png', { fullPage: false });
 await page.selectOption('[data-ip-proto]', 'med-1300');
 await page.click('[data-ip-create]');
 await page.waitForSelector('.row');
-await page.waitForFunction(() => /dieta-blocchi/.test(localStorage.getItem('sd.doc.v1') || ''));
-const d = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')));
+await page.waitForFunction(() => /dieta-blocchi/.test(window.__kv.getItem('sd.doc.v1') || ''));
+const d = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1')));
 const doc = d.doc || d;
 ok(doc.patient && doc.patient.name === 'Rossi Mario', 'D. il piano è di Rossi Mario');
 ok(doc.general.length > 0 && doc.protocolId === 'med-1300', 'D2. la parte generale viene dal protocollo scelto');
@@ -93,7 +93,7 @@ ok(
   ex && ex.rows.every((r) => r.auto === false) && ex.rows[0].qty === 80 && ex.refId === ex.rows[0].id,
   'D5. gruppo di scambio con i grammi del PDF (80 g di pasta)',
 );
-const pats = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.pat.v1') || '[]'));
+const pats = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.pat.v1') || '[]'));
 const pz = pats.find((p) => p.name === 'Rossi Mario');
 ok(
   pz && pz.plans.some((p) => p.draft && p.doc.importedFrom === 'dieta-blocchi.pdf'),

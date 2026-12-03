@@ -122,9 +122,9 @@ ok(
 );
 ok(
   !(await page.evaluate(() =>
-    Object.keys(localStorage).some((k) => /foto|photo|media/i.test(k) || /data:image/.test(localStorage.getItem(k))),
+    window.__kv.keys().some((k) => /foto|photo|media/i.test(k) || /data:image/.test(window.__kv.getItem(k))),
   )),
-  'B5. le foto non finiscono in localStorage (né nelle copie)',
+  'B5. le foto non finiscono nell’archivio dei dati (né nelle copie)',
 );
 
 // confronto

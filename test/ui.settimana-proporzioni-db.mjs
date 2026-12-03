@@ -412,7 +412,7 @@ ok(
 );
 // persistenza
 await page.waitForTimeout(300);
-const st = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.wdb.v1') || 'null'));
+const st = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.wdb.v1') || 'null'));
 ok(
   st && st.items.some((x) => x.n === 'Pane di segale' && x.fq === 3 && x.f),
   'D8. il database è salvato nel browser (nome, frequenza, calorie)',

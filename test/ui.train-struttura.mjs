@@ -57,7 +57,7 @@ const ok = (c, msg) => {
   console.log((c ? 'OK   ' : 'FAIL ') + msg);
   if (!c) fails++;
 };
-const ls = (k) => page.evaluate((x) => localStorage.getItem(x), k);
+const ls = (k) => page.evaluate((x) => window.__kv.getItem(x), k);
 const plans = async () => JSON.parse((await ls('schede.v1.plans')) || '[]');
 const prots = async () => JSON.parse((await ls('schede.v1.protocols')) || 'null');
 const T = (ms) => page.waitForTimeout(ms);

@@ -5,6 +5,7 @@ import { SOURCES } from '../../../src/constraints.js';
 import { fmtDay, smartCase, normName } from '../util.js';
 import { Pill, Sec, Drop, Fld } from './fields.jsx';
 import { SEXES, ageOf, bmiOf } from './helpers.js';
+import { kv } from '../../../src/kv.js';
 
 export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudio }) {
   const { a, set, tog, addX, dropX, one, text, flush } = f;
@@ -14,7 +15,7 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudi
   // voci aggiunte da te in «come ci ha trovato»: restano nell'elenco per tutti i pazienti (un nuovo studio va invece nel Profilo)
   const [mine, setMine] = useState(() => {
     try {
-      const o = JSON.parse(localStorage.getItem('anam.custom.v1') || '{}') || {};
+      const o = JSON.parse(kv.getItem('anam.custom.v1') || '{}') || {};
       return {
         ...o,
         studios: Array.isArray(o.studios) ? o.studios : [],
@@ -27,7 +28,7 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudi
   });
   const saveMine = (n) => {
     try {
-      localStorage.setItem('anam.custom.v1', JSON.stringify(n));
+      kv.setItem('anam.custom.v1', JSON.stringify(n));
     } catch (e) {
       /* resta in pagina */
     }
@@ -37,7 +38,7 @@ export function SezAnagrafica({ f, p, snap, onOpenMeas, studios = [], onAddStudi
   const usedSources = () => {
     const u = new Set([...a.source, ...a.sourceX.map((x) => 'x:' + x.toLowerCase())]);
     try {
-      for (const q of JSON.parse(localStorage.getItem('studio.patients.v1') || '[]') || []) {
+      for (const q of JSON.parse(kv.getItem('studio.patients.v1') || '[]') || []) {
         const an = (q && q.anam) || {};
         (Array.isArray(an.source) ? an.source : []).forEach((x) => u.add(x));
         (Array.isArray(an.sourceX) ? an.sourceX : []).forEach(

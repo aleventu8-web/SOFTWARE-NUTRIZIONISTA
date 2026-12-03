@@ -139,12 +139,23 @@ export function DataDialog({
         )}
       </div>
       <p className="hint usage">
-        Spazio usato nel browser: circa {usage.pct}%
+        Dati salvati in questo browser: {fmtMB(usage.bytes)}
+        {usage.mode === 'idb'
+          ? usage.pct >= 1
+            ? ` (circa ${usage.pct}% dello spazio disponibile)`
+            : ' (meno dell’1% dello spazio disponibile)'
+          : ` (circa ${usage.pct}% dello spazio disponibile)`}
         {usage.pct >= 70 ? ' — sta per finire: salva una copia e togli i pazienti che non segui più.' : '.'}
       </p>
     </Modal>
   );
 }
+
+// byte in MB leggibili: «0,4 MB», «12 MB»
+const fmtMB = (b) => {
+  const mb = (b || 0) / 1048576;
+  return (mb < 10 ? mb.toFixed(1) : String(Math.round(mb))).replace('.', ',') + ' MB';
+};
 
 // conferma di ripristino/apertura di un file
 export function RestoreDialog({ parsed, name, current, onApply, onClose }) {

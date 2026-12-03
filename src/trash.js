@@ -1,7 +1,9 @@
 // Cestino dei piani eliminati (diete e programmi di allenamento), comune a Studio, dieta e allenamento.
 // Eliminare un piano non lo cancella subito: va qui con la data, si può ripristinare nella cartella del paziente e dopo
 // TRASH_DAYS giorni si cancella da solo, definitivamente. È un DATO PERSONALE (piani dei pazienti): solo dispositivo e file di copia
-// (in DATA_KEYS di studio/src/data.js), mai nel `db`. Le funzioni sui dati sono pure; read/write toccano localStorage.
+// (in DATA_KEYS di studio/src/data.js), mai nel `db`. Le funzioni sui dati sono pure; read/write toccano l'archivio del browser (kv.js).
+import { kv } from './kv.js';
+
 export const TRASH_KEY = 'studio.trash.v1';
 export const TRASH_DAYS = 15;
 const DAY = 86400000;
@@ -56,7 +58,7 @@ export function restoreTrain(plans, e) {
 // ---------- browser ----------
 const read = (k, d) => {
   try {
-    const v = JSON.parse(localStorage.getItem(k));
+    const v = JSON.parse(kv.getItem(k));
     return v == null ? d : v;
   } catch {
     return d;
@@ -64,7 +66,7 @@ const read = (k, d) => {
 };
 const write = (k, v) => {
   try {
-    localStorage.setItem(k, JSON.stringify(v));
+    kv.setItem(k, JSON.stringify(v));
     return true;
   } catch {
     return false;

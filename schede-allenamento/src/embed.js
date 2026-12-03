@@ -3,6 +3,7 @@
 // Aperto da solo il programma si comporta come sempre: niente di ciò che segue è attivo.
 import { useState, useEffect } from 'react';
 import { REG_KEY, consOfName } from '../../src/constraints.js';
+import { kv } from '../../src/kv.js';
 
 export const EMBED = (() => {
   try {
@@ -26,7 +27,7 @@ export const host = () => {
 export const PRAC_KEY = 'studio.prac.v1';
 const readPrac = () => {
   try {
-    const v = window.localStorage.getItem(PRAC_KEY);
+    const v = kv.getItem(PRAC_KEY);
     const j = v ? JSON.parse(v) : null;
     return j && typeof j === 'object' ? j : null;
   } catch (e) {
@@ -78,8 +79,7 @@ export function usePatientCons(name) {
     const on = (e) => {
       if (e.key === REG_KEY || e.key === null) setC(consOfName(name));
     };
-    window.addEventListener('storage', on);
-    return () => window.removeEventListener('storage', on);
+    return kv.onChange(on);
   }, [name]);
   return c;
 }

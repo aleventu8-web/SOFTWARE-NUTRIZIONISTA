@@ -1,6 +1,6 @@
 // Programma principale: una sola barra con il menu (Profilo, Pazienti, Libreria, Marketing, Fatturato), un solo elenco di pazienti,
 // una cartella per paziente con dieta e allenamento. Le due parti (dieta, allenamento) girano in riquadri e ricevono comandi da qui;
-// i dati stanno in localStorage.
+// i dati stanno nell'archivio del browser (src/kv.js: IndexedDB, o localStorage se non disponibile).
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, ToastHost, toast, Confirm, cx } from './ui.jsx';
 import { Brand, Setup } from './Setup.jsx';
@@ -75,6 +75,7 @@ import {
   initials,
   withTimeout,
 } from './util.js';
+import { kv } from '../../src/kv.js';
 
 const APP_SRC = { diet: 'diet/index.html?embed=1', train: 'train/index.html?embed=1' };
 const APP_NAME = { diet: 'Dieta', train: 'Allenamento' };
@@ -451,10 +452,19 @@ export default function App() {
     };
   }, []);
 
+  // ---------- salvataggio non riuscito (spazio del browser esaurito): avviso, al massimo uno al minuto ----------
+  useEffect(() => {
+    let last = 0;
+    return kv.onError(() => {
+      if (Date.now() - last < 60000) return;
+      last = Date.now();
+      toast('Il browser non è riuscito a salvare le ultime modifiche: salva subito una copia (file).', { tone: 'bad' });
+    });
+  }, []);
+
   // ---------- modifiche ai dati fatte da altre pagine (le due parti) ----------
   useEffect(() => {
     const on = (e) => {
-      if (e.storageArea !== window.localStorage) return;
       const k = e.key;
       if (k === null) {
         bump();
@@ -469,10 +479,10 @@ export default function App() {
     const hide = () => {
       if (document.visibilityState === 'hidden') scheduleSync.now();
     };
-    window.addEventListener('storage', on);
+    const off = kv.onChange(on);
     document.addEventListener('visibilitychange', hide);
     return () => {
-      window.removeEventListener('storage', on);
+      off();
       document.removeEventListener('visibilitychange', hide);
     };
   }, [bump, scheduleSync]);

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { store } from './store.js';
 import { EN_ALIAS } from './exalias.js';
+import { kv } from '../../src/kv.js';
 
 const DB_NAME = 'schede-img';
 const ST = 'imgs';
@@ -106,7 +107,7 @@ try {
       loadImages();
     }; // un'altra scheda del browser ha cambiato le immagini
   }
-  window.addEventListener('storage', (e) => {
+  kv.onChange((e) => {
     if (e.key === store_key()) emit();
   });
 } catch (e) {

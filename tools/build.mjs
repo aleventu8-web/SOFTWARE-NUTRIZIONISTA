@@ -15,7 +15,7 @@ fs.rmSync(dist, { recursive: true, force: true });
 for (const d of CDN ? ['data'] : ['data', 'vendor']) fs.mkdirSync(path.join(dist, d), { recursive: true });
 
 const out = await build({
-  entryPoints: [path.join(root, 'src/app.jsx')],
+  entryPoints: [path.join(root, 'src/main.jsx')],
   bundle: true,
   minify: true,
   format: 'iife',

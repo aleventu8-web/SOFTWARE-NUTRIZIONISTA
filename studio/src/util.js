@@ -1,4 +1,5 @@
-// Funzioni di servizio del programma principale: nomi, firme, date, lettura e scrittura sicure di localStorage.
+// Funzioni di servizio del programma principale: nomi, firme, date, lettura e scrittura sicure dell'archivio del browser (src/kv.js).
+import { kv } from '../../src/kv.js';
 
 // confronto dei nomi: minuscole, senza accenti, spazi singoli («Rossi  Mario» = «rossi mario»)
 export const normName = (s) =>
@@ -38,14 +39,14 @@ export const uid = (p = 'p') => p + Math.random().toString(36).slice(2, 8) + Dat
 
 export const lsRaw = (k) => {
   try {
-    return window.localStorage.getItem(k);
+    return kv.getItem(k);
   } catch (e) {
     return null;
   }
 };
 export const lsRawSet = (k, v) => {
   try {
-    window.localStorage.setItem(k, v);
+    kv.setItem(k, v);
     return true;
   } catch (e) {
     return false;
@@ -53,14 +54,14 @@ export const lsRawSet = (k, v) => {
 };
 export const lsDel = (k) => {
   try {
-    window.localStorage.removeItem(k);
+    kv.removeItem(k);
   } catch (e) {
     /* storage non disponibile */
   }
 };
 export const readJSON = (k, fb) => {
   try {
-    const v = window.localStorage.getItem(k);
+    const v = kv.getItem(k);
     return v ? JSON.parse(v) : fb;
   } catch (e) {
     return fb;
@@ -146,16 +147,11 @@ export const withTimeout = (p, ms, what = 'timeout') =>
     );
   });
 
-// uso stimato della memoria del browser (circa 5 milioni di caratteri per sito)
+// spazio occupato dai dati del programma rispetto a quello concesso dal browser ({bytes, max, pct, mode})
 export const storageUsage = () => {
   try {
-    let n = 0;
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      n += k.length + (window.localStorage.getItem(k) || '').length;
-    }
-    return { used: n, pct: Math.min(100, Math.round((n / 5000000) * 100)) };
+    return kv.usage();
   } catch (e) {
-    return { used: 0, pct: 0 };
+    return { bytes: 0, max: 0, pct: 0, mode: kv.mode };
   }
 };

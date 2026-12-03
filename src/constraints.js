@@ -9,6 +9,7 @@
 // poi, nei piani, restano solo i vincoli necessari a segnalare i conflitti (doc.avoid), mai la storia clinica.
 
 import { normEnergy, emptyEnergy } from './energy.js';
+import { kv } from './kv.js';
 
 const nz = (s) =>
   String(s == null ? '' : s)
@@ -636,7 +637,7 @@ export function anamOfName(name) {
   const k = keyOfName(name);
   if (!k) return null;
   try {
-    const raw = localStorage.getItem(REG_KEY);
+    const raw = kv.getItem(REG_KEY);
     const list = raw ? JSON.parse(raw) : [];
     if (!Array.isArray(list)) return null;
     const p = list.find((x) => x && keyOfName(`${x.surname || ''} ${x.first || ''}`) === k);

@@ -93,7 +93,7 @@ const ok = (c, msg) => {
   console.log((c ? 'OK   ' : 'FAIL ') + msg);
   if (!c) fails++;
 };
-const readLS = (k) => page.evaluate((key) => JSON.parse(localStorage.getItem(key) || 'null'), k);
+const readLS = (k) => page.evaluate((key) => JSON.parse(window.__kv.getItem(key) || 'null'), k);
 const anamSalvata = async () => ((await readLS('studio.patients.v1')) || [])[0]?.anam || {};
 const apriAnamnesi = async () => {
   await page.waitForSelector('[data-pid="pz1"]');
@@ -127,7 +127,7 @@ await page.keyboard.press('Escape');
 await page.fill('[data-f="note"]', SENTINELLA_RISERVATA); // «Note riservate» (sezione Consensi)
 await page.fill('[data-f="important"]', SENTINELLA_IMPORTANTE); // «Note importanti» (colonna a destra)
 await page.waitForFunction(() => {
-  const a = (JSON.parse(localStorage.getItem('studio.patients.v1') || '[]')[0] || {}).anam || {};
+  const a = (JSON.parse(window.__kv.getItem('studio.patients.v1') || '[]')[0] || {}).anam || {};
   return a.job === 'impiegata' && a.important && a.note;
 });
 // sport nel «Dispendio energetico»: kcal a seduta, della settimana e al giorno su una riga
@@ -310,7 +310,7 @@ await fh
   .getByRole('button', { name: /Usa questo/ })
   .click();
 await fh.locator('.topbar').waitFor({ timeout: 15000 });
-await page.waitForFunction(() => JSON.parse(localStorage.getItem('schede.v1.plans') || '[]').length === 1);
+await page.waitForFunction(() => JSON.parse(window.__kv.getItem('schede.v1.plans') || '[]').length === 1);
 const schede = await readLS('schede.v1.plans');
 ok(
   schede[0].client.surname === 'Rossi' && schede[0].client.name === 'Mario',

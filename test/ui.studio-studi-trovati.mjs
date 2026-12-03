@@ -67,8 +67,8 @@ ok(
 await page.locator('.modal').getByRole('button', { name: 'Togli', exact: true }).click();
 await page.waitForFunction(() => !document.querySelector('[data-add-found="Cobalamina"]'));
 const st = await page.evaluate(() => ({
-  p: JSON.parse(localStorage.getItem('studio.patients.v1')),
-  c: JSON.parse(localStorage.getItem('anam.custom.v1')),
+  p: JSON.parse(window.__kv.getItem('studio.patients.v1')),
+  c: JSON.parse(window.__kv.getItem('anam.custom.v1')),
 }));
 ok(
   st.p.find((x) => x.id === 'a').anam.studio === '' && st.p.find((x) => x.id === 'b').anam.studio === 'Studio Centro',

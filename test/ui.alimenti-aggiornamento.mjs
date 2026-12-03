@@ -39,13 +39,13 @@ oldDb.push({
 ok(NEW.length >= 150 && FIXED >= 50, `A. la revisione di serie ha ${NEW.length} alimenti nuovi e ${FIXED} correzioni`);
 
 await page.waitForTimeout(900);
-const doc0 = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1') || 'null'));
+const doc0 = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1') || 'null'));
 ok(doc0 && Array.isArray(doc0.plan), 'A2. il piano aperto è salvato nel browser (si userà come file da aprire)');
 
 const stored = () =>
   page.evaluate(() => ({
-    foods: JSON.parse(localStorage.getItem('sd.foods.v1') || 'null'),
-    seen: JSON.parse(localStorage.getItem('sd.foods.seen.v1') || 'null'),
+    foods: JSON.parse(window.__kv.getItem('sd.foods.v1') || 'null'),
+    seen: JSON.parse(window.__kv.getItem('sd.foods.seen.v1') || 'null'),
   }));
 const toastText = () => page.locator('.toast').innerText();
 

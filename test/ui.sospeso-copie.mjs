@@ -3,7 +3,7 @@
 import { launch } from './harness.mjs';
 const h = await launch();
 const { page, ok } = h;
-const pats = () => page.evaluate(() => JSON.parse(localStorage.getItem('sd.pat.v1') || '[]'));
+const pats = () => page.evaluate(() => JSON.parse(window.__kv.getItem('sd.pat.v1') || '[]'));
 const T = (ms) => page.waitForTimeout(ms);
 const setQty = async (n, v) => {
   const q = page.locator('input[data-cell$=":q"]').nth(n);

@@ -119,7 +119,7 @@ I programmi di allenamento: da un protocollo (PPL, Upper/Lower, Full Body…) si
 - Attrezzatura (`equipOf` in `autoplan.js`): dal nome, oppure da `eq`. «press» da solo non vuol dire macchina; pushdown, pulldown, face pull e pallof sono ai cavi salvo la versione con l'elastico; calf raise e leg curl sono a macchina solo quando il nome lo dice.
 - `tools/`: `verify_fidelity.mjs`, `prova-apertura|editor|guida.mjs`, `_percorsi.mjs` (percorsi comuni; screenshot in `$SHOTS` o nella cartella temporanea). L'importatore dai fogli Excel e l'archivio `tools/legacy-excel-import/` della dieta sono stati tolti il 3/12/2026 (lavoro fatto una volta sola; restano nella storia di Git).
 
-**Dati salvati** (`localStorage`, prefisso `schede.v1.`)
+**Dati salvati** (archivio `src/kv.js` in IndexedDB, prefisso `schede.v1.`)
 
 - `plans` schede e cartelle dei pazienti (**dato personale**, `DATA_KEYS`) · `protocols` e `exercises` (esercizi propri e modifiche: **libreria**) · `plans.exported`, `exercises.exported` (firme) · `imgs.on` (interruttore immagini) · `tour.*` (guide viste).
 - Immagini degli esercizi: IndexedDB `schede-img`, miniature WebP di circa 280 px e al massimo ~14 KB, **solo sul dispositivo** (né copie né programma).

@@ -60,7 +60,7 @@ const ok = (c, msg) => {
   if (!c) fails++;
 };
 const T = (ms) => page.waitForTimeout(ms);
-const plan = async () => JSON.parse((await page.evaluate(() => localStorage.getItem('schede.v1.plans'))) || '[]')[0];
+const plan = async () => JSON.parse((await page.evaluate(() => window.__kv.getItem('schede.v1.plans'))) || '[]')[0];
 const type = async (loc, v) => {
   await loc.click();
   await loc.fill(v);

@@ -61,7 +61,7 @@ const ok = (c, msg) => {
   console.log((c ? 'OK   ' : 'FAIL ') + msg);
   if (!c) fails++;
 };
-const plans = () => page.evaluate(() => JSON.parse(localStorage.getItem('schede.v1.plans') || '[]'));
+const plans = () => page.evaluate(() => JSON.parse(window.__kv.getItem('schede.v1.plans') || '[]'));
 const fh = page.frameLocator('iframe[data-app="train"]');
 const pageName = () => page.locator('.shell').getAttribute('data-page-name');
 const newTrain = async (pid) => {
@@ -81,7 +81,7 @@ const newTrain = async (pid) => {
 await page.goto(url);
 // A. programma nuovo: uscendo si chiede cosa fare
 await newTrain('a');
-await page.waitForFunction(() => JSON.parse(localStorage.getItem('schede.v1.plans') || '[]').length === 1);
+await page.waitForFunction(() => JSON.parse(window.__kv.getItem('schede.v1.plans') || '[]').length === 1);
 ok((await plans())[0].draft === true, 'A. il programma nuovo nasce in sospeso');
 await page.click('[data-crumb-folder]');
 await page.waitForSelector('[data-leave="train"]');
@@ -154,7 +154,7 @@ ok(!(await page.locator('[data-leave]').count()), 'C3. piano salvato e non cambi
 // D. programma nuovo e «Esci senza salvare» → sparisce
 await page.click('.back');
 await newTrain('a');
-await page.waitForFunction(() => JSON.parse(localStorage.getItem('schede.v1.plans') || '[]').length === 2);
+await page.waitForFunction(() => JSON.parse(window.__kv.getItem('schede.v1.plans') || '[]').length === 2);
 await page.click('[data-crumb-folder]');
 await page.click('[data-leave-do="discard"]');
 await page.waitForSelector('[data-page="folder"]');
@@ -172,7 +172,7 @@ await fh.locator('.topbar').waitFor({ timeout: 15000 });
 const before = JSON.stringify((await plans())[0]);
 await fh.locator('[data-step="program"]').click(); // la data del programma è nel passo 1
 await fh.locator('input[aria-label="Data del programma"]').fill('2025-01-15');
-await page.waitForFunction(() => JSON.parse(localStorage.getItem('schede.v1.plans') || '[]').some((x) => x.draft));
+await page.waitForFunction(() => JSON.parse(window.__kv.getItem('schede.v1.plans') || '[]').some((x) => x.draft));
 ok(true, 'E. modificando il programma salvato torna in sospeso');
 await page.click('[data-crumb-folder]');
 await page.waitForSelector('[data-leave="train"]');
@@ -195,7 +195,7 @@ await dh.locator('[data-proto="med-1300"]').waitFor({ timeout: 30000 });
 await dh.locator('[data-proto="med-1300"] button:has-text("Usa questo protocollo")').click();
 await dh.locator('.row').first().waitFor({ timeout: 15000 });
 await page.waitForFunction(() =>
-  JSON.parse(localStorage.getItem('sd.pat.v1') || '[]').some((pz) => pz.plans.some((y) => y.draft)),
+  JSON.parse(window.__kv.getItem('sd.pat.v1') || '[]').some((pz) => pz.plans.some((y) => y.draft)),
 );
 await page.click('[data-crumb-folder]');
 await page.waitForSelector('[data-leave="diet"]');
@@ -212,7 +212,7 @@ ok(
   'G2. la freccia torna alla scheda Dieta della cartella',
 );
 ok(
-  !(await page.evaluate(() => JSON.parse(localStorage.getItem('sd.pat.v1') || '[]').some((pz) => pz.plans.length))),
+  !(await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.pat.v1') || '[]').some((pz) => pz.plans.length))),
   'G3. «Esci senza salvare»: la dieta nuova non c’è più',
 );
 ok(errors.length === 0, 'F. nessun errore in console' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

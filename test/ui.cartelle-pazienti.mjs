@@ -51,7 +51,7 @@ ok(
 ok((await page.locator('.zcard').count()) === 1, 'BK. una sola cartella per lo stesso paziente');
 // il primo piano non è stato alterato dalle modifiche del controllo
 const plans = await page.evaluate(() =>
-  JSON.parse(localStorage.getItem('sd.pat.v1'))[0]
+  JSON.parse(window.__kv.getItem('sd.pat.v1'))[0]
     .plans.map((p) => p.kcal)
     .sort(),
 );

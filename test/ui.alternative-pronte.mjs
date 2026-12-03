@@ -6,7 +6,7 @@ import path from 'node:path';
 import { root } from './paths.mjs';
 const h = await launch({ width: 1440, height: 1000 });
 const { page, ok } = h;
-const lib = () => page.evaluate(() => JSON.parse(localStorage.getItem('sd.alts.v1') || '[]'));
+const lib = () => page.evaluate(() => JSON.parse(window.__kv.getItem('sd.alts.v1') || '[]'));
 const nOpt = (i) => page.locator('.block').nth(i).locator('.option').count();
 try {
   await page.click('button:has-text("Ho capito")', { timeout: 1500 });
@@ -201,7 +201,7 @@ await page.waitForTimeout(250);
 L = await lib();
 ok(L[0].name === 'Yogurt e muesli' && L[0].cat === 'spuntino', 'U. nome e pasto si cambiano');
 // modifica di alimenti e quantità con lo stesso editor del piano, senza toccare il piano aperto
-const planBefore = await page.evaluate(() => localStorage.getItem('sd.doc.v1'));
+const planBefore = await page.evaluate(() => window.__kv.getItem('sd.doc.v1'));
 const kcal0 = L[0].nut && L[0].nut.kcal;
 await page.click('[data-ra-edit]');
 await page.waitForSelector('[data-ra-editor] .row');
@@ -224,7 +224,7 @@ ok(
   JSON.stringify(L[0].children).includes(String((parseFloat(q0) || 50) * 2)),
   'U3. la nuova quantità è salvata nella libreria',
 );
-ok((await page.evaluate(() => localStorage.getItem('sd.doc.v1'))) === planBefore, 'U4. il piano aperto non cambia');
+ok((await page.evaluate(() => window.__kv.getItem('sd.doc.v1'))) === planBefore, 'U4. il piano aperto non cambia');
 await page.click('[data-ra-del]');
 await page.waitForTimeout(250);
 ok((await lib()).length === 0 && (await page.locator('[data-ra-empty]').count()) === 1, 'V. si elimina dalla libreria');

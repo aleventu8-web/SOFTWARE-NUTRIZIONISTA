@@ -76,7 +76,7 @@ ok(
 // notte di default vuote, modifica di una nota dell'elenco, nota sotto "Verdure"
 await page.waitForTimeout(800);
 ok(
-  (await page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')).notes.blocks.length)) === 0,
+  (await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1')).notes.blocks.length)) === 0,
   'CO. un nuovo piano parte senza note',
 );
 await page.locator('[data-note="np-passi"] [data-note-edit]').click();

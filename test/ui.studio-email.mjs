@@ -224,7 +224,7 @@ async function open(withClaude) {
   await page.click('[data-mail-close]');
   await page.waitForSelector('[data-mail-log]');
   ok(/per email il/.test(await page.locator('[data-doc]').innerText()), 'E2. nella lista il PDF risulta mandato');
-  const rec = await page.evaluate(() => JSON.parse(localStorage.getItem('studio.patients.v1'))[0]);
+  const rec = await page.evaluate(() => JSON.parse(window.__kv.getItem('studio.patients.v1'))[0]);
   ok(
     rec.anam &&
       rec.anam.email === 'mario.rossi@esempio.it' &&
@@ -233,8 +233,7 @@ async function open(withClaude) {
     'F. indirizzo, consenso e verifica salvati nell’anamnesi con la data di oggi',
   );
   ok(
-    (await page.evaluate(() => JSON.parse(localStorage.getItem('studio.prac.v1')).mailFrom)) ===
-      'dott.prova@esempio.it',
+    (await page.evaluate(() => JSON.parse(window.__kv.getItem('studio.prac.v1')).mailFrom)) === 'dott.prova@esempio.it',
     'F1. la tua email si salva nel Profilo',
   );
   ok(
@@ -248,7 +247,7 @@ async function open(withClaude) {
   ok(
     !(await page.evaluate(() =>
       ['sd.prot.v1', 'sd.foods.v1', 'schede.v1.protocols', 'studio.prac.v1'].some((k) =>
-        /mario\.rossi/.test(localStorage.getItem(k) || ''),
+        /mario\.rossi/.test(window.__kv.getItem(k) || ''),
       ),
     )),
     'F3. l’indirizzo del paziente non finisce in libreria o profilo',
@@ -313,7 +312,7 @@ async function open(withClaude) {
     'K. Gmail da ricollegare: lo dice (con il dettaglio tecnico) e non chiude',
   );
   ok(
-    (await page.evaluate(() => JSON.parse(localStorage.getItem('studio.patients.v1'))[0].mail.log.length)) === 0,
+    (await page.evaluate(() => JSON.parse(window.__kv.getItem('studio.patients.v1'))[0].mail.log.length)) === 0,
     'K2. invio fallito: niente nel registro',
   );
   await page.evaluate(() => {
@@ -353,7 +352,7 @@ async function open(withClaude) {
   );
   await page.click('[data-mail-close]');
   const log = await page.evaluate(() =>
-    JSON.parse(localStorage.getItem('studio.patients.v1'))[0].mail.log.map((x) => x.how),
+    JSON.parse(window.__kv.getItem('studio.patients.v1'))[0].mail.log.map((x) => x.how),
   );
   ok(
     log.join() === 'gmail,gmail-bozza' && /Inviata con Gmail/.test(await page.locator('[data-mail-log]').textContent()),

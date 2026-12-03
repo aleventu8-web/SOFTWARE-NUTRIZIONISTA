@@ -20,6 +20,7 @@ import { SezAllenamento } from './anamnesi/SezAllenamento.jsx';
 import { DispendioEnergetico } from './anamnesi/DispendioEnergetico.jsx';
 import { QuadroInsieme } from './anamnesi/QuadroInsieme.jsx';
 import { CosaCambia } from './anamnesi/CosaCambia.jsx';
+import { kv } from '../../src/kv.js';
 
 const REVIEW_DAYS = 365; // oltre un anno: da riverificare con il paziente
 
@@ -108,7 +109,7 @@ export function Anamnesi({
   };
   const [showTrain, setShowTrainS] = useState(() => {
     try {
-      return localStorage.getItem('anam.train') !== '0';
+      return kv.getItem('anam.train') !== '0';
     } catch (e) {
       return true;
     }
@@ -116,7 +117,7 @@ export function Anamnesi({
   const setShowTrain = (v) => {
     setShowTrainS(v);
     try {
-      localStorage.setItem('anam.train', v ? '1' : '0');
+      kv.setItem('anam.train', v ? '1' : '0');
     } catch (e) {
       /* resta in pagina */
     }
