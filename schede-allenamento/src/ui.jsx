@@ -153,7 +153,7 @@ export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline =
 
 // cella numerica/testuale con parsing; "ov" = modificato a mano solo in una scheda (puntino arancione),
 // "fx" = scritto a mano per tutte le schede, al posto del tipo di esercizio (puntino verde)
-export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, title, className = '', inputMode, grid, act }) {
+export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, title, className = '', inputMode, grid, act, placeholder, resetTitle }) {
   // nella griglia della seduta (grid.jsx): selezione di più celle, copia e incolla da Excel, frecce su/giù
   const gc = useGridCell(grid, () => text, (s) => { const p = parse(String(s)); return p === null || p === undefined || Number.isNaN(p) ? null : act ? act(p) : null; });
   const [v, setV] = useState(text);
@@ -172,7 +172,7 @@ export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, ti
   return (
     <div className={'cell' + (ov ? ' ov' : '') + (fx && !ov ? ' fx' : '') + (bad ? ' bad' : '') + (gc.selected ? ' gsel' : '') + ' ' + className} style={{ width: w }} title={title} {...gc.props}>
       <input
-        value={v} inputMode={inputMode} aria-label={label}
+        value={v} inputMode={inputMode} aria-label={label} placeholder={placeholder}
         onChange={(e) => setV(e.target.value)} onFocus={(e) => { setF(true); e.target.select(); }} onBlur={commit}
         onKeyDown={(e) => {
           if (e.key === 'Escape') { skip.current = true; e.target.blur(); return; }
@@ -180,7 +180,7 @@ export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, ti
           if (e.key === 'Enter') e.target.blur();
         }}
       />
-      {ov && <button type="button" className="ovdot" aria-label="Torna al valore della progressione" title="Modificato a mano solo in questa scheda — clic per tornare al valore della progressione" onClick={onReset} />}
+      {ov && <button type="button" className="ovdot" aria-label="Torna al valore della progressione" title={resetTitle || 'Modificato a mano solo in questa scheda — clic per tornare al valore della progressione'} onClick={onReset} />}
       {fx && !ov && <button type="button" className="ovdot fxdot" aria-label="Torna al valore del tipo di esercizio" title="Scritto da te: vale per tutte le schede — clic per tornare al valore del tipo di esercizio" onClick={onReset} />}
     </div>
   );

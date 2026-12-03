@@ -6,7 +6,7 @@ import { clone } from '../engine.js';
 // nome e cognome in forma confrontabile: minuscolo, senza accenti né spazi doppi
 const nk = (c) => `${(c && c.surname) || ''} ${(c && c.name) || ''}`.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim();
 
-export function makeEmbedApi({ plansRef, planRef, persistNow, settlePlan, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, setView, state }) {
+export function makeEmbedApi({ plansRef, planRef, persistNow, settlePlan, nextCycle, leaveProto, hdispatch, openPlan, setCtxPatient, setShowEx, setVis, setTour, tourKeyNow, state }) {
   const { plan, protoEdit, ctxPatient, view, showEx } = state;
   return {
     flush: () => persistNow(),
@@ -17,7 +17,7 @@ export function makeEmbedApi({ plansRef, planRef, persistNow, settlePlan, nextCy
       setCtxPatient(patient && (patient.surname || patient.name) ? { surname: patient.surname || '', name: patient.name || '' } : null);
       setShowEx(false);
     },
-    // v = 'patient': si apre direttamente la vista Paziente (dall'archivio dei PDF della cartella)
+    // v = 'patient': si apre direttamente il passo 4 · Consegna (dall'archivio dei PDF della cartella); altrimenti le sedute
     open: (id, v) => {
       const p = plansRef.current.find((x) => x.id === id);
       if (!p) return false;
@@ -25,8 +25,7 @@ export function makeEmbedApi({ plansRef, planRef, persistNow, settlePlan, nextCy
       leaveProto();
       setCtxPatient({ surname: p.client.surname, name: p.client.name });
       setShowEx(false);
-      openPlan(clone(p));
-      if (v === 'patient' && setView) setTimeout(() => setView('patient'), 0);
+      openPlan(clone(p), v === 'patient' ? 'patient' : 'pro');
       return true;
     },
     // «Nuova scheda dall'ultima»: parte dall'ultima scheda SALVATA del paziente (quelle in sospeso non contano, se ce n'è una salvata)

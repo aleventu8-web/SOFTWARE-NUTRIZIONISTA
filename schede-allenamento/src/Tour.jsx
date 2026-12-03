@@ -24,21 +24,16 @@ export const TOURS = {
     { sel: '[data-tour="h-proto"]', title: 'Modifica, rinomina, aggiungi', body: '«Modifica» apre il protocollo come un programma, ma senza paziente: cambi sedute, esercizi, serie e testi e poi premi «Salva protocollo». Il nome si cambia con un clic, l\'ordine trascinando i riquadri. «Aggiungi protocollo» ne copia uno esistente e lo apre per personalizzarlo.' },
   ],
   editor: [
-    { title: 'Ecco il tuo programma', body: 'Sulla pagina «Professionista» progetti il programma, come nella dieta: sedute, esercizi, serie, ripetizioni. Il programma è diviso in schede (Scheda 1, 2… e lo scarico), ognuna con la sua durata. Facciamo un giro veloce.' },
-    { sel: '[data-tour="e-view"]', title: 'Tre viste', body: 'Professionista: dove lavori. Paziente: ciò che riceve la persona, pulito. Schede: tutte le schede affiancate, per vederle e correggerne una sola.' },
-    { sel: '[data-tour="e-prog"]', title: 'Schede e durata', body: 'Quante schede ha il programma, quanto dura ognuna (settimane o mesi) e quando comincia. Puoi dare un nome a ogni scheda, aggiungerne o toglierne e scegliere se il paziente vede durata e date. Chi programma settimana per settimana sceglie «Settimana per settimana».' },
-    { sel: '[data-tour="e-gen"]', title: 'Parte generale', body: 'Testi liberi all\'inizio del PDF, scritti come in un documento: titoli, sottotitoli, paragrafi, elenchi e note. Ogni titolo si comprime con un clic.' },
-    { sel: '[data-tour="e-ex"]', title: 'Esercizi e serie', body: 'Qui vedi i valori della scheda 1. Serie, ripetizioni, recupero e RIR che scrivi tu valgono per tutte le schede (puntino verde: un clic e tornano a seguire il tipo di esercizio). Con il menu di ogni riga sostituisci, duplichi, sposti, fai una superserie o scegli un esercizio diverso per le ultime schede.' },
-    { sel: '[data-tour="e-add"]', title: 'Aggiungere esercizi', body: 'Da qui inserisci un esercizio, una superserie, triserie o circuito, oppure un blocco di testo libero (riscaldamento, mobilità, regole). Puoi anche trascinare le righe per riordinarle.' },
-    { sel: '[data-tour="e-side"]', title: 'Volume, progressione, avanzate', body: 'Volume: serie per muscolo, solo avvisi mai blocchi. Progressione: riassunto del programma, scala RIR/RPE e livello. Avanzate (chiuso di solito): tipi di esercizio, specializzazioni, fasce, durata.' },
-    { sel: '[data-tour="e-pdf"]', title: 'PDF per il paziente', body: 'Scarica il programma in PDF, senza appunti privati. Il file si chiama «ALLENAMENTO - COGNOME NOME - AAAA MM». Con la freccia accanto scarichi una scheda sola: il nome finisce con «- SCHEDA 1». Il programma si salva da solo nella cartella del paziente.' },
+    { title: 'Ecco il tuo programma', body: 'Il programma si costruisce in quattro passi, sempre nello stesso ordine: chi e quanto dura, le sedute, la progressione scheda per scheda e la consegna al paziente. Un giro veloce (30 secondi).' },
+    { sel: '[data-tour="e-view"]', title: 'I quattro passi', body: '1 Programma: paziente, schede e durata, impostazioni e testi iniziali. 2 Sedute: esercizi con serie, ripetizioni, recupero, RIR e carico (tempo, tecnica e note nei dettagli di ogni riga). 3 Progressione: come cambia ogni esercizio da una scheda all’altra. 4 Consegna: PDF e messaggio per il paziente.' },
+    { sel: '[data-tour="e-side"]', title: 'Note importanti e volume', body: 'Le note importanti sono solo tue (non vanno nel PDF). Sotto vedi le serie a settimana per muscolo rispetto alle fasce del livello: solo avvisi, mai blocchi. Clic su un muscolo per evidenziare i suoi esercizi.' },
+    { sel: '[data-tour="e-pdf"]', title: 'PDF per il paziente', body: 'Scarica il programma in PDF, senza appunti privati. Con la freccia accanto scarichi una scheda sola (si segna come inviata). Il programma si salva da solo nella cartella del paziente.' },
     { sel: '[data-tour="e-undo"]', title: 'Annulla e ripeti', body: 'Ogni modifica si può annullare (Ctrl+Z) e ripetere (Ctrl+Maiusc+Z). Se sbagli, niente paura.' },
   ],
   weeks: [
-    { title: 'Le schede', body: 'Qui vedi cosa ha generato la progressione, scheda per scheda. Serve per controllare e per correggere una sola scheda, senza toccare le altre. In alto dai il nome e la durata alla scheda aperta.' },
-    { sel: '[data-tour="w-weeks"]', title: 'Panoramica e schede', body: '«Panoramica» mostra tutte le schede affiancate; con un clic su una cella o su un\'etichetta apri quella scheda. Con «+ Scheda» ne aggiungi una in fondo.' },
-    { sel: '[data-tour="w-hint"]', title: 'Modifiche di una sola scheda', body: 'Quello che cambi qui vale solo per la scheda aperta e prende il puntino arancione: un clic sul puntino torna al valore della progressione. Per cambiare tutte le schede usa «Professionista».' },
-    { sel: '[data-tour="w-ex"]', title: 'Carichi e note', body: 'Il pulsante «Carichi» sotto il nome serve per scrivere i kg e le ripetizioni fatti davvero; in una scheda di più settimane scegli prima la settimana («Carichi della settimana…»). Nella nota si può scrivere un\'indicazione solo per quella scheda.' },
+    { title: 'La progressione', body: 'Qui vedi come cambia ogni esercizio da una scheda all’altra. I valori arrivano dal tipo di esercizio (Principale, Secondario, Isolamento…) e si calcolano da soli: tu correggi solo dove serve.' },
+    { sel: '[data-tour="w-map"]', title: 'Tabella di tutte le schede', body: 'Una riga per esercizio, una colonna per scheda. In arancione i valori scritti solo in quella scheda, in grassetto quelli che cambiano rispetto alla scheda prima. Clic su una cella per cambiarla: serie, ripetizioni, recupero, RIR, carico, tempo, tecnica o l’esercizio stesso. Nella prima colonna scegli il tipo di progressione.' },
+    { sel: '[data-tour="w-weeks"]', title: 'Una scheda alla volta', body: 'Apri una scheda per vederla intera come la riceve il paziente: nome e durata, nota della scheda, valori modificabili solo lì e il registro dei carichi svolti («Carichi» sotto il nome di ogni esercizio).' },
   ],
 };
 
@@ -52,8 +47,8 @@ TOURS.exercises = [
   { title: 'Eliminare o nascondere', body: 'Un esercizio tuo si elimina; uno di base si nasconde (e si può rimostrare con la casella in fondo all\'elenco). Le schede già fatte non cambiano mai.' },
 ];
 TOURS.client = [
-  { title: 'Vista paziente', body: 'Qui prepari ciò che riceve la persona: pulita, senza appunti privati.' },
-  { sel: '.client-opts', title: 'Cosa mostrare', body: 'Scegli se includere la parte generale, le colonne della tabella (anche le immagini degli esercizi, se le hai aggiunte) se mostrare durata e date di ogni scheda e quali schede includere. L\'anteprima a destra si aggiorna subito.' },
+  { title: 'Consegna', body: 'Qui prepari ciò che riceve la persona: pulita, senza appunti privati.' },
+  { sel: '.client-opts', title: 'Cosa consegni e cosa mostrare', body: 'Scegli la scheda da consegnare (o tutto il programma), la parte generale, le colonne della tabella (recuperi, RIR, carico) e se mostrare tempo, tecnica e dettagli del cardio. L\'anteprima a destra si aggiorna subito.' },
   { sel: '[data-tour="c-pdf"]', title: 'Scarica il PDF', body: 'Crea il PDF pronto da consegnare. Con «Copia testo» ottieni invece una scheda formattata per WhatsApp.' },
 ];
 // nel programma unico le modifiche alla libreria restano da sole nel programma: il testo cambia

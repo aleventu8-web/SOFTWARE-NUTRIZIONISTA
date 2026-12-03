@@ -1,27 +1,28 @@
-// Colonna a destra dell'editor: note importanti, volume per muscolo, progressione e impostazioni avanzate. Qui anche i profili di progressione (ProfilesModal); la parte generale è in General.jsx.
+// Colonna a destra dei passi 1–3: note importanti (private) e volume per muscolo. Qui anche le regole della progressione
+// sopra la tabella del passo 3 (tipi di progressione, specializzazioni, valori scritti a mano: ProgressRules) e la finestra
+// dei tipi di progressione (ProfilesModal). Le impostazioni del programma (livello, scala, scarico, fasce, durata) sono nel passo 1.
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { phaseOf, phaseInText, programSummary, isWeekly } from '../../src/phases.js';
-import { Icon, Cell, Chip, Seg, TextCommit, Modal, fmtNum, cx } from './ui.jsx';
+import { Icon, Cell, Chip, TextCommit, Modal, fmtNum, cx } from './ui.jsx';
 import {
-  MUSCLES, SPEC_GROUPS, SPEC_LABEL, LEVELS, weekList, weekInfo, weekVolume, volumeStatus, volOf,
+  MUSCLES, SPEC_GROUPS, SPEC_LABEL, weekList, weekInfo, weekVolume, volumeStatus, volOf,
   fmtRange, fmtRest, fmtRir, profilesOf, parseRange, parseRest, parseRir, countOverrides, countFixed,
 } from './engine.js';
 
 const STATUS_LABEL = { ok: 'in range', low: 'sotto', zero: 'assente', high: 'sopra', none: '' };
 
-// ---------- colonna a destra: sempre la stessa, senza schede: riepilogo e volume, progressione, avanzate ----------
-export function SidePanel({ plan, lib, allWeeks, baseWeek, week, hi, setHi, dispatch, openProfiles, confirm, mode, protoEdit }) {
+// ---------- colonna a destra ----------
+// view: 'program' | 'pro' | 'weeks'; in una scheda del passo 3 il volume è quello della scheda aperta
+export function SidePanel({ plan, lib, allWeeks, baseWeek, week, hi, setHi, dispatch, view, protoEdit }) {
+  const mode = view === 'weeks' && week !== 'MAP' ? 'week' : 'base';
   return (
     <aside className="side" data-tour="e-side" aria-label="Pannello laterale">
       {!protoEdit && <ImportantSection plan={plan} dispatch={dispatch} />}
       <VolumeSection plan={plan} lib={lib} allWeeks={allWeeks} baseWeek={baseWeek} week={week} hi={hi} setHi={setHi} mode={mode} />
-      <ProgressionSection plan={plan} dispatch={dispatch} />
-      <AdvancedSection plan={plan} dispatch={dispatch} openProfiles={openProfiles} confirm={confirm} />
     </aside>
   );
 }
 
-// cella in alto a destra per ciò che non va dimenticato di questa scheda: resta nella scheda del paziente, non va nei protocolli né nel PDF
 function ImportantSection({ plan, dispatch }) {
   const filled = !!(plan.important || '').trim();
   return (
@@ -37,7 +38,7 @@ function VolumeSection({ plan, lib, allWeeks, baseWeek, week, hi, setHi, mode })
   const weeks = weekList(plan.params);
   const w = week === 'MAP' || mode === 'base' ? '1' : week;
   const idx = Math.max(0, weeks.indexOf(w));
-  const cur = mode === 'base' && baseWeek ? baseWeek : allWeeks[idx]; // in «Professionista» il volume è quello della scheda come l'hai progettata
+  const cur = mode === 'base' && baseWeek ? baseWeek : allWeeks[idx]; // nei passi 1 e 2 il volume è quello della scheda come l'hai progettata
   const info = weekInfo(plan.params, w);
   const { vol } = useMemo(() => weekVolume(cur, lib, plan.params), [cur, lib, plan.params]);
   const rows = MUSCLES.filter((m) => plan.params.targets[m.id] || volOf(vol[m.id], plan.params) > 0);
@@ -93,25 +94,11 @@ function VolumeSection({ plan, lib, allWeeks, baseWeek, week, hi, setHi, mode })
   );
 }
 
-const Field = ({ label, hint, className, children }) => (
-  <div className={'field' + (className ? ' ' + className : '')}><div className="fl"><label>{label}</label>{hint && <span className="sub">{hint}</span>}</div><div className="fc">{children}</div></div>
-);
-
-function ProgressionSection({ plan, dispatch }) {
+// passo 3, sopra la tabella: tipi di progressione, specializzazioni e valori scritti a mano
+export function ProgressRules({ plan, dispatch, openProfiles, confirm }) {
   const p = plan.params;
-  return (
-    <section className="side-sec" data-sec="prog">
-      <h4>Progressione</h4>
-      <p className="hint small" data-prog-hint>{programSummary(plan).text}. Numero di {isWeekly(p) ? 'settimane' : 'schede'}, durate e scarico si cambiano nel riquadro «{isWeekly(p) ? 'Settimane del programma' : 'Schede e durata'}» della pagina Professionista; i valori di ogni {isWeekly(p) ? 'settimana' : 'scheda'} li vedi in «{isWeekly(p) ? 'Settimane' : 'Schede'}».</p>
-      <Field label="Scala di sforzo"><Seg small label="Scala" value={p.scale} onChange={(v) => dispatch({ type: 'param', key: 'scale', value: v })} options={[{ v: 'RIR', l: 'RIR' }, { v: 'RPE', l: 'RPE' }]} /></Field>
-      <p className="hint small">{p.scale === 'RPE' ? 'RPE = 10 − RIR: RPE 8 equivale a 2 ripetizioni in riserva.' : 'RIR = ripetizioni in riserva prima del cedimento.'} Cambiare scala non modifica i dati, solo come sono mostrati.</p>
-      <Field className="stack" label="Livello del paziente" hint="Serve per le fasce di volume consigliate."><select className="sel" value={p.level} onChange={(e) => dispatch({ type: 'level', level: e.target.value })}>{Object.entries(LEVELS).map(([k, v]) => <option key={k} value={k}>{v.label} · {v.range[0]}–{v.range[1]} serie/sett.</option>)}</select></Field>
-    </section>
-  );
-}
-
-function AdvancedSection({ plan, dispatch, openProfiles, confirm }) {
-  const p = plan.params;
+  const wk = isWeekly(p);
+  const one = wk ? 'settimana' : 'scheda'; const all = wk ? 'settimane' : 'schede';
   const ov = countOverrides(plan);
   const fx = countFixed(plan);
   const loadWeeks = Array.from({ length: p.weeks }, (_, i) => i + 1);
@@ -121,83 +108,44 @@ function AdvancedSection({ plan, dispatch, openProfiles, confirm }) {
     const list = [...p.spec.filter((r) => r.week !== wn), ...(next.groups.length ? [next] : [])].sort((a, b) => a.week - b.week);
     dispatch({ type: 'spec', spec: list });
   };
-  const setT = (m, i, v) => { const t = p.targets[m] || LEVELS[p.level].range; const n = [...t]; n[i] = v; if (n[0] > n[1]) n[1 - i] = v; dispatch({ type: 'target', muscle: m, value: n }); };
-  const [open, setOpen] = useState(false);
+  const [openSpec, setOpenSpec] = useState(false);
+  const specText = p.spec.length ? p.spec.map((r) => `S${r.week}: ${r.groups.map((g) => SPEC_LABEL[g].toLowerCase()).join(', ')} +${r.extra}`).join(' · ') : 'nessuna';
   return (
-    <section className="side-sec adv" data-sec="adv">
-      <button type="button" className="adv-h" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-adv>
-        <h4>Avanzate</h4>
-        <span className="sub">tipi di progressione, specializzazioni, fasce, durata</span>
-        <Icon n={open ? 'down' : 'right'} s={15} />
-      </button>
-      {open && (
-        <div className="adv-b">
-          <div className="psec">
-            <h5>Tipi di esercizio</h5>
-            <p className="hint small">Ogni esercizio ha un «tipo» (Principale, Secondario, Isolamento, Core) che decide come cambiano ripetizioni, recuperi e {p.scale} da una {isWeekly(p) ? 'settimana' : 'scheda'} all’altra. Qui li modifichi.</p>
-            <button type="button" className="btn" onClick={openProfiles}><Icon n="sliders" s={14} /> Modifica i tipi ({plan.profiles.length})</button>
+    <section className="card pr-card" data-sec="prog">
+      <div className="pr-row">
+        <div className="pr-box">
+          <h5>Tipi di esercizio</h5>
+          <p className="hint small" data-prog-hint>{programSummary(plan).text}. Il tipo decide come cambiano ripetizioni, recuperi, {p.scale} e serie da una {one} all’altra.</p>
+          <button type="button" className="btn sm" onClick={openProfiles} data-open-profiles><Icon n="sliders" s={13} /> Modifica i tipi ({plan.profiles.length})</button>
+        </div>
+        <div className="pr-box">
+          <h5>Specializzazioni</h5>
+          <p className="hint small">{specText}</p>
+          <button type="button" className="btn sm" onClick={() => setOpenSpec((o) => !o)} aria-expanded={openSpec} data-spec-toggle>{openSpec ? 'Chiudi' : 'Scegli'}</button>
+        </div>
+        <div className="pr-box">
+          <h5>Valori scritti a mano</h5>
+          <p className="hint small"><b>{ov}</b> solo in una {one} (arancioni) · <b>{fx}</b> per tutte le {all} (puntino verde nel passo 2)</p>
+          <div className="pr-btns">
+            {ov > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: `Togliere i valori di una sola ${one}?`, body: `I ${ov} valori scritti in una sola ${one} (serie, ripetizioni, recuperi, ${p.scale}, carichi, tempi, tecniche, cardio) saranno rimossi e le ${all} tornano a seguire la progressione.`, yes: 'Togli i valori', onYes: () => dispatch({ type: 'regen' }) })}>Togli i {ov} valori di una {one}</button>}
+            {fx > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: 'Tornare ai valori dei tipi di esercizio?', body: `I ${fx} valori scritti a mano «per tutte le ${all}» (ripetizioni, recuperi, ${p.scale}) saranno rimossi: tornano quelli del tipo di ogni esercizio. Carichi e tempi restano.`, yes: 'Ripristina', onYes: () => dispatch({ type: 'regen', fixed: true }) })}>Ripristina i {fx} valori per tutte</button>}
           </div>
-
-          <div className="psec">
-            <h5>Valori scritti a mano</h5>
-            <p className="hint small">
-              <b>{fx}</b> valori «per tutte le {isWeekly(p) ? 'settimane' : 'schede'}» (celle con il puntino verde nella pagina Professionista) · <b>{ov}</b> modifiche di una sola {isWeekly(p) ? 'settimana' : 'scheda'} (puntino arancione in «{isWeekly(p) ? 'Settimane' : 'Schede'}»).
-            </p>
-            <div className="btn-col">
-              {ov > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: `Annullare le modifiche di una sola ${isWeekly(p) ? 'settimana' : 'scheda'}?`, body: `Le ${ov} modifiche (serie, ripetizioni, recuperi, ${p.scale}) saranno rimosse e le ${isWeekly(p) ? 'settimane' : 'schede'} tornano a essere calcolate dalla progressione.`, yes: 'Annulla le modifiche', onYes: () => dispatch({ type: 'regen' }) })}>Annulla le {ov} modifiche di una sola {isWeekly(p) ? 'settimana' : 'scheda'}</button>}
-              {fx > 0 && <button type="button" className="btn sm" onClick={() => confirm({ title: 'Tornare ai valori dei tipi di esercizio?', body: `I ${fx} valori scritti a mano «per tutte le ${isWeekly(p) ? 'settimane' : 'schede'}» (ripetizioni, recuperi, ${p.scale}) saranno rimossi: tornano quelli del tipo di ogni esercizio.`, yes: 'Ripristina', onYes: () => dispatch({ type: 'regen', fixed: true }) })}>Ripristina i {fx} valori scritti a mano</button>}
-            </div>
-          </div>
-
-          <div className="psec">
-            <h5>Scarico e cambio esercizi</h5>
-            {p.deload && <Field label="Serie nello scarico" hint={`rispetto a ${phaseInText(phaseOf(plan, '1'))}`}><Seg small label="Scarico" value={p.deloadFactor} onChange={(v) => dispatch({ type: 'param', key: 'deloadFactor', value: v })} options={[{ v: 0.5, l: '50%' }, { v: 0.67, l: '67%' }, { v: 0.75, l: '75%' }]} /></Field>}
-            <Field label="Cambio esercizi" hint={`varianti del gruppo 2 ogni… (${isWeekly(p) ? 'settimane' : 'schede'})`}><Seg small label="Blocco" value={p.blockLen} onChange={(v) => dispatch({ type: 'param', key: 'blockLen', value: v })} options={[2, 3, 4].map((n) => ({ v: n, l: String(n) }))} /></Field>
-          </div>
-
-          <div className="psec">
-            <h5>Conteggio del volume</h5>
-            <Field label="Serie contate"><Seg small label="Conteggio" value={p.countMode} onChange={(v) => dispatch({ type: 'param', key: 'countMode', value: v })} options={[{ v: 'diretto', l: 'Dirette' }, { v: 'frazionato', l: 'Frazionato' }]} /></Field>
-            <p className="hint small">{p.countMode === 'diretto' ? 'Conta solo le serie in cui il muscolo è motore principale.' : `Conta 1 serie per i motori principali e ×${fmtNum(p.secW)} per i sinergisti (es. tricipiti nella panca).`}</p>
-            <Field label="Sinergisti" hint="peso nel conteggio frazionato"><Seg small label="Sinergisti" value={p.secW} onChange={(v) => dispatch({ type: 'param', key: 'secW', value: v })} options={[{ v: 0, l: '0' }, { v: 0.33, l: '⅓' }, { v: 0.5, l: '½' }]} /></Field>
-            <details className="det">
-              <summary>Fasce per muscolo (serie/settimana)</summary>
-              <ul className="tlist">
-                {MUSCLES.map((m) => {
-                  const t = p.targets[m.id];
-                  return (
-                    <li key={m.id}>
-                      <label className="chk"><input type="checkbox" checked={!!t} onChange={(e) => dispatch({ type: 'target', muscle: m.id, value: e.target.checked ? [...LEVELS[p.level].range] : null })} /> {m.label}</label>
-                      {t ? <span className="tin"><Cell w={46} label={`${m.label} minimo`} text={String(t[0])} parse={(s) => { const n = parseInt(s, 10); return n >= 0 && n <= 60 ? n : null; }} onCommit={(v) => setT(m.id, 0, v)} /> – <Cell w={46} label={`${m.label} massimo`} text={String(t[1])} parse={(s) => { const n = parseInt(s, 10); return n >= 0 && n <= 60 ? n : null; }} onCommit={(v) => setT(m.id, 1, v)} /></span> : <span className="sub">non monitorato</span>}
-                    </li>
-                  );
-                })}
-              </ul>
-            </details>
-          </div>
-
-          <div className="psec">
-            <h5>Specializzazioni</h5>
-            <p className="hint small">Nelle {isWeekly(p) ? 'settimane scelte' : 'schede scelte'}, il primo esercizio del gruppo in ogni seduta riceve serie in più e gli esercizi del gruppo ricevono la nota «Specializzazione…». Per una priorità fissa spuntale tutte.</p>
-            <div className="spec">
-              {loadWeeks.map((wn) => {
-                const r = specFor(wn);
-                return (
-                  <div key={wn} className="specrow">
-                    <b>S{wn}</b>
-                    <div className="chips">{SPEC_GROUPS.map((g) => <Chip key={g} tone="sel" on={r.groups.includes(g)} onClick={() => setSpec(wn, { groups: r.groups.includes(g) ? r.groups.filter((x) => x !== g) : [...r.groups, g] })}>{SPEC_LABEL[g]}</Chip>)}</div>
-                    {r.groups.length > 0 && <select className="sel mini" value={r.extra} onChange={(e) => setSpec(wn, { extra: Number(e.target.value) })} aria-label={`Serie in più in ${phaseOf(plan, String(wn)).label}`}>{[1, 2, 3].map((n) => <option key={n} value={n}>+{n}</option>)}</select>}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="psec">
-            <h5>Stima della durata</h5>
-            <Field label="Secondi per ripetizione"><Cell w={56} label="Secondi per ripetizione" text={String(p.secPerRep)} parse={(s) => { const n = parseFloat(s.replace(',', '.')); return n >= 1 && n <= 12 ? n : null; }} onCommit={(v) => dispatch({ type: 'param', key: 'secPerRep', value: v })} /></Field>
-            <Field label="Cambio attrezzo" hint="secondi"><Cell w={56} label="Cambio attrezzo" text={String(p.setupSec)} parse={(s) => { const n = parseInt(s, 10); return n >= 0 && n <= 300 ? n : null; }} onCommit={(v) => dispatch({ type: 'param', key: 'setupSec', value: v })} /></Field>
-            <Field label="Riscaldamento" hint="minuti"><Cell w={56} label="Riscaldamento" text={String(p.warmupMin)} parse={(s) => { const n = parseInt(s, 10); return n >= 0 && n <= 60 ? n : null; }} onCommit={(v) => dispatch({ type: 'param', key: 'warmupMin', value: v })} /></Field>
+        </div>
+      </div>
+      {openSpec && (
+        <div className="pr-spec">
+          <p className="hint small">Nelle {all} scelte il primo esercizio del gruppo in ogni seduta riceve serie in più e gli esercizi del gruppo ricevono la nota «Specializzazione…». Per una priorità fissa spuntale tutte.</p>
+          <div className="spec">
+            {loadWeeks.map((wn) => {
+              const r = specFor(wn);
+              return (
+                <div key={wn} className="specrow">
+                  <b>S{wn}</b>
+                  <div className="chips">{SPEC_GROUPS.map((g) => <Chip key={g} tone="sel" on={r.groups.includes(g)} onClick={() => setSpec(wn, { groups: r.groups.includes(g) ? r.groups.filter((x) => x !== g) : [...r.groups, g] })}>{SPEC_LABEL[g]}</Chip>)}</div>
+                  {r.groups.length > 0 && <select className="sel mini" value={r.extra} onChange={(e) => setSpec(wn, { extra: Number(e.target.value) })} aria-label={`Serie in più in ${phaseOf(plan, String(wn)).label}`}>{[1, 2, 3].map((n) => <option key={n} value={n}>+{n}</option>)}</select>}
+                </div>
+              );
+            })}
           </div>
         </div>
       )}

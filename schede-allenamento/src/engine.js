@@ -2,8 +2,10 @@
 // Modello: Piano > Sedute > Blocchi (esercizio | gruppo superserie/triserie/circuito | testo libero)
 // Le settimane NON sono memorizzate: si generano da "profili di progressione" (onde di reps/recupero/RIR)
 // + regole (specializzazioni, deload, varianti di blocco) + eccezioni manuali per cella (block.over).
+// Le variabili in più dell'esercizio (carico, tempo, tecnica, riscaldamento, dettagli del cardio) sono in vars.js.
 
 import { setEntry, setDate } from '../../src/lifts.js';
+import { STRENGTH_KEYS, CARDIO_KEYS, ITEM_KEYS, VAR_KEYS, loadAt, varSig, tempoSec, techSec } from './vars.js';
 import { normText, fitScale } from './general.js';
 import { phaseKeys, phaseList, phaseFileSuffix, setPhase, addPhase, removeLastPhase, setSent } from '../../src/phases.js';
 
@@ -141,6 +143,19 @@ function autoNotes(ex, specGroup) {
 }
 
 const fixedKeys = (f) => Object.fromEntries(Object.keys(f || {}).map((k) => [k, true]));
+const VAR_NONE = Object.fromEntries(VAR_KEYS.map((k) => [k, null]));
+// variabili di vars.js di un esercizio in una scheda: quella scritta solo per la scheda (over) o quella di tutte le schede (proprietà del blocco).
+// Il carico con l'aumento a scheda cresce scheda dopo scheda; lo scarico tiene quello dell'ultima scheda.
+function resolveVars(t, o, info, params, keys) {
+  const val = { ...VAR_NONE }; const gen = {}; const ov = {};
+  for (const k of keys) {
+    const g = k === 'load' ? loadAt(t.load, info.deload ? Number(params.weeks) || 1 : info.n) : t[k];
+    gen[k] = g === undefined || g === '' ? null : g;
+    // '' scritto in una scheda = «nessuna in questa scheda» (es. niente tecnica nello scarico)
+    if (o[k] !== undefined && o[k] !== null) { ov[k] = true; val[k] = o[k] === '' ? null : o[k]; } else val[k] = gen[k];
+  }
+  return { val, gen, ov };
+}
 
 export function resolveEx(plan, b, w, info, lib, spec, label) {
   const o = (b.over && b.over[w]) || {};
@@ -155,14 +170,16 @@ export function resolveEx(plan, b, w, info, lib, spec, label) {
   const ov = {};
   const pick = (k) => { if (o[k] !== undefined && o[k] !== null) { ov[k] = true; return o[k]; } return gen[k]; };
   const cardio = isCardioRole(plan, b.role);
+  const vv = resolveVars(b, o, info, plan.params, cardio ? CARDIO_KEYS : STRENGTH_KEYS);
   const parts = [];
   if (b.noteClient) parts.push({ k: 'static', text: b.noteClient });
   if (b.weekNote && b.weekNote[w]) parts.push({ k: 'week', text: b.weekNote[w] });
   if (!(o.autoOff)) parts.push(...autoNotes(ex, spec ? spec.note.get(b.id) : null));
   return {
     kind: 'ex', blockId: b.id, label, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: b.role, uni: ex ? ex.uni : false,
-    sets: pick('sets'), reps: pick('reps'), rest: pick('rest'), rir: pick('rir'), cardio, intensity: cardio ? b.intensity || '' : '',
-    ov, gen, genName: ex ? ex.name : '', exOv: !!o.exId, variant: info.variant, fx: fixedKeys(b.fixed),
+    sets: pick('sets'), reps: pick('reps'), rest: pick('rest'), rir: pick('rir'), cardio,
+    ...vv.val, intensity: (cardio && vv.val.intensity) || '',
+    ov: { ...ov, ...vv.ov }, gen: { ...gen, ...vv.gen }, genName: ex ? ex.name : '', exOv: !!o.exId, variant: info.variant, fx: fixedKeys(b.fixed),
     noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: b.noteCoach || '',
     spec: ex ? ex.spec : null, p: ex ? ex.p : [], s: ex ? ex.s : [], autoOff: !!o.autoOff,
   };
@@ -184,12 +201,14 @@ export function resolveGroup(plan, g, w, info, lib, letter) {
     const iw = { ...iw0, reps: ifx.reps || iw0.reps, rir: ifx.rir || iw0.rir };
     const iov = {};
     const ipick = (k, v) => { if (io[k] !== undefined && io[k] !== null) { iov[k] = true; return io[k]; } return v; };
+    const vv = resolveVars(it, io, info, plan.params, ITEM_KEYS);
     const parts = [];
     if (it.noteClient) parts.push({ k: 'static', text: it.noteClient });
     parts.push(...autoNotes(ex, null));
     return {
       id: it.id, label: `${letter}${i + 1}`, exId, name: ex ? ex.name : (exId ? '(non in libreria)' : ''), role: it.role,
-      reps: ipick('reps', iw.reps), rir: ipick('rir', iw.rir), ov: iov, gen: { reps: iw.reps, rir: iw.rir }, fx: fixedKeys(it.fixed),
+      reps: ipick('reps', iw.reps), rir: ipick('rir', iw.rir), ...vv.val, intensity: '',
+      ov: { ...iov, ...vv.ov }, gen: { reps: iw.reps, rir: iw.rir, ...vv.gen }, fx: fixedKeys(it.fixed),
       noteParts: parts, noteClient: parts.map((p) => p.text).join(' '), noteCoach: it.noteCoach || '', exOv: !!io.exId,
       p: ex ? ex.p : [], s: ex ? ex.s : [], spec: ex ? ex.spec : null, uni: ex ? ex.uni : false,
     };
@@ -207,7 +226,7 @@ export function resolveSession(plan, s, w, lib) {
   const spec = specFor(plan, s, info, lib);
   let ei = 0; let gi = 0;
   // rosso delle modifiche: confronto con la scheda da cui è partita («Nuova scheda dall'ultima»), settimana per settimana;
-  // `b.red` true/false lo mette o lo toglie a mano. La pagina Professionista (scheda «come progettata») usa la chiave 'P'.
+  // `b.red` true/false lo mette o lo toglie a mano. Le Sedute (passo 2, scheda «come progettata») usano la chiave 'P'.
   const bw = plan.showChanges === false || !plan.base || !plan.base.w ? null : plan.base.w[plan._asDesigned ? 'P' : w] || null;
   const rows = s.blocks.map((b) => {
     let r;
@@ -226,10 +245,12 @@ export function resolveSession(plan, s, w, lib) {
   return out;
 }
 
-// ciò che il paziente legge di una riga: se cambia, la riga è «cambiata»
+// ciò che il paziente legge di una riga: se cambia, la riga è «cambiata».
+// Le variabili di vars.js entrano solo se ci sono: le firme delle schede fatte prima restano le stesse.
+const withVars = (r, arr) => { const v = varSig(r); return v ? [...arr, v] : arr; };
 function rowSig(r) {
-  if (r.kind === 'ex') return JSON.stringify([r.name, r.sets, r.reps, r.rest, r.rir, r.noteClient, ...(r.intensity ? [r.intensity] : [])]);
-  if (r.kind === 'group') return JSON.stringify([r.sets, r.rest, r.noteClient, r.items.map((it) => [it.name, it.reps, it.rir, it.noteClient])]);
+  if (r.kind === 'ex') return JSON.stringify(withVars(r, [r.name, r.sets, r.reps, r.rest, r.rir, r.noteClient, ...(r.intensity ? [r.intensity] : [])]));
+  if (r.kind === 'group') return JSON.stringify([r.sets, r.rest, r.noteClient, r.items.map((it) => withVars(it, [it.name, it.reps, it.rir, it.noteClient]))]);
   return JSON.stringify([r.title, r.body, r.vis]);
 }
 // fotografia di una scheda per il rosso della scheda che parte da lei: per ogni settimana (e 'P' = come progettata) blocco → firma
@@ -294,13 +315,15 @@ export const volOf = (v, params) => (params.countMode === 'diretto' ? v.direct :
 
 // ---------- durata stimata ----------
 const avg = (r) => (r[0] + r[1]) / 2;
+// con il tempo esecutivo una ripetizione dura quanto dice il tempo; serie di riscaldamento e tecniche aggiungono qualche minuto
+const secPerRep = (r, params) => (r.tempo ? tempoSec(r.tempo) : params.secPerRep);
 export function sessionMinutes(rows, params) {
   let sec = 0;
   for (const r of rows) {
     if (r.kind === 'ex' && r.cardio) sec += r.sets * avg(r.reps) * 60 + params.setupSec;
-    else if (r.kind === 'ex') sec += r.sets * (avg(r.reps) * params.secPerRep + avg(r.rest)) + params.setupSec;
+    else if (r.kind === 'ex') sec += r.sets * (avg(r.reps) * secPerRep(r, params) + avg(r.rest)) + params.setupSec + (r.warm ? r.warm * 60 : 0) + techSec(r.tech, r.sets);
     else if (r.kind === 'group') {
-      const per = r.items.reduce((a, it) => a + avg(it.reps) * params.secPerRep + 10, 0);
+      const per = r.items.reduce((a, it) => a + avg(it.reps) * secPerRep(it, params) + 10, 0);
       sec += r.sets * (per + avg(r.rest)) + params.setupSec * r.items.length;
     }
   }
@@ -480,19 +503,19 @@ export function reduce(plan, a) {
     case 'group.make': { // raggruppa il blocco con il successivo in una superserie
       const f = findBlock(p, a.id); if (!f || f.block.type !== 'ex') return p; const next = f.session.blocks[f.bi + 1];
       if (!next || next.type !== 'ex') return p;
-      const mk = (b) => ({ id: uid('i'), exId: b.exId, exId2: b.exId2, role: b.role, noteClient: b.noteClient || '', noteCoach: b.noteCoach || '', over: {} });
+      const mk = (b) => ({ id: uid('i'), exId: b.exId, exId2: b.exId2, role: b.role, load: b.load, tempo: b.tempo, noteClient: b.noteClient || '', noteCoach: b.noteCoach || '', over: {} });
       const g = { id: uid('b'), type: 'group', kind: 'superset', sets: f.block.sets, role: f.block.role, noteClient: '', noteCoach: '', items: [mk(f.block), mk(next)], over: {} };
       f.session.blocks.splice(f.bi, 2, g); return p;
     }
     case 'group.ungroup': { const f = findBlock(p, a.id); if (!f || f.block.type !== 'group') return p;
-      const exs = f.block.items.map((it) => ({ id: uid('b'), type: 'ex', exId: it.exId, exId2: it.exId2, role: it.role, sets: f.block.sets, noteClient: it.noteClient || '', noteCoach: it.noteCoach || '', over: {}, weekNote: {} }));
+      const exs = f.block.items.map((it) => ({ id: uid('b'), type: 'ex', exId: it.exId, exId2: it.exId2, role: it.role, sets: f.block.sets, load: it.load, tempo: it.tempo, noteClient: it.noteClient || '', noteCoach: it.noteCoach || '', over: {}, weekNote: {} }));
       f.session.blocks.splice(f.bi, 1, ...exs); return p; }
     case 'profile.wave': { if (a.id === 'cardio' && !p.profiles.some((x) => x.id === 'cardio')) p.profiles.push(clone(CARDIO)); const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.waves[a.week][a.field] = a.value; return p; }
     case 'profile.add': { const src = profilesOf(p).find((x) => x.id === a.from) || p.profiles[0]; const np = { ...clone(src), id: uid('prof'), name: a.name || `${src.name} (copia)` }; p.profiles.push(np); return p; }
     case 'profile.rename': { if (a.id === 'cardio' && !p.profiles.some((x) => x.id === 'cardio')) p.profiles.push(clone(CARDIO)); const pr = p.profiles.find((x) => x.id === a.id); if (pr) pr.name = a.name; return p; }
     case 'profile.del': { const used = JSON.stringify(p.sessions).includes(`"role":"${a.id}"`); if (used || p.profiles.length <= 1) return p; p.profiles = p.profiles.filter((x) => x.id !== a.id); return p; }
-    case 'regen': { // ripristina tutte le eccezioni numeriche (torna ai valori del motore); a.fixed = toglie anche i valori «per tutte le settimane»
-      const clean = (o) => { if (!o) return; if (o.over) { for (const w of Object.keys(o.over)) { for (const k of ['sets', 'reps', 'rest', 'rir']) delete o.over[w][k]; if (!Object.keys(o.over[w]).length) delete o.over[w]; } } if (a.fixed) delete o.fixed; };
+    case 'regen': { // ripristina tutti i valori scritti in una scheda sola (torna ai valori del motore); a.fixed = toglie anche reps, recupero e RIR «per tutte le schede»
+      const clean = (o) => { if (!o) return; if (o.over) { for (const w of Object.keys(o.over)) { for (const k of OVER_VALUES) delete o.over[w][k]; if (!Object.keys(o.over[w]).length) delete o.over[w]; } } if (a.fixed) delete o.fixed; };
       for (const s of p.sessions) for (const b of s.blocks) { clean(b); if (b.items) b.items.forEach(clean); }
       return p;
     }
@@ -502,10 +525,12 @@ export function reduce(plan, a) {
   }
 }
 
+// valori che si possono scrivere in una scheda sola (oltre all'esercizio diverso e alle note automatiche nascoste)
+const OVER_VALUES = ['sets', 'reps', 'rest', 'rir', ...VAR_KEYS];
 export function countOverrides(plan) {
   let n = 0;
   for (const s of plan.sessions) for (const b of s.blocks) {
-    const scan = (o) => { if (!o || !o.over) return; for (const w of Object.keys(o.over)) for (const k of ['sets', 'reps', 'rest', 'rir']) if (o.over[w][k] !== undefined) n++; };
+    const scan = (o) => { if (!o || !o.over) return; for (const w of Object.keys(o.over)) for (const k of OVER_VALUES) if (o.over[w][k] !== undefined) n++; };
     scan(b); if (b.items) b.items.forEach(scan);
   }
   return n;

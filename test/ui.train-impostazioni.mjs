@@ -47,7 +47,8 @@ await page.fill('input[placeholder="es. Mario"]', 'Mario');
 await page.selectOption('[data-setup] [data-auto-f="goal"]', 'forza');
 await page.locator('[data-setup] .seg button:text-is("4")').first().click();
 await page.click('[data-auto-create]');
-await page.waitForSelector('[data-view=pro]'); await T(900);
+await page.waitForSelector('[data-view=program]'); await T(900); // un programma nuovo si apre dal passo 1 · Programma
+ok((await page.locator('[data-step].on').getAttribute('data-step')) === 'program' && (await page.locator('[data-settings] [data-level]').count()) === 1, 'C0. il programma nuovo si apre dal passo 1, con le impostazioni (livello, scala, scarico)');
 let P = await plans();
 ok(P.length === 1 && P[0].draft && P[0].protocolId === 'auto' && P[0].auto.goal === 'forza' && P[0].auto.days === 4, `C. «Crea la scheda»: una scheda in sospeso con i parametri scelti (${P.length}, ${P[0] && P[0].auto && P[0].auto.goal}, ${P[0] && P[0].auto && P[0].auto.days} giorni)`);
 // ricreandola dalle impostazioni non nasce un'altra bozza
@@ -55,7 +56,7 @@ await page.click('[data-home]'); await page.waitForSelector('.home');
 await page.fill('input[placeholder="es. Rossi"]', 'Rossi');
 await page.fill('input[placeholder="es. Mario"]', 'Mario');
 await page.click('[data-auto-create]'); // anche a riquadro chiuso
-await page.waitForSelector('[data-view=pro]'); await T(900);
+await page.waitForSelector('[data-view=program]'); await T(900);
 P = await plans();
 ok(P.length === 1, `D. creata di nuovo per lo stesso paziente: sempre una sola bozza (${P.length})`);
 // «Salva come protocollo» è un pulsante visibile

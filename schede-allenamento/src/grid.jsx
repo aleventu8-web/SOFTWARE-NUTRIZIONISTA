@@ -1,4 +1,5 @@
-// Le sedute come un foglio di calcolo (1/12/2026): le celle Esercizio, Serie, Reps, Recupero e RIR/RPE di una seduta formano una griglia.
+// Le sedute come un foglio di calcolo (1/12/2026): le celle Esercizio, Serie, Reps, Carico, Recupero e RIR/RPE di una seduta formano
+// una griglia, nello stesso ordine delle schede in Excel (Esercizio, Serie, Ripetizioni, Peso, Pausa).
 // Si selezionano più celle trascinando o con Maiusc+clic, si copiano (Ctrl+C, testo con tabulazioni come Excel) e si incolla
 // (Ctrl+V) un blocco copiato da Excel, Fogli Google o da un'altra seduta: parte dalla cella in alto a sinistra della selezione,
 // e un solo valore incollato su più celle le riempie tutte. Frecce su/giù e Invio passano alla cella sopra o sotto.
@@ -6,7 +7,6 @@
 // incollato all'azione da applicare, o null se non valido). Le azioni di un incolla diventano UNA sola modifica (annulla in un passo).
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 
-export const COLS = ['Esercizio', 'Serie', 'Reps', 'Recupero', 'RIR'];
 const GridCtx = createContext(null);
 const keyOf = (s, r, c) => `${s}|${r}|${c}`;
 const norm = (sel) => sel && { s: sel.s, r0: Math.min(sel.ar, sel.br), r1: Math.max(sel.ar, sel.br), c0: Math.min(sel.ac, sel.bc), c1: Math.max(sel.ac, sel.bc) };

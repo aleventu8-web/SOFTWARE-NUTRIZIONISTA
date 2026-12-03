@@ -107,6 +107,7 @@ ok((await plans()).length === 1, 'D2. e la parte allenamento non lo riscrive dop
 await page.locator('[data-plans="train"] .pl-open').first().click();
 await fh.locator('.topbar').waitFor({ timeout: 15000 });
 const before = JSON.stringify((await plans())[0]);
+await fh.locator('[data-step="program"]').click(); // la data del programma è nel passo 1
 await fh.locator('input[aria-label="Data del programma"]').fill('2025-01-15');
 await page.waitForFunction(() => JSON.parse(localStorage.getItem('schede.v1.plans') || '[]').some((x) => x.draft));
 ok(true, 'E. modificando il programma salvato torna in sospeso');

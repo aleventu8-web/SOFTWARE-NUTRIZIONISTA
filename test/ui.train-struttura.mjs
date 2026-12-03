@@ -55,11 +55,12 @@ await page.fill('.home-search input', '');
 
 // ---------- 2. nuovo programma
 await page.locator('ul.pgrid > li.pcard[data-proto]').nth(2).locator('button:has-text("Usa questo protocollo")').click();
-await page.waitForSelector('[data-view=pro]');
+await page.waitForSelector('[data-view=program]');
 const top = await page.locator('.topbar').innerText();
-ok(['Professionista', 'Paziente', 'Schede', 'PDF paziente', 'Salva programma'].every((w) => top.includes(w)), 'G. barra in alto: tre viste, «Salva programma» e PDF paziente');
-ok((await page.locator('.doc-title').innerText()).includes('Programma di allenamento') && (await page.locator('.pat').count()) === 1, 'H. documento con titolo, paziente e data');
-ok((await page.locator('.gp').count()) === 2 && (await page.locator('.gp-b').count()) === 0, 'I. «Schede e durata» e «Parte generale» chiuse di default');
+const steps = await page.locator('[data-step]').allInnerTexts();
+ok(['PDF paziente', 'Salva programma'].every((w) => top.includes(w)) && steps.length === 4 && ['Programma', 'Sedute', 'Progressione', 'Consegna'].every((w, i) => steps[i].includes(w)), 'G. barra in alto con «Salva programma» e PDF paziente; sotto i quattro passi');
+ok((await page.locator('[data-step-head=program]').innerText()).includes('Programma') && (await page.locator('.pat').count()) === 1 && (await page.locator('[data-settings]').count()) === 1, 'H. un programma nuovo si apre dal passo 1: paziente e data, schede e durata, impostazioni');
+ok((await page.locator('.gp').count()) === 2 && (await page.locator('[data-gp] .gp-b').count()) === 0 && (await page.locator('[data-prog] .prog-r').count()) === 7, 'I. «Schede e durata» aperta, «Parte generale» chiusa');
 await page.locator('[data-gp] .gp-h').click();
 ok((await page.locator('.gb .gb-in').first().inputValue()).includes('Principi'), 'L. «Parte generale» si apre con i testi');
 const nH2 = await page.locator('.gb[data-kind=h2]').count();
@@ -85,13 +86,18 @@ await page.click('[data-gen-add=pb]'); await T(200);
 for (let k = 0; k < 3; k++) { await page.locator('.gb[data-kind=pb]').hover(); await page.locator('.gb[data-kind=pb] [aria-label="Sposta su"]').click(); await T(150); }
 ok((await page.locator('.gb').nth(nGb - 1).getAttribute('data-kind')) === 'pb' && (await page.locator('.gb[data-kind=pb] .gb-pb').count()) === 1, 'L8. «Nuova pagina» si aggiunge e si sposta su, subito prima della nota');
 await page.locator('[data-gp] .gp-h').click();
-ok((await page.locator('.side .tabs').count()) === 0 && (await page.locator('.side-sec[data-sec=volume]').count()) === 1 && (await page.locator('.side-sec[data-sec=prog]').count()) === 1 && (await page.locator('.side-sec[data-sec=adv]').count()) === 1, 'M. colonna laterale senza schede: Volume, Progressione, Avanzate');
-ok((await page.locator('.adv-b').count()) === 0, 'N. «Avanzate» è chiuso');
+ok((await page.locator('.side-sec[data-sec=important]').count()) === 1 && (await page.locator('.side-sec[data-sec=volume]').count()) === 1 && (await page.locator('.side-sec[data-sec=adv]').count()) === 0, 'M. colonna laterale: note importanti e volume (le impostazioni sono nel passo 1)');
+ok((await page.locator('[data-settings] .set-grid.adv').count()) === 0, 'N. impostazioni avanzate chiuse');
+await page.click('[data-adv]'); await T(200);
+ok((await page.locator('[data-settings] .set-grid.adv .tlist li').count()) >= 10, 'N2. si aprono: conteggio del volume, fasce per muscolo, stima della durata');
+await page.click('[data-adv]'); await T(200);
 await T(900);
 let pl = await plans();
 ok(pl.length === 1 && pl[0].client.surname === 'Verdi', 'O. la scheda si salva da sola');
 
-// ---------- 3. valori scritti per tutte le settimane
+// ---------- 3. passo 2 · Sedute: valori scritti per tutte le settimane
+await page.click('[data-step-next]'); // «Avanti: 2 · Sedute»
+await page.waitForSelector('[data-view=pro]');
 const row0 = () => page.locator('[data-view=pro] .row').first();
 let reps = row0().locator('.c-reps input');
 await reps.click(); await reps.fill('12-15'); await reps.press('Enter'); await T(500);
@@ -105,25 +111,28 @@ await page.locator('.mi:has-text("Esercizio")').first().click();
 await page.getByLabel('Cerca esercizio').fill('camminata su tapis roulant inclinato');
 await page.keyboard.press('Enter'); await T(400);
 const rowC = page.locator('[data-view=pro] .sess').first().locator('.row').last();
-ok((await rowC.locator('.rolesel').inputValue()) === 'cardio' && (await rowC.locator('.c-reps input').inputValue()) === '20 min' && (await rowC.locator('.c-rest .dash').count()) === 1 && (await rowC.locator('.c-rir .dash').count()) === 1, 'AC1. cardio: tipo Cardio, durata «20 min», niente recupero né RIR');
+await rowC.locator('[data-ex-more]').click(); await T(200);
+ok((await rowC.locator('.exd-type').inputValue()) === 'cardio' && (await rowC.locator('.c-reps input').inputValue()) === '20 min' && (await rowC.locator('.c-rest .dash').count()) === 1 && (await rowC.locator('.c-rir .dash').count()) === 1, 'AC1. cardio: tipo Cardio (nei dettagli), durata «20 min», niente recupero né RIR');
 const dur = rowC.locator('.c-reps input');
 await dur.click(); await dur.fill('30'); await dur.press('Enter');
-await rowC.locator('[data-intensity]').fill('pendenza 10%, 5,5 km/h'); await rowC.locator('[data-intensity]').press('Enter'); await T(900);
+const altre = rowC.locator('[aria-label="Altre indicazioni del cardio"]');
+await altre.fill('pendenza 10%, 5,5 km/h'); await altre.press('Enter'); await T(900);
 const bc = (await plans())[0].sessions[0].blocks.at(-1);
 ok(bc.role === 'cardio' && bc.sets === 1 && JSON.stringify(bc.fixed.reps) === '[30,30]' && bc.intensity === 'pendenza 10%, 5,5 km/h', 'AC2. salvati 30 minuti per tutte le settimane e l’intensità');
-await page.locator('.seg button:has-text("Paziente")').click(); await T(500);
+await page.click('[data-step="patient"]'); await T(500);
 const cv = await page.locator('.pd-t').first().innerText();
-ok(cv.includes('30 min') && cv.includes('pendenza 10%, 5,5 km/h'), 'AC3. vista Paziente: «30 min» e l’intensità sotto il nome');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
+ok(cv.includes('30 min') && cv.includes('pendenza 10%, 5,5 km/h'), 'AC3. Consegna: «30 min» e l’intensità sotto il nome');
+await page.click('[data-step="pro"]'); await T(400);
 const sets = row0().locator('.c-sets input');
 const s0 = Number(await sets.inputValue());
 await sets.click(); await sets.fill(String(s0 + 1)); await sets.press('Enter'); await T(500);
 ok(Number(await row0().locator('.c-sets input').inputValue()) === s0 + 1, 'R. serie di partenza cambiate');
 
-// ---------- 4. Schede
-await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(600);
-ok((await page.locator('.matrix').count()) === 1 && (await page.locator('.weekbar .wk[data-wk]').count()) === 7 && (await page.locator('[data-wk-add]').count()) === 1, 'S. panoramica con 6 schede, scarico e «+ Scheda»');
-ok(((await page.locator('.mx').first().locator('tbody tr').first().innerText()).match(/12–15/g) || []).length >= 7, 'T. le ripetizioni scritte valgono in tutte le schede');
+// ---------- 4. passo 3 · Progressione
+await page.click('[data-step="weeks"]'); await T(600);
+ok((await page.locator('[data-ptable]').count()) === 1 && (await page.locator('.weekbar .wk[data-wk]').count()) === 7 && (await page.locator('[data-wk-add]').count()) === 1 && (await page.locator('.side').count()) === 0, 'S. tabella di tutte le schede (a tutta larghezza), 6 schede, scarico e «+ Scheda»');
+const tds = await page.locator('.pt').first().locator('tbody tr').first().locator('td').allInnerTexts();
+ok(tds.length === 7 && tds.every((x) => /12–15/.test(x)), 'T. le ripetizioni scritte valgono in tutte le schede (' + tds.map((x) => x.split('\n')[0]).join(' | ') + ')');
 ok((await page.locator('[data-wk="1"]').innerText()).includes('4 sett.'), 'T2. ogni scheda mostra la durata (di partenza 4 settimane)');
 await page.locator('[data-wk="3"]').click(); await T(500);
 ok(/solo scheda 3/i.test(await page.locator('.wkhint').innerText()) && (await page.locator('[data-phase-head="3"]').count()) === 1, 'U. la scheda aperta ha nome e durata in alto e spiega che si cambia solo quella');
@@ -133,14 +142,15 @@ await r3.click(); await r3.fill('6-8'); await r3.press('Enter'); await T(400);
 ok((await page.locator('[data-view=weeks] .row').first().locator('.c-reps .cell.ov').count()) === 1, 'Z. una modifica di una sola scheda ha il puntino arancione');
 await page.locator('[data-wk="4"]').click(); await T(400);
 ok(['12–15', '12-15'].includes(await page.locator('[data-view=weeks] .row').first().locator('.c-reps input').inputValue()), 'AA. le altre schede non cambiano');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
-ok(['12–15', '12-15'].includes(await row0().locator('.c-reps input').inputValue()) && (await row0().innerText()).includes('modificato in S3'), 'AB. Professionista mostra il programma come progettato e segnala la scheda modificata');
+await page.click('[data-step="pro"]'); await T(400);
+const manoT = (await row0().locator('.chip.ovc').count()) ? await row0().locator('.chip.ovc').first().getAttribute('title') : '';
+ok(['12–15', '12-15'].includes(await row0().locator('.c-reps input').inputValue()) && /a mano in/.test(await row0().innerText()) && /S3/.test(manoT), 'AB. Sedute mostra il programma come progettato e segnala le schede modificate a mano (' + manoT + ')');
 await row0().locator('.c-reps .fxdot').click(); await T(400);
 ok((await row0().locator('.c-reps .cell.fx').count()) === 0, 'AC. un clic sul puntino verde torna al valore del tipo di esercizio');
 
-// ---------- 4b. schede e durata
-await page.click('[data-prog-toggle]'); await T(300);
-ok((await page.locator('[data-prog] .prog-r').count()) === 7 && /6 schede \+ scarico/.test(await page.locator('[data-prog-hint]').innerText()), 'PR1. «Schede e durata»: 6 schede + scarico, anche nel riassunto della colonna a destra');
+// ---------- 4b. schede e durata (passo 1)
+await page.click('[data-step="program"]'); await T(300);
+ok((await page.locator('[data-prog] .prog-r').count()) === 7 && /6 schede \+ scarico/.test(await page.locator('[data-prog-sum]').innerText()), 'PR1. «Schede e durata»: 6 schede + scarico, anche nel riassunto');
 await page.locator('[data-phase="1"] .dur-n').fill('2'); await page.locator('[data-phase="1"] .dur-n').press('Enter');
 await page.locator('[data-phase="1"] .dur-u').selectOption('m'); await T(300);
 await page.locator('[data-phase="2"] .prog-name').fill('Fase di forza'); await page.locator('[data-phase="2"] .prog-name').press('Enter'); await T(300);
@@ -157,19 +167,19 @@ ok((await page.locator('.modal:has-text("Togliere")').count()) === 1, 'PR6. se l
 await page.locator('.modal .btn:has-text("Annulla")').first().click(); await T(300);
 ok((await page.locator('[data-prog] .prog-r').count()) === 7, 'PR7. annullando resta');
 await page.locator('[data-prog] .seg button:has-text("Settimana per settimana")').click(); await T(300);
-ok((await page.locator('[data-phase="3"] .prog-name').getAttribute('placeholder')) === 'Settimana 3' && (await page.locator('[data-prog] .dur').count()) === 0 && (await page.locator('[data-tour="e-view"] button:has-text("Settimane")').count()) === 1, 'PR8. «Settimana per settimana»: Settimana 1, 2… di una settimana, pagina «Settimane»');
+ok((await page.locator('[data-phase="3"] .prog-name').getAttribute('placeholder')) === 'Settimana 3' && (await page.locator('[data-prog] .dur').count()) === 0 && /settimana per settimana/.test(await page.locator('[data-step="weeks"]').innerText()), 'PR8. «Settimana per settimana»: Settimana 1, 2… di una settimana, progressione «settimana per settimana»');
 await page.locator('[data-prog] .seg button:has-text("In schede")').click(); await T(300);
 ok((await page.locator('[data-phase="1"] .dur-u').inputValue()) === 'm', 'PR9. tornando alle schede le durate scritte ricompaiono');
 await page.click('[data-prog-pdf]'); await T(300);
-await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(400);
+await page.click('[data-step="weeks"]'); await T(400);
 await page.locator('[data-wk="1"]').click(); await T(300);
 ok((await page.locator('[data-log-week] option').count()) === 9, 'PR10. in una scheda di 2 mesi i carichi si scrivono settimana per settimana (9 settimane)');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
+await page.click('[data-step="pro"]'); await T(300);
 
-// ---------- 5. Paziente e PDF
-await page.locator('.seg button:has-text("Paziente")').click(); await T(600);
-ok((await page.locator('.client-opts').innerText()).includes('Vista paziente') && (await page.locator('.cs').count()) === 1, 'AD. vista paziente');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
+// ---------- 5. Consegna e PDF
+await page.click('[data-step="patient"]'); await T(600);
+ok(/cosa consegni/i.test(await page.locator('.client-opts').innerText()) && (await page.locator('.cs').count()) === 1, 'AD. passo 4 · Consegna');
+await page.click('[data-step="pro"]'); await T(300);
 const [dl] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-topbar-pdf]')]);
 ok(/^ALLENAMENTO - VERDI ANNA - \d{4} \d{2}\.pdf$/.test(dl.suggestedFilename()) && /\.pdf$/.test(dl.suggestedFilename()), 'AE. PDF dalla barra in alto: ' + dl.suggestedFilename());
 const pdfAll = path.join(out, 'train-parte-generale.pdf');
@@ -182,8 +192,8 @@ ok(/borraccia/.test(pgNote.split('\n').find((l) => l.trim()) || ''), 'AE2c. «Nu
 const pgPr = pagesAll.find((x) => /PRINCIPI DELL'ALLENAMENTO/.test(x)) || '';
 ok(/Progressione/.test(pgPr), 'AE2d. un titolo resta sulla stessa pagina del suo primo testo');
 ok(/2 mesi · dal 4 gen 2027 al 3 mar 2027/.test(txtAll) && /4 settimane · dal 4 mar 2027 al 31 mar 2027/.test(txtAll), 'AE2b. con «Mostra durata e date» il PDF le scrive sotto ogni scheda');
-// vista Paziente a pagine A4: stesse pagine del PDF, ogni scheda sulla stessa pagina
-await page.locator('.seg button:has-text("Paziente")').click(); await page.waitForSelector('.pg-sheet'); await page.evaluate(() => document.fonts.ready); await T(400);
+// Consegna a pagine A4: stesse pagine del PDF, ogni scheda sulla stessa pagina
+await page.click('[data-step="patient"]'); await page.waitForSelector('.pg-sheet'); await page.evaluate(() => document.fonts.ready); await T(400);
 const vp = await page.evaluate(() => {
   const sheets = [...document.querySelectorAll('.pg-sheet')].map((s) => s.getBoundingClientRect());
   const at = (el) => sheets.findIndex((r) => el.getBoundingClientRect().top >= r.top - 1 && el.getBoundingClientRect().top < r.bottom);
@@ -193,7 +203,7 @@ ok(vp.n === pagesAll.filter((x) => x.trim()).length, `AE7. vista Paziente a pagi
 const badPg = [...vp.wk, ...vp.h2].filter(([t, i]) => !(pagesAll[i] || '').includes(t));
 ok(badPg.length === 0, 'AE8. ogni scheda e ogni titolo sono sulla stessa pagina della vista e del PDF' + (badPg.length ? ': ' + badPg.map((x) => x.join('@')).join(', ') : ''));
 ok((await page.locator('.pg-foot').first().innerText()).includes('VERDI') || (await page.locator('.pg-foot').first().innerText()).includes('Verdi'), 'AE9. piè di pagina con il nome, come nel PDF');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
+await page.click('[data-step="pro"]'); await T(300);
 await page.click('[data-pdf-weeks]'); await T(200);
 const [dlW] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.locator('.menu .mi:has-text("Solo scheda 3")').click()]);
 ok(/^ALLENAMENTO - VERDI ANNA - \d{4} \d{2} - SCHEDA 3\.pdf$/.test(dlW.suggestedFilename()), 'AE3. PDF di una scheda sola, col numero nel nome: ' + dlW.suggestedFilename());
@@ -212,7 +222,7 @@ const first = page.locator('ul.pgrid > li.pcard[data-proto]').first();
 const pid = await first.getAttribute('data-proto');
 await first.locator('[data-edit-proto]').click();
 await page.waitForSelector('.proto-banner');
-ok((await page.locator('[data-save-proto]').isDisabled()) && (await page.locator('[data-topbar-pdf]').count()) === 0 && (await page.locator('.seg button:has-text("Paziente")').count()) === 0, 'AF. in modifica protocollo: «Salva» spento, niente PDF, niente vista Paziente');
+ok((await page.locator('[data-save-proto]').isDisabled()) && (await page.locator('[data-topbar-pdf]').count()) === 0 && (await page.locator('[data-step]').count()) === 3 && (await page.locator('[data-step="patient"]').count()) === 0, 'AF. in modifica protocollo: «Salva» spento, niente PDF, tre passi (niente Consegna)');
 ok((await page.locator('[data-important]').count()) === 0, 'AF2. in modifica protocollo non c\'è la cella «Note importanti» (è della scheda di un paziente)');
 const nPlans = (await plans()).length;
 let r = row0().locator('.c-reps input');
@@ -234,7 +244,7 @@ ok((await page.locator('.home').count()) === 1 && JSON.stringify(((await prots()
 await page.fill('input[placeholder="es. Rossi"]', 'Bianchi');
 await page.fill('input[placeholder="es. Mario"]', 'Luca');
 await page.locator(`li.pcard[data-proto="${pid}"] button:has-text("Usa questo protocollo")`).click();
-await page.waitForSelector('[data-view=pro]'); await T(900);
+await page.waitForSelector('[data-view=program]'); await T(900);
 pl = await plans();
 ok(pl.length === 2 && JSON.stringify(((pl.find((p) => p.client.surname === 'Bianchi') || { sessions: [{ blocks: [{}] }] }).sessions[0].blocks[0].fixed || {}).reps) === '[15,20]', 'AN. il nuovo programma parte dal protocollo modificato');
 await page.click('[data-home]'); await page.waitForSelector('.home');
@@ -247,12 +257,13 @@ let vv = (await plans()).find((x) => x.client.surname === 'Verdi');
 ok((await plans()).length === 2 && (await page.locator('[data-phase-head="4"]').count()) === 1, 'AP. «Passa alla prossima scheda» riapre lo stesso programma sulla scheda 4 (dopo la 3, l\'ultima esportata)');
 ok(vv.sent && vv.sent['3'] && vv.sent['2'] && !vv.sent['1'] && vv.clientView.weeks === '4' && /PDF paziente · Scheda 4/.test(await page.locator('[data-topbar-pdf]').innerText()), 'AP1. le schede esportate sono segnate «inviata»; il PDF paziente ora è della scheda 4');
 await page.click('[data-to-program]'); await T(500);
-ok((await page.locator('[data-view=pro]').count()) === 1 && /Scheda 3 inviata il .* · prossima: scheda 4/.test(await page.locator('[data-prog-progress]').innerText()), 'AP2. «‹ Programma» torna a «Schede e durata», che dice a che punto si è: ' + (await page.locator('[data-prog-progress]').innerText()));
+ok((await page.locator('[data-view=program]').count()) === 1 && /Scheda 3 inviata il .* · prossima: scheda 4/.test(await page.locator('[data-prog-progress]').innerText()), 'AP2. «‹ Programma» torna a «Schede e durata» (passo 1), che dice a che punto si è: ' + (await page.locator('[data-prog-progress]').innerText()));
 ok((await page.locator('[data-sent="3"].on').count()) === 1 && (await page.locator('[data-sent="1"].on').count()) === 0, 'AP3. ogni scheda dice se è stata inviata');
 await page.click('[data-nav-back]'); await T(400);
 ok((await page.locator('[data-phase-head="4"]').count()) === 1, 'AP4. «Indietro» riporta alla scheda di prima');
 await page.click('[data-nav-back]'); await T(400);
-ok((await page.locator('[data-view=pro]').count()) === 1 && (await page.locator('[data-nav-back]').isDisabled()), 'AP5. e ancora indietro fino alla pagina Professionista');
+ok((await page.locator('[data-view=pro]').count()) === 1 && (await page.locator('[data-nav-back]').isDisabled()), 'AP5. e ancora indietro fino alle sedute');
+await page.click('[data-step="program"]'); await T(300);
 await page.click('[data-phase-open="5"]'); await T(400);
 ok((await page.locator('[data-phase-head="5"]').count()) === 1, 'AP6. da «Schede e durata» si apre una scheda con «Apri»');
 // programma nuovo copiato da questo (con il rosso): dal menu della cartella
@@ -276,17 +287,20 @@ ok(sideSecs[0] === 'important' && sideSecs.includes('volume'), 'AU. «Note impor
 ok((await page.locator('[data-important-text]').inputValue()) === '', 'AV. all\'inizio è vuota');
 await page.locator('[data-important-text]').click();
 await page.locator('[data-important-text]').fill(NOTE);
-await page.locator('.doc-title').click(); // si esce dal campo: la nota si salva
+await page.locator('[data-step-head] h1').click(); // si esce dal campo: la nota si salva
 await T(900);
 const bianchi = (await plans()).find((x) => x.copyOfLast && x.draft); // il programma aperto
 ok(bianchi && bianchi.important === NOTE, 'AW. la nota si salva nel programma del paziente');
 ok((await page.locator('[data-important].filled').count()) === 1, 'AX. la cella cambia aspetto quando è compilata');
-// resta anche dopo aver cambiato vista e riaperto la scheda
-await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(500);
-ok((await page.locator('[data-important-text]').inputValue()) === NOTE, 'AY. la nota si vede anche nella vista Schede');
-await page.locator('.seg button:has-text("Paziente")').click(); await T(600);
-ok(!(await page.locator('body').innerText()).includes('Ernia L5-S1'), 'AZ. nella vista Paziente la nota non compare');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
+// resta anche cambiando passo
+await page.click('[data-step="weeks"]'); await T(500);
+if ((await page.locator('[data-ptable]').count()) === 0) { await page.click('[data-wk-map]'); await T(300); }
+ok((await page.locator('[data-important-banner]').innerText()).includes('Ernia L5-S1'), 'AY. nella tabella della progressione (senza colonna a destra) la nota resta in vista');
+await page.locator('[data-wk="2"]').click(); await T(400);
+ok((await page.locator('[data-important-text]').inputValue()) === NOTE, 'AY2. e nella colonna a destra di una scheda');
+await page.click('[data-step="patient"]'); await T(600);
+ok(!(await page.locator('body').innerText()).includes('Ernia L5-S1'), 'AZ. nella Consegna la nota non compare');
+await page.click('[data-step="pro"]'); await T(400);
 const [dlI] = await Promise.all([page.waitForEvent('download', { timeout: 20000 }), page.click('[data-topbar-pdf]')]);
 const pdfI = path.join(out, 'train-note-importanti.pdf');
 await dlI.saveAs(pdfI);
@@ -297,15 +311,16 @@ ok(!JSON.stringify(await prots()).includes('Ernia'), 'BB. la nota non finisce ne
 // ---------- 8. telefono: nessuno sbordamento laterale
 await page.setViewportSize({ width: 390, height: 844 }); await T(400);
 const over = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-ok((await over()) <= 0, 'AQ. Professionista su telefono senza sbordamenti');
-await page.locator('[data-tour="e-view"] button:has-text("Schede")').click(); await T(400);
+ok((await over()) <= 0, 'AQ. Sedute su telefono senza sbordamenti');
+await page.click('[data-step="weeks"]'); await T(400);
 await page.locator('[data-wk="2"]').click(); await T(400);
-ok((await over()) <= 0, 'AR. Schede su telefono senza sbordamenti');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(400);
-await page.click('[data-prog-toggle]'); await T(300);
+ok((await over()) <= 0, 'AR. una scheda su telefono senza sbordamenti');
+await page.click('[data-wk-map]'); await T(400);
+ok((await over()) <= 0, 'AR1. la tabella della progressione su telefono scorre dentro il suo riquadro');
+await page.click('[data-step="program"]'); await T(300);
 ok((await over()) <= 0, 'AR2. «Schede e durata» su telefono senza sbordamenti');
-await page.locator('.seg button:has-text("Paziente")').click(); await T(500);
-ok((await over()) <= 0, 'AS. vista Paziente su telefono senza sbordamenti');
+await page.click('[data-step="patient"]'); await T(500);
+ok((await over()) <= 0, 'AS. Consegna su telefono senza sbordamenti');
 
 ok(errors.length === 0, 'AT. nessun errore in console');
 errors.length && console.log(errors);

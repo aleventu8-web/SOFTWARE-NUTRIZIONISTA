@@ -3,7 +3,8 @@ import { useState, useEffect } from 'react';
 import { tourSeen } from '../Tour.jsx';
 import { EMBED } from '../embed.js';
 
-// quale guida spetta alla schermata che si sta vedendo
+// quale guida spetta alla schermata che si sta vedendo: nel programma aperto «editor» spiega i quattro passi (al passo 1 o 2),
+// «weeks» la progressione (passo 3), «client» la consegna (passo 4)
 export const tourKeyOf = ({ showEx, plan, view, ctxPatient }) => (showEx ? 'exercises' : plan ? (view === 'patient' ? 'client' : view === 'weeks' ? 'weeks' : 'editor') : (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home'));
 
 // restituisce [guida aperta (o null), per aprirla o chiuderla]

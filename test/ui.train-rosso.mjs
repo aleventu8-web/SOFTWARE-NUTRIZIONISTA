@@ -41,6 +41,8 @@ await page.waitForSelector('.home');
 await page.fill('input[placeholder="es. Rossi"]', 'Bianchi');
 await page.fill('input[placeholder="es. Mario"]', 'Luca');
 await page.locator('ul.pgrid > li.pcard[data-proto]').nth(2).locator('button:has-text("Usa questo protocollo")').click();
+await page.waitForSelector('[data-view=program]'); // un programma nuovo si apre dal passo 1
+await page.click('[data-step="pro"]');
 await page.waitForSelector('[data-view=pro]'); await T(900);
 ok((await page.locator('[data-changes-card]').count()) === 0 && (await page.locator('.chgw.chg').count()) === 0, 'A. scheda nuova da protocollo: niente rosso');
 await page.click('[data-settle]'); await T(600);
@@ -62,11 +64,11 @@ const row2 = page.locator('[data-view=pro] .chgw').nth(2);
 await row2.locator('button[aria-label="Altre azioni"], button[aria-label="Azioni gruppo"], button[aria-label="Azioni"]').first().click();
 await page.locator('.menu button:has-text("Segna in rosso"), [role=menu] button:has-text("Segna in rosso")').first().click(); await T(400);
 ok((await row2.getAttribute('data-chg')) === 'manual', 'E. «Segna in rosso» su una riga non cambiata');
-// vista Paziente
-await page.locator('.seg button:has-text("Paziente")').click(); await T(800);
+// passo 4 · Consegna
+await page.click('[data-step="patient"]'); await T(800);
 const html = await page.evaluate(() => { const f = document.querySelector('.cs') || document.querySelector('iframe'); return f ? (f.tagName === 'IFRAME' ? f.contentDocument.body.innerHTML : f.innerHTML) : ''; });
-ok(html.includes('pd-legend') && /class="[^"]*chg/.test(html), 'F. vista Paziente: legenda e righe in rosso');
-await page.locator('.seg button:has-text("Professionista")').click(); await T(300);
+ok(html.includes('pd-legend') && /class="[^"]*chg/.test(html), 'F. Consegna: legenda e righe in rosso');
+await page.click('[data-step="pro"]'); await T(300);
 // nascondi il rosso
 await page.click('[data-changes-toggle]'); await T(400);
 ok((await page.locator('.chgw.chg').count()) === 0 && (await page.locator('[data-changes-card]').innerText()).includes('nascosto'), 'G. «Nascondi il rosso» lo toglie dappertutto');

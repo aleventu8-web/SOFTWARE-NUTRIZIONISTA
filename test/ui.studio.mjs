@@ -215,7 +215,7 @@ const schede = await readLS('schede.v1.plans');
 ok(schede[0].client.surname === 'Rossi' && schede[0].client.name === 'Mario', 'F2. la scheda nasce già intestata al paziente scelto (cognome e nome)');
 const frame = page.frames().find((f) => /train\/index/.test(f.url()));
 const dove = await frame.evaluate(() => window.__studioApp.call('where'));
-ok(dove && dove.plan === schede[0].id && dove.view === 'pro' && dove.exercises === false, 'F3. comando «where» dello Studio: scheda aperta, vista Professionista');
+ok(dove && dove.plan === schede[0].id && dove.view === 'program' && dove.exercises === false, 'F3. comando «where» dello Studio: programma nuovo aperto al passo 1 (Programma)');
 await frame.evaluate(() => window.__studioApp.call('exercises'));
 ok((await frame.evaluate(() => window.__studioApp.call('where'))).exercises === true, 'F4. comando «exercises»: si apre il database esercizi');
 await frame.evaluate(() => window.__studioApp.call('flush'));

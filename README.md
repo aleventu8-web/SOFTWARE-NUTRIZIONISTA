@@ -68,11 +68,10 @@ src/
   storage.js     localStorage: chiavi e lettura/scrittura che non falliscono · dates.js e text.js piccoli aiuti
   registry.js    dati caricati all'avvio · styles.css stile
 studio/src/      il programma unico «Studio» (guscio): pazienti, cartelle, anamnesi (anamnesi/), libreria, copie
-schede-allenamento/  la parte allenamento (src/app/: storico, importazioni, comandi dallo Studio)
+schede-allenamento/  la parte allenamento: un programma in quattro passi (Programma, Sedute, Progressione, Consegna; vedi il suo README)
 docs/MAPPA.md    mappa per argomento: file, dati salvati, test, privacy
 tools/
   build.mjs      compilazione (esbuild) · build-studio.mjs programma unico · check.mjs controllo dei nomi · esplora-settimane.mjs prove a mano
-  legacy-excel-import/   come furono ricavati i dati dall'Excel (archivio, non rieseguire)
 test/            test automatici (vedi sotto)
 ```
 

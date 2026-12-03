@@ -4,5 +4,4 @@ dist-cdn/
 test/out/
 data/
 package-lock.json
-tools/legacy-excel-import/
 test/xl.json

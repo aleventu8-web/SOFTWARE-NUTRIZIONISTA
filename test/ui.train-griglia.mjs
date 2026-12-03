@@ -43,6 +43,8 @@ await page.waitForSelector('.home');
 await page.fill('input[placeholder="es. Rossi"]', 'Rossi');
 await page.fill('input[placeholder="es. Mario"]', 'Mario');
 await page.locator('.pcard', { hasText: 'Upper/Lower 4 sett' }).getByRole('button', { name: /Usa questo/ }).click();
+await page.waitForSelector('[data-view=program]'); // un programma nuovo si apre dal passo 1
+await page.click('[data-step="pro"]');
 await page.waitForSelector('[data-grid-sess]');
 const sid = await page.locator('[data-grid-sess]').first().getAttribute('data-grid-sess');
 const cell = (r, c) => page.locator(`[data-gs="${sid}"][data-gr="${r}"][data-gc="${c}"]`);
@@ -64,32 +66,37 @@ ok((await page.locator('.cell.gsel').count()) === 4, 'B. trascinando si selezion
 const tsv = await page.evaluate(() => { const dt = new DataTransfer(); const e = new ClipboardEvent('copy', { clipboardData: dt, bubbles: true, cancelable: true }); document.dispatchEvent(e); return dt.getData('text/plain'); });
 ok(tsv === `${await val(0, 1)}\t${await val(0, 2)}\n${await val(1, 1)}\t${await val(1, 2)}`, 'B2. Ctrl+C copia le celle con tabulazioni, come Excel (' + JSON.stringify(tsv) + ')');
 
-// C. incolla un blocco da Excel: serie, reps, recupero, RIR di due righe
+// C. incolla un blocco da Excel: serie, reps, peso, pausa, RIR di due righe (lo stesso ordine delle schede in Excel)
 const paste = (text) => page.evaluate((t) => { const dt = new DataTransfer(); dt.setData('text/plain', t); document.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })); }, text);
 await cell(2, 1).locator('input').click();
-await paste('5\t6-8\t3\'\t2\r\n2\t10-12\t90"\t1\r\n');
+await paste('5\t6-8\t60\t3\'\t2\r\n2\t10-12\t22,5\t90"\t1\r\n');
 await T(300);
-ok(await val(2, 1) === '5' && await val(2, 2) === '6–8' && await val(2, 4) === '2', 'C. incolla da Excel: la prima riga va da Serie in poi (' + [await val(2, 1), await val(2, 2), await val(2, 3), await val(2, 4)].join(' | ') + ')');
-ok(await val(3, 1) === '2' && await val(3, 2) === '10–12', 'C2. anche la seconda riga');
+ok(await val(2, 1) === '5' && await val(2, 2) === '6–8' && await val(2, 3) === '60 kg' && await val(2, 4) === "3'" && await val(2, 5) === '2', 'C. incolla da Excel: la prima riga va da Serie in poi, il peso nel Carico (' + [await val(2, 1), await val(2, 2), await val(2, 3), await val(2, 4), await val(2, 5)].join(' | ') + ')');
+ok(await val(3, 1) === '2' && await val(3, 2) === '10–12' && await val(3, 3) === '22,5 kg', 'C2. anche la seconda riga');
 // annulla in un passo solo
 await page.keyboard.press('Escape');
 await page.locator('body').click({ position: { x: 5, y: 5 } });
 await page.keyboard.press('Control+z');
 await T(300);
-ok(await val(2, 1) !== '5' && await val(3, 2) !== '10–12', 'C3. Ctrl+Z annulla tutto l’incolla in un passo');
+ok(await val(2, 1) !== '5' && await val(3, 2) !== '10–12' && await val(2, 3) === '', 'C3. Ctrl+Z annulla tutto l’incolla in un passo');
 
 // D. un valore solo su più celle le riempie tutte
-const c1 = await cell(4, 3).boundingBox();
+const c1 = await cell(4, 4).boundingBox();
 await page.mouse.click(c1.x + c1.width / 2, c1.y + c1.height / 2);
 await page.keyboard.press('Escape');
-const c6 = await cell(6, 3).boundingBox();
+const c6 = await cell(6, 4).boundingBox();
 await page.keyboard.down('Shift');
 await page.mouse.click(c6.x + c6.width / 2, c6.y + c6.height / 2);
 await page.keyboard.up('Shift');
 ok((await page.locator('.cell.gsel').count()) === 3, 'D. Maiusc+clic seleziona 3 celle di Recupero');
 await paste('90"');
 await T(300);
-ok([await val(4, 3), await val(5, 3), await val(6, 3)].every((x) => x === "1,5'"), 'D2. un valore incollato riempie tutte le celle selezionate (' + [await val(4, 3), await val(5, 3), await val(6, 3)].join(' | ') + ')');
+ok([await val(4, 4), await val(5, 4), await val(6, 4)].every((x) => x === "1,5'"), 'D2. un valore incollato riempie tutte le celle selezionate (' + [await val(4, 4), await val(5, 4), await val(6, 4)].join(' | ') + ')');
+// D3. un recupero incollato nella colonna Carico non diventa un peso
+await cell(4, 3).locator('input').click();
+await paste('90"');
+await T(200);
+ok(await val(4, 3) === '', 'D3. «90"» nel Carico è scartato (è un recupero, non un peso)');
 
 // E. incollare nomi di esercizi: si cercano in libreria
 const before = await nm(7);

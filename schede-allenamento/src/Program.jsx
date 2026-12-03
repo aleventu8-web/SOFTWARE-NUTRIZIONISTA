@@ -1,5 +1,5 @@
 // Schede del programma: quante sono, come si chiamano, quanto dura ognuna e quando comincia il programma.
-// «Schede e durata» è il riquadro della pagina Professionista; PhaseHead è l'intestazione di una scheda nella pagina «Schede».
+// «Schede e durata» è il riquadro del passo 1 (Programma); PhaseHead è l'intestazione di una scheda aperta dal passo 3 (Progressione).
 // I calcoli (date, durate, nomi, aggiungere e togliere schede) sono in src/phases.js.
 import React, { useEffect, useState } from 'react';
 import { Icon, Seg, TextCommit, cx } from './ui.jsx';
@@ -62,11 +62,9 @@ const askRemove = (plan, w, confirm, dispatch) => {
 };
 
 export function ProgramCard({ plan, dispatch, confirm, protoEdit, progSig, goTo, passNext }) {
-  const [open, setOpen] = useState(false);
-  // «‹ Programma» dalla pagina Schede: il riquadro si apre e si porta in vista
+  // «‹ Programma» da una scheda: il riquadro si porta in vista
   useEffect(() => {
     if (!progSig) return;
-    setOpen(true);
     setTimeout(() => { const el = document.querySelector('[data-prog]'); if (el && el.scrollIntoView) el.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 30);
   }, [progSig]);
   const pr = protoEdit ? { last: '' } : progressOf(plan, todayIso());
@@ -83,13 +81,11 @@ export function ProgramCard({ plan, dispatch, confirm, protoEdit, progSig, goTo,
     dispatch({ type: 'phase.set', w: ph.w, patch: { dur: sameDur(d, def) ? null : d } });
   };
   return (
-    <section className={cx('gp', 'prog', open && 'open')} data-prog data-tour="e-prog">
-      <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open} data-prog-toggle>
+    <section className="gp prog open" data-prog data-tour="e-prog">
+      <div className="gp-h static">
         <span className="gp-t"><h2>{weekly ? 'Settimane del programma' : 'Schede e durata'}</h2><span className="sub">{weekly ? 'Il programma va settimana per settimana: ogni settimana ha i suoi valori.' : 'Quante schede, quanto dura ciascuna e quando comincia il programma. Il paziente vede la durata solo se lo scegli.'}</span></span>
-        <span className="gp-s" data-prog-sum>{open ? 'Chiudi' : pr.last ? `${sum.text.split(' · ')[0]} · ${pr.text}` : sum.text}</span>
-        <Icon n={open ? 'down' : 'right'} s={16} />
-      </button>
-      {open && (
+        <span className="gp-s" data-prog-sum>{pr.last ? `${sum.text.split(' · ')[0]} · ${pr.text}` : sum.text}</span>
+      </div>
         <div className="gp-b prog-b">
           {!protoEdit && <Progress plan={plan} passNext={passNext} />}
           <div className="prog-top">
@@ -125,7 +121,7 @@ export function ProgramCard({ plan, dispatch, confirm, protoEdit, progSig, goTo,
                     : <DurInput value={ph.dur} own={ph.own} label={`Durata di ${ph.label}`} onChange={(d) => setDur(ph, d)} />}
                   <span className="prog-d">{ph.start ? fmtSpan(ph.start, ph.end) : ''}{now === ph.w && <b className="prog-now">in corso</b>}</span>
                   <span className="prog-s">{!protoEdit && <SentChip plan={plan} w={ph.w} dispatch={dispatch} small />}</span>
-                  <button type="button" className="btn sm ghost prog-open" onClick={() => goTo && goTo('weeks', ph.w)} title={`Apri ${phaseInText(ph)} per vederla o cambiarla solo lì`} data-phase-open={ph.w}>Apri <Icon n="right" s={13} /></button>
+                  <button type="button" className="btn sm ghost prog-open" onClick={() => goTo && goTo('weeks', ph.w)} title={`Apri ${phaseInText(ph)} nella Progressione per vederla o cambiarla solo lì`} data-phase-open={ph.w}>Apri <Icon n="right" s={13} /></button>
                   <span className="prog-x">
                     {(lastLoad || ph.deload) && (
                       <button type="button" className="iconbtn" title={ph.deload ? 'Togli lo scarico finale' : `Togli ${ph.label}`} aria-label={`Togli ${ph.label}`} onClick={() => askRemove(plan, ph.w, confirm, dispatch)} data-phase-del={ph.w}>
@@ -141,19 +137,18 @@ export function ProgramCard({ plan, dispatch, confirm, protoEdit, progSig, goTo,
             <button type="button" className="btn sm" onClick={() => dispatch({ type: 'phase.add' })} disabled={nLoad >= 24} data-phase-add><Icon n="plus" s={13} /> {weekly ? 'Aggiungi settimana' : 'Aggiungi scheda'}</button>
             {!p.deload && <button type="button" className="btn sm" onClick={() => dispatch({ type: 'param', key: 'deload', value: true })} data-phase-deload><Icon n="plus" s={13} /> Scarico finale</button>}
             {!protoEdit && (
-              <label className="chk prog-pdf" title="Sotto il titolo di ogni scheda, nel PDF e nella vista Paziente">
+              <label className="chk prog-pdf" title="Sotto il titolo di ogni scheda, nel PDF e nella Consegna">
                 <input type="checkbox" checked={!!cv.showPhaseDur} onChange={(e) => dispatch({ type: 'cv', patch: { showPhaseDur: e.target.checked } })} data-prog-pdf /> Mostra durata e date al paziente
               </label>
             )}
           </div>
           <p className="hint small">
             {weekly
-              ? 'Ogni settimana ha ripetizioni, recuperi e RIR dalla progressione del tipo di esercizio; le correggi una per una in «Schede».'
-              : 'Da una scheda all’altra ripetizioni, recuperi e RIR seguono la progressione del tipo di esercizio. Vuoi la stessa scheda per tutto il periodo? Tieni una scheda sola, oppure scrivi i valori nella pagina Professionista: valgono per tutte le schede.'}
-            {' '}Le modifiche di una sola scheda si fanno in «Schede».
+              ? 'Ogni settimana ha ripetizioni, recuperi e RIR dalla progressione del tipo di esercizio; li vedi e li correggi nel passo 3 · Progressione.'
+              : 'Da una scheda all’altra ripetizioni, recuperi e RIR seguono la progressione del tipo di esercizio. Vuoi gli stessi valori per tutto il periodo? Tieni una scheda sola, oppure scrivili nel passo 2 · Sedute: valgono per tutte le schede.'}
+            {' '}I valori di una sola scheda si cambiano nel passo 3 · Progressione.
           </p>
         </div>
-      )}
     </section>
   );
 }
@@ -169,7 +164,7 @@ export function PhaseHead({ plan, w, dispatch, confirm, protoEdit, toProgram, pa
   const def = ph.deload ? normDur(p.deloadDur, DEF_DELOAD_DUR) : normDur(p.dur, DEF_DUR);
   return (
     <div className={cx('ph-head', ph.deload && 'dl')} data-phase-head={w}>
-      {toProgram && <button type="button" className="btn sm ghost ph-back" onClick={toProgram} title="Torna a «Schede e durata» nella pagina Professionista" data-to-program><Icon n="left" s={13} /> Programma</button>}
+      {toProgram && <button type="button" className="btn sm ghost ph-back" onClick={toProgram} title="Torna a «Schede e durata» nel passo 1 · Programma" data-to-program><Icon n="left" s={13} /> Programma</button>}
       <TextCommit multiline={false} className="ph-name" value={ph.name} placeholder={phaseOf({ params: p }, w).label} aria-label="Nome della scheda"
         onCommit={(v) => dispatch({ type: 'phase.set', w, patch: { name: v } })} />
       {weekly ? <span className="ph-dur1">1 settimana</span> : <DurInput value={ph.dur} own={ph.own} label="Durata della scheda" onChange={(d) => dispatch({ type: 'phase.set', w, patch: { dur: sameDur(d, def) ? null : d } })} />}

@@ -3,6 +3,7 @@
 // Qui si scrive solo l'HTML con i segni per l'impaginazione (data-pu, data-kn, data-pb: vedi src/paginate.js);
 // i fogli, i margini e il piè di pagina li mette Paged. Nessun appunto privato: si parte dagli stessi dati del PDF.
 import { fmtRange, fmtRest, fmtRir, rowCells } from './engine.js';
+import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
 import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf, anyChg } from './Client.jsx';
 import { images, blobUrlOf } from './eximg.js';
 import { genForClient, genGroups } from './general.js';
@@ -42,11 +43,12 @@ function genHtml(blocks) {
     .join('');
 }
 
-// colonne della tabella in punti, come in pdf.js: #, esercizio, serie, reps, (rec.), (RIR/RPE)
+// colonne della tabella in punti, come in pdf.js: #, esercizio, serie, reps, (carico), (rec.), (RIR/RPE)
 const colgroup = (cv) =>
-  `<colgroup><col style="width:30pt"><col><col style="width:44pt"><col style="width:62pt">${cv.showRest ? '<col style="width:58pt">' : ''}${
+  `<colgroup><col style="width:30pt"><col><col style="width:44pt"><col style="width:62pt">${cv.showLoad ? '<col style="width:60pt">' : ''}${cv.showRest ? '<col style="width:58pt">' : ''}${
     cv.showRir ? '<col style="width:54pt">' : ''
   }</colgroup>`;
+const loadTd = (cv, t) => (cv.showLoad ? `<td>${esc(t)}</td>` : '');
 
 function nameCell(ctx, exId, inner) {
   if (!ctx) return inner;
@@ -56,9 +58,10 @@ function nameCell(ctx, exId, inner) {
 
 function sessionHtml(plan, rs, cv, ctx) {
   const scale = plan.params.scale;
-  const N = 4 + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
-  const head = `<tr><th>#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
+  const N = 4 + (cv.showLoad ? 1 : 0) + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
+  const head = `<tr><th>#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showLoad ? '<th>Carico</th>' : ''}${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
   const note = (n) => (cv.showNotes && n ? `<div class="pd-exn">${nl(n)}</div>` : '');
+  const more = (r) => detailLines(r, cv).map((t) => `<div class="pd-exn int">${esc(t)}</div>`).join('');
   const rows = [];
   let nRows = 0;
   for (const r of rs.rows) {
@@ -68,9 +71,9 @@ function sessionHtml(plan, rs, cv, ctx) {
       rows.push(`<tr class="tx${c}"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`);
       nRows++;
     } else if (r.kind === 'ex') {
-      const inner = `<b class="pd-exname">${esc(r.name || '-')}</b>${r.intensity ? `<div class="pd-exn int">${esc(r.intensity)}</div>` : ''}${note(r.noteClient)}`;
+      const inner = `<b class="pd-exname">${esc(r.name || '-')}</b>${more(r)}${note(r.noteClient)}`;
       rows.push(
-        `<tr class="ex${c}"><td class="n">${esc(r.label)}</td><td class="ex">${nameCell(ctx, r.exId, inner)}</td><td>${esc(r.sets)}</td><td>${esc(rowCells(r, scale).reps)}</td>${
+        `<tr class="ex${c}"><td class="n">${esc(r.label)}</td><td class="ex">${nameCell(ctx, r.exId, inner)}</td><td>${esc(r.sets)}</td><td>${esc(rowCells(r, scale).reps)}</td>${loadTd(cv, r.cardio ? '—' : fmtLoad(r.load))}${
           cv.showRest ? `<td>${esc(rowCells(r, scale).rest)}</td>` : ''
         }${cv.showRir ? `<td>${esc(rowCells(r, scale).rir)}</td>` : ''}</tr>`,
       );
@@ -79,12 +82,12 @@ function sessionHtml(plan, rs, cv, ctx) {
       rows.push(
         `<tr class="gh${c}"><td class="n">${esc(r.letter)}</td><td class="ex"><b class="pd-exname">${esc(r.kindLabel)} ${esc(r.letter)}</b><div class="pd-exn">Esercizi uno di seguito all'altro, recupero solo a fine giro.</div>${note(
           r.noteClient,
-        )}</td><td>${esc(r.sets)}</td><td></td>${cv.showRest ? `<td>${esc(fmtRest(r.rest))}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`,
+        )}</td><td>${esc(r.sets)}</td><td></td>${loadTd(cv, '')}${cv.showRest ? `<td>${esc(fmtRest(r.rest))}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`,
       );
       for (const it of r.items) {
-        const inner = `<b class="pd-exname">${esc(it.name || '-')}</b>${note(it.noteClient)}`;
+        const inner = `<b class="pd-exname">${esc(it.name || '-')}</b>${more(it)}${note(it.noteClient)}`;
         rows.push(
-          `<tr class="gi${c}"><td class="n">${esc(it.label)}</td><td class="ex">${nameCell(ctx, it.exId, inner)}</td><td></td><td>${esc(fmtRange(it.reps))}</td>${
+          `<tr class="gi${c}"><td class="n">${esc(it.label)}</td><td class="ex">${nameCell(ctx, it.exId, inner)}</td><td></td><td>${esc(fmtRange(it.reps))}</td>${loadTd(cv, fmtLoad(it.load))}${
             cv.showRest ? '<td></td>' : ''
           }${cv.showRir ? `<td>${esc(fmtRir(it.rir, scale))}</td>` : ''}</tr>`,
         );
@@ -104,8 +107,8 @@ function sessionHtml(plan, rs, cv, ctx) {
 }
 
 export function pagedSheetHtml(plan, allWeeks) {
-  const cv = plan.clientView;
   const chosen = chosenWeeks(plan, allWeeks);
+  const cv = { ...plan.clientView, showLoad: wantLoadCol(plan.clientView, chosen) };
   const used = imagesWanted(cv) ? [...exIdsOf(chosen)].filter((id) => images.has(id)) : [];
   const ctx = used.length ? { used: new Set(used) } : null;
   const who = whoOf(plan);
@@ -128,6 +131,8 @@ export function pagedSheetHtml(plan, allWeeks) {
     if (w.note) out.push(box(nl(w.note), 'pd-wnote'));
     for (const rs of w.sessions) out.push(sessionHtml(plan, rs, cv, ctx));
   }
+  const legend = docLegend(cv, chosen);
+  if (legend.length) out.push(`<p class="pd-legend2" data-pu>${legend.map(esc).join('<br>')}</p>`);
   const t = plan.text || {};
   return { html: out.join(''), who, tip: t.footerTip, ref: t.footerRef };
 }

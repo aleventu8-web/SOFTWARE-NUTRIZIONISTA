@@ -1,18 +1,17 @@
-// Barra in alto dell'editor: titolo del programma, salvataggio, annulla/ripeti, scelta della vista, PDF e menu «Altro».
-// Mostra soltanto: lo stato (scheda, bozza, modifica di un protocollo) e le azioni arrivano da App.jsx.
+// Barra in alto del programma aperto: Home e Indietro, protocollo di partenza, esercizi, guida, salvataggio, annulla/ripeti,
+// PDF e menu «Altro». Sotto ci sono i quattro passi (Steps.jsx). Mostra soltanto: stato e azioni arrivano da App.jsx.
 import React from 'react';
-import { Icon, Menu, MenuItem, MenuSep, Seg } from '../ui.jsx';
+import { Icon, Menu, MenuItem, MenuSep } from '../ui.jsx';
 import { EMBED } from '../embed.js';
 import { planFileName } from '../engine.js';
 import { phaseList, onlyText, isWeekly, nextPhaseOf } from '../../../src/phases.js';
 
 export default function TopBar({
-  plan, protoEdit, protoDirty, isDraft, savedAt, busy, view, setView, canUndo, canRedo, canBack, onBack,
+  plan, protoEdit, protoDirty, isDraft, savedAt, busy, canUndo, canRedo, canBack, onBack,
   goHome, closeProtoEdit, saveProtoEdit, onSettle, onExercises, onGuide, onUndo, onRedo, exportPdf, exportJson, dupPlan, newFromThis, passNext, onSaveAsProtocol,
 }) {
   const patientName = plan && !protoEdit ? `${plan.client.surname} ${plan.client.name}`.trim() : '';
   const page = plan && isWeekly(plan.params) ? 'Settimane' : 'Schede';
-  const views = protoEdit ? [{ v: 'pro', l: 'Professionista' }, { v: 'weeks', l: page }] : [{ v: 'pro', l: 'Professionista' }, { v: 'patient', l: 'Paziente' }, { v: 'weeks', l: page }];
   const phases = plan ? phaseList(plan) : [];
   const one = plan && plan.clientView && plan.clientView.weeks && plan.clientView.weeks !== 'all' ? phases.find((x) => x.w === plan.clientView.weeks) : null;
   const nxt = plan && !protoEdit ? nextPhaseOf(plan, new Date().toISOString().slice(0, 10)) : '';
@@ -34,7 +33,6 @@ export default function TopBar({
       </span>
       <span data-tour="e-undo" style={{ display: 'inline-flex', gap: 4 }}><button type="button" className="iconbtn" disabled={!canUndo} onClick={onUndo} aria-label="Annulla" title="Annulla (Ctrl+Z)"><Icon n="undo" s={16} /></button>
       <button type="button" className="iconbtn" disabled={!canRedo} onClick={onRedo} aria-label="Ripeti" title="Ripeti (Ctrl+Maiusc+Z)"><Icon n="redo" s={16} /></button></span>
-      <span data-tour="e-view"><Seg label="Vista" value={view} onChange={setView} options={views} /></span>
       {protoEdit
         ? <>
           <button type="button" className="btn primary" onClick={saveProtoEdit} disabled={!protoDirty} data-save-proto title="Salva le modifiche nel protocollo"><Icon n="save" s={14} /> Salva protocollo</button>

@@ -66,6 +66,8 @@ const cards = await fh.locator('.pcard[data-proto]').allInnerTexts();
 ok(cards.length === 2 && /Esempio · Full Body/.test(cards.join(' ')) && /Scheda vuota/.test(cards.join(' ')), 'C. allenamento: solo l’esempio e la scheda vuota (' + cards.length + ')');
 await fh.locator('.pcard', { hasText: 'Esempio' }).getByRole('button', { name: /Usa questo/ }).click();
 await fh.locator('.topbar').waitFor({ timeout: 15000 });
+await fh.locator('[data-step="pro"]').click(); // un programma nuovo si apre dal passo 1: le sedute sono al passo 2
+await fh.locator('[data-view=pro]').waitFor({ timeout: 15000 });
 const t2 = await fh.locator('body').innerText();
 ok(/FULL BODY A/i.test(t2) && /Squat/i.test(t2), 'C2. il programma di esempio si apre con le sue sedute');
 ok(errors.length === 0, 'D. nessun errore' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));

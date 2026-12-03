@@ -1,8 +1,11 @@
-// Vista Paziente: la scheda pulita come la riceve la persona (nessun appunto privato), a pagine A4 come il PDF (clientpaged.js).
-// Qui anche il testo da copiare (WhatsApp) e la pagina stampabile; il PDF vero e proprio è in pdf.js.
+// Passo 4 · Consegna: la scheda pulita come la riceve la persona (nessun appunto privato), a pagine A4 come il PDF (clientpaged.js),
+// con le scelte su cosa mostrare. Qui anche il testo da copiare (WhatsApp) e la pagina stampabile; il PDF vero e proprio è in pdf.js.
+// Carico, tempo, tecnica, riscaldamento e dettagli del cardio (vars.js) compaiono solo se scritti: le schede di prima restano uguali.
 import React, { useMemo, useState } from 'react';
 import { Icon, cx } from './ui.jsx';
 import { weekList, fmtRange, fmtRest, fmtRir, fmtDur, rowCells, planFileName } from './engine.js';
+import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
+import { StepHead, StepNav } from './app/Steps.jsx';
 import { CS_CSS, DOC_CSS } from './style.js';
 import { proOf } from './embed.js';
 import { images, blobUrlOf, useExImages } from './eximg.js';
@@ -101,22 +104,24 @@ function coverHtml(plan, cv, hasChg, kicker) {
   return out.join('');
 }
 
+// cv.showLoad (calcolato una volta per tutte le schede scelte) aggiunge la colonna «Carico» dopo le ripetizioni
+const loadTd = (cv, t) => (cv.showLoad ? `<td>${esc(t)}</td>` : '');
 function sessionHtml(plan, rs, cv, N, ctx) {
   const scale = plan.params.scale;
-  const head = `<tr><th class="n">#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
-  const note = (r) => (r.intensity ? `<div class="int">${esc(r.intensity)}</div>` : '') + (cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '');
+  const head = `<tr><th class="n">#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showLoad ? '<th>Carico</th>' : ''}${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
+  const note = (r) => detailLines(r, cv).map((t) => `<div class="int">${esc(t)}</div>`).join('') + (cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '');
   const body = rs.rows.map((r) => {
     if (r.kind === 'text') {
       if (r.vis !== 'client' || (!r.title && !r.body)) return '';
       return `<tr class="tx${r.chg ? ' chg' : ''}"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`;
     }
     if (r.kind === 'ex') {
-      return `<tr class="ex-r${r.chg ? ' chg' : ''}"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${rowCells(r, scale).reps}</td>${cv.showRest ? `<td>${rowCells(r, scale).rest}</td>` : ''}${cv.showRir ? `<td>${rowCells(r, scale).rir}</td>` : ''}</tr>`;
+      return `<tr class="ex-r${r.chg ? ' chg' : ''}"><td class="n">${esc(r.label)}</td><td class="ex">${exCell(ctx, r.exId, r.name, note(r))}</td><td>${r.sets}</td><td>${rowCells(r, scale).reps}</td>${loadTd(cv, r.cardio ? '—' : fmtLoad(r.load))}${cv.showRest ? `<td>${rowCells(r, scale).rest}</td>` : ''}${cv.showRir ? `<td>${rowCells(r, scale).rir}</td>` : ''}</tr>`;
     }
     const gnote = cv.showNotes && r.noteClient ? `<div class="nt">${nl(r.noteClient)}</div>` : '';
     const c = r.chg ? ' chg' : '';
-    const h = `<tr class="g-h${c}"><td class="n">${esc(r.letter)}</td><td class="ex"><b>${esc(r.kindLabel)} ${esc(r.letter)}</b><div class="nt">Esercizi uno di seguito all'altro, recupero solo a fine giro.</div>${gnote}</td><td>${r.sets}</td><td></td>${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`;
-    const items = r.items.map((it) => `<tr class="g-i${c}"><td class="n">${esc(it.label)}</td><td class="ex">${exCell(ctx, it.exId, it.name, note(it))}</td><td></td><td>${fmtRange(it.reps)}</td>${cv.showRest ? '<td></td>' : ''}${cv.showRir ? `<td>${fmtRir(it.rir, scale)}</td>` : ''}</tr>`).join('');
+    const h = `<tr class="g-h${c}"><td class="n">${esc(r.letter)}</td><td class="ex"><b>${esc(r.kindLabel)} ${esc(r.letter)}</b><div class="nt">Esercizi uno di seguito all'altro, recupero solo a fine giro.</div>${gnote}</td><td>${r.sets}</td><td></td>${loadTd(cv, '')}${cv.showRest ? `<td>${fmtRest(r.rest)}</td>` : ''}${cv.showRir ? '<td></td>' : ''}</tr>`;
+    const items = r.items.map((it) => `<tr class="g-i${c}"><td class="n">${esc(it.label)}</td><td class="ex">${exCell(ctx, it.exId, it.name, note(it))}</td><td></td><td>${fmtRange(it.reps)}</td>${loadTd(cv, fmtLoad(it.load))}${cv.showRest ? '<td></td>' : ''}${cv.showRir ? `<td>${fmtRir(it.rir, scale)}</td>` : ''}</tr>`).join('');
     return h + items;
   }).join('');
   const dur = cv.showDuration ? `<span class="cs-dur">≈ ${Math.round(rs.minutes + plan.params.warmupMin)} min</span>` : '';
@@ -124,20 +129,22 @@ function sessionHtml(plan, rs, cv, N, ctx) {
 }
 
 function weekHtml(plan, wk, cv, ctx) {
-  const N = 4 + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
+  const N = 4 + (cv.showLoad ? 1 : 0) + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
   const sub = phaseSub(wk, cv);
   return `<section class="cs-week"><h2 class="cs-wk">${esc(wk.label)}</h2>${sub ? `<p class="cs-wdur">${esc(sub)}</p>` : ''}${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N, ctx)).join('')}</section>`;
 }
 
 export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
-  const cv = plan.clientView;
   const chosen = chosenWeeks(plan, allWeeks);
+  const cv = { ...plan.clientView, showLoad: wantLoadCol(plan.clientView, chosen) };
+  const legend = docLegend(cv, chosen);
   const ctx = imgCtx(plan, allWeeks, mode);
   if (ctxOut) ctxOut.ctx = ctx;
   const t = plan.text;
   const pro = proOf(plan);
   const foot = `<footer class="cs-foot">${t.footerTip ? `<p class="tip">${esc(t.footerTip)}</p>` : ''}${t.footerRef ? `<p class="ref">${esc(t.footerRef)}</p>` : ''}<div class="pro"><b>${esc(pro.name)}</b><span>${esc(pro.role)}</span><span>${esc(pro.web)}</span></div></footer>`;
-  return coverHtml(plan, cv, anyChg(chosen), kickerOf(plan, chosen)) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + foot;
+  const leg = legend.length ? `<p class="cs-legend2">${legend.map(esc).join('<br>')}</p>` : '';
+  return coverHtml(plan, cv, anyChg(chosen), kickerOf(plan, chosen)) + chosen.map((w) => weekHtml(plan, w, cv, ctx)).join('') + leg + foot;
 }
 
 export function clientDocHtml(plan, allWeeks) {
@@ -165,22 +172,28 @@ export function clientText(plan, allWeeks, weekKey) {
   L.push(`_${w.label}${sub ? ' · ' + sub : ''}_`);
   if (w.note) L.push(w.note);
   if (plan.planNote) L.push('', plan.planNote);
-  const eff = (r, withSets) => (r.cardio ? [`${r.sets > 1 ? r.sets + ' × ' : ''}${fmtDur(r.reps)}`, r.intensity || null].filter(Boolean).join(' · ') : [
+  const load = (r) => (r.load && cv.loadCol !== 'never' ? fmtLoad(r.load) : null);
+  const eff = (r, withSets) => (r.cardio ? [`${r.sets > 1 ? r.sets + ' × ' : ''}${fmtDur(r.reps)}`, ...detailLines(r, cv)].filter(Boolean).join(' · ') : [
     withSets ? `${r.sets} × ${fmtRange(r.reps)}` : fmtRange(r.reps),
+    load(r),
     cv.showRest && r.rest && withSets ? `rec. ${fmtRest(r.rest)}` : null,
     cv.showRir ? `${scale} ${fmtRir(r.rir, scale)}` : null,
   ].filter(Boolean).join(' · '));
+  // tempo, tecnica e riscaldamento: una riga ciascuno sotto l'esercizio
+  const more = (r, pad) => { if (!r.cardio) for (const t of detailLines(r, cv)) L.push(`${pad}${t}`); };
   for (const s of w.sessions) {
     L.push('', `*${s.name}*`);
     if (s.note) L.push(s.note);
     for (const r of s.rows) {
       if (r.kind === 'ex') {
         L.push(`${r.label}) ${r.name} — ${eff(r, true)}`);
+        more(r, '   ');
         if (cv.showNotes && r.noteClient) L.push(`   _${r.noteClient}_`);
       } else if (r.kind === 'group') {
         L.push(`${r.letter}) ${r.kindLabel}: ${r.sets} giri${cv.showRest ? `, recupero ${fmtRest(r.rest)} a fine giro` : ''}`);
         for (const it of r.items) {
           L.push(`   ${it.label}) ${it.name} — ${eff(it, false)}`);
+          more(it, '      ');
           if (cv.showNotes && it.noteClient) L.push(`      _${it.noteClient}_`);
         }
       } else if (r.kind === 'text' && r.vis === 'client' && (r.title || r.body)) {
@@ -188,19 +201,22 @@ export function clientText(plan, allWeeks, weekKey) {
       }
     }
   }
+  const legend = docLegend(cv, [w]);
+  if (legend.length) L.push('', ...legend.map((t) => `_${t}_`));
   if (plan.text.footerTip) L.push('', plan.text.footerTip);
   return L.join('\n');
 }
 
-// ---------- vista paziente (anteprima + opzioni) ----------
+// ---------- passo 4 · Consegna (anteprima + scelte) ----------
 const OPT = [['general', 'Parte generale (testi iniziali)'], ['showPhaseDur', 'Durata e date di ogni scheda']];
 const COLS = [['showRest', 'Recuperi'], ['showRir', 'RIR / RPE'], ['showNotes', 'Note sugli esercizi'], ['showDuration', 'Durata stimata della seduta']];
 
-export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml, onCopyText, busy, week }) {
+export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml, onCopyText, busy, week, goTo }) {
   const cv = plan.clientView;
   const weeks = weekList(plan.params);
   const phases = phaseList(plan);
   const page = isWeekly(plan.params) ? 'Settimane' : 'Schede';
+  const one = page === 'Schede' ? 'scheda' : 'settimana';
   const im = useExImages();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const sheet = useMemo(() => {
@@ -215,62 +231,77 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
   const chk = ([k, l]) => (
     <label key={k} className="chk"><input type="checkbox" checked={k === 'general' ? cv.general !== false : !!cv[k]} onChange={(e) => set({ [k]: e.target.checked })} /> {l}</label>
   );
+  const anyVars = allWeeks.some((w) => w.sessions.some((ss) => ss.rows.some((r) => (r.kind === 'ex' ? detailLines(r, {}).length > 0 : r.kind === 'group' && r.items.some((it) => detailLines(it, {}).length > 0)))));
+  const sel = cv.weeks === 'all' || weeks.includes(cv.weeks) ? cv.weeks : 'all';
   return (
-    <div className="client-wrap">
-      <aside className="client-opts">
-        <div className="panel">
-          <div className="ph"><h4>Vista paziente</h4></div>
-          <p className="hint small">È ciò che riceve il paziente: pulito, senza appunti privati. Cambia cosa mostrare e scarica o copia il risultato.</p>
-
-          <section className="psec">
-            <h5>Contenuto</h5>
-            <div className="chk-list">{OPT.map(chk)}</div>
-          </section>
-          <section className="psec">
-            <h5>Tabella degli esercizi</h5>
-            <div className="chk-list">
-              {COLS.map(chk)}
-              {im.count > 0 && im.canShow && (
-                <label className="chk" title="Mostra la miniatura accanto al nome di ogni esercizio, nell'anteprima, nel PDF e nella pagina stampabile">
-                  <input type="checkbox" checked={cv.showImages !== false && im.on} disabled={!im.on} onChange={(e) => set({ showImages: e.target.checked })} /> Immagini degli esercizi{!im.on && <span className="sub"> (spente nel database esercizi)</span>}
+    <div className="client-page" data-view="patient">
+      <StepHead plan={plan} view="patient">Scegli cosa consegnare e come: a destra vedi esattamente ciò che riceve il paziente, senza appunti privati.</StepHead>
+      <div className="client-wrap">
+        <aside className="client-opts">
+          <div className="panel">
+            <section className="psec first">
+              <h5>Cosa consegni</h5>
+              <select className="sel" value={sel} onChange={(e) => set({ weeks: e.target.value })} aria-label={`${page} incluse`} data-cv-weeks>
+                <option value="all">Tutto il programma ({weeks.length} {page.toLowerCase()})</option>
+                {phases.map((ph) => <option key={ph.w} value={ph.w}>{onlyText(ph)}</option>)}
+              </select>
+              <p className="hint small">Di solito si consegna una {one} alla volta: esportando il PDF di una {one} sola, la {one} si segna come inviata.</p>
+            </section>
+            <section className="psec">
+              <h5>Contenuto</h5>
+              <div className="chk-list">{OPT.map(chk)}</div>
+            </section>
+            <section className="psec">
+              <h5>Tabella degli esercizi</h5>
+              <div className="chk-list">
+                {COLS.map(chk)}
+                <label className="chk" title="Tempo esecutivo, tecnica di intensità, serie di riscaldamento e dettagli del cardio (zona, velocità, pendenza, intervalli), sotto il nome dell'esercizio">
+                  <input type="checkbox" checked={cv.showVars !== false} onChange={(e) => set({ showVars: e.target.checked ? undefined : false })} data-cv-vars /> Tempo, tecnica e dettagli del cardio{!anyVars && <span className="sub"> (nessuno scritto)</span>}
                 </label>
-              )}
-            </div>
-            {im.count === 0 && im.canShow && <p className="hint small">Dal «Database esercizi» puoi aggiungere le immagini: qui compariranno accanto ai nomi.</p>}
-          </section>
-          <section className="psec">
-            <h5>{page} incluse</h5>
-            <select className="sel" value={cv.weeks === 'all' || weeks.includes(cv.weeks) ? cv.weeks : 'all'} onChange={(e) => set({ weeks: e.target.value })} aria-label={`${page} incluse`}>
-              <option value="all">Tutto il programma ({weeks.length} {page.toLowerCase()})</option>
-              {phases.map((ph) => <option key={ph.w} value={ph.w}>{onlyText(ph)}</option>)}
-            </select>
-          </section>
-
-          <div className={cx('callout', (hidden.notes + hidden.blocks) ? 'info' : 'ok')}>
-            <Icon n="lock" s={14} />
-            <span>{(hidden.notes + hidden.blocks) === 0 ? 'Nessun appunto privato nel programma.' : <>Nascosti al paziente: <b>{hidden.notes}</b> appunt{hidden.notes === 1 ? 'o privato' : 'i privati'}{hidden.blocks > 0 && <> · <b>{hidden.blocks}</b> blocc{hidden.blocks === 1 ? 'o' : 'hi'} «solo professionista»</>}.</>}</span>
-          </div>
-
-          <section className="psec">
-            <h5>Consegna</h5>
-            <div className="btn-col">
-              <button type="button" className="btn primary" disabled={busy} onClick={() => onPdf()} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : cv.weeks && cv.weeks !== 'all' && weeks.includes(cv.weeks) ? `Scarica PDF · ${onlyText(phaseOf(plan, cv.weeks)).replace(/^Solo/, 'solo')}` : 'Scarica PDF per il paziente'}</button>
-              <div className="inl-row">
-                <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label={`${page === 'Schede' ? 'Scheda' : 'Settimana'} da copiare`}>
-                  {phases.map((ph) => <option key={ph.w} value={ph.w}>{ph.label}</option>)}
-                </select>
-                <button type="button" className="btn" onClick={() => onCopyText(twSafe)}><Icon n="copy" s={14} /> Copia testo</button>
+                {im.count > 0 && im.canShow && (
+                  <label className="chk" title="Mostra la miniatura accanto al nome di ogni esercizio, nell'anteprima, nel PDF e nella pagina stampabile">
+                    <input type="checkbox" checked={cv.showImages !== false && im.on} disabled={!im.on} onChange={(e) => set({ showImages: e.target.checked })} /> Immagini degli esercizi{!im.on && <span className="sub"> (spente nel database esercizi)</span>}
+                  </label>
+                )}
               </div>
-              <button type="button" className="btn sm ghost" onClick={onSaveHtml} title="Pagina web stampabile, alternativa al PDF"><Icon n="file" s={13} /> Scarica anche come pagina stampabile (HTML)</button>
+              <label className="fld cv-load">
+                <span>Colonna «Carico»</span>
+                <select className="sel" value={cv.loadCol || 'auto'} onChange={(e) => set({ loadCol: e.target.value === 'auto' ? undefined : e.target.value })} data-cv-load>
+                  <option value="auto">Se almeno un esercizio ha un carico</option>
+                  <option value="always">Sempre (vuota dove non c'è: il paziente scrive il peso)</option>
+                  <option value="never">Mai</option>
+                </select>
+              </label>
+              {im.count === 0 && im.canShow && <p className="hint small">Dal «Database esercizi» puoi aggiungere le immagini: qui compariranno accanto ai nomi.</p>}
+            </section>
+
+            <div className={cx('callout', (hidden.notes + hidden.blocks) ? 'info' : 'ok')}>
+              <Icon n="lock" s={14} />
+              <span>{(hidden.notes + hidden.blocks) === 0 ? 'Nessun appunto privato nel programma.' : <>Nascosti al paziente: <b>{hidden.notes}</b> appunt{hidden.notes === 1 ? 'o privato' : 'i privati'}{hidden.blocks > 0 && <> · <b>{hidden.blocks}</b> blocc{hidden.blocks === 1 ? 'o' : 'hi'} «solo professionista»</>}.</>}</span>
             </div>
-            <p className="hint small">Il PDF contiene solo ciò che vedi qui a destra, senza appunti privati. Il testo copiato è formattato per WhatsApp.</p>
-          </section>
+
+            <section className="psec">
+              <h5>Consegna</h5>
+              <div className="btn-col">
+                <button type="button" className="btn primary" disabled={busy} onClick={() => onPdf()} data-tour="c-pdf"><Icon n="download" s={14} /> {busy ? 'Creo il PDF…' : sel !== 'all' ? `Scarica PDF · ${onlyText(phaseOf(plan, sel)).replace(/^Solo/, 'solo')}` : 'Scarica PDF per il paziente'}</button>
+                <div className="inl-row">
+                  <select className="sel" value={twSafe} onChange={(e) => setTw(e.target.value)} aria-label={`${page === 'Schede' ? 'Scheda' : 'Settimana'} da copiare`}>
+                    {phases.map((ph) => <option key={ph.w} value={ph.w}>{ph.label}</option>)}
+                  </select>
+                  <button type="button" className="btn" onClick={() => onCopyText(twSafe)}><Icon n="copy" s={14} /> Copia testo</button>
+                </div>
+                <button type="button" className="btn sm ghost" onClick={onSaveHtml} title="Pagina web stampabile, alternativa al PDF"><Icon n="file" s={13} /> Scarica anche come pagina stampabile (HTML)</button>
+              </div>
+              <p className="hint small">Il PDF contiene solo ciò che vedi qui a destra, senza appunti privati. Il testo copiato è formattato per WhatsApp.</p>
+            </section>
+            {goTo && <StepNav plan={plan} view="patient" goTo={goTo} />}
+          </div>
+        </aside>
+        <div className="client-prev">
+          <Paged margins={MARGINS} foot={{ left: sheet.left, center: sheet.who }}>
+            <main className="cs pdfish" dangerouslySetInnerHTML={{ __html: sheet.html }} />
+          </Paged>
         </div>
-      </aside>
-      <div className="client-prev">
-        <Paged margins={MARGINS} foot={{ left: sheet.left, center: sheet.who }}>
-          <main className="cs pdfish" dangerouslySetInnerHTML={{ __html: sheet.html }} />
-        </Paged>
       </div>
     </div>
   );

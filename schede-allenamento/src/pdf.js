@@ -1,6 +1,7 @@
 // PDF della scheda per il cliente (pdfmake). Stessa logica della vista Cliente: niente appunti privati, contenuti scelti dal coach.
 import { proOf } from './embed.js';
 import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
+import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
 import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf } from './Client.jsx';
 import { images, jpegOf } from './eximg.js';
 import { genForClient, genGroups } from './general.js';
@@ -49,18 +50,23 @@ const nameCell = (imgs, exId, nodes, extra) => {
   return { columns: [pic, { width: '*', stack: nodes }], columnGap: 8, ...(extra || {}) };
 };
 
+// cv.showLoad (calcolato per tutte le schede scelte) aggiunge la colonna «Carico» dopo le ripetizioni
 function sessionNode(plan, rs, cv, scale, imgs) {
-  const showRest = cv.showRest, showRir = cv.showRir;
+  const showRest = cv.showRest, showRir = cv.showRir, showLoad = cv.showLoad;
   const widths = [20, '*', 34, 52];
+  if (showLoad) widths.push(54);
   if (showRest) widths.push(48);
   if (showRir) widths.push(44);
   const N = widths.length;
   const th = (t, al) => ({ text: t, style: 'th', alignment: al || 'center' });
   const head = [th('#'), th('Esercizio', 'left'), th('Serie'), th('Reps')];
+  if (showLoad) head.push(th('Carico'));
   if (showRest) head.push(th('Rec.'));
   if (showRir) head.push(th(scale));
   const body = [head];
   const note = (n) => (cv.showNotes && n ? [{ text: clean(n), style: 'exNote' }] : []);
+  // tempo, tecnica, riscaldamento e dettagli del cardio sotto il nome (prima: solo il testo libero del cardio)
+  const more = (r) => detailLines(r, cv).map((t) => ({ text: clean(t), style: 'exNote', color: ACC }));
   const cell = (t, extra) => ({ text: clean(t), style: 'td', alignment: 'center', ...(extra || {}) });
   let nRows = 0;
   for (const r of rs.rows) {
@@ -75,10 +81,11 @@ function sessionNode(plan, rs, cv, scale, imgs) {
     } else if (r.kind === 'ex') {
       const row = [
         cell(r.label, { color: MUTED, bold: true }),
-        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...(r.intensity ? [{ text: clean(r.intensity), style: 'exNote', color: ACC }] : []), ...note(r.noteClient)]),
+        nameCell(imgs, r.exId, [{ text: clean(r.name || '-'), style: 'exName' }, ...more(r), ...note(r.noteClient)]),
         cell(String(r.sets)),
         cell(rowCells(r, scale).reps),
       ];
+      if (showLoad) row.push(cell(r.cardio ? '—' : fmtLoad(r.load)));
       if (showRest) row.push(cell(rowCells(r, scale).rest));
       if (showRir) row.push(cell(rowCells(r, scale).rir));
       body.push(row);
@@ -97,16 +104,18 @@ function sessionNode(plan, rs, cv, scale, imgs) {
         cell(String(r.sets), { fillColor: TINT }),
         cell('', { fillColor: TINT }),
       ];
+      if (showLoad) grp.push(cell('', { fillColor: TINT }));
       if (showRest) grp.push(cell(fmtRest(r.rest), { fillColor: TINT }));
       if (showRir) grp.push(cell('', { fillColor: TINT }));
       body.push(grp);
       for (const it of r.items) {
         const row = [
           cell(it.label, { color: MUTED, bold: true }),
-          nameCell(imgs, it.exId, [{ text: clean(it.name || '-'), style: 'exName' }, ...note(it.noteClient)], { margin: [10, 0, 0, 0] }),
+          nameCell(imgs, it.exId, [{ text: clean(it.name || '-'), style: 'exName' }, ...more(it), ...note(it.noteClient)], { margin: [10, 0, 0, 0] }),
           cell(''),
           cell(fmtRange(it.reps)),
         ];
+        if (showLoad) row.push(cell(fmtLoad(it.load)));
         if (showRest) row.push(cell(''));
         if (showRir) row.push(cell(fmtRir(it.rir, scale)));
         body.push(row);
@@ -172,12 +181,12 @@ function genPdf(blocks) {
 }
 
 export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
-  const cv = plan.clientView;
   const t = plan.text;
   const scale = plan.params.scale;
   const weeks = weekList(plan.params);
-  const only = allWeeks.filter((_, i) => cv.weeks === 'all' || weeks[i] === cv.weeks);
+  const only = allWeeks.filter((_, i) => plan.clientView.weeks === 'all' || weeks[i] === plan.clientView.weeks);
   const chosen = only.length ? only : allWeeks;
+  const cv = { ...plan.clientView, showLoad: wantLoadCol(plan.clientView, chosen) };
   const who = whoOf(plan);
   const pro = prac || proOf(plan);
   const content = [];
@@ -210,6 +219,8 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
     w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
   });
+  const legend = docLegend(cv, chosen);
+  if (legend.length) content.push({ stack: legend.map((x) => ({ text: clean(x), fontSize: 8.5, color: MUTED })), margin: [0, 10, 0, 0], unbreakable: true });
 
   if (t.footerTip || t.footerRef || pro.name) {
     const parts = [{ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.6, lineColor: LINE }], margin: [0, 0, 0, 8] }];
