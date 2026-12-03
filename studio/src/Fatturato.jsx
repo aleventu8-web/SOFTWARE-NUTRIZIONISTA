@@ -91,6 +91,21 @@ function EuroIn({ value, onCommit, label, dk, className, placeholder = '' }) {
 }
 
 // campo di testo delle impostazioni: si salva quando esci dal campo (o con Invio)
+// riassunto delle impostazioni fiscali sulla barra del riquadro: solo i valori scritti, niente trattini per quelli vuoti
+function taxSummary(t, missing) {
+  const p = (v) => fmtPct(v / 100);
+  const parts = [];
+  if (t.regime === 'ord') parts.push('Ordinario · IRPEF a scaglioni' + (t.addiz ? ` + addizionali ${p(t.addiz)}` : ''));
+  else {
+    parts.push('Forfettario' + (t.coeff != null ? ` ${p(t.coeff)}` : ''));
+    if (t.rate != null) parts.push(`imposta ${t.rate}%` + (t.start ? ` (dal ${+t.start + 5}: 15%)` : ''));
+  }
+  const cassa = [t.sogg != null ? p(t.sogg) : '', t.integr != null ? p(t.integr) : ''].filter(Boolean).join(' + ');
+  if (t.cassa || cassa) parts.push([t.cassa || 'cassa', cassa].filter(Boolean).join(' '));
+  if (missing.length) parts.push('da completare');
+  return parts.join(' · ');
+}
+
 function Field({ value, onCommit, dk, ...rest }) {
   const txt = value == null ? '' : String(value);
   const [v, setV] = useState(txt);
@@ -680,7 +695,9 @@ export function Fatturato({ fatt, onChange, onAsk }) {
             />
           )}
           <p className="hint">
-            Tolgono dal netto. Nel forfettario non riducono le tasse: le spese sono già considerate dal coefficiente.
+            {ord
+              ? 'Tolgono dal netto e, nell’ordinario, anche dal reddito su cui paghi le imposte.'
+              : 'Tolgono dal netto. Nel forfettario non riducono le tasse: le spese sono già considerate dal coefficiente.'}
           </p>
         </section>
       </div>
@@ -696,16 +713,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
           <h2>
             <Ic n="sliders" s={16} /> Impostazioni fiscali
           </h2>
-          <span className="muted">
-            {ord
-              ? `Ordinario · IRPEF a scaglioni${t.addiz ? ` + addizionali ${pct(t.addiz)}` : ''}`
-              : `Forfettario ${pct(t.coeff)} · imposta ${t.rate == null ? '—' : t.rate + '%'}${
-                  t.start ? ` (dal ${+t.start + 5}: 15%)` : ''
-                }`}
-            {' · '}
-            {t.cassa || 'cassa'} {pct(t.sogg)} + {pct(t.integr)}
-            {missing.length > 0 ? ' · da completare' : ''}
-          </span>
+          <span className="muted">{taxSummary(t, missing)}</span>
           <Ic n="chevron" s={16} />
         </button>
         {showTax && (

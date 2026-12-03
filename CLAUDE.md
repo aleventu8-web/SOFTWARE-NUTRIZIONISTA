@@ -70,7 +70,7 @@ Servono Node 20 o più recente e `npm install` la prima volta. Per aprire un ris
 
 ## Git
 
-- Ramo di lavoro del programma unico: **`software-coach-unico`** (ha tutto: dieta, allenamento e `studio/`). `main` è rimasto indietro (23 novembre 2026, senza `studio/`); `feature/dev-workflow` è `main` più un commit «Aggiunge "serve" per lo sviluppo locale».
+- **Si parte da `main`**: dal 3/12/2026 (PR #4 e #5) ha tutto, dieta, allenamento e `studio/`, ed è la versione pubblicata. Per ogni modifica: ramo nuovo da `main` aggiornato (`git fetch`), Pull Request verso `main`. `software-coach-unico` era il ramo di lavoro fino al 3/12 e ora coincide con un punto passato di `main`; i rami delle singole modifiche (`uscita-piani`, `agenda-appuntamenti`, `immagini-esercizi`, `decisioni-3dic`…) sono già tutti dentro. Più chat possono lavorare insieme: prima di pubblicare l'artifact si controlla che il ramo contenga gli ultimi commit di `main` e degli altri rami aperti, così non si ricopre il lavoro di nessuno.
 - Regole di [CONTRIBUTING.md](CONTRIBUTING.md): non si modifica `main` direttamente; ramo, `npm run check`, `npm test`, Pull Request; si unisce solo con test verdi e la revisione di un altro collaboratore.
 - **Pull Request e unioni solo con il via libera esplicito del proprietario.**
 - L'invio dei tag a GitHub dalla sandbox di Claude è rifiutato (HTTP 403): su GitHub ci sono i rami, non i tag.

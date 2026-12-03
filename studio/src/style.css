@@ -1325,9 +1325,17 @@ textarea.inp {
   gap: 4px;
   border-bottom: 1px solid var(--line);
   margin: 0 0 16px;
+  /* su schermi stretti le schede scorrono di lato invece di allargare la pagina */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.ftabs::-webkit-scrollbar {
+  display: none;
 }
 .ftab {
   display: inline-flex;
+  flex: none;
+  white-space: nowrap;
   align-items: center;
   gap: 7px;
   border: 0;
@@ -1713,7 +1721,7 @@ i.badge {
 }
 @media (max-width: 900px) {
   .anam {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .an-side {
     position: static;
@@ -4089,6 +4097,7 @@ i.badge {
 .an-top {
   grid-column: 1/-1;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   position: sticky;
   top: 0;
@@ -4252,6 +4261,7 @@ i.badge {
 }
 .an-bar .an-nav {
   flex: 1 1 0;
+  min-width: 0;
   flex-wrap: nowrap;
   overflow-x: auto;
   scrollbar-width: none;
@@ -6178,14 +6188,14 @@ button.mb-row:hover {
   border-radius: 12px;
   padding: 8px 10px 10px;
 }
-.mm-h {
+.mm .mm-h {
   display: flex;
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
   text-transform: capitalize;
 }
-.mm-h b {
+.mm .mm-h b {
   font-weight: 500;
 }
 .mm-g {
@@ -7165,4 +7175,19 @@ button.mb-row:hover {
 /* Fatturato: impostazioni fiscali da completare */
 .hint.warn {
   color: var(--warn, #b45309);
+}
+
+/* telefono (3/12/2026): la barra dell'anamnesi va su due righe (l'indice delle sezioni sotto, a tutta larghezza) e le colonne
+   delle pagine della cartella non si allargano oltre lo schermo */
+@media (max-width: 700px) {
+  .an-bar {
+    flex-wrap: wrap;
+  }
+  .an-bar .an-nav {
+    order: 9;
+    flex: 1 1 100%;
+  }
+  .msp {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
