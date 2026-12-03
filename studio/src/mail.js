@@ -177,18 +177,11 @@ export const resetConnector = () => {
 };
 
 const INLINE_MAX = 900 * 1024; // il connettore accetta al massimo 1 MiB di dati per chiamata (base64 compreso)
-// prepara gli allegati: il più grande come file a parte (fino a 16 MB) se il visualizzatore lo permette, gli altri in base64
-export function gmailAttachments(files, fileArgs) {
-  const order = files.map((f, i) => i).sort((a, b) => files[b].bytes.length - files[a].bytes.length);
-  const big = fileArgs ? order[0] : -1;
+// prepara gli allegati in base64. Il passaggio «come file a parte» del visualizzatore ($file) accetta solo Word, Excel e
+// PowerPoint (3/12/2026: «$file.type must be one of … .pptx, .docx, .xlsx»), quindi per i PDF non si usa.
+export function gmailAttachments(files) {
   let inline = 0;
-  const att = files.map((f, i) => {
-    if (i === big)
-      return {
-        filename: f.name,
-        mimeType: 'application/pdf',
-        content: { $file: { data: f.bytes, name: f.name, type: 'application/pdf' } },
-      };
+  const att = files.map((f) => {
     const c = b64(f.bytes);
     inline += c.length;
     return { filename: f.name, mimeType: 'application/pdf', content: c };
@@ -196,7 +189,9 @@ export function gmailAttachments(files, fileArgs) {
   if (inline > INLINE_MAX)
     throw Object.assign(
       new Error(
-        'Allegati troppo grandi per un solo invio con Gmail: mandali uno per volta, oppure usa la bozza per il programma di posta.',
+        files.length > 1
+          ? 'Allegati troppo grandi per un solo invio con Gmail: mandali uno per volta, oppure usa la bozza per il programma di posta.'
+          : 'Il PDF è troppo grande per l’invio con Gmail da qui: usa la bozza per il programma di posta.',
       ),
       { code: 'too_big' },
     );
@@ -205,7 +200,7 @@ export function gmailAttachments(files, fileArgs) {
 
 // mode: 'send' (invia subito) | 'draft' (bozza in Gmail). Restituisce { url } se Gmail dà il collegamento al messaggio.
 export async function gmailSend(conn, mode, { to, bcc, subject, text, files }) {
-  const input = { to: [to], subject, body: text, attachments: gmailAttachments(files, conn.fileArgs) };
+  const input = { to: [to], subject, body: text, attachments: gmailAttachments(files) };
   if (bcc && bcc !== to) input.bcc = [bcc];
   const r = await conn.m.callTool(MAIL_SERVER, mode === 'send' ? 'send_message' : 'create_draft', input, {
     cache: false,

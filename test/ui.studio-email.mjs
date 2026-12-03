@@ -100,7 +100,7 @@ async function open(withClaude) {
         const mcp = {
           listTools: async () => ({
             servers: [{ server: 'Gmail', authStatus: 'unknown', tools: [] }],
-            fileArgs: false,
+            fileArgs: true, // anche se il visualizzatore accetta file a parte, i PDF vanno in base64 ($file accetta solo Word, Excel, PowerPoint)
           }),
           callTool: async (server, tool, input) => {
             window.__calls.push({ server, tool, input: JSON.parse(JSON.stringify(input)) });
