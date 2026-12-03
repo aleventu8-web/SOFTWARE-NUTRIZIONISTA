@@ -12,7 +12,7 @@ export const TOURS = {
     {
       sel: '[data-tour="h-cliente"]',
       title: '1 · Paziente e data',
-      body: 'Scrivi cognome, nome e data. Il file si chiamerà «ALLENAMENTO - COGNOME NOME - AAAA MM». Usa nomi di fantasia: in questo prototipo i dati restano solo nel tuo browser.',
+      body: 'Scrivi cognome, nome e data. Il file si chiamerà «ALLENAMENTO - COGNOME NOME - AAAA MM». I dati restano solo in questo browser: esporta il file del programma per conservarlo.',
     },
     {
       sel: '[data-tour="h-setup"]',

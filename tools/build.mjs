@@ -51,7 +51,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Software Dieta · prototipo</title>
+<title>Software Dieta</title>
 ${CDN ? faviconLink() + '\n' : '<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#1f6f5c">\n<link rel="icon" href="icon-192.png">\n<link rel="apple-touch-icon" href="icon-192.png">\n'}<style>${css}</style>
 </head>
 <body>

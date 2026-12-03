@@ -1,4 +1,4 @@
-// Allenamento (versione autonoma): pagina di scelta come la dieta, scheda Professionista con valori «per tutte le settimane», Settimane, vista Paziente, PDF, modifica dei protocolli.
+// Allenamento (versione autonoma): pagina di scelta come la dieta, i quattro passi (Programma, Sedute con valori «per tutte le schede», Progressione, Consegna), PDF, modifica dei protocolli.
 import { chromium } from 'playwright-core';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';

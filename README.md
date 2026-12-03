@@ -2,7 +2,7 @@
 
 Versione web del file Excel «DIETA_modello»: si parte da un protocollo (o da un piano già fatto), si compone il piano alimentare del paziente (pasti, alternative, grammature, note), si vedono i totali nutrizionali e si esporta il PDF da consegnare. Funziona tutto nel browser: i dati restano nel browser di chi la usa e si possono esportare in file `.json`.
 
-Stato: prototipo per uso personale, con l'idea di poterlo offrire ad altri professionisti.
+Stato: in uso nel lavoro quotidiano del suo autore; la versione da offrire ad altri professionisti si compila con `npm run build:vendita`.
 
 Per chi sviluppa: [CLAUDE.md](CLAUDE.md) (cartelle, comandi, test, pubblicazione, dati e regole di privacy) e [docs/MAPPA.md](docs/MAPPA.md) (mappa per argomento: file, dati salvati, test).
 

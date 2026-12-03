@@ -1,6 +1,6 @@
 import { host } from './embed.js';
 
-// Persistenza leggera: localStorage se disponibile, altrimenti solo memoria (il prototipo funziona comunque)
+// Persistenza leggera: localStorage se disponibile, altrimenti solo memoria (il programma funziona comunque)
 const mem = {};
 const PREFIX = 'schede.v1.';
 

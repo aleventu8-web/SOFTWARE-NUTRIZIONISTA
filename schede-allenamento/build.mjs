@@ -54,7 +54,7 @@ const html = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Schede di allenamento — prototipo</title>
+<title>Programmi di allenamento</title>
 ${faviconLink()}
 <style>${FONT_CSS}${APP_CSS}${CS_CSS}${PG_CSS}</style>
 </head>
