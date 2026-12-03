@@ -367,7 +367,7 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
       </div>
 
       {list.length > 0 && (
-        <div className="chips">
+        <div className="chips" data-tour="chips">
           <button type="button" className={cx('chipb', filter === 'all' && 'on')} onClick={() => setFilter('all')}>
             Tutti <b>{found.length}</b>
           </button>

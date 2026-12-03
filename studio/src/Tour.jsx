@@ -7,58 +7,107 @@ export const TOURS = {
   home: [
     {
       title: 'Benvenuto in Software Coach',
-      body: 'Un unico programma per diete e allenamento: ogni paziente ha una sola cartella con tutto dentro. Una breve guida in 6 passi; puoi saltarla e rivederla quando vuoi dal pulsante «Guida».',
+      body: 'Un solo programma per nutrizione e allenamento: ogni paziente ha una cartella con anamnesi, misure, diete, schede, andamento e PDF consegnati. In pochi passi ti mostro dove sta tutto. Puoi saltare la guida e riaprirla quando vuoi da «Guida» in alto: ogni pagina ha la sua.',
+    },
+    {
+      sel: '[data-tour="nav-me"]',
+      title: 'Per prima cosa: il tuo profilo',
+      body: 'Nome, qualifica, iscrizione all’albo e contatti compaiono in tutti i PDF. Qui scrivi anche gli studi in cui ricevi, con giorni e orari (servono all’anamnesi, all’agenda e al Marketing), e la tua email per mandare i PDF ai pazienti.',
     },
     {
       sel: '[data-tour="search"]',
-      title: 'Cerca o crea un paziente',
-      body: 'Scrivi cognome o nome (anche solo le prime lettere). Se la persona non c’è, ti propongo di crearla. Da qualsiasi schermata, Ctrl+K (o Cmd+K su Mac) porta qui.',
+      title: 'Cerca un paziente',
+      body: 'Scrivi cognome o nome, anche solo le prime lettere. Se la persona non c’è, premi Invio e la crei. Da qualsiasi pagina Ctrl+K (Cmd+K su Mac) ti riporta alla ricerca.',
+    },
+    {
+      sel: '[data-new]',
+      title: 'Nuovo paziente o file salvato',
+      body: '«Nuovo paziente» apre una cartella vuota. «Apri un file…» riapre una copia di sicurezza o la cartella di un paziente salvata da un altro computer.',
+    },
+    {
+      sel: '[data-tour="chips"]',
+      title: 'Chi richiamare',
+      body: '«Da ricontrollare»: nessun piano da più di 6 settimane. «Senza visita da 2 mesi»: ultima misurazione oltre i 2 mesi, solo per le cartelle in corso. «In lavorazione»: diete o schede aperte e non ancora salvate. Poi i filtri per stato (stand by, da ricontattare, percorso finito).',
     },
     {
       sel: '[data-tour="plist"]',
       title: 'Una cartella per paziente',
-      body: 'Clicca un paziente per aprire la sua cartella con piani alimentari e programmi di allenamento. I pulsanti «Dieta» e «Allenamento» a destra creano subito un nuovo piano. «Da ricontrollare» segnala chi non ha un piano da più di 6 settimane; «Senza visita da 2 mesi» chi ha l’ultima misurazione di più di 2 mesi fa.',
+      body: 'Clicca un nome per aprire la cartella. Le icone dicono se ci sono diete, programmi e anamnesi; «+ Dieta» e «+ Allenamento» creano subito un piano nuovo. Chi ha piani in lavorazione resta in cima all’elenco.',
+    },
+    {
+      sel: '[data-nav="agenda"]',
+      title: 'Agenda',
+      body: 'Visite e controlli della settimana, con gli orari dei tuoi studi. Fissi un appuntamento in un clic, mandi conferme e promemoria su WhatsApp e, se vuoi, lo colleghi a Google Calendar per averlo anche sul telefono e ricevere le prenotazioni online.',
     },
     {
       sel: '[data-tour="nav-menu"]',
       title: 'Il menu',
-      body: 'Clicca il nome del programma per aprire il menu: Profilo (i tuoi dati e i tuoi studi), Pazienti, Agenda (appuntamenti, anche con Google Calendar), Libreria (protocolli, alimenti, esercizi), Marketing (da dove arrivano i pazienti) e Fatturato (incassi, tasse e netto).',
+      body: 'Clicca il nome del programma: Profilo, Pazienti, Agenda, Libreria (i tuoi protocolli di dieta e allenamento, alimenti, esercizi con le immagini), Marketing (da dove arrivano i pazienti), Fatturato (incassi, tasse e netto) e Cestino (i piani eliminati si recuperano per 15 giorni).',
     },
     {
       sel: '[data-tour="nav-data"]',
-      title: 'Dati e copie di sicurezza',
-      body: 'I pazienti restano sul tuo dispositivo, non nel programma: da qui salvi una copia in un file e ripristini. Ti avviso quando ci sono modifiche non ancora salvate.',
+      title: 'I dati restano sul tuo computer',
+      body: 'Pazienti, piani e appuntamenti stanno solo su questo dispositivo. Da «Dati» salvi una copia di sicurezza in un file, protetta da password, e la ripristini; il pallino arancione ti avvisa quando ci sono modifiche non ancora salvate. Foto e PDF archiviati non entrano nelle copie.',
     },
     {
-      sel: '[data-tour="nav-me"]',
-      title: 'Il tuo profilo',
-      body: 'Nome, qualifica, albo e contatti compaiono in tutti i PDF; nel Profilo scrivi anche gli studi in cui lavori, che poi scegli nell’anamnesi di ogni paziente.',
+      title: 'Come si lavora con un paziente',
+      body: '1. Crea il paziente e compila l’anamnesi: allergie, intolleranze, condizioni e dolori vengono poi segnalati da soli in diete e schede. 2. Registra le misure. 3. Prepara dieta o programma di allenamento partendo da un protocollo. 4. Consegna il PDF o mandalo per email, protetto da password. 5. Fissa il controllo in agenda. Dentro la cartella trovi una guida apposta.',
     },
   ],
   folder: [
     {
       title: 'La cartella del paziente',
-      body: 'Qui trovi tutto di una persona: dati, anamnesi, piani alimentari e programmi di allenamento. Una guida in 5 passi.',
+      body: 'Tutto di una persona in un posto solo, diviso in schede: anamnesi, controllo, misurazioni, dieta, allenamento, andamento e PDF. Una guida veloce, scheda per scheda.',
     },
     {
-      sel: '[data-tour="f-new"]',
-      title: 'Nuovo piano',
-      body: '«Nuova dieta» e «Nuovo programma» aprono la scelta del protocollo per questo paziente, senza riscrivere il nome. Per i controlli usa «Riparti dall’ultimo piano»: copia l’ultimo e lo aggiorni.',
+      sel: '[data-status-bar]',
+      title: 'Stato della cartella',
+      body: 'In corso, stand by, da ricontattare o percorso finito, con una nota. Serve a tenere pulito l’elenco: chi è in stand by o ha finito non compare fra i pazienti da richiamare.',
     },
     {
-      sel: '[data-tour="f-anam"]',
-      title: 'Anamnesi e andamento',
-      body: 'Nell’anamnesi scrivi una volta sola intolleranze, allergie, scelte alimentari, condizioni e zone con dolore: dieta e schede le rispettano da sole (ogni nuova dieta parte già «senza lattosio» se serve, gli esercizi a rischio sono segnalati). Il quadro d’insieme a destra mostra indici, composizione corporea, fabbisogno e macro con i grafici, e «Scarica il foglio Excel» crea un file con tutti i dati, le percentuali, le formule e i grafici. Dall’anamnesi puoi anche scaricare l’anamnesi compilata in PDF, da consegnare al paziente. In «Andamento» registri a ogni controllo peso, misure, pliche, esami del sangue, test fisici e il colloquio di controllo e vedi i grafici nel tempo; sotto trovi un punto di partenza per i carboidrati nei giorni di allenamento (propone il programma, decidi tu). Sono dati sanitari: restano su questo dispositivo e non finiscono nei PDF di dieta e schede.',
+      sel: '.fh-act',
+      title: 'Appuntamento e dati',
+      body: '«Fissa appuntamento» apre l’agenda già sul paziente. «Modifica dati» cambia nome e contatti ovunque in un colpo. Dai tre puntini salvi la cartella in un file (per spostarla su un altro computer) o elimini il paziente.',
     },
     {
-      sel: '[data-tour="f-lists"]',
-      title: 'Piani e programmi salvati',
-      body: 'Si salvano da soli. Clicca una riga per riaprirla e continuare a lavorarci; dal menu a tre puntini si elimina.',
+      sel: '[data-tab="anam"]',
+      title: 'Anamnesi',
+      body: 'Si compila una volta sola: intolleranze, allergie, scelte alimentari, condizioni, zone con dolore, sport e obiettivi. Dieta e schede le rispettano da sole. A destra il fabbisogno energetico e le «Note importanti», solo per te. Da qui scarichi l’anamnesi in PDF da consegnare e il foglio Excel completo. Il pallino arancione vuol dire «da compilare».',
     },
     {
-      sel: '[data-tour="f-notes"]',
-      title: 'Note private',
-      body: 'Appunti solo per te (non finiscono mai nei PDF). Dal pulsante «Modifica dati» cambi nome, cognome e contatto in un solo punto: si aggiorna ovunque.',
+      sel: '[data-tab="check"]',
+      title: 'Controllo',
+      body: 'Il colloquio di ogni visita: come è andata, benessere, alimentazione, allenamento. Ogni controllo ha la sua data e lo rileggi quando vuoi.',
+    },
+    {
+      sel: '[data-tab="meas"]',
+      title: 'Misurazioni',
+      body: 'Una colonna per ogni visita: peso, circonferenze, pliche, dinamometro. Puoi incollare da Excel; composizione corporea e indici si stimano da soli (servono sesso, data di nascita e altezza nell’anamnesi).',
+    },
+    {
+      sel: '[data-tab="diet"]',
+      title: 'Dieta',
+      body: '«Nuova dieta» parte da un protocollo, dall’ultimo piano (comodo ai controlli) o da un tuo PDF con «Importa da PDF». Ogni piano si riapre con un clic; dai tre puntini lo copi in un’altra cartella o lo elimini. Qui ci sono anche le note private, che non finiscono mai nei PDF.',
+    },
+    {
+      sel: '[data-tab="train"]',
+      title: 'Allenamento',
+      body: 'Un programma si costruisce in quattro passi: programma, sedute, progressione, consegna. È diviso in schede di qualche settimana: «Passa alla prossima scheda» riapre il programma su quella da consegnare.',
+    },
+    {
+      sel: '[data-tab="track"]',
+      title: 'Andamento',
+      body: 'Qui aggiungi esami del sangue e test fisici e vedi tutto nel tempo: grafici di peso, massa grassa e muscolare, misure ed esami. Sotto, le foto del paziente per data e posa, da confrontare fianco a fianco.',
+    },
+    {
+      sel: '[data-tab="docs"]',
+      title: 'PDF',
+      body: 'Ogni PDF che esporti per questo paziente si salva qui da solo. Lo riapri, lo scarichi o lo mandi per email: parte protetto da password, che dai al paziente per un altro canale.',
+    },
+    {
+      sel: '.pjump',
+      title: 'Salta fra le parti',
+      body: 'Da qui passi in un clic fra anamnesi, dieta e allenamento dello stesso paziente. Se esci da un piano non salvato ti chiedo se salvarlo, lasciarlo in lavorazione o uscire senza salvare. Tutto è solo su questo dispositivo: sono dati sanitari.',
     },
   ],
   profile: [
@@ -143,8 +192,11 @@ export const TOURS = {
 export const tourSeen = (k) => lsRaw(K.tour + k) === '1';
 export const tourMark = (k) => lsRawSet(K.tour + k, '1');
 
+// passi della guida che si possono mostrare adesso: si salta un passo legato a una parte che in questa pagina non c'è (es. l'elenco quando non ci sono pazienti)
+const visibleSteps = (name) => (TOURS[name] || []).filter((s) => !s.sel || document.querySelector(s.sel));
+
 export default function Tour({ name, onClose }) {
-  const steps = TOURS[name];
+  const [steps] = useState(() => visibleSteps(name));
   const [i, setI] = useState(0);
   const [rect, setRect] = useState(null);
   const popRef = useRef(null);
