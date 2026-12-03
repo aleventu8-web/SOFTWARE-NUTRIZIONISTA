@@ -26,8 +26,9 @@ export function SezConsensi({ f }) {
         </Fld>
       </div>
       <p className="hint">
-        Promemoria, non un parere legale: per l’attività sanitaria l’informativa va sempre consegnata; per l’allenamento, che non è un atto sanitario, conviene raccogliere
-        anche il consenso esplicito. In caso di dubbi chiedi al tuo consulente privacy.
+        Promemoria, non un parere legale: per l’attività sanitaria l’informativa va sempre consegnata; per
+        l’allenamento, che non è un atto sanitario, conviene raccogliere anche il consenso esplicito. In caso di dubbi
+        chiedi al tuo consulente privacy.
       </p>
       <Fld label="Note riservate sull’anamnesi" hint="(non compaiono mai nei PDF)">
         <Grow multi className="inp" rows={1} value={a.note} onChange={text('note')} data-f="note" />

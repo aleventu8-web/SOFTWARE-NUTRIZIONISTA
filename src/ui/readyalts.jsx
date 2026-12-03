@@ -5,7 +5,8 @@ import { BlockList, optionDesc } from './blocks.jsx';
 import { ALT_CATS, catLabel } from '../readyalts.js';
 import { fmtNum, calcDoc } from '../engine.js';
 
-const nutText = (n) => (n ? `${fmtNum(n.kcal, 0)} kcal · P ${fmtNum(n.pro, 0)} · G ${fmtNum(n.fat, 0)} · C ${fmtNum(n.cho, 0)}` : '');
+const nutText = (n) =>
+  n ? `${fmtNum(n.kcal, 0)} kcal · P ${fmtNum(n.pro, 0)} · G ${fmtNum(n.fat, 0)} · C ${fmtNum(n.cho, 0)}` : '';
 
 // salva la opzione scelta: nome e categoria
 export function SaveReadyAlt({ dlg, onOk, onClose }) {
@@ -28,8 +29,8 @@ export function SaveReadyAlt({ dlg, onOk, onClose }) {
       }
     >
       <p className="muted">
-        La alternativa resta nella tua libreria e la inserisci in qualsiasi piano con un clic, dal menu «Alternative pronte» di un blocco di
-        alternative.
+        La alternativa resta nella tua libreria e la inserisci in qualsiasi piano con un clic, dal menu «Alternative
+        pronte» di un blocco di alternative.
       </p>
       <label className="fld wide">
         <span>Nome</span>
@@ -70,7 +71,14 @@ export function EditReadyAlt({ item, onSave, onClose }) {
     patient: { name: '', date: '' },
     general: [],
     notes: { blocks: [] },
-    plan: [{ id: RA_BLOCK, type: 'alts', title: item.name, options: [{ id: RA_OPT, title: item.name, children: JSON.parse(JSON.stringify(item.children)) }] }],
+    plan: [
+      {
+        id: RA_BLOCK,
+        type: 'alts',
+        title: item.name,
+        options: [{ id: RA_OPT, title: item.name, children: JSON.parse(JSON.stringify(item.children)) }],
+      },
+    ],
   }));
   const calc = useMemo(() => calcDoc(ctx.db, mini), [ctx.db, mini]);
   const dispatch = (a) => {
@@ -123,11 +131,22 @@ export function EditReadyAlt({ item, onSave, onClose }) {
         </>
       }
     >
-      <p className="muted">Cambia alimenti e quantità come nel piano. I piani in cui l’avevi già inserita non cambiano.</p>
-      {nut && <p className="ra-nut" data-ra-edit-nut>{nutText(nut)}</p>}
+      <p className="muted">
+        Cambia alimenti e quantità come nel piano. I piani in cui l’avevi già inserita non cambiano.
+      </p>
+      {nut && (
+        <p className="ra-nut" data-ra-edit-nut>
+          {nutText(nut)}
+        </p>
+      )}
       <div className="ra-editor" data-ra-editor>
         <Ctx.Provider value={local}>
-          <BlockList containerId={RA_OPT} blocks={opt.children} scope="option" emptyHint="Alternativa vuota: aggiungi un elenco di alimenti con +." />
+          <BlockList
+            containerId={RA_OPT}
+            blocks={opt.children}
+            scope="option"
+            emptyHint="Alternativa vuota: aggiungi un elenco di alimenti con +."
+          />
         </Ctx.Provider>
       </div>
     </Modal>
@@ -163,11 +182,23 @@ export function ManageReadyAlts({ items, onChange, onDelete, onClose }) {
       }
     >
       <p className="muted">
-        Per aggiungerne una: nel piano apri il menu ⋯ di una alternativa e scegli «Salva tra le alternative pronte». Si inseriscono dal menu «Alternative pronte»
-        di ogni blocco di alternative. «Modifica» cambia alimenti e quantità.
+        Per aggiungerne una: nel piano apri il menu ⋯ di una alternativa e scegli «Salva tra le alternative pronte». Si
+        inseriscono dal menu «Alternative pronte» di ogni blocco di alternative. «Modifica» cambia alimenti e quantità.
       </p>
-      {items.length > 5 && <input className="inp" placeholder="Cerca…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" />}
-      {!items.length && <p className="empty-hint" data-ra-empty>Nessuna alternativa pronta per ora.</p>}
+      {items.length > 5 && (
+        <input
+          className="inp"
+          placeholder="Cerca…"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Cerca"
+        />
+      )}
+      {!items.length && (
+        <p className="empty-hint" data-ra-empty>
+          Nessuna alternativa pronta per ora.
+        </p>
+      )}
       <ul className="ra-list">
         {list.map((x) => (
           <li key={x.id} className="ra-row" data-ra={x.id}>
@@ -186,7 +217,12 @@ export function ManageReadyAlts({ items, onChange, onDelete, onClose }) {
                   </option>
                 ))}
               </select>
-              <button className="btn small" title="Cambia alimenti e quantità" onClick={() => setEditing(x.id)} data-ra-edit>
+              <button
+                className="btn small"
+                title="Cambia alimenti e quantità"
+                onClick={() => setEditing(x.id)}
+                data-ra-edit
+              >
                 <Ic n="edit" s={14} /> Modifica
               </button>
               <button className="icon-btn" title="Elimina dalla libreria" onClick={() => onDelete(x.id)} data-ra-del>
@@ -212,7 +248,8 @@ export function PickReadyAlt({ items, target, onPick, onManage, onClose }) {
   const into = target && target.scope === 'plan' ? 'come nuove «Alternative» del piano' : 'in questo pasto';
   const list = items.filter(
     (x) =>
-      (cat === 'tutte' || x.cat === cat) && (!q.trim() || (x.name + ' ' + x.desc).toLowerCase().includes(q.trim().toLowerCase())),
+      (cat === 'tutte' || x.cat === cat) &&
+      (!q.trim() || (x.name + ' ' + x.desc).toLowerCase().includes(q.trim().toLowerCase())),
   );
   return (
     <Modal
@@ -233,10 +270,23 @@ export function PickReadyAlt({ items, target, onPick, onManage, onClose }) {
       <p className="muted">Si inserisce {into}, con un clic.</p>
       {items.length > 0 && (
         <div className="ra-filter">
-          <input className="inp" placeholder="Cerca…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Cerca" data-ra-search />
+          <input
+            className="inp"
+            placeholder="Cerca…"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            aria-label="Cerca"
+            data-ra-search
+          />
           <div className="seg" role="group" aria-label="Pasto">
             {[['tutte', 'Tutte'], ...ALT_CATS].map(([k, l]) => (
-              <button key={k} type="button" className={cat === k ? 'on' : ''} onClick={() => setCat(k)} data-ra-cat-filter={k}>
+              <button
+                key={k}
+                type="button"
+                className={cat === k ? 'on' : ''}
+                onClick={() => setCat(k)}
+                data-ra-cat-filter={k}
+              >
                 {l}
               </button>
             ))}

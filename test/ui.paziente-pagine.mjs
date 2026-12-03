@@ -41,7 +41,8 @@ const pdfPages = async (name) => {
   await dl.saveAs(f);
   const n = +/Pages:\s+(\d+)/.exec(execFileSync('pdfinfo', [f], { encoding: 'utf8' }))[1];
   const txt = [];
-  for (let i = 1; i <= n; i++) txt.push(execFileSync('pdftotext', ['-f', String(i), '-l', String(i), '-layout', f, '-'], { encoding: 'utf8' }));
+  for (let i = 1; i <= n; i++)
+    txt.push(execFileSync('pdftotext', ['-f', String(i), '-l', String(i), '-layout', f, '-'], { encoding: 'utf8' }));
   return { n, txt };
 };
 const norm = (s) => s.replace(/\s+/g, ' ').trim().toLowerCase();
@@ -68,7 +69,10 @@ await page.waitForSelector('.pg-sheet');
 await page.evaluate(() => document.fonts.ready);
 await page.waitForTimeout(300);
 const d1 = await compare('A. piano di prova', 'pagine-a.pdf');
-ok((await page.locator('.pg-foot').first().innerText()).includes('Pagina 1 di ' + d1.n), 'A. piè di pagina «Pagina 1 di n» come nel PDF');
+ok(
+  (await page.locator('.pg-foot').first().innerText()).includes('Pagina 1 di ' + d1.n),
+  'A. piè di pagina «Pagina 1 di n» come nel PDF',
+);
 ok((await page.locator('.pg-foot').first().innerText()).includes('Rossi Mario'), 'A. paziente nel piè di pagina');
 await h.shot('paziente-pagine.png', { fullPage: false });
 
@@ -94,7 +98,10 @@ const atTop = await page.evaluate(() => {
   const s = sheets.find((r) => y >= r.top - 1 && y < r.bottom);
   return s ? el.getBoundingClientRect().top - (s.top + (50 * 96) / 72) : 999; // poco sotto il margine alto (il margine proprio del titolo, come nel PDF)
 });
-ok(atTop !== null && atTop >= -1 && atTop < 20, `B. dopo l'interruzione il testo riparte in cima al foglio (scarto ${atTop && atTop.toFixed(1)}px)`);
+ok(
+  atTop !== null && atTop >= -1 && atTop < 20,
+  `B. dopo l'interruzione il testo riparte in cima al foglio (scarto ${atTop && atTop.toFixed(1)}px)`,
+);
 ok(d2.n >= d1.n, `B. l'interruzione non toglie pagine (${d1.n} → ${d2.n})`);
 
 // C. finestra stretta: i fogli si rimpiccioliscono, le pagine restano le stesse

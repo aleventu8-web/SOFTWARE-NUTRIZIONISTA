@@ -390,5 +390,10 @@ respirazione-diaframmatica=Diaphragmatic Breathing|Belly Breathing
 export const EN_ALIAS = {};
 for (const line of RAW.split('\n')) {
   const i = line.indexOf('=');
-  if (i > 0) EN_ALIAS[line.slice(0, i).trim()] = line.slice(i + 1).split('|').map((s) => s.trim()).filter(Boolean);
+  if (i > 0)
+    EN_ALIAS[line.slice(0, i).trim()] = line
+      .slice(i + 1)
+      .split('|')
+      .map((s) => s.trim())
+      .filter(Boolean);
 }

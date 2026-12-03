@@ -35,7 +35,8 @@ function GeneralCard({ blocks, editProto, children }) {
   let texts = 0;
   for (const b of blocks || []) {
     if (b.type === 'table') tables++;
-    else if (b.type === 'text' && /^h/.test(b.kind || '') && (b.text || '').trim()) heads.push(b.text.trim().replace(/[:.]+$/, ''));
+    else if (b.type === 'text' && /^h/.test(b.kind || '') && (b.text || '').trim())
+      heads.push(b.text.trim().replace(/[:.]+$/, ''));
     else if (b.type === 'text') texts++;
   }
   const short = (t) => (t.length > 34 ? t.slice(0, 33).trimEnd() + '…' : t);

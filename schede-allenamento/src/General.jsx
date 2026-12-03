@@ -13,8 +13,14 @@ export function GeneralPart({ plan, dispatch, protoEdit }) {
   return (
     <section className={cx('gp', open && 'open')} data-tour="e-gen" data-gp>
       <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="gp-t"><h2>Parte generale</h2><span className="sub">Introduzione e indicazioni valide per tutto il programma. Compare all’inizio del PDF{protoEdit ? ' (si salva nel protocollo)' : ''}.</span></span>
-        <span className="gp-s">{open ? 'Chiudi' : (sum || 'Vuota')}</span>
+        <span className="gp-t">
+          <h2>Parte generale</h2>
+          <span className="sub">
+            Introduzione e indicazioni valide per tutto il programma. Compare all’inizio del PDF
+            {protoEdit ? ' (si salva nel protocollo)' : ''}.
+          </span>
+        </span>
+        <span className="gp-s">{open ? 'Chiudi' : sum || 'Vuota'}</span>
         <Icon n={open ? 'down' : 'right'} s={16} />
       </button>
       {open && (
@@ -22,8 +28,28 @@ export function GeneralPart({ plan, dispatch, protoEdit }) {
           {!protoEdit && (
             <section className="psec">
               <h5>Note di questa scheda</h5>
-              <div className="nfield"><label>Nota per il paziente <span className="sub">(prima pagina)</span></label><TextCommit grow value={plan.planNote} placeholder="Es. Obiettivo del ciclo, regole del periodo…" onCommit={(v) => dispatch({ type: 'plan', patch: { planNote: v } })} /></div>
-              <div className="nfield coach"><label><Icon n="lock" s={12} /> Appunto tecnico <span className="sub">(privato)</span></label><TextCommit grow value={plan.planNoteCoach} placeholder="Es. anamnesi, limitazioni, obiettivi concordati…" onCommit={(v) => dispatch({ type: 'plan', patch: { planNoteCoach: v } })} /></div>
+              <div className="nfield">
+                <label>
+                  Nota per il paziente <span className="sub">(prima pagina)</span>
+                </label>
+                <TextCommit
+                  grow
+                  value={plan.planNote}
+                  placeholder="Es. Obiettivo del ciclo, regole del periodo…"
+                  onCommit={(v) => dispatch({ type: 'plan', patch: { planNote: v } })}
+                />
+              </div>
+              <div className="nfield coach">
+                <label>
+                  <Icon n="lock" s={12} /> Appunto tecnico <span className="sub">(privato)</span>
+                </label>
+                <TextCommit
+                  grow
+                  value={plan.planNoteCoach}
+                  placeholder="Es. anamnesi, limitazioni, obiettivi concordati…"
+                  onCommit={(v) => dispatch({ type: 'plan', patch: { planNoteCoach: v } })}
+                />
+              </div>
             </section>
           )}
           <section className="psec">
@@ -71,50 +97,156 @@ function GenEditor({ blocks, onChange }) {
     onChange(next);
     setFocus(b.id);
   };
-  const fold = (id) => setFolded((f) => { const n = new Set(f); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  const fold = (id) =>
+    setFolded((f) => {
+      const n = new Set(f);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
   return (
     <div className="gen" data-gen>
       <div className="gen-top">
         <h5>Testi iniziali</h5>
-        {heads.length > 0 && <>
-          <button type="button" className="btn sm" onClick={() => setFolded(new Set(heads.map((b) => b.id)))} data-gen-foldall><Icon n="up" s={12} /> Comprimi tutto</button>
-          <button type="button" className="btn sm" onClick={() => setFolded(new Set())} data-gen-openall><Icon n="down" s={12} /> Espandi tutto</button>
-        </>}
+        {heads.length > 0 && (
+          <>
+            <button
+              type="button"
+              className="btn sm"
+              onClick={() => setFolded(new Set(heads.map((b) => b.id)))}
+              data-gen-foldall
+            >
+              <Icon n="up" s={12} /> Comprimi tutto
+            </button>
+            <button type="button" className="btn sm" onClick={() => setFolded(new Set())} data-gen-openall>
+              <Icon n="down" s={12} /> Espandi tutto
+            </button>
+          </>
+        )}
       </div>
-      {!blocks.length && <p className="hint small">Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima delle schede.</p>}
+      {!blocks.length && (
+        <p className="hint small">
+          Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima delle schede.
+        </p>
+      )}
       {blocks.map((b, i) => {
         if (hid.has(b.id)) return null;
         const head = b.kind === 'h2' || b.kind === 'h3';
         const isF = head && folded.has(b.id);
         const under = isF ? countUnder(blocks, i) : 0;
         return (
-          <div key={b.id} className={cx('gb', 'k-' + b.kind, b.hidden && 'is-hidden', isF && 'folded')} data-gb={b.id} data-kind={b.kind}>
-            {head
-              ? <button type="button" className="gb-fold" onClick={() => fold(b.id)} aria-expanded={!isF} title={isF ? 'Espandi' : 'Comprimi'}><Icon n={isF ? 'right' : 'down'} s={14} /></button>
-              : <span className="gb-fold sp" />}
+          <div
+            key={b.id}
+            className={cx('gb', 'k-' + b.kind, b.hidden && 'is-hidden', isF && 'folded')}
+            data-gb={b.id}
+            data-kind={b.kind}
+          >
+            {head ? (
+              <button
+                type="button"
+                className="gb-fold"
+                onClick={() => fold(b.id)}
+                aria-expanded={!isF}
+                title={isF ? 'Espandi' : 'Comprimi'}
+              >
+                <Icon n={isF ? 'right' : 'down'} s={14} />
+              </button>
+            ) : (
+              <span className="gb-fold sp" />
+            )}
             <div className="gb-main">
-              {b.kind === 'pb'
-                ? <span className="gb-pb" data-gb-pb><Icon n="file" s={13} /> Nuova pagina — nel PDF il testo seguente comincia su una pagina nuova</span>
-                : <TextCommit grow={!head} multiline={!head} className={'gb-in t-' + b.kind} value={b.text} placeholder={PH[b.kind]} aria-label={GEN_KINDS[b.kind]} onCommit={(v) => set(i, { text: v })} />}
-              {isF && under > 0 && <span className="gb-more">{under === 1 ? '1 testo nascosto' : `${under} testi nascosti`}</span>}
-              {b.hidden && <span className="gb-priv"><Icon n="lock" s={11} /> solo professionista: non compare nel PDF</span>}
+              {b.kind === 'pb' ? (
+                <span className="gb-pb" data-gb-pb>
+                  <Icon n="file" s={13} /> Nuova pagina — nel PDF il testo seguente comincia su una pagina nuova
+                </span>
+              ) : (
+                <TextCommit
+                  grow={!head}
+                  multiline={!head}
+                  className={'gb-in t-' + b.kind}
+                  value={b.text}
+                  placeholder={PH[b.kind]}
+                  aria-label={GEN_KINDS[b.kind]}
+                  onCommit={(v) => set(i, { text: v })}
+                />
+              )}
+              {isF && under > 0 && (
+                <span className="gb-more">{under === 1 ? '1 testo nascosto' : `${under} testi nascosti`}</span>
+              )}
+              {b.hidden && (
+                <span className="gb-priv">
+                  <Icon n="lock" s={11} /> solo professionista: non compare nel PDF
+                </span>
+              )}
             </div>
             <span className="gb-tools">
-              {b.kind !== 'pb' && <select className="sel gb-kind" value={b.kind} onChange={(e) => set(i, { kind: e.target.value })} aria-label="Tipo di testo">
-                {Object.entries(GEN_KINDS).filter(([k]) => k !== 'pb').map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>}
-              <button type="button" className="iconbtn" onClick={() => insert(i + 1, 'p')} title="Aggiungi un paragrafo sotto" aria-label="Aggiungi sotto"><Icon n="plus" s={14} /></button>
-              <button type="button" className="iconbtn" disabled={i === 0} onClick={() => move(i, -1)} title="Sposta su" aria-label="Sposta su"><Icon n="arrowUp" s={14} /></button>
-              <button type="button" className="iconbtn" disabled={i === blocks.length - 1} onClick={() => move(i, 1)} title="Sposta giù" aria-label="Sposta giù"><Icon n="arrowDown" s={14} /></button>
-              <button type="button" className={cx('iconbtn', b.hidden && 'on')} onClick={() => set(i, { hidden: !b.hidden })} title={b.hidden ? 'Mostra nel PDF del paziente' : 'Solo professionista (non compare nel PDF)'} aria-label="Visibile al paziente" data-gb-hide><Icon n={b.hidden ? 'lock' : 'eye'} s={14} /></button>
-              <button type="button" className="iconbtn" onClick={() => del(i)} title="Elimina" aria-label="Elimina"><Icon n="trash" s={14} /></button>
+              {b.kind !== 'pb' && (
+                <select
+                  className="sel gb-kind"
+                  value={b.kind}
+                  onChange={(e) => set(i, { kind: e.target.value })}
+                  aria-label="Tipo di testo"
+                >
+                  {Object.entries(GEN_KINDS)
+                    .filter(([k]) => k !== 'pb')
+                    .map(([k, l]) => (
+                      <option key={k} value={k}>
+                        {l}
+                      </option>
+                    ))}
+                </select>
+              )}
+              <button
+                type="button"
+                className="iconbtn"
+                onClick={() => insert(i + 1, 'p')}
+                title="Aggiungi un paragrafo sotto"
+                aria-label="Aggiungi sotto"
+              >
+                <Icon n="plus" s={14} />
+              </button>
+              <button
+                type="button"
+                className="iconbtn"
+                disabled={i === 0}
+                onClick={() => move(i, -1)}
+                title="Sposta su"
+                aria-label="Sposta su"
+              >
+                <Icon n="arrowUp" s={14} />
+              </button>
+              <button
+                type="button"
+                className="iconbtn"
+                disabled={i === blocks.length - 1}
+                onClick={() => move(i, 1)}
+                title="Sposta giù"
+                aria-label="Sposta giù"
+              >
+                <Icon n="arrowDown" s={14} />
+              </button>
+              <button
+                type="button"
+                className={cx('iconbtn', b.hidden && 'on')}
+                onClick={() => set(i, { hidden: !b.hidden })}
+                title={b.hidden ? 'Mostra nel PDF del paziente' : 'Solo professionista (non compare nel PDF)'}
+                aria-label="Visibile al paziente"
+                data-gb-hide
+              >
+                <Icon n={b.hidden ? 'lock' : 'eye'} s={14} />
+              </button>
+              <button type="button" className="iconbtn" onClick={() => del(i)} title="Elimina" aria-label="Elimina">
+                <Icon n="trash" s={14} />
+              </button>
             </span>
           </div>
         );
       })}
       <div className="gen-add">
         {Object.entries(GEN_KINDS).map(([k, l]) => (
-          <button key={k} type="button" className="btn sm" onClick={() => insert(blocks.length, k)} data-gen-add={k}><Icon n="plus" s={12} /> {l}</button>
+          <button key={k} type="button" className="btn sm" onClick={() => insert(blocks.length, k)} data-gen-add={k}>
+            <Icon n="plus" s={12} /> {l}
+          </button>
         ))}
       </div>
     </div>
@@ -128,15 +260,35 @@ function Footer({ plan, dispatch }) {
   return (
     <section className="psec">
       <h5>Piè di pagina{EMBED ? '' : ' e professionista'}</h5>
-      <div className="nfield"><label>Consiglio finale</label><TextCommit multiline={false} value={t.footerTip} onCommit={(v) => setT({ footerTip: v })} /></div>
-      <div className="nfield"><label>Riferimento</label><TextCommit multiline={false} value={t.footerRef} onCommit={(v) => setT({ footerRef: v })} /></div>
-      {EMBED
-        ? <p className="hint small">Nome, qualifica, albo e contatti del professionista si scrivono una volta sola nel «Profilo» (menu dal nome del programma, in alto a sinistra) e valgono per tutte le schede e le diete.</p>
-        : <>
-          <div className="nfield"><label>Professionista</label><TextCommit multiline={false} value={pro.name} onCommit={(v) => setT({ pro: { ...pro, name: v } })} /></div>
-          <div className="nfield"><label>Qualifica</label><TextCommit multiline={false} value={pro.role} onCommit={(v) => setT({ pro: { ...pro, role: v } })} /></div>
-          <div className="nfield"><label>Sito</label><TextCommit multiline={false} value={pro.web} onCommit={(v) => setT({ pro: { ...pro, web: v } })} /></div>
-        </>}
+      <div className="nfield">
+        <label>Consiglio finale</label>
+        <TextCommit multiline={false} value={t.footerTip} onCommit={(v) => setT({ footerTip: v })} />
+      </div>
+      <div className="nfield">
+        <label>Riferimento</label>
+        <TextCommit multiline={false} value={t.footerRef} onCommit={(v) => setT({ footerRef: v })} />
+      </div>
+      {EMBED ? (
+        <p className="hint small">
+          Nome, qualifica, albo e contatti del professionista si scrivono una volta sola nel «Profilo» (menu dal nome
+          del programma, in alto a sinistra) e valgono per tutte le schede e le diete.
+        </p>
+      ) : (
+        <>
+          <div className="nfield">
+            <label>Professionista</label>
+            <TextCommit multiline={false} value={pro.name} onCommit={(v) => setT({ pro: { ...pro, name: v } })} />
+          </div>
+          <div className="nfield">
+            <label>Qualifica</label>
+            <TextCommit multiline={false} value={pro.role} onCommit={(v) => setT({ pro: { ...pro, role: v } })} />
+          </div>
+          <div className="nfield">
+            <label>Sito</label>
+            <TextCommit multiline={false} value={pro.web} onCommit={(v) => setT({ pro: { ...pro, web: v } })} />
+          </div>
+        </>
+      )}
     </section>
   );
 }

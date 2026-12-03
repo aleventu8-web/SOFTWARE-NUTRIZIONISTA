@@ -3,7 +3,11 @@
 // Modulo puro (nessun DOM).
 
 // tipo: text = risposta libera · scale = da 1 a 10 · num = numero · yn = sì / in parte / no
-export const YN = [['si', 'Sì'], ['parz', 'In parte'], ['no', 'No']];
+export const YN = [
+  ['si', 'Sì'],
+  ['parz', 'In parte'],
+  ['no', 'No'],
+];
 export const CHECKUP = [
   {
     id: 'gen',
@@ -52,7 +56,11 @@ export const CHECKUP = [
     q: [
       { id: 's1', t: 'text', l: 'Cambiamenti nell’attività fisica?' },
       { id: 's2', t: 'text', l: 'Cambiamenti nel lavoro?' },
-      { id: 's3', t: 'text', l: 'Cambiamenti nella salute (esami del sangue, nuove diagnosi) o nell’uso di farmaci/integratori?' },
+      {
+        id: 's3',
+        t: 'text',
+        l: 'Cambiamenti nella salute (esami del sangue, nuove diagnosi) o nell’uso di farmaci/integratori?',
+      },
       { id: 's4', t: 'text', l: 'Sei soddisfatto/a dei progressi fatti finora? Vorresti migliorare qualcosa?' },
     ],
   },
@@ -61,7 +69,13 @@ export const CHECKUP = [
     title: 'Palestra · frequenza e programmazione',
     q: [
       { id: 'f1', t: 'text', l: 'Come va?' },
-      { id: 'f2', t: 'num', l: 'Quante volte ti sei allenato/a nell’ultima settimana?', short: 'Allenamenti', unit: 'volte' },
+      {
+        id: 'f2',
+        t: 'num',
+        l: 'Quante volte ti sei allenato/a nell’ultima settimana?',
+        short: 'Allenamenti',
+        unit: 'volte',
+      },
       { id: 'f3', t: 'num', l: 'Quanto dura mediamente una sessione?', short: 'Durata sessione', unit: 'min' },
       { id: 'f4', t: 'yn', l: 'Riesci a rispettare la programmazione che ti è stata data?' },
       { id: 'f5', t: 'yn', l: 'Usi un’app o un diario per segnare carichi e progressi?' },

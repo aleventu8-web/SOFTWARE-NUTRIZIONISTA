@@ -34,7 +34,10 @@ const w2 = (f) => readFileSync(path.join(root, 'node_modules/@fontsource/poppins
 const face = (wt, st) =>
   `@font-face{font-family:"Poppins";font-style:${st};font-weight:${wt};font-display:swap;src:url(data:font/woff2;base64,${w2(`poppins-latin-${wt}-${st}.woff2`)}) format("woff2")}`;
 const fontCss = [face(400, 'normal'), face(500, 'normal'), face(600, 'normal'), face(700, 'normal')].join('\n');
-const css = fontCss + '\n' + transformSync(readFileSync(path.join(root, 'studio/src/style.css'), 'utf8'), { loader: 'css', minify: true }).code;
+const css =
+  fontCss +
+  '\n' +
+  transformSync(readFileSync(path.join(root, 'studio/src/style.css'), 'utf8'), { loader: 'css', minify: true }).code;
 const html = `<!DOCTYPE html>
 <html lang="it">
 <head>
@@ -54,5 +57,9 @@ rmSync(path.join(root, OUT), { recursive: true, force: true });
 mkdirSync(path.join(root, OUT));
 writeFileSync(path.join(root, OUT, 'index.html'), html);
 cpSync(path.join(root, VENDITA ? 'dist-cdn-vendita' : 'dist-cdn'), path.join(root, OUT, 'diet'), { recursive: true });
-cpSync(path.join(root, VENDITA ? 'schede-allenamento/dist-vendita' : 'schede-allenamento/dist'), path.join(root, OUT, 'train'), { recursive: true, filter: (s) => !s.includes('/vendor') });
+cpSync(
+  path.join(root, VENDITA ? 'schede-allenamento/dist-vendita' : 'schede-allenamento/dist'),
+  path.join(root, OUT, 'train'),
+  { recursive: true, filter: (s) => !s.includes('/vendor') },
+);
 console.log(OUT + ' pronto: index.html', Math.round(html.length / 1024) + ' KB');

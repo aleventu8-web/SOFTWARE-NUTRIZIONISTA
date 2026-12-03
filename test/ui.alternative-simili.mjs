@@ -7,13 +7,16 @@ const spreads = () =>
   page.evaluate(() =>
     [...document.querySelectorAll('.block.b-alts')]
       .map((b) => {
-        const v = [...b.querySelectorAll('[data-option] .option-head .chips')].map((c) => {
-          const k = parseFloat((c.querySelector('b') || {}).textContent || 'NaN');
-          const m = /P\s*([\d,]+)/.exec(c.textContent);
-          return { k, p: m ? parseFloat(m[1].replace(',', '.')) : NaN };
-        }).filter((x) => x.k >= 0 && x.p >= 0);
+        const v = [...b.querySelectorAll('[data-option] .option-head .chips')]
+          .map((c) => {
+            const k = parseFloat((c.querySelector('b') || {}).textContent || 'NaN');
+            const m = /P\s*([\d,]+)/.exec(c.textContent);
+            return { k, p: m ? parseFloat(m[1].replace(',', '.')) : NaN };
+          })
+          .filter((x) => x.k >= 0 && x.p >= 0);
         if (v.length < 2) return null;
-        const ks = v.map((x) => x.k), ps = v.map((x) => x.p);
+        const ks = v.map((x) => x.k),
+          ps = v.map((x) => x.p);
         return { k0: Math.min(...ks), k1: Math.max(...ks), p0: Math.min(...ps), p1: Math.max(...ps) };
       })
       .filter(Boolean),
@@ -53,13 +56,27 @@ ok(
 const after = await spreads();
 const f1 = await firstOpts();
 const t1 = await total();
-console.log('   prima', JSON.stringify(before), '\n   dopo ', JSON.stringify(after), '\n   prima opzione', JSON.stringify(f0), '→', JSON.stringify(f1), '· totale', t1);
+console.log(
+  '   prima',
+  JSON.stringify(before),
+  '\n   dopo ',
+  JSON.stringify(after),
+  '\n   prima opzione',
+  JSON.stringify(f0),
+  '→',
+  JSON.stringify(f1),
+  '· totale',
+  t1,
+);
 ok(sum(after, (r) => r.k) < sum(before, (r) => r.k) * 0.8, 'CV. le calorie tra le alternative sono più vicine');
 ok(
   after.every((x) => rel(x).k < 0.08),
   "CW. scarto calorico tra le opzioni sotto l'8%",
 );
-ok(f0.length > 0 && JSON.stringify(f1) === JSON.stringify(f0), "CX. la prima opzione di ogni pasto non cambia (è il riferimento)");
+ok(
+  f0.length > 0 && JSON.stringify(f1) === JSON.stringify(f0),
+  'CX. la prima opzione di ogni pasto non cambia (è il riferimento)',
+);
 await page.click('button[title^="Annulla"]');
 await page.waitForTimeout(300);
 ok(JSON.stringify(await spreads()) === JSON.stringify(before), 'CY. Ctrl+Z annulla');

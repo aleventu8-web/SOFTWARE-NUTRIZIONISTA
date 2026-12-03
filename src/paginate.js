@@ -14,7 +14,9 @@ export function paginate(root, { m, gap = 24, top = 0, scale = 1 }) {
   if (!root) return 1;
   const H = A4.h;
   const pitch = H + gap;
-  const all = [...root.querySelectorAll('[data-pu],[data-kn],[data-pb]')].filter((el) => !(el.parentElement && el.parentElement.closest('[data-pu]')));
+  const all = [...root.querySelectorAll('[data-pu],[data-kn],[data-pb]')].filter(
+    (el) => !(el.parentElement && el.parentElement.closest('[data-pu]')),
+  );
   for (const el of all) el.style.marginTop = '';
   const base = new Map(all.map((el) => [el, parseFloat(getComputedStyle(el).marginTop) || 0]));
   const r0 = () => root.getBoundingClientRect().top;
@@ -26,7 +28,10 @@ export function paginate(root, { m, gap = 24, top = 0, scale = 1 }) {
   let brk = false;
   for (let i = 0; i < all.length; i++) {
     const el = all[i];
-    if (el.hasAttribute('data-pb')) { brk = true; continue; }
+    if (el.hasAttribute('data-pb')) {
+      brk = true;
+      continue;
+    }
     // gruppo: titoli (data-kn) di fila più il primo blocco dopo di loro
     let j = i;
     while (j < all.length - 1 && all[j].hasAttribute('data-kn') && !all[j + 1].hasAttribute('data-pb')) j++;
@@ -118,9 +123,16 @@ export function makePaged(React) {
       { ref: outer, className: 'pg-outer ' + className, 'data-pages': pages, style: { height: H * scale } },
       h(
         'div',
-        { className: 'pg-in', style: { width: A4.w, height: H, transform: scale === 1 ? undefined : `scale(${scale})` } },
+        {
+          className: 'pg-in',
+          style: { width: A4.w, height: H, transform: scale === 1 ? undefined : `scale(${scale})` },
+        },
         sheets,
-        h('div', { ref: root, className: 'pg-flow', style: { paddingLeft: l, paddingRight: r, paddingTop: t } }, children),
+        h(
+          'div',
+          { ref: root, className: 'pg-flow', style: { paddingLeft: l, paddingRight: r, paddingTop: t } },
+          children,
+        ),
       ),
     );
   };

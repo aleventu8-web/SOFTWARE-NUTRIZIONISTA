@@ -4,7 +4,20 @@
 // È una stima per orientarsi: i versamenti veri li calcola il commercialista.
 
 export const FATT_KEY = 'studio.fatt.v1';
-export const MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+export const MONTHS = [
+  'Gennaio',
+  'Febbraio',
+  'Marzo',
+  'Aprile',
+  'Maggio',
+  'Giugno',
+  'Luglio',
+  'Agosto',
+  'Settembre',
+  'Ottobre',
+  'Novembre',
+  'Dicembre',
+];
 export const MONTHS3 = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 
 // soglie di legge (valori 2026): forfettario fino a 85.000 € di incassi; compensi sportivi dilettantistici esenti da IRPEF
@@ -29,7 +42,10 @@ export const DEFAULT_TAX = {
   deduct: true, // i contributi (soggettivo e maternità) si sottraggono dal reddito su cui si paga l'imposta
 };
 
-export const EXTRA_KINDS = [['sport', 'Compenso sportivo'], ['altro', 'Altro']];
+export const EXTRA_KINDS = [
+  ['sport', 'Compenso sportivo'],
+  ['altro', 'Altro'],
+];
 export const SPESA_KINDS = [
   ['affitto', 'Affitto o quota dello studio'],
   ['attrezzi', 'Attrezzatura e strumenti'],
@@ -67,27 +83,43 @@ export function parseEuro(s) {
 }
 // 2857 → «2.857 €»; con dec = 2 → «2.857,00 €»
 export const fmtEur = (n, dec = 0) =>
-  fin(n) ? `${n.toLocaleString('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: true })} €` : '—';
+  fin(n)
+    ? `${n.toLocaleString('it-IT', { minimumFractionDigits: dec, maximumFractionDigits: dec, useGrouping: true })} €`
+    : '—';
 // numero per i campi da modificare: 2857.5 → «2.857,5»
 export const fmtIn = (n) => (fin(n) ? n.toLocaleString('it-IT', { maximumFractionDigits: 2, useGrouping: true }) : '');
 export const fmtPct = (p) => `${(Math.round(p * 1000) / 10).toLocaleString('it-IT')}%`;
 
 let seq = 0;
-export const newId = (p = 'f') => `${p}${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
+export const newId = (p = 'f') =>
+  `${p}${Date.now().toString(36)}${(seq++).toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 const normItem = (x, kinds, pfx) => {
   if (!x || typeof x !== 'object') return null;
   const v = parseEuro(x.v);
   if (v == null) return null;
-  return { id: typeof x.id === 'string' && x.id ? x.id.slice(0, 40) : newId(pfx), d: isDay(x.d) ? x.d : '', t: str(x.t), v, k: kinds[x.k] ? x.k : 'altro' };
+  return {
+    id: typeof x.id === 'string' && x.id ? x.id.slice(0, 40) : newId(pfx),
+    d: isDay(x.d) ? x.d : '',
+    t: str(x.t),
+    v,
+    k: kinds[x.k] ? x.k : 'altro',
+  };
 };
 export const emptyYear = () => ({ m: Array(12).fill(null), extra: [], spese: [] });
 export function normYear(y) {
   const o = emptyYear();
   if (!y || typeof y !== 'object') return o;
-  if (Array.isArray(y.m)) for (let i = 0; i < 12; i++) o.m[i] = y.m[i] == null || y.m[i] === '' ? null : parseEuro(y.m[i]);
-  o.extra = (Array.isArray(y.extra) ? y.extra : []).map((x) => normItem(x, EXTRA_BY, 'e')).filter(Boolean).slice(0, 500);
-  o.spese = (Array.isArray(y.spese) ? y.spese : []).map((x) => normItem(x, SPESA_BY, 's')).filter(Boolean).slice(0, 1000);
+  if (Array.isArray(y.m))
+    for (let i = 0; i < 12; i++) o.m[i] = y.m[i] == null || y.m[i] === '' ? null : parseEuro(y.m[i]);
+  o.extra = (Array.isArray(y.extra) ? y.extra : [])
+    .map((x) => normItem(x, EXTRA_BY, 'e'))
+    .filter(Boolean)
+    .slice(0, 500);
+  o.spese = (Array.isArray(y.spese) ? y.spese : [])
+    .map((x) => normItem(x, SPESA_BY, 's'))
+    .filter(Boolean)
+    .slice(0, 1000);
   return o;
 }
 export function normTax(t) {
@@ -115,7 +147,8 @@ export function normFatt(f) {
   for (const y of Object.keys(ys)) if (isYear(y)) out.years[y] = normYear(ys[y]);
   return out;
 }
-export const yearsOf = (f, extra = []) => [...new Set([...Object.keys(f.years), ...extra.map(String)])].filter(isYear).sort();
+export const yearsOf = (f, extra = []) =>
+  [...new Set([...Object.keys(f.years), ...extra.map(String)])].filter(isYear).sort();
 export const yearOf = (f, y) => f.years[String(y)] || emptyYear();
 
 const sum = (a) => a.reduce((s, x) => s + (fin(x) ? x : 0), 0);
@@ -150,8 +183,22 @@ export function calcYear(yr, tax0, year) {
   const T = IS + SO + I + MAT; // tasse e contributi
   const N = F - T + E - S; // netto dell'anno
   return {
-    F, E, S, sport, months,
-    I: r2(I), C: r2(C), RL: r2(RL), SO: r2(SO), MAT: r2(MAT), DED: r2(DED), IMP: r2(IMP), rate, IS: r2(IS), T: r2(T), N: r2(N),
+    F,
+    E,
+    S,
+    sport,
+    months,
+    I: r2(I),
+    C: r2(C),
+    RL: r2(RL),
+    SO: r2(SO),
+    MAT: r2(MAT),
+    DED: r2(DED),
+    IMP: r2(IMP),
+    rate,
+    IS: r2(IS),
+    T: r2(T),
+    N: r2(N),
     perMonth: r2(N / 12),
     setAside: has ? T / F : 0, // quota di ogni incasso da mettere da parte per tasse e contributi
     soggAtMin: has && tax.soggMin > 0 && (RL * tax.sogg) / 100 < tax.soggMin,
@@ -173,15 +220,36 @@ export function projectYear(yr, monthIdx) {
 export function speseByKind(yr) {
   const by = {};
   for (const x of (yr && yr.spese) || []) by[x.k] = (by[x.k] || 0) + x.v;
-  return SPESA_KINDS.filter(([k]) => by[k] > 0).map(([k, l]) => ({ k, label: l, v: r2(by[k]) })).sort((a, b) => b.v - a.v);
+  return SPESA_KINDS.filter(([k]) => by[k] > 0)
+    .map(([k, l]) => ({ k, label: l, v: r2(by[k]) }))
+    .sort((a, b) => b.v - a.v);
 }
 
 // ---- modifiche (restituiscono un fatturato nuovo; chi chiama lo salva) ----
 const withYear = (f, y, fn) => ({ ...f, years: { ...f.years, [String(y)]: fn(normYear(f.years[String(y)])) } });
-export const setMonth = (f, y, i, v) => withYear(f, y, (o) => { const m = [...o.m]; m[i] = v == null || v === '' ? null : parseEuro(v); return { ...o, m }; });
-export const addItem = (f, y, list, item) => withYear(f, y, (o) => ({ ...o, [list]: [...o[list], { id: newId(list === 'extra' ? 'e' : 's'), d: '', t: '', v: 0, k: list === 'extra' ? 'altro' : 'altro', ...item }] }));
-export const setItem = (f, y, list, id, patch) => withYear(f, y, (o) => ({ ...o, [list]: o[list].map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
-export const dropItem = (f, y, list, id) => withYear(f, y, (o) => ({ ...o, [list]: o[list].filter((x) => x.id !== id) }));
-export const addYear = (f, y) => (isYear(y) && !f.years[String(y)] ? { ...f, years: { ...f.years, [String(y)]: emptyYear() } } : f);
-export const dropYear = (f, y) => { const years = { ...f.years }; delete years[String(y)]; return { ...f, years }; };
+export const setMonth = (f, y, i, v) =>
+  withYear(f, y, (o) => {
+    const m = [...o.m];
+    m[i] = v == null || v === '' ? null : parseEuro(v);
+    return { ...o, m };
+  });
+export const addItem = (f, y, list, item) =>
+  withYear(f, y, (o) => ({
+    ...o,
+    [list]: [
+      ...o[list],
+      { id: newId(list === 'extra' ? 'e' : 's'), d: '', t: '', v: 0, k: list === 'extra' ? 'altro' : 'altro', ...item },
+    ],
+  }));
+export const setItem = (f, y, list, id, patch) =>
+  withYear(f, y, (o) => ({ ...o, [list]: o[list].map((x) => (x.id === id ? { ...x, ...patch } : x)) }));
+export const dropItem = (f, y, list, id) =>
+  withYear(f, y, (o) => ({ ...o, [list]: o[list].filter((x) => x.id !== id) }));
+export const addYear = (f, y) =>
+  isYear(y) && !f.years[String(y)] ? { ...f, years: { ...f.years, [String(y)]: emptyYear() } } : f;
+export const dropYear = (f, y) => {
+  const years = { ...f.years };
+  delete years[String(y)];
+  return { ...f, years };
+};
 export const setTax = (f, patch) => ({ ...f, tax: normTax({ ...f.tax, ...patch }) });

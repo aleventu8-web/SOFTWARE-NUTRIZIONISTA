@@ -9,12 +9,21 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 
 const GridCtx = createContext(null);
 const keyOf = (s, r, c) => `${s}|${r}|${c}`;
-const norm = (sel) => sel && { s: sel.s, r0: Math.min(sel.ar, sel.br), r1: Math.max(sel.ar, sel.br), c0: Math.min(sel.ac, sel.bc), c1: Math.max(sel.ac, sel.bc) };
+const norm = (sel) =>
+  sel && {
+    s: sel.s,
+    r0: Math.min(sel.ar, sel.br),
+    r1: Math.max(sel.ar, sel.br),
+    c0: Math.min(sel.ac, sel.bc),
+    c1: Math.max(sel.ac, sel.bc),
+  };
 const many = (n) => n && (n.r1 > n.r0 || n.c1 > n.c0);
 
 // testo incollato → righe di celle (tabulazioni e a capo, come lo scrivono Excel e Fogli Google; virgolette di Excel tolte)
 export function parseTsv(text) {
-  const t = String(text || '').replace(/\r\n?/g, '\n').replace(/\n$/, '');
+  const t = String(text || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/\n$/, '');
   if (!t) return [];
   return t.split('\n').map((line) => line.split('\t').map((c) => c.replace(/^"(.*)"$/s, '$1').trim()));
 }
@@ -69,15 +78,29 @@ export function GridProvider({ dispatch, onInfo, children }) {
     let skipped = 0;
     for (const { r, c, v } of plan) {
       const it = reg.current.get(keyOf(n.s, r, c));
-      if (!it) { if (v !== '') skipped++; continue; }
+      if (!it) {
+        if (v !== '') skipped++;
+        continue;
+      }
       if (v === '' || v === it.get()) continue;
       const a = it.act(v);
       if (a) actions.push(...(Array.isArray(a) ? a : [a]));
       else skipped++;
     }
     if (actions.length) out.current.dispatch(actions.length === 1 ? actions[0] : { type: 'batch', actions });
-    info(actions.length ? `Incollato in ${actions.length} ${actions.length === 1 ? 'cella' : 'celle'}` + (skipped ? ` · ${skipped} valori non validi o fuori dalla seduta, saltati` : '') : 'Niente da incollare qui: valori non validi o fuori dalla seduta');
-    setSel({ s: n.s, ar: n.r0, ac: n.c0, br: Math.max(n.r1, n.r0 + data.length - 1), bc: Math.max(n.c1, n.c0 + Math.max(...data.map((x) => x.length)) - 1) });
+    info(
+      actions.length
+        ? `Incollato in ${actions.length} ${actions.length === 1 ? 'cella' : 'celle'}` +
+            (skipped ? ` · ${skipped} valori non validi o fuori dalla seduta, saltati` : '')
+        : 'Niente da incollare qui: valori non validi o fuori dalla seduta',
+    );
+    setSel({
+      s: n.s,
+      ar: n.r0,
+      ac: n.c0,
+      br: Math.max(n.r1, n.r0 + data.length - 1),
+      bc: Math.max(n.c1, n.c0 + Math.max(...data.map((x) => x.length)) - 1),
+    });
   };
   api.current = { cellsOf, doPaste };
 
@@ -118,7 +141,11 @@ export function GridProvider({ dispatch, onInfo, children }) {
       pend.current = null;
       if (t && t.isConnected && !many(norm(selRef.current))) t.focus();
     };
-    const down = (e) => { if (!e.target.closest || !e.target.closest('[data-gr]')) { if (selRef.current) setSel(null); } };
+    const down = (e) => {
+      if (!e.target.closest || !e.target.closest('[data-gr]')) {
+        if (selRef.current) setSel(null);
+      }
+    };
     document.addEventListener('copy', onCopy);
     document.addEventListener('paste', onPaste);
     document.addEventListener('keydown', onKey);
@@ -153,7 +180,9 @@ export function GridProvider({ dispatch, onInfo, children }) {
     },
     move: (s, r, c, dr) => focusCell(s, r + dr, c),
     clear: () => setSel(null),
-    pendFocus: (t) => { pend.current = t; },
+    pendFocus: (t) => {
+      pend.current = t;
+    },
   };
   return <GridCtx.Provider value={ctx}>{children}</GridCtx.Provider>;
 }
@@ -169,23 +198,43 @@ export function useGridCell(grid, get, act) {
     if (!on) return undefined;
     const it = { get: () => fns.current.get(), act: (v) => fns.current.act(v) };
     g.reg.set(k, it);
-    return () => { if (g.reg.get(k) === it) g.reg.delete(k); };
+    return () => {
+      if (g.reg.get(k) === it) g.reg.delete(k);
+    };
   }, [k]); // eslint-disable-line react-hooks/exhaustive-deps
-  const onMouseDown = useCallback((e) => {
-    if (!on || e.button !== 0) return;
-    g.start(grid.s, grid.r, grid.c, e.shiftKey);
-    // la casella non si apre subito: così trascinando si selezionano le celle (e non si trascina il testo); si apre al rilascio
-    const t = e.target;
-    if (e.shiftKey || (t.tagName === 'INPUT' && document.activeElement !== t)) {
-      e.preventDefault();
-      if (!e.shiftKey && t.tagName === 'INPUT') g.pendFocus(t);
-    }
-  }, [on, g, grid && grid.s, grid && grid.r, grid && grid.c]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onMouseDown = useCallback(
+    (e) => {
+      if (!on || e.button !== 0) return;
+      g.start(grid.s, grid.r, grid.c, e.shiftKey);
+      // la casella non si apre subito: così trascinando si selezionano le celle (e non si trascina il testo); si apre al rilascio
+      const t = e.target;
+      if (e.shiftKey || (t.tagName === 'INPUT' && document.activeElement !== t)) {
+        e.preventDefault();
+        if (!e.shiftKey && t.tagName === 'INPUT') g.pendFocus(t);
+      }
+    },
+    [on, g, grid && grid.s, grid && grid.r, grid && grid.c],
+  ); // eslint-disable-line react-hooks/exhaustive-deps
   if (!on) return { props: {}, selected: false, move: null };
   const n = g.sel;
-  const selected = !!(g.many && n && n.s === String(grid.s) && grid.r >= n.r0 && grid.r <= n.r1 && grid.c >= n.c0 && grid.c <= n.c1);
+  const selected = !!(
+    g.many &&
+    n &&
+    n.s === String(grid.s) &&
+    grid.r >= n.r0 &&
+    grid.r <= n.r1 &&
+    grid.c >= n.c0 &&
+    grid.c <= n.c1
+  );
   return {
-    props: { 'data-gs': grid.s, 'data-gr': grid.r, 'data-gc': grid.c, onMouseDown, onMouseEnter: () => g.over(grid.s, grid.r, grid.c), onDragStart: (e) => e.preventDefault() },
+    props: {
+      'data-gs': grid.s,
+      'data-gr': grid.r,
+      'data-gc': grid.c,
+      onMouseDown,
+      onMouseEnter: () => g.over(grid.s, grid.r, grid.c),
+      onDragStart: (e) => e.preventDefault(),
+    },
     selected,
     move: (dr) => g.move(grid.s, grid.r, grid.c, dr),
   };

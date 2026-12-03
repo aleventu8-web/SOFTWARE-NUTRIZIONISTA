@@ -22,13 +22,19 @@ const C_P = '0F766E';
 const C_C = 'B45309';
 const C_F = '6D28D9';
 
-const dmy = (iso) => (/^(\d{4})-(\d{2})-(\d{2})/.test(iso || '') ? iso.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '');
+const dmy = (iso) =>
+  /^(\d{4})-(\d{2})-(\d{2})/.test(iso || '') ? iso.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '';
 const r1 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 10) / 10);
 const r0 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x));
 const pick = (list, id) => (list.find(([k]) => k === id) || [, ''])[1];
 
 export const sheetFileName = (name, on = new Date()) => {
-  const base = String(name || 'paziente').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'paziente';
+  const base =
+    String(name || 'paziente')
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .replace(/[^A-Za-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '') || 'paziente';
   const d = on instanceof Date ? on.toISOString().slice(0, 10) : String(on).slice(0, 10);
   return `Anamnesi_${base}_${d}.xlsx`;
 };
@@ -62,7 +68,10 @@ export function snapshot({ anam, meas, on } = {}) {
 export function anamSections({ a, sex, age, height, kg, internal = false }) {
   const out = [];
   let cur = null;
-  const sec = (t) => { cur = { t, rows: [] }; out.push(cur); };
+  const sec = (t) => {
+    cur = { t, rows: [] };
+    out.push(cur);
+  };
   const f = (k, v) => {
     const t = Array.isArray(v) ? v.filter(Boolean).join(', ') : v == null ? '' : String(v);
     if (t.trim()) cur.rows.push([k, t]);
@@ -71,7 +80,12 @@ export function anamSections({ a, sex, age, height, kg, internal = false }) {
   f('Codice fiscale', a.cf);
   f('Telefono', a.phone);
   f('Email', a.email);
-  f('Residenza', [a.addr, [a.cap, a.city].filter(Boolean).join(' ') + (a.prov ? ` (${a.prov})` : '')].filter((x) => x && x.trim()).join(', '));
+  f(
+    'Residenza',
+    [a.addr, [a.cap, a.city].filter(Boolean).join(' ') + (a.prov ? ` (${a.prov})` : '')]
+      .filter((x) => x && x.trim())
+      .join(', '),
+  );
   f('Studio', a.studio);
   f('Come ci ha trovato', [...a.source.map((x) => (SOURCES.find(([k]) => k === x) || [0, x])[1]), ...a.sourceX]);
   if (internal) f('Consigliato da', a.ref); // può contenere il nome di un'altra persona: solo nel file del professionista
@@ -80,7 +94,7 @@ export function anamSections({ a, sex, age, height, kg, internal = false }) {
   f('Altezza (cm)', height != null ? String(height).replace('.', ',') : '');
   f('Peso (kg)', kg != null ? String(kg).replace('.', ',') : '');
   sec('Obiettivi');
-  f('Obiettivi', [...a.goals.map((x) => ((GOALS.find(([k]) => k === x) || [0, x])[1])), a.goalNote]);
+  f('Obiettivi', [...a.goals.map((x) => (GOALS.find(([k]) => k === x) || [0, x])[1]), a.goalNote]);
   sec('Alimentazione');
   f('Diete speciali', [...a.diets.map((x) => labelOf('diet', x)), ...a.dietsX]);
   f('Allergie e intolleranze', [...a.allergies.map((x) => labelOf('allergy', x)), ...a.allergiesX]);
@@ -121,7 +135,10 @@ export function anamSections({ a, sex, age, height, kg, internal = false }) {
   f('Livello', a.level);
   f('Giorni a settimana', a.days || '');
   f('Dove', a.place);
-  f('Zone con dolore o limiti', Object.entries(a.limits).map(([z, s]) => `${labelOf('zone', z)} (${s === 1 ? 'attuale' : 'pregresso'})`));
+  f(
+    'Zone con dolore o limiti',
+    Object.entries(a.limits).map(([z, s]) => `${labelOf('zone', z)} (${s === 1 ? 'attuale' : 'pregresso'})`),
+  );
   f('Note sui limiti', a.limitsNote);
   f('PAR-Q', [dmy(a.parq.date), a.parq.result]);
   f('Certificato', a.cert);
@@ -178,7 +195,12 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   };
 
   // =================================================================== MISURE (prima: serve ai grafici del riepilogo)
-  const wsRi = wb.sheet('Riepilogo', { widths: [30, 13, 15, 22, 12, 3, 12, 12, 12, 12, 12, 12, 12, 12], tab: TEAL, grid: false, landscape: true });
+  const wsRi = wb.sheet('Riepilogo', {
+    widths: [30, 13, 15, 22, 12, 3, 12, 12, 12, 12, 12, 12, 12, 12],
+    tab: TEAL,
+    grid: false,
+    landscape: true,
+  });
   const wsAn = wb.sheet('Anamnesi', { widths: [30, 80], tab: '1D4ED8', grid: false, landscape: false });
   const wsFa = wb.sheet('Fabbisogno', { widths: [34, 14, 12, 12, 16, 16, 3, 12], tab: C_C, grid: false });
   const nCol = Math.max(rows.length, 3);
@@ -217,7 +239,12 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     for (const d of DERIVED.filter((x) => x.g === g)) mrow[d.id] = measRow(d.label, d.unit, d.id, d.dec, null);
   }
   wsMi.freeze(2, 2);
-  wsMi.set(mr + 1, 0, 'Il grasso ufficiale è quello misurato («Massa grassa»); le stime (RFM, circonferenze, pliche) sono di supporto. La colonna «Riferimento» è la circonferenza attesa per la tua altezza (proporzioni dell’atleta).', S.note);
+  wsMi.set(
+    mr + 1,
+    0,
+    'Il grasso ufficiale è quello misurato («Massa grassa»); le stime (RFM, circonferenze, pliche) sono di supporto. La colonna «Riferimento» è la circonferenza attesa per la tua altezza (proporzioni dell’atleta).',
+    S.note,
+  );
   wsMi.merge(mr + 1, 0, mr + 1, 1 + nCol);
   wsMi.height(mr + 1, 30);
 
@@ -226,7 +253,12 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   R.set(0, 0, `Anamnesi — ${name || 'paziente'}`, S.title);
   R.merge(0, 0, 0, 3);
   R.height(0, 26);
-  R.set(1, 0, `Aggiornato il ${dmy(today)}${last ? ` · ultimo controllo ${dmy(last.d)}` : ''} · dati sulla salute: non condividere`, S.sub);
+  R.set(
+    1,
+    0,
+    `Aggiornato il ${dmy(today)}${last ? ` · ultimo controllo ${dmy(last.d)}` : ''} · dati sulla salute: non condividere`,
+    S.sub,
+  );
   R.merge(1, 0, 1, 3);
   let r = 3;
   section(R, r++, 'Dati', 3);
@@ -239,8 +271,16 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   kv('Sesso', sex === 'F' ? 'Donna' : sex === 'M' ? 'Uomo' : '');
   kv('Età', age != null ? `${age} anni` : '');
   kv('Altezza', height ? `${height} cm` : '');
-  kv('Peso', kg ? `${String(r1(kg)).replace('.', ',')} kg${last && last.v.peso != null ? ` (controllo del ${dmy(last.d)})` : ''}` : '');
-  kv('Obiettivi', [...a.goals.map((x) => (GOALS.find(([k]) => k === x) || [0, x])[1]), a.goalNote].filter(Boolean).join(' · '));
+  kv(
+    'Peso',
+    kg
+      ? `${String(r1(kg)).replace('.', ',')} kg${last && last.v.peso != null ? ` (controllo del ${dmy(last.d)})` : ''}`
+      : '',
+  );
+  kv(
+    'Obiettivi',
+    [...a.goals.map((x) => (GOALS.find(([k]) => k === x) || [0, x])[1]), a.goalNote].filter(Boolean).join(' · '),
+  );
   kv('Diete speciali', [...a.diets.map((x) => labelOf('diet', x)), ...a.dietsX].join(', '));
   kv('Allergie', [...a.allergies.map((x) => labelOf('allergy', x)), ...a.allergiesX].join(', '));
   kv('Condizioni', [...a.conds.map((x) => labelOf('cond', x)), ...a.condsX].join(', '));
@@ -254,16 +294,58 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     R.set(r, 3, esito || '', tone === 'ok' ? S.ok : tone === 'bad' ? S.bad : tone === 'warn' ? S.warn : S.txt);
     r++;
   };
-  const toneOf = (cls) => (/normo|ottim|atlet|nella norma|armon|basso/i.test(cls) ? 'ok' : /sovrappeso|obes|alto|android|sottopeso|elevat/i.test(cls) ? 'warn' : '');
+  const toneOf = (cls) =>
+    /normo|ottim|atlet|nella norma|armon|basso/i.test(cls)
+      ? 'ok'
+      : /sovrappeso|obes|alto|android|sottopeso|elevat/i.test(cls)
+        ? 'warn'
+        : '';
   idx('BMI (kg/m²)', an.bmi, 1, '18,5 – 24,9', an.bmiClass, toneOf(an.bmiClass));
   const fb = sex ? FAT_RANGE[sex] : null;
-  idx('Massa grassa (%)', an.fm ? an.fm.pct : null, 1, fb ? `${fb.lo} – ${fb.hi}` : '', an.fm ? `${an.fatClass} (${an.fm.source})` : '', toneOf(an.fatClass));
-  idx('Rapporto vita/fianchi', an.whr, 2, sex === 'F' ? '< 0,80' : '< 0,90', an.shape, an.whr == null ? '' : an.whr < (sex === 'F' ? 0.8 : 0.9) ? 'ok' : 'warn');
-  idx('Rapporto vita/altezza', an.whtr, 2, '< 0,50', an.whtr == null ? '' : an.whtr < 0.5 ? 'OK' : 'Da monitorare', an.whtr == null ? '' : an.whtr < 0.5 ? 'ok' : 'warn');
+  idx(
+    'Massa grassa (%)',
+    an.fm ? an.fm.pct : null,
+    1,
+    fb ? `${fb.lo} – ${fb.hi}` : '',
+    an.fm ? `${an.fatClass} (${an.fm.source})` : '',
+    toneOf(an.fatClass),
+  );
+  idx(
+    'Rapporto vita/fianchi',
+    an.whr,
+    2,
+    sex === 'F' ? '< 0,80' : '< 0,90',
+    an.shape,
+    an.whr == null ? '' : an.whr < (sex === 'F' ? 0.8 : 0.9) ? 'ok' : 'warn',
+  );
+  idx(
+    'Rapporto vita/altezza',
+    an.whtr,
+    2,
+    '< 0,50',
+    an.whtr == null ? '' : an.whtr < 0.5 ? 'OK' : 'Da monitorare',
+    an.whtr == null ? '' : an.whtr < 0.5 ? 'ok' : 'warn',
+  );
   if (an.rfm != null) idx('Grasso stimato dalla vita (RFM, %)', an.rfm, 1, 'stima', '', '');
-  if (an.jp7) idx('Grasso 7 pliche (%)', an.jp7.pct, 1, 'stima', an.cautions.length ? 'Poco affidabile: ' + an.cautions.join(', ') : '', an.cautions.length ? 'warn' : '');
+  if (an.jp7)
+    idx(
+      'Grasso 7 pliche (%)',
+      an.jp7.pct,
+      1,
+      'stima',
+      an.cautions.length ? 'Poco affidabile: ' + an.cautions.join(', ') : '',
+      an.cautions.length ? 'warn' : '',
+    );
   if (an.jp3) idx('Grasso 3 pliche (%)', an.jp3.pct, 1, 'stima', '', '');
-  if (an.band) idx('Peso nell’intervallo BMI (kg)', kg, 1, `${r1(an.band.min)} – ${r1(an.band.max)}`, kg == null ? '' : kg < an.band.min ? 'Sotto' : kg > an.band.max ? 'Sopra' : 'Dentro', kg == null ? '' : kg >= an.band.min && kg <= an.band.max ? 'ok' : 'warn');
+  if (an.band)
+    idx(
+      'Peso nell’intervallo BMI (kg)',
+      kg,
+      1,
+      `${r1(an.band.min)} – ${r1(an.band.max)}`,
+      kg == null ? '' : kg < an.band.min ? 'Sotto' : kg > an.band.max ? 'Sopra' : 'Dentro',
+      kg == null ? '' : kg >= an.band.min && kg <= an.band.max ? 'ok' : 'warn',
+    );
   r++;
   // composizione: formule vive
   section(R, r++, 'Composizione corporea', 3);
@@ -279,7 +361,10 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     R.set(rowLean, 2, { f: `100-C${rowFat + 1}`, v: 100 - an.fm.pct }, S.p1);
     R.set(rowLean, 1, { f: `${pesoCell}-B${rowFat + 1}`, v: an.ffmKg }, S.n1);
   } else {
-    R.set(rowFat, 1, '', S.n1); R.set(rowFat, 2, '', S.p1); R.set(rowLean, 1, '', S.n1); R.set(rowLean, 2, '', S.p1);
+    R.set(rowFat, 1, '', S.n1);
+    R.set(rowFat, 2, '', S.p1);
+    R.set(rowLean, 1, '', S.n1);
+    R.set(rowLean, 2, '', S.p1);
   }
   R.set(rowFat, 3, an.fm ? `grasso ${an.fm.source}` : 'serve il grasso (misurato o stimato)', S.txt);
   R.set(rowLean, 3, '', S.txt);
@@ -362,13 +447,22 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     r++;
     R.set(r, 0, 'Obiettivo (kcal al giorno)', S.labB);
     R.set(r, 1, r0(en.target), S.n0b);
-    R.set(r, 3, en.goal ? `${en.goal > 0 ? '+' : ''}${r0(en.goal)} kcal rispetto al mantenimento` : 'mantenimento', S.txt);
+    R.set(
+      r,
+      3,
+      en.goal ? `${en.goal > 0 ? '+' : ''}${r0(en.goal)} kcal rispetto al mantenimento` : 'mantenimento',
+      S.txt,
+    );
     r += 2;
     if (en.prot && en.prot.g != null) {
       section(R, r++, 'Macronutrienti (proposta)', 3);
       R.row(r++, 0, ['Macro', 'g', 'kcal', '%'], [S.thL, S.th, S.th, S.th]);
       const m0 = r;
-      [['Proteine', en.prot], ['Carboidrati', en.carb], ['Grassi', en.fat]].forEach(([l, x]) => {
+      [
+        ['Proteine', en.prot],
+        ['Carboidrati', en.carb],
+        ['Grassi', en.fat],
+      ].forEach(([l, x]) => {
         R.set(r, 0, l, S.lab);
         R.set(r, 1, r0(x.g), S.n0);
         R.set(r, 2, r0(x.kcal), S.n0);
@@ -376,7 +470,14 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
         r++;
       });
       R.__mac = [m0, m0 + 2];
-      R.set(r, 0, en.fatDefault ? 'Grassi al 30 % delle kcal (valore di partenza, modificabile).' : `Grassi al ${en.fatPct} % delle kcal.`, S.note);
+      R.set(
+        r,
+        0,
+        en.fatDefault
+          ? 'Grassi al 30 % delle kcal (valore di partenza, modificabile).'
+          : `Grassi al ${en.fatPct} % delle kcal.`,
+        S.note,
+      );
       R.merge(r, 0, r, 3);
       r++;
     }
@@ -391,20 +492,104 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     cr += h + 1;
     return a2;
   };
-  if (an.fm && kg) R.chart({ type: 'doughnut', title: 'Composizione corporea', cats: R.rng(rowFat, 0, rowLean, 0), series: [{ name: '%', vals: R.rng(rowFat, 2, rowLean, 2), colors: [C_FAT, C_LEAN], labels: true, fmt: '0%' }], anchor: place(15), legend: 'r' });
-  if (an.band && kg) R.chart({ type: 'bar', grouping: 'stacked', title: 'Peso rispetto all’intervallo BMI (kg)', cats: R.rng(bandRow, 0, bandRow + 1, 0), series: [
-    { name: 'Sotto', vals: R.rng(bandRow, 1, bandRow + 1, 1), color: 'F59E0B', labels: true, fmt: '0.0' },
-    { name: 'Normale', vals: R.rng(bandRow, 2, bandRow + 1, 2), color: '15803D', labels: true, fmt: '0.0' },
-    { name: 'Sopra', vals: R.rng(bandRow, 3, bandRow + 1, 3), color: 'B91C1C', labels: true, fmt: '0.0' },
-    { name: 'Peso attuale', vals: R.rng(bandRow, 4, bandRow + 1, 4), color: INK, labels: true, fmt: '0.0' },
-  ], anchor: place(12), axis: { min: 0 } });
-  if (R.__mac) R.chart({ type: 'doughnut', title: 'Macronutrienti (% delle kcal)', cats: R.rng(R.__mac[0], 0, R.__mac[1], 0), series: [{ name: '%', vals: R.rng(R.__mac[0], 3, R.__mac[1], 3), colors: [C_P, C_C, C_F], labels: true, fmt: '0%' }], anchor: place(15), legend: 'r' });
-  if (R.__en) R.chart({ type: 'col', title: 'Da dove vengono le kcal', cats: R.rng(R.__en[0], 0, R.__en[1], 0), series: [{ name: 'kcal', vals: R.rng(R.__en[0], 1, R.__en[1], 1), color: C_C, labels: true, fmt: '#,##0' }], anchor: place(13), legend: '' });
-  if (an.volumes.length) R.chart({ type: 'bar', title: 'Volumi: scostamento dall’atleta (%)', cats: R.rng(volStart + 2, 0, volEnd - 2, 0), series: [{ name: 'Scostamento %', vals: R.rng(volStart + 2, 3, volEnd - 2, 3), color: '6D28D9', labels: true, fmt: '0' }], anchor: place(15), legend: '' });
-  if (R.__pl) R.chart({ type: 'col', title: 'Pliche (mm)', cats: R.rng(R.__pl[0], 0, R.__pl[1], 0), series: [{ name: 'mm', vals: R.rng(R.__pl[0], 1, R.__pl[1], 1), color: C_FAT, labels: true, fmt: '0.0' }], anchor: place(13), legend: '' });
+  if (an.fm && kg)
+    R.chart({
+      type: 'doughnut',
+      title: 'Composizione corporea',
+      cats: R.rng(rowFat, 0, rowLean, 0),
+      series: [{ name: '%', vals: R.rng(rowFat, 2, rowLean, 2), colors: [C_FAT, C_LEAN], labels: true, fmt: '0%' }],
+      anchor: place(15),
+      legend: 'r',
+    });
+  if (an.band && kg)
+    R.chart({
+      type: 'bar',
+      grouping: 'stacked',
+      title: 'Peso rispetto all’intervallo BMI (kg)',
+      cats: R.rng(bandRow, 0, bandRow + 1, 0),
+      series: [
+        { name: 'Sotto', vals: R.rng(bandRow, 1, bandRow + 1, 1), color: 'F59E0B', labels: true, fmt: '0.0' },
+        { name: 'Normale', vals: R.rng(bandRow, 2, bandRow + 1, 2), color: '15803D', labels: true, fmt: '0.0' },
+        { name: 'Sopra', vals: R.rng(bandRow, 3, bandRow + 1, 3), color: 'B91C1C', labels: true, fmt: '0.0' },
+        { name: 'Peso attuale', vals: R.rng(bandRow, 4, bandRow + 1, 4), color: INK, labels: true, fmt: '0.0' },
+      ],
+      anchor: place(12),
+      axis: { min: 0 },
+    });
+  if (R.__mac)
+    R.chart({
+      type: 'doughnut',
+      title: 'Macronutrienti (% delle kcal)',
+      cats: R.rng(R.__mac[0], 0, R.__mac[1], 0),
+      series: [
+        { name: '%', vals: R.rng(R.__mac[0], 3, R.__mac[1], 3), colors: [C_P, C_C, C_F], labels: true, fmt: '0%' },
+      ],
+      anchor: place(15),
+      legend: 'r',
+    });
+  if (R.__en)
+    R.chart({
+      type: 'col',
+      title: 'Da dove vengono le kcal',
+      cats: R.rng(R.__en[0], 0, R.__en[1], 0),
+      series: [{ name: 'kcal', vals: R.rng(R.__en[0], 1, R.__en[1], 1), color: C_C, labels: true, fmt: '#,##0' }],
+      anchor: place(13),
+      legend: '',
+    });
+  if (an.volumes.length)
+    R.chart({
+      type: 'bar',
+      title: 'Volumi: scostamento dall’atleta (%)',
+      cats: R.rng(volStart + 2, 0, volEnd - 2, 0),
+      series: [
+        { name: 'Scostamento %', vals: R.rng(volStart + 2, 3, volEnd - 2, 3), color: '6D28D9', labels: true, fmt: '0' },
+      ],
+      anchor: place(15),
+      legend: '',
+    });
+  if (R.__pl)
+    R.chart({
+      type: 'col',
+      title: 'Pliche (mm)',
+      cats: R.rng(R.__pl[0], 0, R.__pl[1], 0),
+      series: [{ name: 'mm', vals: R.rng(R.__pl[0], 1, R.__pl[1], 1), color: C_FAT, labels: true, fmt: '0.0' }],
+      anchor: place(13),
+      legend: '',
+    });
   if (trend.length) {
-    R.chart({ type: 'line', title: 'Peso (kg) nel tempo', cats: dates, series: [{ name: 'Peso', vals: wsMi.rng(mrow.peso, 2, mrow.peso, 1 + rows.length), color: TEAL, labels: true, fmt: '0.0' }], anchor: place(13), legend: '' });
-    if (mrow.grasso != null && rows.some((x) => val(x, 'grasso') != null)) R.chart({ type: 'line', title: 'Massa grassa (%) nel tempo', cats: dates, series: [{ name: 'Grasso %', vals: wsMi.rng(mrow.grasso, 2, mrow.grasso, 1 + rows.length), color: C_FAT, labels: true, fmt: '0.0' }], anchor: place(13), legend: '' });
+    R.chart({
+      type: 'line',
+      title: 'Peso (kg) nel tempo',
+      cats: dates,
+      series: [
+        {
+          name: 'Peso',
+          vals: wsMi.rng(mrow.peso, 2, mrow.peso, 1 + rows.length),
+          color: TEAL,
+          labels: true,
+          fmt: '0.0',
+        },
+      ],
+      anchor: place(13),
+      legend: '',
+    });
+    if (mrow.grasso != null && rows.some((x) => val(x, 'grasso') != null))
+      R.chart({
+        type: 'line',
+        title: 'Massa grassa (%) nel tempo',
+        cats: dates,
+        series: [
+          {
+            name: 'Grasso %',
+            vals: wsMi.rng(mrow.grasso, 2, mrow.grasso, 1 + rows.length),
+            color: C_FAT,
+            labels: true,
+            fmt: '0.0',
+          },
+        ],
+        anchor: place(13),
+        legend: '',
+      });
   }
 
   // =================================================================== ANAMNESI
@@ -413,7 +598,9 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   A.merge(0, 0, 0, 1);
   A.height(0, 26);
   let ar = 2;
-  const sec = (t) => { section(A, ar++, t, 1); };
+  const sec = (t) => {
+    section(A, ar++, t, 1);
+  };
   for (const sc of anamSections({ a, sex, age, height, kg, internal: true })) {
     sec(sc.t);
     for (const [k, t] of sc.rows) {
@@ -427,11 +614,22 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   const F = wsFa;
   F.set(0, 0, 'Fabbisogno energetico', S.title);
   F.merge(0, 0, 0, 5);
-  F.set(1, 0, 'Le celle gialle si possono cambiare: il resto si ricalcola. Formule del foglio del professionista (media di Harris-Benedict e Mifflin).', S.sub);
+  F.set(
+    1,
+    0,
+    'Le celle gialle si possono cambiare: il resto si ricalcola. Formule del foglio del professionista (media di Harris-Benedict e Mifflin).',
+    S.sub,
+  );
   F.merge(1, 0, 1, 5);
   const e = normEnergy(a.en);
-  const nn = (x) => { const n = parseNum(x); return n != null && n > 0 ? n : 0; };
-  const inp = (row, label, v, st = S.inp) => { F.set(row, 0, label, S.lab); F.set(row, 1, v, st); };
+  const nn = (x) => {
+    const n = parseNum(x);
+    return n != null && n > 0 ? n : 0;
+  };
+  const inp = (row, label, v, st = S.inp) => {
+    F.set(row, 0, label, S.lab);
+    F.set(row, 1, v, st);
+  };
   section(F, 3, 'Dati', 5);
   inp(4, 'Sesso (M / F)', sex || '', S.inpTxt);
   inp(5, 'Età (anni)', age ?? '');
@@ -445,18 +643,37 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   inp(13, 'Proteine (g per kg)', nn(e.prot) || '');
   inp(14, 'Grassi (% delle kcal)', nn(e.fat) || K.fatDefault);
   section(F, 16, 'Metabolismo e movimento', 5);
-  const L = (row, label, f2, v, st = S.n0) => { F.set(row, 0, label, S.lab); F.set(row, 1, f2 ? { f: f2, v: v == null ? null : v } : v == null ? '' : v, st); };
-  L(17, 'Harris-Benedict (kcal)', 'IF(B5="F",655.095+9.563*B8+1.8496*B7-4.6756*B6,66.473+13.7516*B8+5.0033*B7-6.755*B6)', en.ok ? en.bmr.hb : null);
+  const L = (row, label, f2, v, st = S.n0) => {
+    F.set(row, 0, label, S.lab);
+    F.set(row, 1, f2 ? { f: f2, v: v == null ? null : v } : v == null ? '' : v, st);
+  };
+  L(
+    17,
+    'Harris-Benedict (kcal)',
+    'IF(B5="F",655.095+9.563*B8+1.8496*B7-4.6756*B6,66.473+13.7516*B8+5.0033*B7-6.755*B6)',
+    en.ok ? en.bmr.hb : null,
+  );
   L(18, 'Mifflin (kcal)', 'IF(B5="F",-161,5)+10*B8+6.25*B7-5*B6', en.ok ? en.bmr.mif : null);
   L(19, 'Metabolismo basale (media, kcal)', '(B18+B19)/2', en.ok ? en.bmr.avg : null, S.n0b);
   L(20, 'Quota TEF/NEAT (10 % del basale)', `B20*${K.tef}`, en.ok ? en.tef : null);
   L(21, 'Cammino (kcal al giorno)', `B11*${K.stepKcal}+B12*${K.kmKcal}+B13*${K.minKcal}`, en.ok ? en.walk.total : null);
   section(F, 23, 'Sport', 5);
-  F.row(24, 0, ['Attività', 'MET', 'Ore a seduta', 'Sedute a settimana', 'kcal a settimana', ''], [S.thL, S.th, S.th, S.th, S.th, S.th]);
-  const sp = [...SPORTS.map((s) => ({ ...s, ...(e.sport[s.id] || {}) })), ...e.extra.map((x) => ({ label: x.n || 'Altra attività', met: nn(x.met), h: x.h, f: x.f }))];
+  F.row(
+    24,
+    0,
+    ['Attività', 'MET', 'Ore a seduta', 'Sedute a settimana', 'kcal a settimana', ''],
+    [S.thL, S.th, S.th, S.th, S.th, S.th],
+  );
+  const sp = [
+    ...SPORTS.map((s) => ({ ...s, ...(e.sport[s.id] || {}) })),
+    ...e.extra.map((x) => ({ label: x.n || 'Altra attività', met: nn(x.met), h: x.h, f: x.f })),
+  ];
   let sr = 25;
   const used = sp.filter((s) => nn(s.h) || nn(s.f));
-  const listed = [...SPORTS.map((s) => ({ ...s, ...(e.sport[s.id] || {}) })).filter((s) => nn(s.h) || nn(s.f)), ...sp.filter((s) => !s.id)];
+  const listed = [
+    ...SPORTS.map((s) => ({ ...s, ...(e.sport[s.id] || {}) })).filter((s) => nn(s.h) || nn(s.f)),
+    ...sp.filter((s) => !s.id),
+  ];
   const toShow = listed.length ? listed : SPORTS.slice(0, 4).map((s) => ({ ...s }));
   const s0 = sr;
   for (const s of toShow) {
@@ -497,17 +714,44 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   F.set(mg + 3, 0, 'Carboidrati semplici (20 % dei carboidrati, g)', S.lab);
   F.set(mg + 3, 1, { f: `B${mg + 2}*${K.carbSimple}`, v: prot ? en.carb.simple : null }, S.n0);
   F.set(mg + 4, 0, 'Acqua (litri al giorno)', S.lab);
-  F.set(mg + 4, 1, { f: `TEXT(B8*${K.waterLo}/1000,"0.0")&" – "&TEXT(B8*${K.waterHi}/1000,"0.0")`, v: en.ok ? `${en.water.lo.toFixed(1)} – ${en.water.hi.toFixed(1)}` : '' }, S.txt);
+  F.set(
+    mg + 4,
+    1,
+    {
+      f: `TEXT(B8*${K.waterLo}/1000,"0.0")&" – "&TEXT(B8*${K.waterHi}/1000,"0.0")`,
+      v: en.ok ? `${en.water.lo.toFixed(1)} – ${en.water.hi.toFixed(1)}` : '',
+    },
+    S.txt,
+  );
   F.set(mg + 5, 0, 'Leucina per pasto (g)', S.lab);
   F.set(mg + 5, 1, { f: `B8*${K.leucine}`, v: en.ok ? en.leucine : null }, S.n1);
-  if (!en.ok) { F.set(base + 8 + 6, 0, `Per il calcolo mancano: ${en.missing.join(', ')}.`, S.warn); F.merge(base + 14, 0, base + 14, 5); }
-  en.warn.forEach((w, i) => { F.set(base + 15 + i, 0, '⚠ ' + w.text, S.warn); F.merge(base + 15 + i, 0, base + 15 + i, 5); F.height(base + 15 + i, 30); });
-  F.chart({ type: 'doughnut', title: 'Macronutrienti', cats: F.rng(mg, 0, mg + 2, 0), series: [{ name: '% kcal', vals: F.rng(mg, 3, mg + 2, 3), colors: [C_P, C_C, C_F], labels: true, fmt: '0%' }], anchor: { r: 3, c: 7, rr: 20, cc: 14 }, legend: 'r' });
+  if (!en.ok) {
+    F.set(base + 8 + 6, 0, `Per il calcolo mancano: ${en.missing.join(', ')}.`, S.warn);
+    F.merge(base + 14, 0, base + 14, 5);
+  }
+  en.warn.forEach((w, i) => {
+    F.set(base + 15 + i, 0, '⚠ ' + w.text, S.warn);
+    F.merge(base + 15 + i, 0, base + 15 + i, 5);
+    F.height(base + 15 + i, 30);
+  });
+  F.chart({
+    type: 'doughnut',
+    title: 'Macronutrienti',
+    cats: F.rng(mg, 0, mg + 2, 0),
+    series: [{ name: '% kcal', vals: F.rng(mg, 3, mg + 2, 3), colors: [C_P, C_C, C_F], labels: true, fmt: '0%' }],
+    anchor: { r: 3, c: 7, rr: 20, cc: 14 },
+    legend: 'r',
+  });
 
   // =================================================================== ESAMI
   const E = wsEs;
   section(E, 0, 'Esami del sangue', 2 + nCol);
-  E.row(1, 0, ['Esame', 'Unità', 'Riferimento', ...Array.from({ length: nCol }, (_, i) => (rows[i] ? dmy(rows[i].d) : ''))], [S.thL, S.th, S.th, ...Array(nCol).fill(S.th)]);
+  E.row(
+    1,
+    0,
+    ['Esame', 'Unità', 'Riferimento', ...Array.from({ length: nCol }, (_, i) => (rows[i] ? dmy(rows[i].d) : ''))],
+    [S.thL, S.th, S.th, ...Array(nCol).fill(S.th)],
+  );
   let er = 2;
   for (const mt of metricsOfGroup(m, 'lab')) {
     const ref = labRef(m, mt.id, sex);
@@ -521,7 +765,12 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
     }
     er++;
   }
-  E.set(er + 1, 0, 'In rosso i valori fuori dall’intervallo di riferimento (quello del laboratorio, se lo hai indicato nella cartella del paziente). Il programma non interpreta gli esami.', S.note);
+  E.set(
+    er + 1,
+    0,
+    'In rosso i valori fuori dall’intervallo di riferimento (quello del laboratorio, se lo hai indicato nella cartella del paziente). Il programma non interpreta gli esami.',
+    S.note,
+  );
   E.merge(er + 1, 0, er + 1, 2 + nCol);
   E.height(er + 1, 30);
   E.freeze(2, 3);
@@ -529,7 +778,12 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   // =================================================================== CONTROLLI
   const C = wsCo;
   section(C, 0, 'Colloqui di controllo', nCol);
-  C.row(1, 0, ['', ...Array.from({ length: nCol }, (_, i) => (rows[i] ? dmy(rows[i].d) : ''))], [S.thL, ...Array(nCol).fill(S.th)]);
+  C.row(
+    1,
+    0,
+    ['', ...Array.from({ length: nCol }, (_, i) => (rows[i] ? dmy(rows[i].d) : ''))],
+    [S.thL, ...Array(nCol).fill(S.th)],
+  );
   const wb3 = QUESTIONS.filter((q) => q.short);
   let cr2 = 2;
   const wellStart = cr2;
@@ -554,7 +808,21 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   C.freeze(2, 1);
   if (rows.length >= 2 && wb3.length) {
     const hasAny = rows.some((x) => wb3.some((q) => answerNum(q, cleanQ(x.q)[q.id]) != null));
-    if (hasAny) C.chart({ type: 'line', title: 'Benessere nel tempo (1–10)', cats: C.rng(1, 1, 1, rows.length), series: wb3.map((q, i) => ({ name: q.short, vals: C.rng(wellStart + i, 1, wellStart + i, rows.length), color: ['0F766E', '6D28D9', 'B45309'][i % 3], labels: false })), anchor: { r: cr2 + 1, c: 0, rr: cr2 + 16, cc: 4 }, axis: { min: 0, max: 10, unit: 1 }, legend: 'b' });
+    if (hasAny)
+      C.chart({
+        type: 'line',
+        title: 'Benessere nel tempo (1–10)',
+        cats: C.rng(1, 1, 1, rows.length),
+        series: wb3.map((q, i) => ({
+          name: q.short,
+          vals: C.rng(wellStart + i, 1, wellStart + i, rows.length),
+          color: ['0F766E', '6D28D9', 'B45309'][i % 3],
+          labels: false,
+        })),
+        anchor: { r: cr2 + 1, c: 0, rr: cr2 + 16, cc: 4 },
+        axis: { min: 0, max: 10, unit: 1 },
+        legend: 'b',
+      });
   }
   void wellEnd;
 
@@ -565,20 +833,45 @@ export function buildAnamSheet({ name = '', anam, meas, on } = {}) {
   const notes = [
     ['Metabolismo basale', 'Media di Harris-Benedict e Mifflin-St Jeor.'],
     ['Quota TEF/NEAT', '10 % del metabolismo basale (come nel foglio).'],
-    ['Cammino', '0,045 kcal per passo, 60 kcal per km, 6 kcal per minuto. Passi, km e minuti sono modi diversi di dire la stessa cosa: se li compili tutti le kcal si sommano.'],
+    [
+      'Cammino',
+      '0,045 kcal per passo, 60 kcal per km, 6 kcal per minuto. Passi, km e minuti sono modi diversi di dire la stessa cosa: se li compili tutti le kcal si sommano.',
+    ],
     ['Sport', 'MET × peso (kg) × ore × sedute a settimana, diviso 7. I MET sono quelli del foglio.'],
     ['Obiettivo', '(kg da prendere − kg da perdere) × 7000 kcal ÷ 30 giorni, sommato al mantenimento.'],
-    ['Proteine, grassi, carboidrati', 'Proteine = g/kg × peso. Grassi = % delle kcal (30 % se non indicato). Carboidrati = il resto. È una proposta: il foglio calcola solo i grammi di proteine. L’ultima parola è del professionista.'],
+    [
+      'Proteine, grassi, carboidrati',
+      'Proteine = g/kg × peso. Grassi = % delle kcal (30 % se non indicato). Carboidrati = il resto. È una proposta: il foglio calcola solo i grammi di proteine. L’ultima parola è del professionista.',
+    ],
     ['Acqua e leucina', 'Acqua 30–40 ml per kg al giorno. Leucina 0,045 g per kg a pasto.'],
-    ['Massa grassa', 'Quella ufficiale è il valore misurato («Massa grassa»). Le stime sono di supporto: RFM (dalla vita e dall’altezza), circonferenze, 3 e 7 pliche Jackson-Pollock con formula di Siri. Con sovrappeso, somma pliche oltre 120 mm, età oltre 65 anni o pliche molto asimmetriche la formula a 7 pliche è poco affidabile.'],
+    [
+      'Massa grassa',
+      'Quella ufficiale è il valore misurato («Massa grassa»). Le stime sono di supporto: RFM (dalla vita e dall’altezza), circonferenze, 3 e 7 pliche Jackson-Pollock con formula di Siri. Con sovrappeso, somma pliche oltre 120 mm, età oltre 65 anni o pliche molto asimmetriche la formula a 7 pliche è poco affidabile.',
+    ],
     ['Massa grassa: intervalli', 'Uomo 12–24 %, donna 14–35 % (zona di riferimento del foglio, non una diagnosi).'],
     ['BMI e peso', 'Intervallo di peso per BMI 18,5–24,9; il limite alto del grafico è BMI 40.'],
-    ['Rapporto vita/fianchi', 'Uomo: sotto 0,90 ginoide, fino a 1,0 armonica, sopra androide. Donna: sotto 0,78 ginoide, fino a 0,85 armonica, sopra androide.'],
-    ['Volumi', 'Circonferenza attesa = coefficiente × altezza, con i coefficienti del foglio per sesso. Lo scostamento è in %.'],
-    ['Forza di presa', a.born && sex ? `Valori attesi per età: ${(gripRef(sex, age) || {}).text || 'n.d.'}.` : 'Servono sesso ed età.'],
-    ['Limiti', 'Il programma propone, il professionista decide. Le stime sono indicative. I dati qui dentro sono dati sulla salute: conservali e condividili solo con la persona interessata.'],
+    [
+      'Rapporto vita/fianchi',
+      'Uomo: sotto 0,90 ginoide, fino a 1,0 armonica, sopra androide. Donna: sotto 0,78 ginoide, fino a 0,85 armonica, sopra androide.',
+    ],
+    [
+      'Volumi',
+      'Circonferenza attesa = coefficiente × altezza, con i coefficienti del foglio per sesso. Lo scostamento è in %.',
+    ],
+    [
+      'Forza di presa',
+      a.born && sex ? `Valori attesi per età: ${(gripRef(sex, age) || {}).text || 'n.d.'}.` : 'Servono sesso ed età.',
+    ],
+    [
+      'Limiti',
+      'Il programma propone, il professionista decide. Le stime sono indicative. I dati qui dentro sono dati sulla salute: conservali e condividili solo con la persona interessata.',
+    ],
   ];
-  notes.forEach(([k, v], i) => { Rf.set(2 + i, 0, k, S.labB); Rf.set(2 + i, 1, v, S.txt); Rf.height(2 + i, v.length > 110 ? 45 : v.length > 60 ? 30 : 18); });
+  notes.forEach(([k, v], i) => {
+    Rf.set(2 + i, 0, k, S.labB);
+    Rf.set(2 + i, 1, v, S.txt);
+    Rf.height(2 + i, v.length > 110 ? 45 : v.length > 60 ? 30 : 18);
+  });
 
   return wb.build();
 }

@@ -8,7 +8,10 @@ import { makeMatcher, matchStatus } from './fuzzy.js';
 import { norm } from './text.js';
 import { uid } from './engine.js';
 
-const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+const clean = (s) =>
+  String(s || '')
+    .replace(/\s+/g, ' ')
+    .trim();
 // due pezzi di una riga andata a capo («l’» + «avocado» → «l’avocado»)
 const join = (a, b) => clean(/['’]$/.test(a) ? a + b : a + ' ' + b);
 // «COLAZIONE» → «Colazione», «SPUNTINI (MATTINA & POMERIGGIO)» → «Spuntini (mattina & pomeriggio)»; il resto com'è
@@ -20,8 +23,14 @@ export function sentence(s) {
 }
 
 // ---------- abbinamento degli alimenti ----------
-const FRUITS = 'mela mele pera pere arancia arance kiwi pesca pesche albicocche ananas mandarini clementine prugne susine cachi melone anguria ciliegie nespole fichi banana banane'.split(' ');
-const VEG = 'insalata insalate lattuga rucola spinaci broccoli cavolfiore cavolo cavoli fagiolini carciofi melanzane pomodori funghi asparagi bietole bieta cicoria verza zucca radicchio valeriana songino minestrone'.split(' ');
+const FRUITS =
+  'mela mele pera pere arancia arance kiwi pesca pesche albicocche ananas mandarini clementine prugne susine cachi melone anguria ciliegie nespole fichi banana banane'.split(
+    ' ',
+  );
+const VEG =
+  'insalata insalate lattuga rucola spinaci broccoli cavolfiore cavolo cavoli fagiolini carciofi melanzane pomodori funghi asparagi bietole bieta cicoria verza zucca radicchio valeriana songino minestrone'.split(
+    ' ',
+  );
 function preferMap() {
   const by = (name) => (f) => f.name === name;
   const p = {
@@ -46,7 +55,11 @@ function preferMap() {
   return p;
 }
 export function foodMatcher(foods) {
-  return makeMatcher(foods, (f) => [f.name, ...Object.values(f.labels || {}).filter((x) => typeof x === 'string')], preferMap());
+  return makeMatcher(
+    foods,
+    (f) => [f.name, ...Object.values(f.labels || {}).filter((x) => typeof x === 'string')],
+    preferMap(),
+  );
 }
 const stemW = (w) => norm(w).replace(/(io|i|e|a|o)$/, '');
 const unitOf = (food, word) => {
@@ -116,7 +129,9 @@ function tokens(rows) {
   const gaps = [];
   for (let i = 1; i < rows.length; i++) if (rows[i].page === rows[i - 1].page) gaps.push(rows[i - 1].y - rows[i].y);
   gaps.sort((a, b) => a - b);
-  const lh = gaps.filter((g) => g > body * 0.8)[0] ? gaps.filter((g) => g > body * 0.8)[Math.floor(gaps.filter((g) => g > body * 0.8).length / 3)] : body * 1.5;
+  const lh = gaps.filter((g) => g > body * 0.8)[0]
+    ? gaps.filter((g) => g > body * 0.8)[Math.floor(gaps.filter((g) => g > body * 0.8).length / 3)]
+    : body * 1.5;
   const out = [];
   rows.forEach((r, i) => {
     const text = clean(r.cells.join(' '));
@@ -132,7 +147,15 @@ function tokens(rows) {
     else kind = isQtyLine(text) && r.cells.length === 1 ? 'food' : 'para';
     const last = out[out.length - 1];
     // paragrafo andato a capo: una sola riga di testo
-    if (kind === 'para' && last && last.kind === 'para' && !gap && !/[.:!?]$/.test(last.text) && r.cells.length === 1 && last.cells === 1) {
+    if (
+      kind === 'para' &&
+      last &&
+      last.kind === 'para' &&
+      !gap &&
+      !/[.:!?]$/.test(last.text) &&
+      r.cells.length === 1 &&
+      last.cells === 1
+    ) {
       last.text = join(last.text, text);
       return;
     }
@@ -141,7 +164,8 @@ function tokens(rows) {
   return out;
 }
 
-const MEAL = /colazion|spuntin|merend|pranzo|cena|\bpasti\b|\bpasto\b|peri[- ]?allen|pre[- ]?(allen|work|nanna)|post[- ]?(allen|work)|allenament|alleni|integrazion/i;
+const MEAL =
+  /colazion|spuntin|merend|pranzo|cena|\bpasti\b|\bpasto\b|peri[- ]?allen|pre[- ]?(allen|work|nanna)|post[- ]?(allen|work)|allenament|alleni|integrazion/i;
 const STOP = /^(note( finali)?|annotazioni|consigli finali)\b/i;
 const INTRO = /scegli tra le seguenti|in base al tuo gusto|scegli una delle seguenti opzioni in base/i;
 const CHOOSE = /scegli|una delle seguenti|uno dei seguenti|una tra|uno tra|a scelta tra/i;
@@ -153,7 +177,14 @@ const open = (s) => (s.match(/\(/g) || []).length > (s.match(/\)/g) || []).lengt
 export function readDietPdf(rows, foods) {
   const matcher = foodMatcher(foods);
   const tk = tokens(rows);
-  const who = rows[0] && rows[0].page === 0 && !rows[0].bold && rows[0].cells.length === 1 && /^[A-ZÀ-Ù][a-zà-ù'’]+(\s+[A-ZÀ-Ù][a-zà-ù'’]+)+$/.test(clean(rows[0].cells[0])) ? clean(rows[0].cells[0]) : '';
+  const who =
+    rows[0] &&
+    rows[0].page === 0 &&
+    !rows[0].bold &&
+    rows[0].cells.length === 1 &&
+    /^[A-ZÀ-Ù][a-zà-ù'’]+(\s+[A-ZÀ-Ù][a-zà-ù'’]+)+$/.test(clean(rows[0].cells[0]))
+      ? clean(rows[0].cells[0])
+      : '';
   let start = tk.findIndex((t) => (t.kind === 'h1' || t.kind === 'h2' || t.kind === 'title') && MEAL.test(t.text));
   if (start < 0) {
     // nessun titolo di pasto: dal titolo che precede la prima riga con quantità
@@ -162,7 +193,9 @@ export function readDietPdf(rows, foods) {
     while (start > 0 && !/^h|title/.test(tk[start - 1].kind)) start--;
     if (start > 0) start--;
   }
-  let end = tk.findIndex((t, i) => i > start && (t.kind === 'h1' || t.kind === 'h2' || t.kind === 'title') && STOP.test(t.text));
+  let end = tk.findIndex(
+    (t, i) => i > start && (t.kind === 'h1' || t.kind === 'h2' || t.kind === 'title') && STOP.test(t.text),
+  );
   if (end < 0) end = tk.length;
   const T = tk.slice(start, end);
   const skipped = start + (tk.length - end);
@@ -202,7 +235,14 @@ export function readDietPdf(rows, foods) {
     closeGrp();
     const into = holder();
     grp = exchange
-      ? { id: uid('b'), type: 'exchange', title: title || 'Scegli una delle seguenti opzioni', rows: [], rule: 'kcal', count: 'avg' }
+      ? {
+          id: uid('b'),
+          type: 'exchange',
+          title: title || 'Scegli una delle seguenti opzioni',
+          rows: [],
+          rule: 'kcal',
+          count: 'avg',
+        }
       : { id: uid('b'), type: 'foods', title: title || null, rows: [] };
     grp._in = into;
     into.push(grp);
@@ -246,7 +286,14 @@ export function readDietPdf(rows, foods) {
           plan.splice(i0, 1, alts);
           meal = null;
         } else {
-          alts = { id: uid('b'), type: 'alts', title: 'Scegli una delle seguenti opzioni', count: 'first', options: [], intro: t.text };
+          alts = {
+            id: uid('b'),
+            type: 'alts',
+            title: 'Scegli una delle seguenti opzioni',
+            count: 'first',
+            options: [],
+            intro: t.text,
+          };
           holder().push(alts);
         }
         opt = null;
@@ -276,7 +323,16 @@ export function readDietPdf(rows, foods) {
       if (vg && veg) {
         closeGrp();
         const g = /(\d+)\s*g\b/.exec(vg[1]);
-        const b = { id: uid('b'), type: 'foods', title: 'Verdure', note: vg[1].charAt(0).toUpperCase() + vg[1].slice(1), vegname: 'Verdure', rows: [{ id: uid('r'), foodId: veg.id, hidden: true, unit: 'g', qty: g ? +g[1] : null, match: 'ok', src: t.text }] };
+        const b = {
+          id: uid('b'),
+          type: 'foods',
+          title: 'Verdure',
+          note: vg[1].charAt(0).toUpperCase() + vg[1].slice(1),
+          vegname: 'Verdure',
+          rows: [
+            { id: uid('r'), foodId: veg.id, hidden: true, unit: 'g', qty: g ? +g[1] : null, match: 'ok', src: t.text },
+          ],
+        };
         holder().push(b);
         note = b;
         continue;
@@ -296,7 +352,11 @@ export function readDietPdf(rows, foods) {
       const moreTitles = T.slice(i + 1).findIndex((x) => x.kind === 'title' || x.kind === 'h1' || x.kind === 'h2');
       const nextIsTitle = moreTitles >= 0 && T[i + 1 + moreTitles].kind === 'title';
       if (nextIsTitle) {
-        const base = pend ? sentence(pend.text) : meal && !meal.children.length ? meal.title : 'Scegli una delle seguenti opzioni';
+        const base = pend
+          ? sentence(pend.text)
+          : meal && !meal.children.length
+            ? meal.title
+            : 'Scegli una delle seguenti opzioni';
         if (meal && !meal.children.length) plan.splice(plan.indexOf(meal), 1);
         pend = null;
         meal = null;
@@ -390,7 +450,8 @@ export function draftStats(plan) {
 }
 // toglie i campi della bozza (testo letto, candidati, grado di sicurezza)
 export function cleanDraft(plan) {
-  const row = ({ src, match, cands, why, ...r }) => (r.foodId ? (delete r.free, delete r.label, r) : { ...r, free: true, label: r.label || src || '' }); // eslint-disable-line no-unused-vars
+  const row = ({ src, match, cands, why, ...r }) =>
+    r.foodId ? (delete r.free, delete r.label, r) : { ...r, free: true, label: r.label || src || '' }; // eslint-disable-line no-unused-vars
   const blk = (b) => {
     const o = { ...b };
     if (o.rows) o.rows = o.rows.map(row);

@@ -24,7 +24,15 @@ import { LS, sigOf, useStored, setSaveFailHandler } from './storage.js';
 import { startOffline } from './offline.js';
 import { Tour, tourSeen } from './ui/tour.jsx';
 import { EMBED, host, useStudioPrac, usePatientCons, usePatientLabs } from './embed.js';
-import { applyToDoc, docDrift, effectiveCons, setDocCond, textFindings, findingsByBlock, hasCond } from './constraints.js';
+import {
+  applyToDoc,
+  docDrift,
+  effectiveCons,
+  setDocCond,
+  textFindings,
+  findingsByBlock,
+  hasCond,
+} from './constraints.js';
 import { norm } from './text.js';
 import { lastPlanOf } from './app/plans.js';
 import { useDocState } from './app/docstate.js';
@@ -95,7 +103,8 @@ function App() {
   // guida a finestrelle: parte da sola la prima volta che si apre una schermata, e si rivede dal pulsante «Guida»
   const [tour, setTour] = useState(null);
   const [vis, setVis] = useState(!EMBED); // dentro il programma unico l'app resta caricata anche quando non si vede: le guide partono solo se visibile
-  const tourKey = screen === 'home' ? (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home') : view === 'pro' ? 'work' : view;
+  const tourKey =
+    screen === 'home' ? (EMBED ? (ctxPatient ? 'homeE' : 'libE') : 'home') : view === 'pro' ? 'work' : view;
   useEffect(() => {
     if (!vis || editProto || showFoods || tourSeen(tourKey)) return undefined;
     const t = setTimeout(() => setTour(tourKey), 600);
@@ -190,7 +199,14 @@ function App() {
       if (!v) setTour(null);
     },
     guide: () => setTour(showFoods ? 'foods' : tourKey),
-    where: () => ({ screen, view, editProto: !!editProto, patient: doc.patient.name, planId: doc.id, foods: showFoods }),
+    where: () => ({
+      screen,
+      view,
+      editProto: !!editProto,
+      patient: doc.patient.name,
+      planId: doc.id,
+      foods: showFoods,
+    }),
     // «Salva» chiesto dal programma principale quando esci da un piano in sospeso (stesso effetto del pulsante «Salva»)
     settle: () => {
       if (screen !== 'work' || editProto || !doc.patient.name.trim()) return false;
@@ -224,17 +240,21 @@ function App() {
   const { importText } = files;
   // prima di esportare un piano con alimenti in conflitto con l'anamnesi si chiede una seconda conferma (premere di nuovo)
   const armed = useRef(0);
-  const guard = (fn, withText = false) => (...args) => {
-    const bad = calc.warnings.filter((w) => w.type === 'avoid').length + (withText ? textFind.filter((f) => f.level === 'hard').length : 0);
-    if (!bad || Date.now() - armed.current < 12000) {
-      armed.current = 0;
-      return fn(...args);
-    }
-    armed.current = Date.now();
-    toast(
-      `Attenzione: ${bad} ${bad === 1 ? 'punto è' : 'punti sono'} in conflitto con le condizioni di ${doc.patient.name || 'questo piano'} (alimenti o testi). Premi di nuovo per esportare comunque`,
-    );
-  };
+  const guard =
+    (fn, withText = false) =>
+    (...args) => {
+      const bad =
+        calc.warnings.filter((w) => w.type === 'avoid').length +
+        (withText ? textFind.filter((f) => f.level === 'hard').length : 0);
+      if (!bad || Date.now() - armed.current < 12000) {
+        armed.current = 0;
+        return fn(...args);
+      }
+      armed.current = Date.now();
+      toast(
+        `Attenzione: ${bad} ${bad === 1 ? 'punto è' : 'punti sono'} in conflitto con le condizioni di ${doc.patient.name || 'questo piano'} (alimenti o testi). Premi di nuovo per esportare comunque`,
+      );
+    };
   const pdfGuarded = guard(files.exportPdf, true); // il PDF del piano contiene anche i testi (linee guida, note, tabelle)
   const weekPdfGuarded = guard(files.exportWeekPdf);
   const shopPdfGuarded = guard(files.exportShoppingPdf);
@@ -422,7 +442,13 @@ function App() {
             onClose={() => setImportFor(null)}
             onCreate={({ plan, protocolId, file }) => {
               setImportFor(null);
-              pats.startFromImport(plan, allProts.find((p) => p.id === protocolId) || null, importFor.name, importFor.date, file);
+              pats.startFromImport(
+                plan,
+                allProts.find((p) => p.id === protocolId) || null,
+                importFor.name,
+                importFor.date,
+                file,
+              );
             }}
           />
         )}

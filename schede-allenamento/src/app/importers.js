@@ -5,15 +5,22 @@ import { DEFAULT_CLIENT_VIEW, DEFAULT_PARAMS, clone, scrubProtocols, uid } from 
 import { todayIso } from '../store.js';
 
 // tipo di file esportato: 'plans' (cartelle), 'protocols', oppure null (una scheda sola, o altro)
-export const fileKind = (parsed) => (parsed && (parsed.kind === 'plans' || parsed.kind === 'protocols') ? parsed.kind : null);
+export const fileKind = (parsed) =>
+  parsed && (parsed.kind === 'plans' || parsed.kind === 'protocols') ? parsed.kind : null;
 
 // una scheda esportata con «Esporta scheda (.json)»: diventa una scheda nuova (nuovo id; dentro il programma unico, del paziente scelto).
 // `cover` = testi di copertina di partenza, per le schede esportate che non li hanno.
 export function planFromFile(p, patient, cover) {
   if (!p || !Array.isArray(p.sessions) || !p.params || !Array.isArray(p.profiles)) throw new Error('formato');
-  p.id = uid('plan'); p.client = patient ? { surname: patient.surname, name: patient.name } : (p.client || { surname: '', name: '' }); p.date = p.date || todayIso();
-  p.params = { ...clone(DEFAULT_PARAMS), ...p.params }; p.text = p.text || clone(cover); p.weekNotes = p.weekNotes || {};
-  p.clientView = { ...DEFAULT_CLIENT_VIEW, ...(p.clientView || {}) }; p.protocolName = p.protocolName || 'Importata'; p.variant = p.variant || 'Base';
+  p.id = uid('plan');
+  p.client = patient ? { surname: patient.surname, name: patient.name } : p.client || { surname: '', name: '' };
+  p.date = p.date || todayIso();
+  p.params = { ...clone(DEFAULT_PARAMS), ...p.params };
+  p.text = p.text || clone(cover);
+  p.weekNotes = p.weekNotes || {};
+  p.clientView = { ...DEFAULT_CLIENT_VIEW, ...(p.clientView || {}) };
+  p.protocolName = p.protocolName || 'Importata';
+  p.variant = p.variant || 'Base';
   delete p.protoEdit;
   return p;
 }
@@ -22,9 +29,23 @@ export function planFromFile(p, patient, cover) {
 export function mergeFoldersFile(text, current) {
   const j = JSON.parse(text);
   const arr = Array.isArray(j) ? j : j.plans;
-  if (!Array.isArray(arr) || !arr.length || !arr.every((p) => p && p.id && Array.isArray(p.sessions) && p.params && p.client)) throw new Error('formato');
+  if (
+    !Array.isArray(arr) ||
+    !arr.length ||
+    !arr.every((p) => p && p.id && Array.isArray(p.sessions) && p.params && p.client)
+  )
+    throw new Error('formato');
   const have = new Set(current.map((x) => x.id));
-  const merged = [...current, ...arr.filter((p) => !have.has(p.id)).map((p) => ({ ...p, params: { ...clone(DEFAULT_PARAMS), ...p.params }, clientView: { ...DEFAULT_CLIENT_VIEW, ...(p.clientView || {}) } }))];
+  const merged = [
+    ...current,
+    ...arr
+      .filter((p) => !have.has(p.id))
+      .map((p) => ({
+        ...p,
+        params: { ...clone(DEFAULT_PARAMS), ...p.params },
+        clientView: { ...DEFAULT_CLIENT_VIEW, ...(p.clientView || {}) },
+      })),
+  ];
   return { merged, added: merged.length - have.size };
 }
 
@@ -32,8 +53,15 @@ export function mergeFoldersFile(text, current) {
 export function mergeProtocolsFile(text, current) {
   const j = JSON.parse(text);
   const arr = Array.isArray(j) ? j : j.protocols;
-  const okP = (x) => x && x.id && x.name && Array.isArray(x.variants) && x.variants.length && x.params && Array.isArray(x.profiles);
+  const okP = (x) =>
+    x && x.id && x.name && Array.isArray(x.variants) && x.variants.length && x.params && Array.isArray(x.profiles);
   if (!Array.isArray(arr) || !arr.length || !arr.every(okP)) throw new Error('formato');
   const inc = scrubProtocols(arr);
-  return { merged: [...current.map((x) => inc.find((y) => y.id === x.id) || x), ...inc.filter((y) => !current.some((x) => x.id === y.id))], count: inc.length };
+  return {
+    merged: [
+      ...current.map((x) => inc.find((y) => y.id === x.id) || x),
+      ...inc.filter((y) => !current.some((x) => x.id === y.id)),
+    ],
+    count: inc.length,
+  };
 }

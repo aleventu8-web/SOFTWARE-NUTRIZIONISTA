@@ -2,7 +2,11 @@
 // Forma salvata: { added: [esercizio], edited: { id: esercizio }, removed: [id] }
 import { sigOf } from './store.js';
 
-export const normCustom = (c) => ({ added: (c && c.added) || [], edited: (c && c.edited) || {}, removed: (c && c.removed) || [] });
+export const normCustom = (c) => ({
+  added: (c && c.added) || [],
+  edited: (c && c.edited) || {},
+  removed: (c && c.removed) || [],
+});
 
 // tutti gli esercizi (anche i nascosti): servono a leggere le schede già fatte
 export const allExercises = (base, c) => [...base.map((e) => c.edited[e.id] || e), ...c.added];
@@ -15,7 +19,8 @@ export function saveEx(base, c, ex) {
   if (c.added.some((e) => e.id === ex.id)) return { ...c, added: c.added.map((e) => (e.id === ex.id ? ex : e)) };
   const orig = base.find((e) => e.id === ex.id);
   const edited = { ...c.edited };
-  if (orig && sigOf(orig) === sigOf(ex)) delete edited[ex.id]; // tornato uguale all'originale
+  if (orig && sigOf(orig) === sigOf(ex))
+    delete edited[ex.id]; // tornato uguale all'originale
   else edited[ex.id] = ex;
   return { ...c, edited };
 }
@@ -45,7 +50,8 @@ export function fromList(base, list) {
     removed: base.filter((b) => !ids.has(b.id)).map((b) => b.id),
   };
 }
-export const validEx = (e) => e && typeof e.id === 'string' && typeof e.name === 'string' && Array.isArray(e.p) && Array.isArray(e.s);
+export const validEx = (e) =>
+  e && typeof e.id === 'string' && typeof e.name === 'string' && Array.isArray(e.p) && Array.isArray(e.s);
 
 // in quante schede salvate compare ogni esercizio
 export function usageMap(plans) {

@@ -3,10 +3,15 @@
 import { chromium } from 'playwright-core';
 import { APP_URL, shot } from './_percorsi.mjs';
 const browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
+const ctx = await browser.newContext({
+  viewport: { width: 1440, height: 900 },
+  permissions: ['clipboard-read', 'clipboard-write'],
+});
 const page = await ctx.newPage();
 const errors = [];
-page.on('console', (m) => { if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text()); });
+page.on('console', (m) => {
+  if (['error', 'warning'].includes(m.type())) errors.push(m.type() + ': ' + m.text());
+});
 page.on('pageerror', (e) => errors.push('PAGEERROR: ' + e.message));
 await page.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
 await page.goto(APP_URL, { waitUntil: 'domcontentloaded' });

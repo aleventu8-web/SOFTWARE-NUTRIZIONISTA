@@ -69,7 +69,12 @@ export function WeekSide({ doc, db, week, stats, onGen, onRegram, onDb, onShop, 
             Torna al piano
           </button>
         </div>
-        <button className="btn wk-dbbtn" data-shop-open onClick={onShop} title="Somma gli alimenti della settimana, per reparto">
+        <button
+          className="btn wk-dbbtn"
+          data-shop-open
+          onClick={onShop}
+          title="Somma gli alimenti della settimana, per reparto"
+        >
           <Ic n="cart" s={14} /> Lista della spesa…
         </button>
         <button className="btn wk-dbbtn" data-wdb-open onClick={onDb}>

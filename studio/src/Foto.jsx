@@ -35,8 +35,20 @@ function AddDialog({ files, dates, onSave, onClose }) {
       onClose={busy ? undefined : onClose}
       foot={
         <>
-          <button type="button" className="btn" onClick={onClose} disabled={busy}>Annulla</button>
-          <button type="button" className="btn primary" disabled={busy || !d} data-ph-save onClick={async () => { setBusy(true); await onSave({ d, poses, note }); setBusy(false); }}>
+          <button type="button" className="btn" onClick={onClose} disabled={busy}>
+            Annulla
+          </button>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={busy || !d}
+            data-ph-save
+            onClick={async () => {
+              setBusy(true);
+              await onSave({ d, poses, note });
+              setBusy(false);
+            }}
+          >
             {busy ? 'Salvo…' : 'Salva'}
           </button>
         </>
@@ -46,23 +58,45 @@ function AddDialog({ files, dates, onSave, onClose }) {
         <label className="fld">
           <span>Data</span>
           <input type="date" className="inp" value={d} onChange={(e) => setD(e.target.value)} data-ph-date />
-          {dates.length > 0 && <small className="hint">Di solito è il giorno di un controllo: {dates.slice(-3).map(fmtDay).join(', ')}.</small>}
+          {dates.length > 0 && (
+            <small className="hint">
+              Di solito è il giorno di un controllo: {dates.slice(-3).map(fmtDay).join(', ')}.
+            </small>
+          )}
         </label>
         <div className="ph-add-list">
           {files.map((f, i) => (
             <div key={i} className="ph-add-it">
               <img src={previews[i]} alt="" />
-              <select className="inp" value={poses[i]} onChange={(e) => setPoses((p) => p.map((x, j) => (j === i ? e.target.value : x)))} aria-label="Posa" data-ph-pose={i}>
-                {POSES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}
+              <select
+                className="inp"
+                value={poses[i]}
+                onChange={(e) => setPoses((p) => p.map((x, j) => (j === i ? e.target.value : x)))}
+                aria-label="Posa"
+                data-ph-pose={i}
+              >
+                {POSES.map(([id, l]) => (
+                  <option key={id} value={id}>
+                    {l}
+                  </option>
+                ))}
               </select>
             </div>
           ))}
         </div>
         <label className="fld">
           <span>Nota (facoltativa)</span>
-          <input className="inp" value={note} onChange={(e) => setNote(e.target.value)} placeholder="es. a digiuno, mattina" />
+          <input
+            className="inp"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder="es. a digiuno, mattina"
+          />
         </label>
-        <p className="hint"><Ic n="shield" s={12} /> Le foto si rimpiccioliscono per occupare poco spazio e restano solo su questo dispositivo.</p>
+        <p className="hint">
+          <Ic n="shield" s={12} /> Le foto si rimpiccioliscono per occupare poco spazio e restano solo su questo
+          dispositivo.
+        </p>
       </div>
     </Modal>
   );
@@ -82,22 +116,49 @@ function Viewer({ rec, onSave, onDelete, onClose }) {
       onClose={onClose}
       foot={
         <>
-          <button type="button" className="btn ghost ph-del" onClick={onDelete} data-ph-delete><Ic n="trash" s={14} /> Elimina</button>
+          <button type="button" className="btn ghost ph-del" onClick={onDelete} data-ph-delete>
+            <Ic n="trash" s={14} /> Elimina
+          </button>
           <span style={{ flex: 1 }} />
-          <button type="button" className="btn" onClick={onClose}>Chiudi</button>
-          <button type="button" className="btn primary" disabled={!changed || !d} onClick={() => onSave({ d, pose, note })} data-ph-update>Salva</button>
+          <button type="button" className="btn" onClick={onClose}>
+            Chiudi
+          </button>
+          <button
+            type="button"
+            className="btn primary"
+            disabled={!changed || !d}
+            onClick={() => onSave({ d, pose, note })}
+            data-ph-update
+          >
+            Salva
+          </button>
         </>
       }
     >
       <div className="ph-view">
         <img src={url} alt={`Foto ${poseLabel(rec.pose)} del ${fmtDay(rec.d)}`} data-ph-big />
         <div className="ph-view-f">
-          <label className="fld"><span>Data</span><input type="date" className="inp" value={d} onChange={(e) => setD(e.target.value)} /></label>
-          <label className="fld"><span>Posa</span>
-            <select className="inp" value={pose} onChange={(e) => setPose(e.target.value)}>{POSES.map(([id, l]) => <option key={id} value={id}>{l}</option>)}</select>
+          <label className="fld">
+            <span>Data</span>
+            <input type="date" className="inp" value={d} onChange={(e) => setD(e.target.value)} />
           </label>
-          <label className="fld"><span>Nota</span><input className="inp" value={note} onChange={(e) => setNote(e.target.value)} /></label>
-          <small className="hint">{rec.w}×{rec.h} px · {Math.round(rec.size / 1024)} KB</small>
+          <label className="fld">
+            <span>Posa</span>
+            <select className="inp" value={pose} onChange={(e) => setPose(e.target.value)}>
+              {POSES.map(([id, l]) => (
+                <option key={id} value={id}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="fld">
+            <span>Nota</span>
+            <input className="inp" value={note} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <small className="hint">
+            {rec.w}×{rec.h} px · {Math.round(rec.size / 1024)} KB
+          </small>
         </div>
       </div>
     </Modal>
@@ -113,23 +174,50 @@ function Compare({ list, dates }) {
   const one = (d) => list.filter((r) => r.d === d && r.pose === cur).slice(-1)[0];
   const ra = one(a);
   const rb = one(b);
-  const urls = useUrls(useMemo(() => [ra, rb].filter(Boolean), [ra, rb]), 'blob');
+  const urls = useUrls(
+    useMemo(() => [ra, rb].filter(Boolean), [ra, rb]),
+    'blob',
+  );
   const side = (r, d, set, lab) => (
     <figure className="ph-cmp-col">
       <figcaption>
         <span>{lab}</span>
-        <select className="inp sm" value={d} onChange={(e) => set(e.target.value)} aria-label={lab} data-ph-cmp={lab === 'Prima' ? 'a' : 'b'}>
-          {dates.map((x) => <option key={x} value={x}>{fmtDay(x)}</option>)}
+        <select
+          className="inp sm"
+          value={d}
+          onChange={(e) => set(e.target.value)}
+          aria-label={lab}
+          data-ph-cmp={lab === 'Prima' ? 'a' : 'b'}
+        >
+          {dates.map((x) => (
+            <option key={x} value={x}>
+              {fmtDay(x)}
+            </option>
+          ))}
         </select>
       </figcaption>
-      {r && urls[r.id] ? <img src={urls[r.id]} alt={`${poseLabel(cur)} del ${fmtDay(d)}`} /> : <div className="ph-none">Nessuna foto «{poseLabel(cur).toLowerCase()}» in questa data</div>}
+      {r && urls[r.id] ? (
+        <img src={urls[r.id]} alt={`${poseLabel(cur)} del ${fmtDay(d)}`} />
+      ) : (
+        <div className="ph-none">Nessuna foto «{poseLabel(cur).toLowerCase()}» in questa data</div>
+      )}
     </figure>
   );
   return (
     <div className="ph-cmp" data-ph-compare>
       {poses.length > 1 && (
         <div className="seg" role="group" aria-label="Posa">
-          {poses.map((id) => <button type="button" key={id} className={cx('seg-b', cur === id && 'on')} onClick={() => setPose(id)} data-ph-cmp-pose={id}>{poseLabel(id)}</button>)}
+          {poses.map((id) => (
+            <button
+              type="button"
+              key={id}
+              className={cx('seg-b', cur === id && 'on')}
+              onClick={() => setPose(id)}
+              data-ph-cmp-pose={id}
+            >
+              {poseLabel(id)}
+            </button>
+          ))}
         </div>
       )}
       <div className="ph-cmp-row">
@@ -149,10 +237,18 @@ export function Foto({ p, checkDates = [] }) {
   const [all, setAll] = useState(false);
   const [cmp, setCmp] = useState(false);
   const inp = useRef(null);
-  const load = () => listPhotos(p.id).then((l) => { setList(l); setErr(''); }).catch((e) => setErr(e.message || 'Foto non disponibili in questo browser'));
+  const load = () =>
+    listPhotos(p.id)
+      .then((l) => {
+        setList(l);
+        setErr('');
+      })
+      .catch((e) => setErr(e.message || 'Foto non disponibili in questo browser'));
   useEffect(() => {
     load();
-    const f = (e) => { if (!e.detail || e.detail.pid === p.id) load(); };
+    const f = (e) => {
+      if (!e.detail || e.detail.pid === p.id) load();
+    };
     window.addEventListener(MEDIA_EVENT, f);
     return () => window.removeEventListener(MEDIA_EVENT, f);
   }, [p.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -162,7 +258,12 @@ export function Foto({ p, checkDates = [] }) {
   const save = async ({ d, poses, note }) => {
     let n = 0;
     for (let i = 0; i < adding.length; i++) {
-      try { await addPhoto(p.id, adding[i], { d, pose: poses[i], note }); n++; } catch (e) { toast(e.message || 'Foto non salvata', { tone: 'bad' }); }
+      try {
+        await addPhoto(p.id, adding[i], { d, pose: poses[i], note });
+        n++;
+      } catch (e) {
+        toast(e.message || 'Foto non salvata', { tone: 'bad' });
+      }
     }
     setAdding(null);
     notifyMedia(p.id);
@@ -171,29 +272,73 @@ export function Foto({ p, checkDates = [] }) {
   return (
     <section className="card ph" data-photos>
       <div className="tc-h">
-        <h2><Ic n="image" s={17} /> Foto {list.length > 0 && <small>{list.length}</small>}</h2>
+        <h2>
+          <Ic n="image" s={17} /> Foto {list.length > 0 && <small>{list.length}</small>}
+        </h2>
         <div className="ph-tools">
           {dates.length > 1 && (
-            <button type="button" className={cx('btn sm', cmp && 'on')} aria-pressed={cmp} onClick={() => setCmp((v) => !v)} data-ph-cmp-toggle>
+            <button
+              type="button"
+              className={cx('btn sm', cmp && 'on')}
+              aria-pressed={cmp}
+              onClick={() => setCmp((v) => !v)}
+              data-ph-cmp-toggle
+            >
               <Ic n="bars" s={13} /> {cmp ? 'Chiudi il confronto' : 'Confronta due date'}
             </button>
           )}
-          <button type="button" className="btn sm primary" onClick={() => inp.current && inp.current.click()} data-ph-add><Ic n="plus" s={13} /> Aggiungi foto</button>
-          <input ref={inp} type="file" accept="image/*" multiple hidden data-ph-file onChange={(e) => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) setAdding(fs); }} />
+          <button
+            type="button"
+            className="btn sm primary"
+            onClick={() => inp.current && inp.current.click()}
+            data-ph-add
+          >
+            <Ic n="plus" s={13} /> Aggiungi foto
+          </button>
+          <input
+            ref={inp}
+            type="file"
+            accept="image/*"
+            multiple
+            hidden
+            data-ph-file
+            onChange={(e) => {
+              const fs = [...e.target.files];
+              e.target.value = '';
+              if (fs.length) setAdding(fs);
+            }}
+          />
         </div>
       </div>
       {err && <p className="hint bad">{err}</p>}
-      {!err && !list.length && <p className="hint" data-ph-empty>Carica le foto del paziente (fronte, lato, retro) a ogni controllo: qui le vedi per data e le confronti. Restano solo su questo dispositivo.</p>}
+      {!err && !list.length && (
+        <p className="hint" data-ph-empty>
+          Carica le foto del paziente (fronte, lato, retro) a ogni controllo: qui le vedi per data e le confronti.
+          Restano solo su questo dispositivo.
+        </p>
+      )}
       {cmp && dates.length > 1 && <Compare list={list} dates={dates} />}
       {shown.map((d) => {
         const row = list.filter((r) => r.d === d);
         return (
           <div className="ph-row" key={d} data-ph-row={d}>
-            <div className="ph-d"><b>{fmtDay(d)}</b><small>{row.length === 1 ? '1 foto' : `${row.length} foto`}</small></div>
+            <div className="ph-d">
+              <b>{fmtDay(d)}</b>
+              <small>{row.length === 1 ? '1 foto' : `${row.length} foto`}</small>
+            </div>
             <div className="ph-strip">
               {row.map((r) => (
-                <button type="button" key={r.id} className="ph-th" onClick={() => setOpen(r)} title={`${poseLabel(r.pose)}${r.note ? ' · ' + r.note : ''}`} data-ph-thumb={r.pose}>
-                  {thumbs[r.id] && <img src={thumbs[r.id]} alt={`${poseLabel(r.pose)} del ${fmtDay(d)}`} loading="lazy" />}
+                <button
+                  type="button"
+                  key={r.id}
+                  className="ph-th"
+                  onClick={() => setOpen(r)}
+                  title={`${poseLabel(r.pose)}${r.note ? ' · ' + r.note : ''}`}
+                  data-ph-thumb={r.pose}
+                >
+                  {thumbs[r.id] && (
+                    <img src={thumbs[r.id]} alt={`${poseLabel(r.pose)} del ${fmtDay(d)}`} loading="lazy" />
+                  )}
                   <span>{poseLabel(r.pose)}</span>
                 </button>
               ))}
@@ -202,19 +347,35 @@ export function Foto({ p, checkDates = [] }) {
         );
       })}
       {dates.length > SHOW_DATES && (
-        <button type="button" className="link small" onClick={() => setAll((v) => !v)} data-ph-all>{all ? 'Mostra solo le ultime date' : `Mostra tutte le date (${dates.length})`}</button>
+        <button type="button" className="link small" onClick={() => setAll((v) => !v)} data-ph-all>
+          {all ? 'Mostra solo le ultime date' : `Mostra tutte le date (${dates.length})`}
+        </button>
       )}
       {adding && <AddDialog files={adding} dates={checkDates} onSave={save} onClose={() => setAdding(null)} />}
       {open && (
         <Viewer
           rec={open}
           onClose={() => setOpen(null)}
-          onSave={async (patch) => { await updatePhoto(open, patch); setOpen(null); notifyMedia(p.id); toast('Foto aggiornata'); }}
-          onDelete={() => setAsk({
-            title: 'Eliminare questa foto?', danger: true, yes: 'Elimina',
-            body: 'La foto viene cancellata da questo dispositivo e non si può recuperare.',
-            onYes: async () => { await deletePhoto(open.id); setOpen(null); notifyMedia(p.id); toast('Foto eliminata'); },
-          })}
+          onSave={async (patch) => {
+            await updatePhoto(open, patch);
+            setOpen(null);
+            notifyMedia(p.id);
+            toast('Foto aggiornata');
+          }}
+          onDelete={() =>
+            setAsk({
+              title: 'Eliminare questa foto?',
+              danger: true,
+              yes: 'Elimina',
+              body: 'La foto viene cancellata da questo dispositivo e non si può recuperare.',
+              onYes: async () => {
+                await deletePhoto(open.id);
+                setOpen(null);
+                notifyMedia(p.id);
+                toast('Foto eliminata');
+              },
+            })
+          }
         />
       )}
       <Confirm ask={ask} onClose={() => setAsk(null)} />

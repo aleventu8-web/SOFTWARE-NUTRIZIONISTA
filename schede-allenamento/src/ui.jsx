@@ -50,13 +50,35 @@ export const Icon = ({ n, s = 16, ...r }) => {
   if (n === 'grip') {
     return (
       <svg width={s} height={s} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" {...r}>
-        {[[9, 6], [15, 6], [9, 12], [15, 12], [9, 18], [15, 18]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.6" />)}
+        {[
+          [9, 6],
+          [15, 6],
+          [9, 12],
+          [15, 12],
+          [9, 18],
+          [15, 18],
+        ].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r="1.6" />
+        ))}
       </svg>
     );
   }
   return (
-    <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" {...r}>
-      {(P[n] || '').split('|').map((d, i) => <path key={i} d={d} />)}
+    <svg
+      width={s}
+      height={s}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      {...r}
+    >
+      {(P[n] || '').split('|').map((d, i) => (
+        <path key={i} d={d} />
+      ))}
     </svg>
   );
 };
@@ -67,7 +89,10 @@ export function Menu({ trigger, children, align = 'right' }) {
   const ref = useRef(null);
   // se il menu uscirebbe dallo schermo (barra andata a capo, telefono) si apre dall'altro lato
   useLayoutEffect(() => {
-    if (!open) { setSide(align); return; }
+    if (!open) {
+      setSide(align);
+      return;
+    }
     const m = ref.current && ref.current.querySelector('.menu');
     if (!m) return;
     const r = m.getBoundingClientRect();
@@ -76,21 +101,47 @@ export function Menu({ trigger, children, align = 'right' }) {
   }, [open, side, align]);
   useEffect(() => {
     if (!open) return undefined;
-    const h = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    const k = (e) => { if (e.key === 'Escape') setOpen(false); };
-    document.addEventListener('mousedown', h); document.addEventListener('keydown', k);
-    return () => { document.removeEventListener('mousedown', h); document.removeEventListener('keydown', k); };
+    const h = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    const k = (e) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', h);
+    document.addEventListener('keydown', k);
+    return () => {
+      document.removeEventListener('mousedown', h);
+      document.removeEventListener('keydown', k);
+    };
   }, [open]);
   return (
     <div className="menu-wrap" ref={ref}>
-      {React.cloneElement(trigger, { onClick: (e) => { e.stopPropagation(); setOpen((o) => !o); }, 'aria-haspopup': 'menu', 'aria-expanded': open })}
-      {open && <div className={'menu ' + side} role="menu" onClick={() => setOpen(false)}>{children}</div>}
+      {React.cloneElement(trigger, {
+        onClick: (e) => {
+          e.stopPropagation();
+          setOpen((o) => !o);
+        },
+        'aria-haspopup': 'menu',
+        'aria-expanded': open,
+      })}
+      {open && (
+        <div className={'menu ' + side} role="menu" onClick={() => setOpen(false)}>
+          {children}
+        </div>
+      )}
     </div>
   );
 }
 export const MenuItem = ({ icon, children, onClick, danger, disabled }) => (
-  <button type="button" role="menuitem" className={'mi' + (danger ? ' danger' : '')} disabled={disabled} onClick={onClick}>
-    {icon ? <Icon n={icon} s={14} /> : <span style={{ width: 14 }} />}<span>{children}</span>
+  <button
+    type="button"
+    role="menuitem"
+    className={'mi' + (danger ? ' danger' : '')}
+    disabled={disabled}
+    onClick={onClick}
+  >
+    {icon ? <Icon n={icon} s={14} /> : <span style={{ width: 14 }} />}
+    <span>{children}</span>
   </button>
 );
 export const MenuSep = () => <div className="msep" role="separator" />;
@@ -103,14 +154,30 @@ export function Modal({ title, onClose, children, wide, foot }) {
   useEffect(() => {
     const id = me.current;
     modalStack.push(id);
-    const h = (e) => { if (e.key === 'Escape' && modalStack[modalStack.length - 1] === id) closeRef.current(); };
+    const h = (e) => {
+      if (e.key === 'Escape' && modalStack[modalStack.length - 1] === id) closeRef.current();
+    };
     window.addEventListener('keydown', h);
-    return () => { window.removeEventListener('keydown', h); const i = modalStack.indexOf(id); if (i >= 0) modalStack.splice(i, 1); };
+    return () => {
+      window.removeEventListener('keydown', h);
+      const i = modalStack.indexOf(id);
+      if (i >= 0) modalStack.splice(i, 1);
+    };
   }, []);
   return (
-    <div className="modal-back" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div
+      className="modal-back"
+      onMouseDown={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+    >
       <div className={'modal' + (wide ? ' wide' : '')} role="dialog" aria-modal="true" aria-label={title}>
-        <div className="modal-h"><h3>{title}</h3><button type="button" className="iconbtn" onClick={onClose} aria-label="Chiudi"><Icon n="x" /></button></div>
+        <div className="modal-h">
+          <h3>{title}</h3>
+          <button type="button" className="iconbtn" onClick={onClose} aria-label="Chiudi">
+            <Icon n="x" />
+          </button>
+        </div>
         <div className="modal-b">{children}</div>
         {foot && <div className="modal-f">{foot}</div>}
       </div>
@@ -121,18 +188,37 @@ export function Modal({ title, onClose, children, wide, foot }) {
 export const Seg = ({ value, onChange, options, small, label }) => (
   <div className={'seg' + (small ? ' sm' : '')} role="group" aria-label={label}>
     {options.map((o) => (
-      <button type="button" key={String(o.v)} aria-pressed={value === o.v} className={value === o.v ? 'on' : ''} onClick={() => onChange(o.v)}>{o.l}</button>
+      <button
+        type="button"
+        key={String(o.v)}
+        aria-pressed={value === o.v}
+        className={value === o.v ? 'on' : ''}
+        onClick={() => onChange(o.v)}
+      >
+        {o.l}
+      </button>
     ))}
   </div>
 );
 
 // testo con salvataggio all'uscita dal campo (così l'annulla/ripeti ha passi sensati)
 // grow: il riquadro di testo si allunga con il testo (come nella dieta), senza barra di scorrimento
-export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline = true, className = '', grow = false, ...r }) {
+export function TextCommit({
+  value,
+  onCommit,
+  rows = 2,
+  placeholder,
+  multiline = true,
+  className = '',
+  grow = false,
+  ...r
+}) {
   const [v, setV] = useState(value || '');
   const [f, setF] = useState(false);
   const ref = useRef(null);
-  useEffect(() => { if (!f) setV(value || ''); }, [value, f]);
+  useEffect(() => {
+    if (!f) setV(value || '');
+  }, [value, f]);
   useEffect(() => {
     const el = ref.current;
     if (!grow || !multiline || !el) return;
@@ -142,10 +228,24 @@ export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline =
   const El = multiline ? 'textarea' : 'input';
   return (
     <El
-      ref={ref} className={'inp ' + className + (grow && multiline ? ' grow' : '')} value={v} rows={multiline ? (grow ? 1 : rows) : undefined} placeholder={placeholder}
-      onFocus={() => setF(true)} onChange={(e) => setV(e.target.value)}
-      onBlur={() => { setF(false); if (v !== (value || '')) onCommit(v); }}
-      onKeyDown={!multiline ? (e) => { if (e.key === 'Enter') e.target.blur(); } : undefined}
+      ref={ref}
+      className={'inp ' + className + (grow && multiline ? ' grow' : '')}
+      value={v}
+      rows={multiline ? (grow ? 1 : rows) : undefined}
+      placeholder={placeholder}
+      onFocus={() => setF(true)}
+      onChange={(e) => setV(e.target.value)}
+      onBlur={() => {
+        setF(false);
+        if (v !== (value || '')) onCommit(v);
+      }}
+      onKeyDown={
+        !multiline
+          ? (e) => {
+              if (e.key === 'Enter') e.target.blur();
+            }
+          : undefined
+      }
       {...r}
     />
   );
@@ -153,46 +253,145 @@ export function TextCommit({ value, onCommit, rows = 2, placeholder, multiline =
 
 // cella numerica/testuale con parsing; "ov" = modificato a mano solo in una scheda (puntino arancione),
 // "fx" = scritto a mano per tutte le schede, al posto del tipo di esercizio (puntino verde)
-export function Cell({ text, onCommit, parse, ov, fx, onReset, w = 70, label, title, className = '', inputMode, grid, act, placeholder, resetTitle }) {
+export function Cell({
+  text,
+  onCommit,
+  parse,
+  ov,
+  fx,
+  onReset,
+  w = 70,
+  label,
+  title,
+  className = '',
+  inputMode,
+  grid,
+  act,
+  placeholder,
+  resetTitle,
+}) {
   // nella griglia della seduta (grid.jsx): selezione di più celle, copia e incolla da Excel, frecce su/giù
-  const gc = useGridCell(grid, () => text, (s) => { const p = parse(String(s)); return p === null || p === undefined || Number.isNaN(p) ? null : act ? act(p) : null; });
+  const gc = useGridCell(
+    grid,
+    () => text,
+    (s) => {
+      const p = parse(String(s));
+      return p === null || p === undefined || Number.isNaN(p) ? null : act ? act(p) : null;
+    },
+  );
   const [v, setV] = useState(text);
   const [f, setF] = useState(false);
   const skip = useRef(false);
   const [bad, setBad] = useState(false);
-  useEffect(() => { if (!f) setV(text); }, [text, f]);
+  useEffect(() => {
+    if (!f) setV(text);
+  }, [text, f]);
   const commit = () => {
     setF(false);
-    if (skip.current) { skip.current = false; setV(text); return; }
+    if (skip.current) {
+      skip.current = false;
+      setV(text);
+      return;
+    }
     if (v === text) return;
     const p = parse(v);
-    if (p === null || p === undefined || Number.isNaN(p)) { setV(text); setBad(true); setTimeout(() => setBad(false), 700); return; }
+    if (p === null || p === undefined || Number.isNaN(p)) {
+      setV(text);
+      setBad(true);
+      setTimeout(() => setBad(false), 700);
+      return;
+    }
     onCommit(p);
   };
   return (
-    <div className={'cell' + (ov ? ' ov' : '') + (fx && !ov ? ' fx' : '') + (bad ? ' bad' : '') + (gc.selected ? ' gsel' : '') + ' ' + className} style={{ width: w }} title={title} {...gc.props}>
+    <div
+      className={
+        'cell' +
+        (ov ? ' ov' : '') +
+        (fx && !ov ? ' fx' : '') +
+        (bad ? ' bad' : '') +
+        (gc.selected ? ' gsel' : '') +
+        ' ' +
+        className
+      }
+      style={{ width: w }}
+      title={title}
+      {...gc.props}
+    >
       <input
-        value={v} inputMode={inputMode} aria-label={label} placeholder={placeholder}
-        onChange={(e) => setV(e.target.value)} onFocus={(e) => { setF(true); e.target.select(); }} onBlur={commit}
+        value={v}
+        inputMode={inputMode}
+        aria-label={label}
+        placeholder={placeholder}
+        onChange={(e) => setV(e.target.value)}
+        onFocus={(e) => {
+          setF(true);
+          e.target.select();
+        }}
+        onBlur={commit}
         onKeyDown={(e) => {
-          if (e.key === 'Escape') { skip.current = true; e.target.blur(); return; }
-          if (gc.move && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); e.target.blur(); gc.move(e.key === 'ArrowUp' ? -1 : 1); return; }
+          if (e.key === 'Escape') {
+            skip.current = true;
+            e.target.blur();
+            return;
+          }
+          if (gc.move && (e.key === 'Enter' || e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+            e.preventDefault();
+            e.target.blur();
+            gc.move(e.key === 'ArrowUp' ? -1 : 1);
+            return;
+          }
           if (e.key === 'Enter') e.target.blur();
         }}
       />
-      {ov && <button type="button" className="ovdot" aria-label="Torna al valore della progressione" title={resetTitle || 'Modificato a mano solo in questa scheda — clic per tornare al valore della progressione'} onClick={onReset} />}
-      {fx && !ov && <button type="button" className="ovdot fxdot" aria-label="Torna al valore del tipo di esercizio" title="Scritto da te: vale per tutte le schede — clic per tornare al valore del tipo di esercizio" onClick={onReset} />}
+      {ov && (
+        <button
+          type="button"
+          className="ovdot"
+          aria-label="Torna al valore della progressione"
+          title={
+            resetTitle || 'Modificato a mano solo in questa scheda — clic per tornare al valore della progressione'
+          }
+          onClick={onReset}
+        />
+      )}
+      {fx && !ov && (
+        <button
+          type="button"
+          className="ovdot fxdot"
+          aria-label="Torna al valore del tipo di esercizio"
+          title="Scritto da te: vale per tutte le schede — clic per tornare al valore del tipo di esercizio"
+          onClick={onReset}
+        />
+      )}
     </div>
   );
 }
 
-export const Chip = ({ children, tone = '', title, onClick, on }) => (
-  onClick
-    ? <button type="button" title={title} className={'chip ' + tone + (on ? ' on' : '')} onClick={onClick} aria-pressed={on}>{children}</button>
-    : <span title={title} className={'chip ' + tone}>{children}</span>
-);
+export const Chip = ({ children, tone = '', title, onClick, on }) =>
+  onClick ? (
+    <button
+      type="button"
+      title={title}
+      className={'chip ' + tone + (on ? ' on' : '')}
+      onClick={onClick}
+      aria-pressed={on}
+    >
+      {children}
+    </button>
+  ) : (
+    <span title={title} className={'chip ' + tone}>
+      {children}
+    </span>
+  );
 
-export function Toast({ msg }) { return msg ? <div className="toast" role="status">{msg}</div> : null; }
+export function Toast({ msg }) {
+  return msg ? (
+    <div className="toast" role="status">
+      {msg}
+    </div>
+  ) : null;
+}
 
 export const fmtNum = (n) => (Math.round(n * 10) / 10).toString().replace('.', ',');
 export const cx = (...a) => a.filter(Boolean).join(' ');

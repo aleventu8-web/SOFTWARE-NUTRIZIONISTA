@@ -3,7 +3,14 @@
 // Fino al 30/11/2026 la parte generale aveva una struttura fissa (principi con icona, riscaldamento a fasi,
 // «Come progredire», legenda): `normText` la trasforma in blocchi, con lo stesso contenuto e lo stesso ordine.
 
-export const GEN_KINDS = { h2: 'Titolo', h3: 'Sottotitolo', p: 'Paragrafo', ul: 'Elenco', note: 'Nota', pb: 'Nuova pagina' };
+export const GEN_KINDS = {
+  h2: 'Titolo',
+  h3: 'Sottotitolo',
+  p: 'Paragrafo',
+  ul: 'Elenco',
+  note: 'Nota',
+  pb: 'Nuova pagina',
+};
 const LEGACY = ['principi', 'riscaldamento', 'progressione', 'legenda'];
 const RPE_LINE = 'RPE — Sforzo percepito su scala 1–10: RPE 8 = ti restano circa 2 ripetizioni prima del cedimento.';
 
@@ -49,7 +56,9 @@ export function legacyToBlocks(t, cv, scale) {
   const lg = Array.isArray(t.legenda) ? t.legenda : [];
   if (lg.length) {
     add('h2', 'Legenda', off('legenda'));
-    const lines = lg.map((x) => (scale === 'RPE' && x.k === 'RIR' ? RPE_LINE : [str(x.k).trim(), str(x.v).trim()].filter(Boolean).join(' — ')));
+    const lines = lg.map((x) =>
+      scale === 'RPE' && x.k === 'RIR' ? RPE_LINE : [str(x.k).trim(), str(x.v).trim()].filter(Boolean).join(' — '),
+    );
     add('ul', lines.filter(Boolean).join('\n'), off('legenda'));
   }
   return out;
@@ -67,7 +76,8 @@ export function normText(t, cv, scale) {
 }
 
 // i blocchi della parte generale di una scheda (o di un protocollo, che non ha vista del paziente)
-export const genBlocks = (plan) => normText(plan && plan.text, plan && plan.clientView, plan && plan.params && plan.params.scale).blocks;
+export const genBlocks = (plan) =>
+  normText(plan && plan.text, plan && plan.clientView, plan && plan.params && plan.params.scale).blocks;
 
 // quello che vede il paziente: niente blocchi «solo professionista» né vuoti; senza la parte generale se spenta
 export function genForClient(plan) {
@@ -95,7 +105,11 @@ export function genGroups(blocks) {
   let cur = null;
   let brk = false;
   for (const b of blocks) {
-    if (b.kind === 'pb') { if (cur) cur = null; brk = groups.length > 0; continue; }
+    if (b.kind === 'pb') {
+      if (cur) cur = null;
+      brk = groups.length > 0;
+      continue;
+    }
     const head = b.kind === 'h2' || b.kind === 'h3';
     const joinHead = cur && b.kind === 'h3' && cur.blocks.length === 1 && cur.blocks[0].kind === 'h2';
     if (!cur || (head && !joinHead)) {
@@ -112,7 +126,17 @@ export function genGroups(blocks) {
 // scala RIR/RPE: nelle schede nuove la riga della legenda segue la scala scelta
 export function fitScale(blocks, scale) {
   if (scale !== 'RPE') return blocks;
-  return blocks.map((b) => (b.kind === 'ul' ? { ...b, text: str(b.text).split('\n').map((l) => (/^RIR\b/.test(l.trim()) ? RPE_LINE : l)).join('\n') } : b));
+  return blocks.map((b) =>
+    b.kind === 'ul'
+      ? {
+          ...b,
+          text: str(b.text)
+            .split('\n')
+            .map((l) => (/^RIR\b/.test(l.trim()) ? RPE_LINE : l))
+            .join('\n'),
+        }
+      : b,
+  );
 }
 
 // comprimere i titoli: le stesse regole della dieta (src/docfold.js)
@@ -120,7 +144,13 @@ export { hiddenByFold, countUnder } from '../../src/docfold.js';
 
 // riassunto per l'intestazione chiusa della «Parte generale»: i primi titoli, o quanti testi
 export function genSummary(blocks) {
-  const heads = blocks.filter((b) => b.kind === 'h2' && str(b.text).trim()).map((b) => str(b.text).trim().replace(/[:.]+$/, ''));
+  const heads = blocks
+    .filter((b) => b.kind === 'h2' && str(b.text).trim())
+    .map((b) =>
+      str(b.text)
+        .trim()
+        .replace(/[:.]+$/, ''),
+    );
   const short = (s) => (s.length > 30 ? s.slice(0, 29).trimEnd() + '…' : s);
   const bits = heads.slice(0, 3).map(short);
   if (heads.length > 3) bits.push(`altri ${heads.length - 3} titoli`);

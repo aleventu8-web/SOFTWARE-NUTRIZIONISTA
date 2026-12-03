@@ -1,7 +1,17 @@
 // Tabella di testo a celle selezionabili, come «Misurazioni»: si trascina o si usa Maiusc+clic per scegliere più celle;
 // copia, taglia, incolla (anche da Excel) e Canc lavorano su tutta la selezione. Le intestazioni A, B, 1, 2… scelgono colonne e righe.
 import { React, useState, useRef, useEffect, Fragment } from '../react-shim.js';
-import { colName, widthOf, normGrid, parseGrid, gridText, pasteGrid, clearGrid, dropRows, dropCols } from '../gridtext.js';
+import {
+  colName,
+  widthOf,
+  normGrid,
+  parseGrid,
+  gridText,
+  pasteGrid,
+  clearGrid,
+  dropRows,
+  dropCols,
+} from '../gridtext.js';
 
 const KEYS = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
@@ -113,7 +123,11 @@ export function GridTable({ id, rows, header, apply }) {
           if (e.shiftKey) extendTo(i, j + (right ? 1 : -1));
           else focusCell(i, j + (right ? 1 : -1));
         }
-      } else if (mod && (k === 'a' || k === 'A') && (t.value === '' || (t.selectionStart === 0 && t.selectionEnd === t.value.length))) {
+      } else if (
+        mod &&
+        (k === 'a' || k === 'A') &&
+        (t.value === '' || (t.selectionStart === 0 && t.selectionEnd === t.value.length))
+      ) {
         e.preventDefault();
         selectAll(); // Ctrl+A: prima il testo della cella, poi tutta la tabella
       }
@@ -185,7 +199,11 @@ export function GridTable({ id, rows, header, apply }) {
   const inSel = (r, c) => multi && r >= rect.r1 && r <= rect.r2 && c >= rect.c1 && c <= rect.c2;
   const edge = (r, c) =>
     inSel(r, c)
-      ? ' sel' + (r === rect.r1 ? ' st' : '') + (r === rect.r2 ? ' sb' : '') + (c === rect.c1 ? ' sl' : '') + (c === rect.c2 ? ' sr' : '')
+      ? ' sel' +
+        (r === rect.r1 ? ' st' : '') +
+        (r === rect.r2 ? ' sb' : '') +
+        (c === rect.c1 ? ' sl' : '') +
+        (c === rect.c2 ? ' sr' : '')
       : '';
   const rowsSel = rect && rect.c1 === 0 && rect.c2 === nC - 1; // intere righe scelte
   const colsSel = rect && rect.r1 === 0 && rect.r2 === nR - 1; // intere colonne scelte
@@ -215,7 +233,14 @@ export function GridTable({ id, rows, header, apply }) {
       data-grid-table={id}
     >
       <div className="grid-tbl gt" style={{ gridTemplateColumns: `26px repeat(${nC}, minmax(80px, 1fr))` }}>
-        <button type="button" className="gt-h gt-corner" onClick={selectAll} aria-label="Seleziona tutta la tabella" title="Seleziona tutta la tabella" data-gt-all />
+        <button
+          type="button"
+          className="gt-h gt-corner"
+          onClick={selectAll}
+          aria-label="Seleziona tutta la tabella"
+          title="Seleziona tutta la tabella"
+          data-gt-all
+        />
         {Array.from({ length: nC }).map((_, j) => (
           <button
             key={'h' + j}
@@ -243,14 +268,19 @@ export function GridTable({ id, rows, header, apply }) {
               <input
                 key={j}
                 data-tc={`${i}:${j}`}
-                className={(header && i === 0 ? 'th' : '') + edge(i, j) + (!multi && rect && rect.r1 === i && rect.c1 === j ? ' act' : '')}
+                className={
+                  (header && i === 0 ? 'th' : '') +
+                  edge(i, j) +
+                  (!multi && rect && rect.r1 === i && rect.c1 === j ? ' act' : '')
+                }
                 value={v}
                 aria-label={`Cella ${i + 1}.${j + 1}`}
                 onChange={(e) => setCell(i, j, e.target.value)}
                 onMouseDown={(e) => onMouseDown(e, i, j)}
                 onMouseEnter={() => onEnter(i, j)}
                 onFocus={() => {
-                  if (!drag.current) setSel((s) => (s && s.a.r === i && s.a.c === j && s.f.r === i && s.f.c === j ? s : one(i, j)));
+                  if (!drag.current)
+                    setSel((s) => (s && s.a.r === i && s.a.c === j && s.f.r === i && s.f.c === j ? s : one(i, j)));
                 }}
               />
             ))}
@@ -264,10 +294,20 @@ export function GridTable({ id, rows, header, apply }) {
         <button className="btn tiny" onClick={addCol} data-gt-addcol>
           + colonna
         </button>
-        <button className="btn tiny" onClick={delRow} data-gt-delrow title={multi || rowsSel ? 'Elimina le righe scelte' : 'Elimina l’ultima riga'}>
+        <button
+          className="btn tiny"
+          onClick={delRow}
+          data-gt-delrow
+          title={multi || rowsSel ? 'Elimina le righe scelte' : 'Elimina l’ultima riga'}
+        >
           − riga
         </button>
-        <button className="btn tiny" onClick={delCol} data-gt-delcol title={multi || colsSel ? 'Elimina le colonne scelte' : 'Elimina l’ultima colonna'}>
+        <button
+          className="btn tiny"
+          onClick={delCol}
+          data-gt-delcol
+          title={multi || colsSel ? 'Elimina le colonne scelte' : 'Elimina l’ultima colonna'}
+        >
           − colonna
         </button>
         {multi && (

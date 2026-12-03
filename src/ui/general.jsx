@@ -74,7 +74,12 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
         <h5>Testi iniziali</h5>
         {heads.length > 0 && (
           <>
-            <button type="button" className="btn tiny ghost" onClick={() => setFolded(new Set(heads.map((b) => b.id)))} data-gen-foldall>
+            <button
+              type="button"
+              className="btn tiny ghost"
+              onClick={() => setFolded(new Set(heads.map((b) => b.id)))}
+              data-gen-foldall
+            >
               <Ic n="up" s={12} /> Comprimi tutto
             </button>
             <button type="button" className="btn tiny ghost" onClick={() => setFolded(new Set())} data-gen-openall>
@@ -84,7 +89,9 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
         )}
       </div>
       {!blocks.length && (
-        <p className="hint-line">Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima del piano.</p>
+        <p className="hint-line">
+          Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima del piano.
+        </p>
       )}
       {blocks.map((b, i) => {
         if (hid.has(b.id)) return null;
@@ -102,7 +109,13 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
             id={'blk-' + b.id}
           >
             {head ? (
-              <button type="button" className="gb-fold" onClick={() => fold(b.id)} aria-expanded={!isF} title={isF ? 'Espandi' : 'Comprimi'}>
+              <button
+                type="button"
+                className="gb-fold"
+                onClick={() => fold(b.id)}
+                aria-expanded={!isF}
+                title={isF ? 'Espandi' : 'Comprimi'}
+              >
                 <Ic n={isF ? 'chev' : 'down'} s={14} />
               </button>
             ) : (
@@ -110,7 +123,9 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
             )}
             <div className="gb-main">
               <Body b={b} edit={edit} />
-              {isF && under > 0 && <span className="gb-more">{under === 1 ? '1 blocco nascosto' : `${under} blocchi nascosti`}</span>}
+              {isF && under > 0 && (
+                <span className="gb-more">{under === 1 ? '1 blocco nascosto' : `${under} blocchi nascosti`}</span>
+              )}
               {b.hidden && (
                 <span className="gb-priv">
                   <Ic n="eyeoff" s={12} /> solo professionista: non compare nel PDF
@@ -122,7 +137,8 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
                     <li key={j} className={f.level} data-txt-flag={f.level}>
                       <Ic n="warn" s={13} />
                       <span>
-                        <b>«{f.word}»</b> — {f.why}. <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
+                        <b>«{f.word}»</b> — {f.why}.{' '}
+                        <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
                       </span>
                     </li>
                   ))}
@@ -132,7 +148,12 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
             </div>
             <span className="gb-tools">
               {b.type === 'text' && (
-                <select className="kind-sel gb-kind" value={b.kind} aria-label="Tipo di testo" onChange={(e) => edit(ops.patchBlock(b.id, kindPatch(b, e.target.value)))}>
+                <select
+                  className="kind-sel gb-kind"
+                  value={b.kind}
+                  aria-label="Tipo di testo"
+                  onChange={(e) => edit(ops.patchBlock(b.id, kindPatch(b, e.target.value)))}
+                >
                   {Object.entries(KINDS).map(([k, l]) => (
                     <option key={k} value={k}>
                       {l}
@@ -152,16 +173,42 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
                   <Ic n="list" s={14} />
                 </button>
               )}
-              <button type="button" className="icon-btn tiny" onClick={() => insert(i + 1, 'p')} title="Aggiungi un paragrafo sotto" aria-label="Aggiungi sotto">
+              <button
+                type="button"
+                className="icon-btn tiny"
+                onClick={() => insert(i + 1, 'p')}
+                title="Aggiungi un paragrafo sotto"
+                aria-label="Aggiungi sotto"
+              >
                 <Ic n="plus" s={14} />
               </button>
-              <button type="button" className="icon-btn tiny" disabled={i === 0} onClick={() => edit(ops.shiftBlock(b.id, -1))} title="Sposta su" aria-label="Sposta su">
+              <button
+                type="button"
+                className="icon-btn tiny"
+                disabled={i === 0}
+                onClick={() => edit(ops.shiftBlock(b.id, -1))}
+                title="Sposta su"
+                aria-label="Sposta su"
+              >
                 <Ic n="up" s={14} />
               </button>
-              <button type="button" className="icon-btn tiny" disabled={i === blocks.length - 1} onClick={() => edit(ops.shiftBlock(b.id, 1))} title="Sposta giù" aria-label="Sposta giù">
+              <button
+                type="button"
+                className="icon-btn tiny"
+                disabled={i === blocks.length - 1}
+                onClick={() => edit(ops.shiftBlock(b.id, 1))}
+                title="Sposta giù"
+                aria-label="Sposta giù"
+              >
                 <Ic n="down" s={14} />
               </button>
-              <button type="button" className="icon-btn tiny" onClick={() => edit(ops.duplicateBlock(b.id))} title="Duplica" aria-label="Duplica">
+              <button
+                type="button"
+                className="icon-btn tiny"
+                onClick={() => edit(ops.duplicateBlock(b.id))}
+                title="Duplica"
+                aria-label="Duplica"
+              >
                 <Ic n="copy" s={14} />
               </button>
               {b.type !== 'pagebreak' && (
@@ -176,7 +223,13 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
                   <Ic n={b.hidden ? 'eyeoff' : 'eye'} s={14} />
                 </button>
               )}
-              <button type="button" className="icon-btn tiny" onClick={() => edit(ops.removeBlock(b.id))} title="Elimina" aria-label="Elimina">
+              <button
+                type="button"
+                className="icon-btn tiny"
+                onClick={() => edit(ops.removeBlock(b.id))}
+                title="Elimina"
+                aria-label="Elimina"
+              >
                 <Ic n="trash" s={14} />
               </button>
             </span>
@@ -185,12 +238,23 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
       })}
       <div className="gen-add">
         {ADD.map(([k, l]) => (
-          <button key={k} type="button" className="btn tiny ghost" onClick={() => insert(blocks.length, k)} data-gen-add={k}>
+          <button
+            key={k}
+            type="button"
+            className="btn tiny ghost"
+            onClick={() => insert(blocks.length, k)}
+            data-gen-add={k}
+          >
             <Ic n="plus" s={12} /> {l}
           </button>
         ))}
         {openLib && (
-          <button type="button" className="btn tiny ghost" onClick={() => openLib({ containerId, index: blocks.length })} data-gen-lib>
+          <button
+            type="button"
+            className="btn tiny ghost"
+            onClick={() => openLib({ containerId, index: blocks.length })}
+            data-gen-lib
+          >
             <Ic n="lib" s={12} /> Da un altro protocollo…
           </button>
         )}
@@ -224,5 +288,12 @@ function Body({ b, edit }) {
         onChange={(v) => set({ items: v.split('\n') })}
       />
     );
-  return <AutoTextarea className={'gb-in t-' + b.kind} value={b.text || ''} placeholder={PH[b.kind] || PH.p} onChange={(v) => set({ text: v })} />;
+  return (
+    <AutoTextarea
+      className={'gb-in t-' + b.kind}
+      value={b.text || ''}
+      placeholder={PH[b.kind] || PH.p}
+      onChange={(v) => set({ text: v })}
+    />
+  );
 }

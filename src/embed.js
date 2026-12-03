@@ -40,7 +40,11 @@ export const studioPrac = () => {
   if (!p || typeof p !== 'object') return null;
   // l'iscrizione all'albo (Profilo) segue la qualifica, se il professionista vuole mostrarla nei PDF
   const albo = p.pdfAlbo === false ? '' : str(p.albo);
-  return { name: str(p.name), title: [str(p.title), str(p.studio), albo].filter(Boolean).join(' · '), contact: str(p.contact) };
+  return {
+    name: str(p.name),
+    title: [str(p.title), str(p.studio), albo].filter(Boolean).join(' · '),
+    contact: str(p.contact),
+  };
 };
 // come studioPrac, ma si aggiorna da solo quando l'intestazione cambia nel programma unico
 export function useStudioPrac() {

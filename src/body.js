@@ -10,7 +10,8 @@ const pos = (x) => (fin(x) != null && x > 0 ? x : null);
 // ============================================================== BMI e intervallo di peso
 export const bmiOf = (kg, cm) => (pos(kg) && pos(cm) ? kg / (cm / 100) ** 2 : null);
 // classi dell'OMS per gli adulti (sotto i 18 anni si usano i percentili: il programma non li calcola)
-export const bmiClass = (b) => (b == null ? '' : b < 18.5 ? 'sottopeso' : b < 25 ? 'normopeso' : b < 30 ? 'sovrappeso' : 'obesità');
+export const bmiClass = (b) =>
+  b == null ? '' : b < 18.5 ? 'sottopeso' : b < 25 ? 'normopeso' : b < 30 ? 'sovrappeso' : 'obesità';
 // peso con BMI 18,5 · 25 · 40 per l'altezza data
 export function weightBand(cm) {
   if (!pos(cm)) return null;
@@ -66,7 +67,10 @@ export const sum7 = (s) => {
 export function jp7(sex, age, s) {
   const S = sum7(s);
   if (S == null || pos(age) == null) return null;
-  const dc = sex === 'F' ? 1.097 - 0.00046971 * S + 0.00000056 * S * S - 0.00012828 * age : 1.112 - 0.00043499 * S + 0.00000055 * S * S - 0.00028826 * age;
+  const dc =
+    sex === 'F'
+      ? 1.097 - 0.00046971 * S + 0.00000056 * S * S - 0.00012828 * age
+      : 1.112 - 0.00043499 * S + 0.00000055 * S * S - 0.00028826 * age;
   const pct = siri(dc);
   return pct == null ? null : { sum: S, dc, pct, pctB: brozek(dc) };
 }
@@ -75,7 +79,10 @@ export function jp3(sex, age, s) {
   const v = sites(s, sex === 'F' ? ['pl_cos', 'pl_tri', 'pl_sop'] : ['pl_pet', 'pl_add', 'pl_cos']);
   if (!v || pos(age) == null) return null;
   const S = v[0] + v[1] + v[2];
-  const dc = sex === 'F' ? 1.0994921 - 0.0009929 * S + 0.0000023 * S * S - 0.0001392 * age : 1.10938 - 0.0008267 * S + 0.0000016 * S * S - 0.0002574 * age;
+  const dc =
+    sex === 'F'
+      ? 1.0994921 - 0.0009929 * S + 0.0000023 * S * S - 0.0001392 * age
+      : 1.10938 - 0.0008267 * S + 0.0000016 * S * S - 0.0002574 * age;
   const pct = siri(dc);
   return pct == null ? null : { sum: S, dc, pct, pctB: brozek(dc) };
 }
@@ -107,7 +114,8 @@ export const rfm = (sex, cm, waist) => (pos(cm) && pos(waist) ? (sex === 'F' ? 7
 // «MEDIA % (circonferenze)» del foglio: 75 · (vita/altezza) − 15
 export const fatFromWaist = (cm, waist) => (pos(cm) && pos(waist) ? 75 * (waist / cm) - 15 : null);
 // «MEDIA % (pliche)» del foglio: 15 % stima dalla vita + 85 % formula a 3 pliche. Senza la vita resta la formula a 3 pliche.
-export const fatFromSkin = (rfmPct, jp3Pct) => (jp3Pct == null ? null : rfmPct == null ? jp3Pct : 0.15 * rfmPct + 0.85 * jp3Pct);
+export const fatFromSkin = (rfmPct, jp3Pct) =>
+  jp3Pct == null ? null : rfmPct == null ? jp3Pct : 0.15 * rfmPct + 0.85 * jp3Pct;
 // massa grassa stimata: media delle stime disponibili (pliche e circonferenze)
 export const fatMean = (a, b) => {
   const v = [a, b].filter((x) => fin(x) != null);
@@ -138,7 +146,13 @@ export function proportions(sex, c) {
   add('sv', 'Spalle/vita', v, v > (F ? 1.4 : 1.5), v > (F ? 1.4 : 1.5) ? 'OK spalle-vita' : 'Spalle da potenziare');
   v = r('bflesso', 'polpaccio');
   const [hi, lo] = F ? [0.9, 0.8] : [0.95, 0.85];
-  add('bp', 'Braccio flesso/polpaccio', v, v > hi, v > hi ? 'OK' : v < lo ? 'Bicipite basso, polpaccio alto' : 'Polpaccio basso, bicipite alto');
+  add(
+    'bp',
+    'Braccio flesso/polpaccio',
+    v,
+    v > hi,
+    v > hi ? 'OK' : v < lo ? 'Bicipite basso, polpaccio alto' : 'Polpaccio basso, bicipite alto',
+  );
   v = r('coscia', 'polpaccio');
   const [cl, ch] = F ? [1.5, 1.7] : [1.6, 1.8];
   add('cp', 'Coscia/polpaccio', v, v >= cl && v <= ch, v >= cl && v <= ch ? 'OK' : 'Squilibrio');
@@ -148,8 +162,27 @@ export function proportions(sex, c) {
 }
 // Proporzioni di riferimento del foglio: circonferenza attesa = coefficiente × altezza
 export const REF_PROP = {
-  M: { vita: 0.44, fianchi: 0.53, coscia: 0.31, torace: 0.58, braccio: 0.16, bflesso: 0.16, spalle: 0.62, polpaccio: 0.2, avambraccio: 0.13 },
-  F: { vita: 0.38, fianchi: 0.58, coscia: 0.33, braccio: 0.14, bflesso: 0.15, spalle: 0.56, polpaccio: 0.19, avambraccio: 0.12 },
+  M: {
+    vita: 0.44,
+    fianchi: 0.53,
+    coscia: 0.31,
+    torace: 0.58,
+    braccio: 0.16,
+    bflesso: 0.16,
+    spalle: 0.62,
+    polpaccio: 0.2,
+    avambraccio: 0.13,
+  },
+  F: {
+    vita: 0.38,
+    fianchi: 0.58,
+    coscia: 0.33,
+    braccio: 0.14,
+    bflesso: 0.15,
+    spalle: 0.56,
+    polpaccio: 0.19,
+    avambraccio: 0.12,
+  },
 };
 export const CIRC = [
   ['vita', 'Vita'],
@@ -198,7 +231,8 @@ export function gripRef(sex, age) {
 
 // ============================================================== tutto insieme
 // in: { sex, age, height (cm), weight (kg), circ: {vita,...}, skin: {pl_pet,...}, measuredFat (%) }
-const numbers = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).map(([k, v]) => [k, parseNum(v)]));
+const numbers = (o) =>
+  Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).map(([k, v]) => [k, parseNum(v)]));
 export function analyse(input = {}) {
   const { sex, measuredFat = null } = input;
   const age = parseNum(input.age);
@@ -218,7 +252,12 @@ export function analyse(input = {}) {
   const fCirc = fatFromWaist(cm, circ.vita);
   const est = fatMean(fSkin, fCirc);
   const meas = pos(parseNum(measuredFat));
-  const fm = meas != null && meas < 100 ? { pct: meas, source: 'misurata' } : est != null ? { pct: est, source: 'stimata' } : null;
+  const fm =
+    meas != null && meas < 100
+      ? { pct: meas, source: 'misurata' }
+      : est != null
+        ? { pct: est, source: 'stimata' }
+        : null;
   const fmKg = fm && kg ? (kg * fm.pct) / 100 : null;
   return {
     sex: s,

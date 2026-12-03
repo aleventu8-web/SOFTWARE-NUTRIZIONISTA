@@ -67,7 +67,10 @@ fs.writeFileSync(path.join(dist, 'index.html'), html);
 {
   const rd = (f) => JSON.parse(fs.readFileSync(path.join(root, 'data', f), 'utf8'));
   fs.writeFileSync(path.join(dist, 'data/foods.json'), JSON.stringify(rd('foods.json')));
-  fs.writeFileSync(path.join(dist, 'data/protocols.json'), JSON.stringify([...(VENDITA ? [] : rd('protocols.json')), ...rd('protocols-esempio.json')]));
+  fs.writeFileSync(
+    path.join(dist, 'data/protocols.json'),
+    JSON.stringify([...(VENDITA ? [] : rd('protocols.json')), ...rd('protocols-esempio.json')]),
+  );
 }
 if (!CDN)
   for (const f of ['pdfmake.min.js', 'vfs_fonts.js'])

@@ -383,7 +383,11 @@ export function Home({ protocols, nHidden, patients, today, h, patDirty, resume,
                   className="btn tiny"
                   data-import-pdf
                   disabled={!canStart}
-                  title={canStart ? 'Crea il piano da una dieta in PDF: leggo i pasti e li correggi prima di creare il piano' : 'Scrivi prima il paziente'}
+                  title={
+                    canStart
+                      ? 'Crea il piano da una dieta in PDF: leggo i pasti e li correggi prima di creare il piano'
+                      : 'Scrivi prima il paziente'
+                  }
                   onClick={() => h.importPdf(nm, date)}
                 >
                   <Ic n="upload" s={13} /> Importa da PDF

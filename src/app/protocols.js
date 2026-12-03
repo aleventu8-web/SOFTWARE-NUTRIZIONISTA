@@ -13,8 +13,11 @@ import { saveError } from './exports.js';
 const FISH_MEAT = /^\s*quali pesci scegliere\?\s*quali tagli di carne preparare\?\s*$/i;
 export const fixSubtitles = (x) => {
   const g = x && x.snapshot && x.snapshot.general;
-  if (!Array.isArray(g) || !g.some((b) => b && b.type === 'text' && b.kind === 'p' && FISH_MEAT.test(b.text || ''))) return x;
-  const general = g.map((b) => (b && b.type === 'text' && b.kind === 'p' && FISH_MEAT.test(b.text || '') ? { ...b, kind: 'h3' } : b));
+  if (!Array.isArray(g) || !g.some((b) => b && b.type === 'text' && b.kind === 'p' && FISH_MEAT.test(b.text || '')))
+    return x;
+  const general = g.map((b) =>
+    b && b.type === 'text' && b.kind === 'p' && FISH_MEAT.test(b.text || '') ? { ...b, kind: 'h3' } : b,
+  );
   return { ...x, snapshot: { ...x.snapshot, general } };
 };
 

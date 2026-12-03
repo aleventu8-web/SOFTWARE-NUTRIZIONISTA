@@ -13,7 +13,10 @@ const rnd = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
 const cat = (...a) => {
   const out = new Uint8Array(a.reduce((s, x) => s + x.length, 0));
   let o = 0;
-  for (const x of a) { out.set(x, o); o += x.length; }
+  for (const x of a) {
+    out.set(x, o);
+    o += x.length;
+  }
   return out;
 };
 const latin1 = (b) => {
@@ -21,10 +24,16 @@ const latin1 = (b) => {
   for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
   return s;
 };
-const bytesOf = (s) => { const b = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255; return b; };
+const bytesOf = (s) => {
+  const b = new Uint8Array(s.length);
+  for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i) & 255;
+  return b;
+};
 const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 
-async function sha(name, data) { return new Uint8Array(await subtle().digest(name, data)); }
+async function sha(name, data) {
+  return new Uint8Array(await subtle().digest(name, data));
+}
 // AES-CBC di WebCrypto aggiunge sempre il riempimento PKCS#7: per «senza riempimento» si toglie l'ultimo blocco
 async function aesCbc(key, iv, data, pad = true) {
   const k = await subtle().importKey('raw', key, { name: 'AES-CBC' }, false, ['encrypt']);
@@ -70,11 +79,19 @@ function readLiteral(s, i) {
         let o = n;
         while (o.length < 3 && s[j + 1] >= '0' && s[j + 1] <= '7') o += s[++j];
         out.push(parseInt(o, 8) & 255);
-      } else if (n === '\r') { if (s[j + 1] === '\n') j++; } else if (n !== '\n') out.push(n.charCodeAt(0));
+      } else if (n === '\r') {
+        if (s[j + 1] === '\n') j++;
+      } else if (n !== '\n') out.push(n.charCodeAt(0));
       continue;
     }
-    if (c === '(') { depth++; if (depth === 1) continue; }
-    if (c === ')') { depth--; if (depth === 0) return { bytes: new Uint8Array(out), end: j + 1 }; }
+    if (c === '(') {
+      depth++;
+      if (depth === 1) continue;
+    }
+    if (c === ')') {
+      depth--;
+      if (depth === 0) return { bytes: new Uint8Array(out), end: j + 1 };
+    }
     out.push(c.charCodeAt(0) & 255);
   }
   throw new Error('PDF non leggibile (stringa non chiusa)');
@@ -122,10 +139,15 @@ function parseXref(s) {
   const sx = s.lastIndexOf('startxref');
   if (sx < 0) throw new Error('PDF non leggibile (manca startxref)');
   const at = parseInt(s.slice(sx + 9).trim(), 10);
-  if (!/^xref\b/.test(s.slice(at, at + 5))) throw new Error('Questo PDF non è stato creato dal programma: non si può proteggere qui');
+  if (!/^xref\b/.test(s.slice(at, at + 5)))
+    throw new Error('Questo PDF non è stato creato dal programma: non si può proteggere qui');
   const offs = new Map();
   let i = at + 4;
-  const rd = () => { const m = /^\s*(\S+)/.exec(s.slice(i, i + 40)); i += m[0].length; return m[1]; };
+  const rd = () => {
+    const m = /^\s*(\S+)/.exec(s.slice(i, i + 40));
+    i += m[0].length;
+    return m[1];
+  };
   for (;;) {
     const a = rd();
     if (a === 'trailer') break;
@@ -143,7 +165,10 @@ function parseXref(s) {
   return { offs, trailer };
 }
 
-const refIn = (txt, key) => { const m = new RegExp('/' + key + '\\s+(\\d+)\\s+(\\d+)\\s+R').exec(txt); return m ? `${m[1]} ${m[2]} R` : null; };
+const refIn = (txt, key) => {
+  const m = new RegExp('/' + key + '\\s+(\\d+)\\s+(\\d+)\\s+R').exec(txt);
+  return m ? `${m[1]} ${m[2]} R` : null;
+};
 
 /**
  * Cifra un PDF con una password di apertura.
@@ -168,10 +193,12 @@ export async function protectPdf(input, password) {
   // chiave del file e voci del dizionario /Encrypt (ISO 32000-2, 7.6.4.4)
   const fileKey = rnd(32);
   const owner = rnd(24);
-  const vs = rnd(8), ks = rnd(8);
+  const vs = rnd(8),
+    ks = rnd(8);
   const U = cat(await hash2B(pw, vs), vs, ks);
   const UE = await aesCbc(await hash2B(pw, ks), new Uint8Array(16), fileKey, false);
-  const ovs = rnd(8), oks = rnd(8);
+  const ovs = rnd(8),
+    oks = rnd(8);
   const O = cat(await hash2B(owner, ovs, U), ovs, oks);
   const OE = await aesCbc(await hash2B(owner, oks, U), new Uint8Array(16), fileKey, false);
   const P = -3904 | 4 | 16 | 2048; // stampa, copia del testo, stampa di qualità; niente modifiche
@@ -181,7 +208,10 @@ export async function protectPdf(input, password) {
   perm.set(rnd(4), 12);
   const Perms = await aesCbc(fileKey, new Uint8Array(16), perm, false);
 
-  const enc = async (data) => { const iv = rnd(16); return cat(iv, await aesCbc(fileKey, iv, data)); };
+  const enc = async (data) => {
+    const iv = rnd(16);
+    return cat(iv, await aesCbc(fileKey, iv, data));
+  };
 
   // oggetti: si leggono dalla tabella xref, si cifrano stringhe e flussi
   const nums = [...offs.keys()].sort((a, c) => a - c);
@@ -207,7 +237,8 @@ export async function protectPdf(input, password) {
     const st = s.indexOf('stream', bodyStart);
     if (st >= 0 && st < endobj && !/endstream/.test(s.slice(st - 3, st))) {
       const dict = s.slice(bodyStart, st);
-      if (/\/Type\s*\/(XRef|ObjStm)\b/.test(dict)) throw new Error('Questo PDF non è stato creato dal programma: non si può proteggere qui');
+      if (/\/Type\s*\/(XRef|ObjStm)\b/.test(dict))
+        throw new Error('Questo PDF non è stato creato dal programma: non si può proteggere qui');
       let ds = st + 6;
       if (s[ds] === '\r') ds++;
       if (s[ds] === '\n') ds++;

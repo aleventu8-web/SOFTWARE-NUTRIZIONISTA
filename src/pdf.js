@@ -30,7 +30,12 @@ function rowsFor(doc, calc, rows, withGrams, chg) {
     const note = clean(row.note);
     out.push([
       note
-        ? { stack: [{ text: name, style: 'rowName', color: red ? RED : undefined }, { text: note, style: 'rowNote' }] }
+        ? {
+            stack: [
+              { text: name, style: 'rowName', color: red ? RED : undefined },
+              { text: note, style: 'rowNote' },
+            ],
+          }
         : { text: name, style: 'rowName', color: red ? RED : undefined },
       {
         text: r && food ? clean(qtyText(food, r, withGrams, portionMode(doc))) : '',
@@ -110,7 +115,17 @@ function optHead(letter, title, nut) {
   return {
     table: {
       widths: ['*', ...NUT_W],
-      body: [[left, ...nut.map((v, i) => ({ text: v, style: i === 0 ? 'optK' : 'optV', alignment: 'right', margin: [0, 2, 0, 0] }))]],
+      body: [
+        [
+          left,
+          ...nut.map((v, i) => ({
+            text: v,
+            style: i === 0 ? 'optK' : 'optV',
+            alignment: 'right',
+            margin: [0, 2, 0, 0],
+          })),
+        ],
+      ],
     },
     layout: { ...nutLayout, paddingLeft: () => 0 },
     margin: [0, 8, 0, 3],
@@ -238,7 +253,10 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       }
       case 'meal': {
         const kids = b.children.flatMap(blockNodes);
-        const head = bandTitle(clean(b.title), doc.nutriMeals && calc.byBlock[b.id] ? nutOf(calc.byBlock[b.id].tot) : null);
+        const head = bandTitle(
+          clean(b.title),
+          doc.nutriMeals && calc.byBlock[b.id] ? nutOf(calc.byBlock[b.id].tot) : null,
+        );
         const nRows = countRows(b);
         if (nRows <= 18 && !kids.some((k) => k._pb))
           return [{ stack: [head, ...kids], unbreakable: true, margin: [0, 0, 0, 6] }]; // un pasto non si spezza fra due pagine
@@ -305,7 +323,9 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
   if (meta) content.push({ text: meta, style: 'meta' });
   if (chg && (chg.rows.size || chg.texts.size))
     content.push({
-      text: chg.at ? `In rosso le modifiche rispetto al piano del ${clean(fmtDate(chg.at))}` : 'In rosso le modifiche rispetto al piano precedente',
+      text: chg.at
+        ? `In rosso le modifiche rispetto al piano del ${clean(fmtDate(chg.at))}`
+        : 'In rosso le modifiche rispetto al piano precedente',
       style: 'legendRed',
     });
   if (doc.nutriMeals || doc.nutriTotal)
@@ -320,7 +340,19 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
   const imp = doc.showImportant ? clean(doc.important) : '';
   if (imp)
     content.push({
-      table: { widths: ['*'], body: [[{ stack: [{ text: 'Note importanti', style: 'impT' }, { text: imp, style: 'impP' }] }]] },
+      table: {
+        widths: ['*'],
+        body: [
+          [
+            {
+              stack: [
+                { text: 'Note importanti', style: 'impT' },
+                { text: imp, style: 'impP' },
+              ],
+            },
+          ],
+        ],
+      },
       layout: {
         fillColor: () => '#fdf3dc',
         hLineWidth: () => 0,

@@ -197,7 +197,10 @@ function EyeHint({ r, food }) {
       {e.text}
     </span>
   ) : (
-    <span className="eye-h none" title="Nessuna misura a occhio per questo alimento: resta in grammi (la aggiungi da Alimenti)">
+    <span
+      className="eye-h none"
+      title="Nessuna misura a occhio per questo alimento: resta in grammi (la aggiungi da Alimenti)"
+    >
       —
     </span>
   );
@@ -399,13 +402,15 @@ export function RowsTable({ block, exchange }) {
                 }}
               />
             </span>
-            <span className="c-g num">{eyeOn && eyeConvertible(r.unit) ? (
+            <span className="c-g num">
+              {eyeOn && eyeConvertible(r.unit) ? (
                 <EyeHint r={r} food={food} />
               ) : showG ? (
                 `${fmtNum(r.grams, r.grams % 1 ? 1 : 0)} g`
               ) : (
                 ''
-              )}</span>
+              )}
+            </span>
             {view === 'pro' && (
               <>
                 <span className="c-n num">{r.food && r.grams != null ? fmtNum(n.kcal, 1) : ''}</span>
@@ -457,13 +462,7 @@ export function RowsTable({ block, exchange }) {
                     onClick: () =>
                       patch(
                         {
-                          red: chg
-                            ? chg.kind === 'manual'
-                              ? undefined
-                              : false
-                            : row.red === false
-                              ? undefined
-                              : true,
+                          red: chg ? (chg.kind === 'manual' ? undefined : false) : row.red === false ? undefined : true,
                         },
                         null,
                       ),

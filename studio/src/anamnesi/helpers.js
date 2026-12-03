@@ -1,10 +1,26 @@
 // Costanti e piccole funzioni del modulo anamnesi (nessun componente): elenchi di scelte, età, BMI, formato dei numeri.
 import { tsOf } from '../util.js';
 
-export const LEVELS = [['principiante', 'Principiante'], ['intermedio', 'Intermedio'], ['avanzato', 'Avanzato']];
-export const PLACES = [['palestra', 'Palestra'], ['casa', 'Casa'], ['outdoor', 'All’aperto'], ['misto', 'Misto']];
-export const SEXES = [['F', 'Donna'], ['M', 'Uomo']];
-export const PARQ = [['', 'Non compilato'], ['neg', 'Tutte le risposte NO'], ['pos', 'Almeno un SÌ']];
+export const LEVELS = [
+  ['principiante', 'Principiante'],
+  ['intermedio', 'Intermedio'],
+  ['avanzato', 'Avanzato'],
+];
+export const PLACES = [
+  ['palestra', 'Palestra'],
+  ['casa', 'Casa'],
+  ['outdoor', 'All’aperto'],
+  ['misto', 'Misto'],
+];
+export const SEXES = [
+  ['F', 'Donna'],
+  ['M', 'Uomo'],
+];
+export const PARQ = [
+  ['', 'Non compilato'],
+  ['neg', 'Tutte le risposte NO'],
+  ['pos', 'Almeno un SÌ'],
+];
 export const SEC = [
   ['ana', 'Anagrafica'],
   ['dati', 'Obiettivi'],

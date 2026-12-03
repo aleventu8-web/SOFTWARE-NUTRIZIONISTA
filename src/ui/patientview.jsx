@@ -36,9 +36,9 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
         <div className="sum-card" data-tour="p-opts">
           <span className="eyebrow">Esporta per il paziente</span>
           <p className="muted">
-            Questa è l'anteprima del PDF, divisa in pagine come il file: contiene solo parte generale, alimenti con grammature o misure casalinghe,
-            testi e (se attive) le note finali. Calorie e valori nutrizionali non compaiono, a meno che tu li attivi qui
-            sotto.
+            Questa è l'anteprima del PDF, divisa in pagine come il file: contiene solo parte generale, alimenti con
+            grammature o misure casalinghe, testi e (se attive) le note finali. Calorie e valori nutrizionali non
+            compaiono, a meno che tu li attivi qui sotto.
           </p>
           {doc.base && (
             <label className="switch" data-changes-switch>
@@ -49,7 +49,8 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
               />
               <span className="sw" />
               <span>
-                Evidenzia in rosso le modifiche rispetto al piano {doc.base.at ? 'del ' + fmtDate(doc.base.at) : 'precedente'}
+                Evidenzia in rosso le modifiche rispetto al piano{' '}
+                {doc.base.at ? 'del ' + fmtDate(doc.base.at) : 'precedente'}
               </span>
             </label>
           )}
@@ -93,7 +94,8 @@ export function PatientView({ withGrams, setWithGrams, prac, busy, exportPdf, se
             </div>
           )}
           <button className="btn primary big" data-tour="p-pdf" onClick={exportPdf} disabled={busy}>
-            <Ic n="download" s={16} /> {busy ? 'Creo il PDF…' : bad.length ? 'Scarica comunque il PDF' : 'Scarica il PDF'}
+            <Ic n="download" s={16} />{' '}
+            {busy ? 'Creo il PDF…' : bad.length ? 'Scarica comunque il PDF' : 'Scarica il PDF'}
           </button>
           <button className="btn" onClick={() => setView('pro')}>
             Torna alla vista professionista

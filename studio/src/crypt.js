@@ -17,7 +17,13 @@ const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function keyOf(password, salt, iter) {
   const base = await subtle().importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveKey']);
-  return subtle().deriveKey({ name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  return subtle().deriveKey(
+    { name: 'PBKDF2', salt, iterations: iter, hash: 'SHA-256' },
+    base,
+    { name: 'AES-GCM', length: 256 },
+    false,
+    ['encrypt', 'decrypt'],
+  );
 }
 
 export const cryptoReady = () => !!subtle();
@@ -28,7 +34,17 @@ export async function encryptText(text, password, meta = {}) {
   const iv = globalThis.crypto.getRandomValues(new Uint8Array(12));
   const key = await keyOf(password, salt, ITER);
   const ct = new Uint8Array(await subtle().encrypt({ name: 'AES-GCM', iv }, key, enc.encode(text)));
-  return JSON.stringify({ studio: 1, protected: 1, ...meta, alg: 'AES-GCM-256', kdf: 'PBKDF2-SHA256', iter: ITER, salt: b64(salt), iv: b64(iv), data: b64(ct) });
+  return JSON.stringify({
+    studio: 1,
+    protected: 1,
+    ...meta,
+    alg: 'AES-GCM-256',
+    kdf: 'PBKDF2-SHA256',
+    iter: ITER,
+    salt: b64(salt),
+    iv: b64(iv),
+    data: b64(ct),
+  });
 }
 
 // il testo di un file è una copia protetta?

@@ -52,7 +52,9 @@ const nameCell = (imgs, exId, nodes, extra) => {
 
 // cv.showLoad (calcolato per tutte le schede scelte) aggiunge la colonna «Carico» dopo le ripetizioni
 function sessionNode(plan, rs, cv, scale, imgs) {
-  const showRest = cv.showRest, showRir = cv.showRir, showLoad = cv.showLoad;
+  const showRest = cv.showRest,
+    showRir = cv.showRir,
+    showLoad = cv.showLoad;
   const widths = [20, '*', 34, 52];
   if (showLoad) widths.push(54);
   if (showRest) widths.push(48);
@@ -96,7 +98,7 @@ function sessionNode(plan, rs, cv, scale, imgs) {
         {
           stack: [
             { text: clean(`${r.kindLabel} ${r.letter}`), style: 'exName' },
-            { text: 'Esercizi uno di seguito all\'altro, recupero solo a fine giro.', style: 'exNote' },
+            { text: "Esercizi uno di seguito all'altro, recupero solo a fine giro.", style: 'exNote' },
             ...note(r.noteClient),
           ],
           fillColor: TINT,
@@ -111,7 +113,12 @@ function sessionNode(plan, rs, cv, scale, imgs) {
       for (const it of r.items) {
         const row = [
           cell(it.label, { color: MUTED, bold: true }),
-          nameCell(imgs, it.exId, [{ text: clean(it.name || '-'), style: 'exName' }, ...more(it), ...note(it.noteClient)], { margin: [10, 0, 0, 0] }),
+          nameCell(
+            imgs,
+            it.exId,
+            [{ text: clean(it.name || '-'), style: 'exName' }, ...more(it), ...note(it.noteClient)],
+            { margin: [10, 0, 0, 0] },
+          ),
           cell(''),
           cell(fmtRange(it.reps)),
         ];
@@ -126,7 +133,10 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   }
   const dur = cv.showDuration ? `  ·  circa ${Math.round(rs.minutes + plan.params.warmupMin)} min` : '';
   const title = {
-    text: [{ text: clean(rs.name), style: 'sess' }, { text: dur, style: 'sessDur' }],
+    text: [
+      { text: clean(rs.name), style: 'sess' },
+      { text: dur, style: 'sessDur' },
+    ],
     margin: [0, 10, 0, 3],
   };
   const parts = [title];
@@ -147,7 +157,9 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   };
   parts.push(tb);
   // una seduta di dimensioni normali non si spezza fra due pagine
-  return nRows <= (imgs ? 9 : 16) ? [{ stack: parts, unbreakable: true }] : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
+  return nRows <= (imgs ? 9 : 16)
+    ? [{ stack: parts, unbreakable: true }]
+    : [{ stack: [title, ...(rs.note ? [parts[1]] : [])], unbreakable: true }, tb];
 }
 
 // colora di rosso il testo di una cella (anche dentro le pile di testo)
@@ -165,7 +177,15 @@ function genPdf(blocks) {
     const t = clean(b.text);
     if (b.kind === 'h2') return { text: t.toUpperCase(), style: 'h2', ...(first ? { margin: [0, 4, 0, 7] } : {}) };
     if (b.kind === 'h3') return { text: t, bold: true, fontSize: 10.5, color: INK, margin: [0, 4, 0, 3] };
-    if (b.kind === 'ul') return { ul: t.split('\n').map((x) => x.trim()).filter(Boolean), style: 'p', margin: [0, 0, 0, 6] };
+    if (b.kind === 'ul')
+      return {
+        ul: t
+          .split('\n')
+          .map((x) => x.trim())
+          .filter(Boolean),
+        style: 'p',
+        margin: [0, 0, 0, 6],
+      };
     if (b.kind === 'note') return box([{ text: t, fontSize: 9.5 }], '#f1f7f6', ACC);
     return { text: t, style: 'p' };
   };
@@ -191,22 +211,58 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
   const pro = prac || proOf(plan);
   const content = [];
 
-  const meta = [plan.date && clean(fmtDate(plan.date)), `${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + clean(plan.variant) : ''}`].filter(Boolean).join('  ·  ');
+  const meta = [
+    plan.date && clean(fmtDate(plan.date)),
+    `${clean(plan.protocolName)}${plan.variant && plan.variant !== 'Base' ? ' · ' + clean(plan.variant) : ''}`,
+  ]
+    .filter(Boolean)
+    .join('  ·  ');
   content.push({
     table: {
       widths: ['*'],
-      body: [[{
-        stack: [
-          { text: kickerOf(plan, chosen).toUpperCase(), fontSize: 8, color: '#d7efec', characterSpacing: 1.8, bold: true },
-          { text: clean(who ? who.toUpperCase() : 'NOME COGNOME'), fontSize: 24, bold: true, color: '#ffffff', margin: [0, 5, 0, 3], lineHeight: 1.15 },
-          { text: meta, fontSize: 9.5, color: '#e8f6f4' },
+      body: [
+        [
+          {
+            stack: [
+              {
+                text: kickerOf(plan, chosen).toUpperCase(),
+                fontSize: 8,
+                color: '#d7efec',
+                characterSpacing: 1.8,
+                bold: true,
+              },
+              {
+                text: clean(who ? who.toUpperCase() : 'NOME COGNOME'),
+                fontSize: 24,
+                bold: true,
+                color: '#ffffff',
+                margin: [0, 5, 0, 3],
+                lineHeight: 1.15,
+              },
+              { text: meta, fontSize: 9.5, color: '#e8f6f4' },
+            ],
+          },
         ],
-      }]],
+      ],
     },
-    layout: { fillColor: () => ACC, hLineWidth: () => 0, vLineWidth: () => 0, paddingLeft: () => 20, paddingRight: () => 20, paddingTop: () => 18, paddingBottom: () => 16 },
+    layout: {
+      fillColor: () => ACC,
+      hLineWidth: () => 0,
+      vLineWidth: () => 0,
+      paddingLeft: () => 20,
+      paddingRight: () => 20,
+      paddingTop: () => 18,
+      paddingBottom: () => 16,
+    },
     margin: [0, 0, 0, 14],
   });
-  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg)))) content.push({ text: 'In rosso le modifiche rispetto al programma precedente.', fontSize: 9, color: RED, margin: [0, 0, 0, 8] });
+  if (chosen.some((w) => w.sessions.some((s) => s.rows.some((r) => r.chg))))
+    content.push({
+      text: 'In rosso le modifiche rispetto al programma precedente.',
+      fontSize: 9,
+      color: RED,
+      margin: [0, 0, 0, 8],
+    });
   if (plan.planNote) content.push(box([{ text: clean(plan.planNote), fontSize: 9.5 }], '#f1f7f6', ACC));
 
   genPdf(genForClient(plan)).forEach((n) => content.push(n));
@@ -215,15 +271,28 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     const sub = phaseSub(w, cv);
     content.push({ text: clean(w.label), style: 'wk', pageBreak: 'before', margin: [0, 0, 0, sub ? 1 : 4] });
     if (sub) content.push({ text: clean(sub), fontSize: 9, color: MUTED, margin: [0, 0, 0, 4] });
-    content.push({ canvas: [{ type: 'line', x1: 0, y1: 1, x2: 507, y2: 1, lineWidth: 1.6, lineColor: ACC }], margin: [0, 0, 0, 8] });
+    content.push({
+      canvas: [{ type: 'line', x1: 0, y1: 1, x2: 507, y2: 1, lineWidth: 1.6, lineColor: ACC }],
+      margin: [0, 0, 0, 8],
+    });
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
     w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
   });
   const legend = docLegend(cv, chosen);
-  if (legend.length) content.push({ stack: legend.map((x) => ({ text: clean(x), fontSize: 8.5, color: MUTED })), margin: [0, 10, 0, 0], unbreakable: true });
+  if (legend.length)
+    content.push({
+      stack: legend.map((x) => ({ text: clean(x), fontSize: 8.5, color: MUTED })),
+      margin: [0, 10, 0, 0],
+      unbreakable: true,
+    });
 
   if (t.footerTip || t.footerRef || pro.name) {
-    const parts = [{ canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.6, lineColor: LINE }], margin: [0, 0, 0, 8] }];
+    const parts = [
+      {
+        canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.6, lineColor: LINE }],
+        margin: [0, 0, 0, 8],
+      },
+    ];
     if (t.footerTip) parts.push({ text: clean(t.footerTip), fontSize: 9.5, color: INK, margin: [0, 0, 0, 3] });
     if (t.footerRef) parts.push({ text: clean(t.footerRef), fontSize: 8, color: MUTED });
     if (pro.name) parts.push({ text: clean(pro.name), bold: true, fontSize: 10, margin: [0, 8, 0, 0] });
@@ -240,7 +309,10 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
     content,
     footer: (cur, total) => ({
       stack: [
-        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.5, lineColor: LINE }], margin: [0, 0, 0, 5] },
+        {
+          canvas: [{ type: 'line', x1: 0, y1: 0, x2: 507, y2: 0, lineWidth: 0.5, lineColor: LINE }],
+          margin: [0, 0, 0, 5],
+        },
         {
           columns: [
             { text: clean([pro.name, pro.web].filter(Boolean).join('  ·  ')), style: 'foot', width: '*' },
@@ -285,7 +357,8 @@ export async function ensurePdfMake() {
       const s = document.createElement('script');
       s.src = src;
       s.onload = res;
-      s.onerror = () => rej(new Error('Impossibile caricare ' + src.split('/').pop() + ': controlla la connessione e riprova'));
+      s.onerror = () =>
+        rej(new Error('Impossibile caricare ' + src.split('/').pop() + ': controlla la connessione e riprova'));
       document.head.appendChild(s);
     });
   if (!window.pdfMake) await load(PDFMAKE_BASE + 'pdfmake.min.js');
@@ -294,14 +367,27 @@ export async function ensurePdfMake() {
   return window.pdfMake;
 }
 async function ensurePoppins(pm) {
-  if (pm.fonts && pm.fonts.Poppins) { PDF_FONT.name = 'Poppins'; return; }
+  if (pm.fonts && pm.fonts.Poppins) {
+    PDF_FONT.name = 'Poppins';
+    return;
+  }
   try {
     const r = await fetch('data/poppins-vfs.json');
     if (!r.ok) throw new Error('font');
     Object.assign(pm.vfs, await r.json());
-    pm.fonts = { ...(pm.fonts || {}), Poppins: { normal: 'Poppins-Regular.ttf', bold: 'Poppins-SemiBold.ttf', italics: 'Poppins-Italic.ttf', bolditalics: 'Poppins-SemiBoldItalic.ttf' } };
+    pm.fonts = {
+      ...(pm.fonts || {}),
+      Poppins: {
+        normal: 'Poppins-Regular.ttf',
+        bold: 'Poppins-SemiBold.ttf',
+        italics: 'Poppins-Italic.ttf',
+        bolditalics: 'Poppins-SemiBoldItalic.ttf',
+      },
+    };
     PDF_FONT.name = 'Poppins';
-  } catch (e) { PDF_FONT.name = 'Roboto'; } // se il font non si carica si usa quello di riserva
+  } catch (e) {
+    PDF_FONT.name = 'Roboto';
+  } // se il font non si carica si usa quello di riserva
 }
 
 // immagini degli esercizi usate nella scheda, in JPEG piccolo; ogni immagine entra nel PDF una volta sola anche se l'esercizio compare più volte
@@ -309,12 +395,20 @@ export async function preparePdfImages(plan, allWeeks) {
   if (!imagesWanted(plan.clientView)) return null;
   const ids = [...exIdsOf(chosenWeeks(plan, allWeeks))].filter((id) => images.has(id));
   if (!ids.length) return null;
-  const dict = {}; const map = new Map(); let n = 0;
+  const dict = {};
+  const map = new Map();
+  let n = 0;
   for (const id of ids) {
     try {
       const j = await jpegOf(id);
-      if (j) { n += 1; dict['ex' + n] = j.src; map.set(id, 'ex' + n); }
-    } catch (e) { /* quell'esercizio resta senza immagine */ }
+      if (j) {
+        n += 1;
+        dict['ex' + n] = j.src;
+        map.set(id, 'ex' + n);
+      }
+    } catch (e) {
+      /* quell'esercizio resta senza immagine */
+    }
   }
   return map.size ? { dict, map } : null;
 }
@@ -324,6 +418,10 @@ export async function makePlanPdfBlob(args) {
   const imgs = args.imgs === undefined ? await preparePdfImages(args.plan, args.allWeeks) : args.imgs;
   const def = buildPlanPdfDef({ ...args, imgs });
   return new Promise((resolve, reject) => {
-    try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
+    try {
+      pm.createPdf(def).getBlob(resolve);
+    } catch (e) {
+      reject(e);
+    }
   });
 }

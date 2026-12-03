@@ -7,7 +7,13 @@ import { normMeas } from '../../src/track.js';
 export const ACTIVE_DAYS = 90; // «attivo»: visto negli ultimi tre mesi
 export const NONE = ''; // non indicato
 
-const nrm = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+const nrm = (s) =>
+  String(s || '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
 const pad = (n) => String(n).padStart(2, '0');
 // giorno (AAAA-MM-GG) di una data scritta o di un istante, nell'ora locale
 export function dayOf(x) {
@@ -56,8 +62,14 @@ export function mktRow(p) {
   const a = normAnam(p.anam);
   const days = new Set();
   for (const r of normMeas(p.meas).rows) days.add(r.d);
-  for (const pl of p.dPlans || []) { const d = dayOf(pl.date) || dayOf(pl.savedAt); if (d) days.add(d); }
-  for (const pl of p.tPlans || []) { const d = dayOf(pl.date); if (d) days.add(d); }
+  for (const pl of p.dPlans || []) {
+    const d = dayOf(pl.date) || dayOf(pl.savedAt);
+    if (d) days.add(d);
+  }
+  for (const pl of p.tPlans || []) {
+    const d = dayOf(pl.date);
+    if (d) days.add(d);
+  }
   const sorted = [...days].filter(Boolean).sort();
   const created = dayOf(p.createdAt);
   const first = [sorted[0], created].filter(Boolean).sort()[0] || '';
@@ -88,7 +100,8 @@ export function inPeriod(day, period, today = dayOf(Date.now())) {
   return day.slice(0, 4) === String(period);
 }
 // anni in cui hai visto pazienti per la prima volta (per il filtro del periodo), dal più recente
-export const periodYears = (rows) => [...new Set(rows.map((r) => r.first.slice(0, 4)).filter(Boolean))].sort().reverse();
+export const periodYears = (rows) =>
+  [...new Set(rows.map((r) => r.first.slice(0, 4)).filter(Boolean))].sort().reverse();
 
 // mesi da mostrare nel grafico dei nuovi pazienti: un anno intero, oppure gli ultimi 12 mesi
 export function monthsFor(period, today = dayOf(Date.now())) {
@@ -102,7 +115,10 @@ export function monthsFor(period, today = dayOf(Date.now())) {
   for (let i = 0; i < 12; i++) {
     out.unshift(`${y}-${pad(m)}`);
     m--;
-    if (m === 0) { m = 12; y--; }
+    if (m === 0) {
+      m = 12;
+      y--;
+    }
   }
   return out;
 }
@@ -115,7 +131,9 @@ export function mktStats(rows, f = {}, channels = channelsOf([], rows), today = 
   const inStudio = rows.filter(byStudio);
   const sel = inStudio.filter((r) => inPeriod(r.first, period, today));
   const t = dayTs(today);
-  const active = inStudio.filter((r) => r.last && t - dayTs(r.last) <= ACTIVE_DAYS * 86400000 && dayTs(r.last) <= t + 86400000).length;
+  const active = inStudio.filter(
+    (r) => r.last && t - dayTs(r.last) <= ACTIVE_DAYS * 86400000 && dayTs(r.last) <= t + 86400000,
+  ).length;
   const returning = sel.filter((r) => r.visits >= 2).length;
   const promo = sel.filter((r) => r.promo).length;
   const todo = rows.filter((r) => !r.studio || !r.src.length).length; // da classificare: su tutti, non solo sul periodo
@@ -126,7 +144,10 @@ export function mktStats(rows, f = {}, channels = channelsOf([], rows), today = 
     if (!r.src.length) noSrc++;
     for (const s of new Set(r.src)) cnt.set(s, (cnt.get(s) || 0) + 1);
   }
-  const bySource = channels.map((c) => ({ id: c.id, label: c.label, n: cnt.get(c.id) || 0 })).filter((x) => x.n > 0).sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'it'));
+  const bySource = channels
+    .map((c) => ({ id: c.id, label: c.label, n: cnt.get(c.id) || 0 }))
+    .filter((x) => x.n > 0)
+    .sort((a, b) => b.n - a.n || a.label.localeCompare(b.label, 'it'));
   if (noSrc) bySource.push({ id: NONE, label: 'Non indicato', n: noSrc, none: true });
   // studi (solo se non è già filtrato su uno studio)
   const sc = new Map();
@@ -137,7 +158,9 @@ export function mktStats(rows, f = {}, channels = channelsOf([], rows), today = 
     cur.n++;
     sc.set(key, cur);
   }
-  const studioRows = [...sc.values()].sort((a, b) => (a.none ? 1 : b.none ? -1 : b.n - a.n || a.name.localeCompare(b.name, 'it')));
+  const studioRows = [...sc.values()].sort((a, b) =>
+    a.none ? 1 : b.none ? -1 : b.n - a.n || a.name.localeCompare(b.name, 'it'),
+  );
   // incrocio studio × canale (pazienti del periodo)
   const cross = {};
   for (const r of rows.filter((x) => inPeriod(x.first, period, today))) {
@@ -159,7 +182,19 @@ export function mktStats(rows, f = {}, channels = channelsOf([], rows), today = 
     rc.set(k, cur);
   }
   const referrers = [...rc.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'it')).slice(0, 10);
-  return { total: sel.length, all: inStudio.length, active, returning, promo, todo, bySource, studioRows, cross, perMonth, referrers };
+  return {
+    total: sel.length,
+    all: inStudio.length,
+    active,
+    returning,
+    promo,
+    todo,
+    bySource,
+    studioRows,
+    cross,
+    perMonth,
+    referrers,
+  };
 }
 
 // numeri di telefono di chi ha dato il consenso alle comunicazioni promozionali (uno per riga, «Cognome Nome: numero»)

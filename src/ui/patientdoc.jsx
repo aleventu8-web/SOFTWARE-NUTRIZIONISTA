@@ -72,10 +72,29 @@ function PBlock({ b, doc, db, calc, withGrams, chg, level = 0 }) {
         ) : null;
       }
       if (!(b.text || '').trim()) return null;
-      if (b.kind === 'h2') return <h2 className={'p-h2' + red} data-kn>{b.text}</h2>;
-      if (b.kind === 'h3') return <h3 className={'p-h3' + red} data-kn>{b.text}</h3>;
-      if (b.kind === 'note') return <p className={'p-note' + red} data-pu>{b.text}</p>;
-      return <p className={'p-p' + red} data-pu>{b.text}</p>;
+      if (b.kind === 'h2')
+        return (
+          <h2 className={'p-h2' + red} data-kn>
+            {b.text}
+          </h2>
+        );
+      if (b.kind === 'h3')
+        return (
+          <h3 className={'p-h3' + red} data-kn>
+            {b.text}
+          </h3>
+        );
+      if (b.kind === 'note')
+        return (
+          <p className={'p-note' + red} data-pu>
+            {b.text}
+          </p>
+        );
+      return (
+        <p className={'p-p' + red} data-pu>
+          {b.text}
+        </p>
+      );
     }
     case 'pagebreak':
       return (
@@ -167,9 +186,22 @@ function PBlock({ b, doc, db, calc, withGrams, chg, level = 0 }) {
             </span>
             {showNut && <PNut t={calc.byBlock[b.id].tot} head />}
           </h3>
-          {b.intro && <p className="p-intro" data-kn>{b.intro}</p>}
+          {b.intro && (
+            <p className="p-intro" data-kn>
+              {b.intro}
+            </p>
+          )}
           {b.options.map((o, i) => (
-            <div className="p-opt" key={o.id} data-pu={countRows({ children: o.children }) <= 14 && !o.children.some((c) => c.type === 'pagebreak' && !c.hidden) ? '' : undefined}>
+            <div
+              className="p-opt"
+              key={o.id}
+              data-pu={
+                countRows({ children: o.children }) <= 14 &&
+                !o.children.some((c) => c.type === 'pagebreak' && !c.hidden)
+                  ? ''
+                  : undefined
+              }
+            >
               <div className="p-ot" data-kn>
                 <span className="p-ol">{String.fromCharCode(65 + i)}</span>
                 <span className="p-otx">{o.title}</span>
@@ -228,7 +260,11 @@ export function PatientDoc({ doc, db, calc, withGrams, prac, paged }) {
           In rosso le modifiche rispetto al piano {chg.at ? 'del ' + fmtDate(chg.at) : 'precedente'}
         </p>
       )}
-      {(doc.nutriMeals || doc.nutriTotal) && <p className="p-legend" data-pu>kcal · P proteine · G grassi · C carboidrati (in grammi)</p>}
+      {(doc.nutriMeals || doc.nutriTotal) && (
+        <p className="p-legend" data-pu>
+          kcal · P proteine · G grassi · C carboidrati (in grammi)
+        </p>
+      )}
       {doc.showImportant && (doc.important || '').trim() && (
         <div className="p-imp" data-p-important data-pu>
           <b>Note importanti</b>
@@ -268,7 +304,9 @@ export function PatientDoc({ doc, db, calc, withGrams, prac, paged }) {
       )}
       {has(doc.notes.blocks) && (
         <div className="p-sec p-notes">
-          <h2 className="p-h2" data-kn>Note</h2>
+          <h2 className="p-h2" data-kn>
+            Note
+          </h2>
           {doc.notes.blocks.map((b) => (
             <PBlock key={b.id} b={b} {...props} />
           ))}

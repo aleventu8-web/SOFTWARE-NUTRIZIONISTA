@@ -13,7 +13,10 @@
 //   · ciò che l'utente ha cancellato non torna, perché una revisione già vista non si ripete
 const ABSENT = Symbol('assente');
 const ORDER = ['sl', 'sg', 'rf', 'fm', 'ck']; // ordine abituale delle varianti nelle etichette
-const key = (s) => String(s || '').trim().toLowerCase();
+const key = (s) =>
+  String(s || '')
+    .trim()
+    .toLowerCase();
 
 // revisione della tabella di serie (1 = prima che esistessero le revisioni)
 export const foodsRev = (defaults) => (defaults || []).reduce((m, f) => Math.max(m, f.since || 0, f.rev || 0), 1);
@@ -24,12 +27,15 @@ const clean = (f) => {
   return JSON.parse(JSON.stringify(rest));
 };
 
-const getLab = (food, k) => (food.labels && Object.prototype.hasOwnProperty.call(food.labels, k) ? food.labels[k] : ABSENT);
+const getLab = (food, k) =>
+  food.labels && Object.prototype.hasOwnProperty.call(food.labels, k) ? food.labels[k] : ABSENT;
 const wasOf = (v) => (v === false ? ABSENT : v);
 // valori per 100 g uguali a quelli di prima (null e assente valgono uguale; i numeri salvati come testo contano come numeri)
 const P100 = ['pro', 'fat', 'cho', 'fib', 'chol', 'kcal'];
 const sameP100 = (a, b) =>
-  !!a && !!b && P100.every((k) => {
+  !!a &&
+  !!b &&
+  P100.every((k) => {
     const x = a[k] == null || a[k] === '' ? null : Number(a[k]);
     const y = b[k] == null || b[k] === '' ? null : Number(b[k]);
     return x === y || (x !== null && y !== null && Math.abs(x - y) < 1e-9);
@@ -61,7 +67,11 @@ export function syncFoods(stored, defaults, seen) {
       else delete labels[k];
     }
     if (labels) {
-      labels = Object.fromEntries([...ORDER, ...Object.keys(labels).filter((k) => !ORDER.includes(k))].filter((k) => k in labels).map((k) => [k, labels[k]]));
+      labels = Object.fromEntries(
+        [...ORDER, ...Object.keys(labels).filter((k) => !ORDER.includes(k))]
+          .filter((k) => k in labels)
+          .map((k) => [k, labels[k]]),
+      );
       foods[i] = { ...foods[i], labels };
       fixedIds.add(d.id);
     }
@@ -96,6 +106,9 @@ export function syncFoods(stored, defaults, seen) {
 export function syncNote(r) {
   const parts = [];
   if (r.added) parts.push(r.added === 1 ? '1 alimento nuovo' : `${r.added} alimenti nuovi`);
-  if (r.fixed) parts.push(r.fixed === 1 ? '1 alimento corretto (valori o etichette)' : `${r.fixed} alimenti corretti (valori o etichette)`);
+  if (r.fixed)
+    parts.push(
+      r.fixed === 1 ? '1 alimento corretto (valori o etichette)' : `${r.fixed} alimenti corretti (valori o etichette)`,
+    );
   return parts.length ? 'Tabella alimenti aggiornata: ' + parts.join(', ') : '';
 }

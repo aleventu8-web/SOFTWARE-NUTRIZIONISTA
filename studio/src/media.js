@@ -9,14 +9,21 @@ let dbp = null;
 function open() {
   if (dbp) return dbp;
   dbp = new Promise((res, rej) => {
-    if (typeof indexedDB === 'undefined') { rej(new Error('Il browser non permette di salvare foto e file')); return; }
+    if (typeof indexedDB === 'undefined') {
+      rej(new Error('Il browser non permette di salvare foto e file'));
+      return;
+    }
     const r = indexedDB.open(DB, VER);
     r.onupgradeneeded = () => {
       const d = r.result;
-      for (const s of ['photos', 'files']) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }).createIndex('pid', 'pid');
+      for (const s of ['photos', 'files'])
+        if (!d.objectStoreNames.contains(s)) d.createObjectStore(s, { keyPath: 'id' }).createIndex('pid', 'pid');
     };
     r.onsuccess = () => res(r.result);
-    r.onerror = () => { dbp = null; rej(r.error || new Error('Database del browser non disponibile')); };
+    r.onerror = () => {
+      dbp = null;
+      rej(r.error || new Error('Database del browser non disponibile'));
+    };
   });
   return dbp;
 }
@@ -26,13 +33,19 @@ const tx = async (store, mode, fn) => {
     const t = d.transaction(store, mode);
     const s = t.objectStore(store);
     let out;
-    Promise.resolve(fn(s)).then((v) => { out = v; });
+    Promise.resolve(fn(s)).then((v) => {
+      out = v;
+    });
     t.oncomplete = () => res(out);
     t.onerror = () => rej(t.error);
     t.onabort = () => rej(t.error || new Error('Operazione annullata'));
   });
 };
-const req = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const req = (r) =>
+  new Promise((res, rej) => {
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
 const rid = (p) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 async function listOf(store, pid) {
@@ -53,7 +66,12 @@ export const POSES = [
 async function shrink(file, max, q) {
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Non riesco a leggere questa immagine')); i.src = url; });
+    const img = await new Promise((res, rej) => {
+      const i = new Image();
+      i.onload = () => res(i);
+      i.onerror = () => rej(new Error('Non riesco a leggere questa immagine'));
+      i.src = url;
+    });
     const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
     const w = Math.max(1, Math.round(img.naturalWidth * k));
     const h = Math.max(1, Math.round(img.naturalHeight * k));
@@ -73,10 +91,23 @@ async function shrink(file, max, q) {
 }
 export const listPhotos = (pid) => listOf('photos', pid);
 export async function addPhoto(pid, file, { d, pose = 'fronte', note = '' } = {}) {
-  if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|heic|gif)$/i.test(file.name || '')) throw new Error(`«${file.name}» non è un'immagine`);
+  if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|heic|gif)$/i.test(file.name || ''))
+    throw new Error(`«${file.name}» non è un'immagine`);
   const big = await shrink(file, 1280, 0.8);
   const small = await shrink(file, 320, 0.72);
-  return put('photos', { id: rid('f'), pid, d, pose, note, w: big.w, h: big.h, blob: big.blob, thumb: small.blob, size: big.blob.size, at: Date.now() });
+  return put('photos', {
+    id: rid('f'),
+    pid,
+    d,
+    pose,
+    note,
+    w: big.w,
+    h: big.h,
+    blob: big.blob,
+    thumb: small.blob,
+    size: big.blob.size,
+    at: Date.now(),
+  });
 }
 export const updatePhoto = (rec, patch) => put('photos', { ...rec, ...patch });
 export const deletePhoto = (id) => del('photos', id);
@@ -101,4 +132,10 @@ export async function deleteAllOf(pid) {
 
 // avviso alle pagine aperte (cartella, Andamento) che qualcosa è cambiato
 export const MEDIA_EVENT = 'studio-media';
-export const notifyMedia = (pid) => { try { window.dispatchEvent(new CustomEvent(MEDIA_EVENT, { detail: { pid } })); } catch (e) { /* niente */ } };
+export const notifyMedia = (pid) => {
+  try {
+    window.dispatchEvent(new CustomEvent(MEDIA_EVENT, { detail: { pid } }));
+  } catch (e) {
+    /* niente */
+  }
+};

@@ -13,7 +13,7 @@ export const TOURS = {
     {
       sel: '[data-tour="h-visit"]',
       title: '1 · Paziente e data',
-      body: 'Scrivi Cognome Nome e la data della visita. Se il paziente è già in archivio (anche dalla parte allenamento) te lo propongo, e puoi ripartire dall\'ultimo piano.',
+      body: "Scrivi Cognome Nome e la data della visita. Se il paziente è già in archivio (anche dalla parte allenamento) te lo propongo, e puoi ripartire dall'ultimo piano.",
     },
     {
       sel: '[data-tour="h-proto"]',
@@ -23,7 +23,7 @@ export const TOURS = {
     {
       sel: '[data-tour="h-pat"]',
       title: 'Cartelle pazienti e salvataggio',
-      body: 'Ogni piano si salva da solo nella cartella del paziente: ai controlli usa «Nuovo piano dall\'ultimo». «Esporta tutto» fa una copia di sicurezza in un file: ti avviso quando ci sono modifiche non esportate.',
+      body: "Ogni piano si salva da solo nella cartella del paziente: ai controlli usa «Nuovo piano dall'ultimo». «Esporta tutto» fa una copia di sicurezza in un file: ti avviso quando ci sono modifiche non esportate.",
     },
     {
       sel: '[data-tour="tb-foods"]',
@@ -40,7 +40,7 @@ export const TOURS = {
     {
       sel: '[data-tour="h-visit"]',
       title: 'Paziente e data',
-      body: 'Controlla la data della visita. Se il paziente ha già dei piani, «Nuovo piano dall\'ultimo» copia l\'ultimo piano salvato in un file nuovo e lo aggiorni (ciò che cambi è in rosso): è il modo più rapido per un controllo.',
+      body: "Controlla la data della visita. Se il paziente ha già dei piani, «Nuovo piano dall'ultimo» copia l'ultimo piano salvato in un file nuovo e lo aggiorni (ciò che cambi è in rosso): è il modo più rapido per un controllo.",
     },
     {
       sel: '[data-tour="h-proto"]',
@@ -87,43 +87,82 @@ export const TOURS = {
     {
       sel: '[data-tour="tb-var"]',
       title: 'Variante alimentare',
-      body: 'Senza lattosio, senza glutine, reflusso, FODMAP, chetogenica: cambia i nomi degli alimenti e segnala quelli non previsti. Sotto, nel riquadro «Condizioni e intolleranze», puoi sceglierne più d\'una (anche patologie): alimenti, linee guida, note e tabelle vengono controllati e le frasi che contrastano hanno un avviso.',
+      body: "Senza lattosio, senza glutine, reflusso, FODMAP, chetogenica: cambia i nomi degli alimenti e segnala quelli non previsti. Sotto, nel riquadro «Condizioni e intolleranze», puoi sceglierne più d'una (anche patologie): alimenti, linee guida, note e tabelle vengono controllati e le frasi che contrastano hanno un avviso.",
     },
     {
       sel: '[data-tour="tb-view"]',
       title: 'Professionista, Paziente, Settimana',
-      body: 'Paziente è l\'anteprima del PDF così come la riceve la persona. Settimana mostra il piano distribuito sui 7 giorni.',
+      body: "Paziente è l'anteprima del PDF così come la riceve la persona. Settimana mostra il piano distribuito sui 7 giorni.",
     },
     {
       sel: '[data-topbar-pdf]',
       title: 'PDF e salvataggio',
-      body: 'Scarica il PDF da consegnare: si chiama «DIETA - COGNOME NOME - AAAA MM». Dal menu «File» (i tre puntini) salvi o apri il piano in un file .json e cambi l\'intestazione dei PDF.',
+      body: "Scarica il PDF da consegnare: si chiama «DIETA - COGNOME NOME - AAAA MM». Dal menu «File» (i tre puntini) salvi o apri il piano in un file .json e cambi l'intestazione dei PDF.",
     },
   ],
   patient: [
-    { title: 'Vista Paziente', body: 'È l\'anteprima del PDF: contiene solo ciò che vedrà il paziente, senza calorie né valori nutrizionali, a meno che tu li attivi.' },
-    { sel: '[data-tour="p-opts"]', title: 'Cosa mostrare', body: 'Grammi accanto alle misure casalinghe, calorie accanto ai pasti, totale giornaliero. L\'anteprima si aggiorna subito.' },
+    {
+      title: 'Vista Paziente',
+      body: "È l'anteprima del PDF: contiene solo ciò che vedrà il paziente, senza calorie né valori nutrizionali, a meno che tu li attivi.",
+    },
+    {
+      sel: '[data-tour="p-opts"]',
+      title: 'Cosa mostrare',
+      body: "Grammi accanto alle misure casalinghe, calorie accanto ai pasti, totale giornaliero. L'anteprima si aggiorna subito.",
+    },
     { sel: '[data-tour="p-pdf"]', title: 'Scarica il PDF', body: 'Crea il PDF pronto da consegnare.' },
   ],
   week: [
-    { title: 'Piano settimanale', body: 'Distribuisce il piano sui 7 giorni con alimenti specifici al posto dei gruppi di scambio, rispettando pasti, grammature e frequenze del protocollo. Il PDF sta in una pagina.' },
-    { sel: '[data-week-grid]', title: 'Griglia dei 7 giorni', body: 'Clicca una cella per cambiare alimento o grammatura; il pulsante con le frecce rigenera un giorno. Se il piano cambia, ti avviso e puoi aggiornare le grammature.' },
+    {
+      title: 'Piano settimanale',
+      body: 'Distribuisce il piano sui 7 giorni con alimenti specifici al posto dei gruppi di scambio, rispettando pasti, grammature e frequenze del protocollo. Il PDF sta in una pagina.',
+    },
+    {
+      sel: '[data-week-grid]',
+      title: 'Griglia dei 7 giorni',
+      body: 'Clicca una cella per cambiare alimento o grammatura; il pulsante con le frecce rigenera un giorno. Se il piano cambia, ti avviso e puoi aggiornare le grammature.',
+    },
     { sel: '[data-week-pdf]', title: 'PDF settimanale', body: 'Scarica la settimana in una sola pagina, senza note.' },
-    { sel: '[data-shop-open]', title: 'Lista della spesa', body: 'Somma gli alimenti della settimana e li divide per reparto. Scegli i giorni che vuoi coprire, spunta le voci mentre fai la spesa, copia l’elenco in un messaggio o scaricalo in PDF per il paziente.' },
+    {
+      sel: '[data-shop-open]',
+      title: 'Lista della spesa',
+      body: 'Somma gli alimenti della settimana e li divide per reparto. Scegli i giorni che vuoi coprire, spunta le voci mentre fai la spesa, copia l’elenco in un messaggio o scaricalo in PDF per il paziente.',
+    },
   ],
   foods: [
-    { title: 'Database alimenti', body: 'Tutti gli alimenti usati nei piani, con valori per 100 g e misure casalinghe. Le modifiche valgono subito nel piano aperto.' },
-    { sel: '[data-tour="f-search"]', title: 'Cerca e filtra', body: 'Scrivi il nome di un alimento e, se vuoi, scegli una categoria.' },
-    { sel: '[data-tour="f-new"]', title: 'Nuovo alimento', body: 'Aggiungi un alimento tuo con valori, unità di misura e nomi per le varianti.' },
-    { sel: '[data-tour="f-edit"]', title: 'Scheda dell\'alimento', body: 'Clicca un alimento nell\'elenco: modifichi nome, categoria, valori per 100 g (con controllo delle kcal) e unità di misura.' },
-    { sel: '[data-tour="f-io"]', title: 'Esporta e importa', body: 'Salva la tabella in un file .json. Se ci sono modifiche non ancora esportate, ti avviso qui sotto.' },
+    {
+      title: 'Database alimenti',
+      body: 'Tutti gli alimenti usati nei piani, con valori per 100 g e misure casalinghe. Le modifiche valgono subito nel piano aperto.',
+    },
+    {
+      sel: '[data-tour="f-search"]',
+      title: 'Cerca e filtra',
+      body: 'Scrivi il nome di un alimento e, se vuoi, scegli una categoria.',
+    },
+    {
+      sel: '[data-tour="f-new"]',
+      title: 'Nuovo alimento',
+      body: 'Aggiungi un alimento tuo con valori, unità di misura e nomi per le varianti.',
+    },
+    {
+      sel: '[data-tour="f-edit"]',
+      title: "Scheda dell'alimento",
+      body: "Clicca un alimento nell'elenco: modifichi nome, categoria, valori per 100 g (con controllo delle kcal) e unità di misura.",
+    },
+    {
+      sel: '[data-tour="f-io"]',
+      title: 'Esporta e importa',
+      body: 'Salva la tabella in un file .json. Se ci sono modifiche non ancora esportate, ti avviso qui sotto.',
+    },
   ],
 };
 
 // nel programma unico le modifiche alla libreria restano da sole nel programma: il testo cambia
 if (EMBED) {
   const io = TOURS.foods.find((x) => x.sel === '[data-tour="f-io"]');
-  if (io) io.body = 'Salva la tabella in un file .json per passarla a un collega o tenerne una copia. Le modifiche che fai restano già nel programma.';
+  if (io)
+    io.body =
+      'Salva la tabella in un file .json per passarla a un collega o tenerne una copia. Le modifiche che fai restano già nel programma.';
 }
 
 const KEY = 'sd.tour.';

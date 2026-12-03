@@ -16,7 +16,10 @@ ok(
     .then((t) => /visita/i.test(t)),
   'AJ. la pagina iniziale è "Nuova visita"',
 );
-ok((await page.locator('.pcard:not(.mine):not(.padd)').count()) === 10, 'AK. 10 protocolli di serie (i 9 di Alessio + l’esempio)');
+ok(
+  (await page.locator('.pcard:not(.mine):not(.padd)').count()) === 10,
+  'AK. 10 protocolli di serie (i 9 di Alessio + l’esempio)',
+);
 ok((await page.locator('.pc-kcal').count()) === 0, 'AL. le calorie non compaiono più nelle schede');
 ok((await page.locator('[data-resume]').count()) === 1, 'AM. c\'è "Riprendi il piano" per il piano in corso');
 // duplico Mediterranea 1300 -> "Reflusso"

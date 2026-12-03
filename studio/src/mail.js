@@ -23,7 +23,11 @@ export const DEFAULT_TPL = {
 };
 export const DEFAULT_SUBJ = DEFAULT_TPL.altro.subj;
 export const DEFAULT_BODY = DEFAULT_TPL.altro.body;
-export const TPL_KINDS = [['diet', 'Diete'], ['train', 'Schede di allenamento'], ['altro', 'Altri documenti']];
+export const TPL_KINDS = [
+  ['diet', 'Diete'],
+  ['train', 'Schede di allenamento'],
+  ['altro', 'Altri documenti'],
+];
 // quale bozza usare: diete se sono tutte diete, schede se sono tutte schede, altrimenti quella generica
 export const tplKind = (files) => {
   const ks = [...new Set((files || []).map((f) => (f.kind === 'diet' || f.kind === 'train' ? f.kind : 'altro')))];
@@ -33,18 +37,32 @@ export const tplKind = (files) => {
 export const tplOf = (prac, kind) => {
   const t = (prac && prac.mailTpl && prac.mailTpl[kind]) || {};
   const legacy = kind === 'altro' ? { subj: prac && prac.mailSubj, body: prac && prac.mailBody } : {};
-  return { subj: String(t.subj || legacy.subj || '').trim() || DEFAULT_TPL[kind].subj, body: String(t.body || legacy.body || '').trim() ? t.body || legacy.body : DEFAULT_TPL[kind].body };
+  return {
+    subj: String(t.subj || legacy.subj || '').trim() || DEFAULT_TPL[kind].subj,
+    body: String(t.body || legacy.body || '').trim() ? t.body || legacy.body : DEFAULT_TPL[kind].body,
+  };
 };
 
-export const fillTemplate = (tpl, v) => String(tpl || '').replace(/\{(nome|professionista)\}/g, (m, k) => String(v[k] || '').trim());
+export const fillTemplate = (tpl, v) =>
+  String(tpl || '').replace(/\{(nome|professionista)\}/g, (m, k) => String(v[k] || '').trim());
 export const isEmail = (s) => /^[^\s@<>(),;:"[\]]+@[^\s@<>(),;:"[\]]+\.[a-z]{2,}$/i.test(String(s || '').trim());
 
 // parole che non dovrebbero stare in oggetto o testo dell'email (il contenuto sanitario va solo negli allegati protetti)
-const HEALTH = /\b(dieta|diete|dimagr\w*|peso|kg|bmi|anamnesi|diagnos\w*|patologi\w*|diabet\w*|celiac\w*|intolleran\w*|allergi\w*|esami|referto|terapi\w*|farmac\w*|gravidanz\w*|tiroid\w*|colesterol\w*|glicemi\w*|massa grassa|obesit\w*|disturb\w*)\b/i;
-export const healthWords = (s) => { const m = String(s || '').match(new RegExp(HEALTH.source, 'gi')); return m ? [...new Set(m.map((x) => x.toLowerCase()))] : []; };
+const HEALTH =
+  /\b(dieta|diete|dimagr\w*|peso|kg|bmi|anamnesi|diagnos\w*|patologi\w*|diabet\w*|celiac\w*|intolleran\w*|allergi\w*|esami|referto|terapi\w*|farmac\w*|gravidanz\w*|tiroid\w*|colesterol\w*|glicemi\w*|massa grassa|obesit\w*|disturb\w*)\b/i;
+export const healthWords = (s) => {
+  const m = String(s || '').match(new RegExp(HEALTH.source, 'gi'));
+  return m ? [...new Set(m.map((x) => x.toLowerCase()))] : [];
+};
 
 // nome dell'allegato: tipo di documento e data, senza il nome del paziente (è già il destinatario)
-const KIND_NAME = { diet: 'Piano alimentare', train: 'Scheda di allenamento', anam: 'Anamnesi', report: 'Relazione', altro: 'Documento' };
+const KIND_NAME = {
+  diet: 'Piano alimentare',
+  train: 'Scheda di allenamento',
+  anam: 'Anamnesi',
+  report: 'Relazione',
+  altro: 'Documento',
+};
 export function attachNames(files) {
   const used = new Map();
   return files.map((f) => {
@@ -70,7 +88,11 @@ const wrap76 = (s) => s.replace(/.{1,76}/g, '$&\r\n');
 export function buildEml({ to, from, bcc, subject, text, files, date = new Date() }) {
   const boundary = '----=_Coach_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
   const encWord = (s) => (/^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${utf8b64(s)}?=`);
-  const ascii = (s) => s.normalize('NFD').replace(/[^\x20-\x7e]/g, '').replace(/["\\]/g, '');
+  const ascii = (s) =>
+    s
+      .normalize('NFD')
+      .replace(/[^\x20-\x7e]/g, '')
+      .replace(/["\\]/g, '');
   const lines = [
     'X-Unsent: 1',
     ...(from ? [`From: ${from}`] : []),
@@ -123,7 +145,9 @@ export function mailConnector() {
   })();
   return mcpP;
 }
-export const resetConnector = () => { mcpP = null; };
+export const resetConnector = () => {
+  mcpP = null;
+};
 
 const INLINE_MAX = 900 * 1024; // il connettore accetta al massimo 1 MiB di dati per chiamata (base64 compreso)
 // prepara gli allegati: il più grande come file a parte (fino a 16 MB) se il visualizzatore lo permette, gli altri in base64
@@ -132,12 +156,23 @@ export function gmailAttachments(files, fileArgs) {
   const big = fileArgs ? order[0] : -1;
   let inline = 0;
   const att = files.map((f, i) => {
-    if (i === big) return { filename: f.name, mimeType: 'application/pdf', content: { $file: { data: f.bytes, name: f.name, type: 'application/pdf' } } };
+    if (i === big)
+      return {
+        filename: f.name,
+        mimeType: 'application/pdf',
+        content: { $file: { data: f.bytes, name: f.name, type: 'application/pdf' } },
+      };
     const c = b64(f.bytes);
     inline += c.length;
     return { filename: f.name, mimeType: 'application/pdf', content: c };
   });
-  if (inline > INLINE_MAX) throw Object.assign(new Error('Allegati troppo grandi per un solo invio con Gmail: mandali uno per volta, oppure usa la bozza per il programma di posta.'), { code: 'too_big' });
+  if (inline > INLINE_MAX)
+    throw Object.assign(
+      new Error(
+        'Allegati troppo grandi per un solo invio con Gmail: mandali uno per volta, oppure usa la bozza per il programma di posta.',
+      ),
+      { code: 'too_big' },
+    );
   return att;
 }
 
@@ -145,7 +180,9 @@ export function gmailAttachments(files, fileArgs) {
 export async function gmailSend(conn, mode, { to, bcc, subject, text, files }) {
   const input = { to: [to], subject, body: text, attachments: gmailAttachments(files, conn.fileArgs) };
   if (bcc && bcc !== to) input.bcc = [bcc];
-  const r = await conn.m.callTool(MAIL_SERVER, mode === 'send' ? 'send_message' : 'create_draft', input, { cache: false });
+  const r = await conn.m.callTool(MAIL_SERVER, mode === 'send' ? 'send_message' : 'create_draft', input, {
+    cache: false,
+  });
   const p = r && r.payload && typeof r.payload === 'object' ? r.payload : {};
   const url = typeof p.viewUrl === 'string' && /^https:\/\/mail\.google\.com\//.test(p.viewUrl) ? p.viewUrl : '';
   return { url };
@@ -156,12 +193,17 @@ export const errDetail = (e) => [e && e.code, e && e.server, e && e.message].fil
 export function gmailError(e) {
   const c = e && e.code;
   if (c === 'too_big') return e.message;
-  if (c === 'needs_reauth') return 'Gmail va ricollegato: in claude.ai apri Impostazioni → Connettori e ricollega Gmail, poi riprova.';
-  if (c === 'server_not_connected' || c === 'server_not_found') return 'Gmail non è collegato: in claude.ai apri Impostazioni → Connettori e aggiungi Gmail, poi riprova.';
-  if (c === 'selection_required') return 'Hai più account Gmail collegati: scegli quale usare quando Claude te lo chiede, poi riprova.';
-  if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required') return 'Serve il tuo permesso: riprova e, quando Claude lo chiede, consenti al programma di usare Gmail.';
+  if (c === 'needs_reauth')
+    return 'Gmail va ricollegato: in claude.ai apri Impostazioni → Connettori e ricollega Gmail, poi riprova.';
+  if (c === 'server_not_connected' || c === 'server_not_found')
+    return 'Gmail non è collegato: in claude.ai apri Impostazioni → Connettori e aggiungi Gmail, poi riprova.';
+  if (c === 'selection_required')
+    return 'Hai più account Gmail collegati: scegli quale usare quando Claude te lo chiede, poi riprova.';
+  if (c === 'not_in_manifest' || c === 'approval_required' || c === 'consent_required')
+    return 'Serve il tuo permesso: riprova e, quando Claude lo chiede, consenti al programma di usare Gmail.';
   if (c === 'blocked_by_policy') return 'La tua organizzazione non permette di usare Gmail da qui.';
-  if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Da questa vista Gmail non si può usare: apri il programma da claude.ai, oppure usa la bozza per il programma di posta.';
+  if (c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed')
+    return 'Da questa vista Gmail non si può usare: apri il programma da claude.ai, oppure usa la bozza per il programma di posta.';
   if (c === 'tool_error') return 'Gmail ha rifiutato il messaggio: ' + String((e && e.message) || '').slice(0, 200);
   if (c === 'server_unavailable' || c === 'upstream_error' || c === 'cancelled')
     return 'Gmail non ha risposto in tempo: prima di riprovare controlla in Gmail (Inviati o Bozze) se il messaggio c’è già.';

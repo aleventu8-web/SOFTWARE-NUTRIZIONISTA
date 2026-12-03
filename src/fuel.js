@@ -14,7 +14,8 @@ const parseNum = (s) => {
   return Number.isFinite(n) ? n : null;
 };
 
-export const FUEL_REF = 'Academy of Nutrition and Dietetics, Dietitians of Canada, ACSM (2016): Nutrition and Athletic Performance';
+export const FUEL_REF =
+  'Academy of Nutrition and Dietetics, Dietitians of Canada, ACSM (2016): Nutrition and Athletic Performance';
 export const FUEL_LEVELS = [
   { id: 'light', label: 'Leggero', hint: 'bassa intensità o attività di abilità', lo: 3, hi: 5 },
   { id: 'moderate', label: 'Moderato', hint: 'circa 1 ora al giorno', lo: 5, hi: 7 },
@@ -63,10 +64,18 @@ export function fuelPlan(weight, f) {
   const weekG = train * days + rest * (7 - days);
   const avgG = Math.round(weekG / 7);
   return {
-    weight: w, days, rest, train, diffG, diffKcal: diffG * KCAL_PER_G_CARB,
-    weekG, avgG, avgGkg: r1(avgG / w),
+    weight: w,
+    days,
+    rest,
+    train,
+    diffG,
+    diffKcal: diffG * KCAL_PER_G_CARB,
+    weekG,
+    avgG,
+    avgGkg: r1(avgG / w),
     // dove cadono i valori scelti rispetto alle fasce di riferimento
-    restInBand: bandOf(f.rest), trainInBand: bandOf(f.train),
+    restInBand: bandOf(f.rest),
+    trainInBand: bandOf(f.train),
   };
 }
 
@@ -79,9 +88,13 @@ export function bandOf(gkg) {
 export function fuelNotes(f, lvl) {
   const out = [];
   if (!f || f.rest == null || f.train == null) return out;
-  if (f.train < f.rest) out.push('Il giorno di allenamento ha meno carboidrati del giorno di riposo: controlla che sia voluto.');
+  if (f.train < f.rest)
+    out.push('Il giorno di allenamento ha meno carboidrati del giorno di riposo: controlla che sia voluto.');
   const L = LV[lvl];
-  if (L && (f.train < L.lo || f.train > L.hi)) out.push(`Il valore del giorno di allenamento è fuori dalla fascia «${L.label.toLowerCase()}» (${L.lo}–${L.hi} g/kg): va bene se lo hai deciso tu, motivalo nelle note.`);
+  if (L && (f.train < L.lo || f.train > L.hi))
+    out.push(
+      `Il valore del giorno di allenamento è fuori dalla fascia «${L.label.toLowerCase()}» (${L.lo}–${L.hi} g/kg): va bene se lo hai deciso tu, motivalo nelle note.`,
+    );
   if (f.train > LV.high.hi) out.push('Valori molto alti: sono pensati per atleti con molte ore di allenamento.');
   return out;
 }

@@ -22,7 +22,10 @@ export async function saveFile(filename, data) {
     } catch (e) {
       dl = null;
     }
-    if (!dl) throw Object.assign(new Error('Il salvataggio di file non è disponibile in questa vista'), { code: 'unavailable' });
+    if (!dl)
+      throw Object.assign(new Error('Il salvataggio di file non è disponibile in questa vista'), {
+        code: 'unavailable',
+      });
     return dl.save({ filename, data: local }); // rifiuta con {code, message} se l'utente annulla
   }
   // fuori da Claude (pagina aperta direttamente in un browser): download classico
@@ -42,6 +45,7 @@ export const saveMessage = (e) => {
   const c = e && e.code;
   if (c === 'declined') return 'Salvataggio annullato';
   if (c === 'rate_limited') return 'C’è già una richiesta di salvataggio aperta: attendi un momento e riprova';
-  if (c === 'unavailable' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed') return 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai';
+  if (c === 'unavailable' || c === 'not_granted' || c === 'capability_disabled' || c === 'capability_removed')
+    return 'Il salvataggio di file non è disponibile in questa vista: apri la pagina da claude.ai';
   return 'Salvataggio non riuscito: ' + ((e && e.message) || 'errore');
 };

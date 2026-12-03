@@ -52,7 +52,10 @@ const loadTd = (cv, t) => (cv.showLoad ? `<td>${esc(t)}</td>` : '');
 
 function nameCell(ctx, exId, inner) {
   if (!ctx) return inner;
-  const pic = exId && ctx.used.has(exId) ? `<img class="pd-xi" src="${esc(blobUrlOf(exId))}" alt="">` : '<span class="pd-xi"></span>';
+  const pic =
+    exId && ctx.used.has(exId)
+      ? `<img class="pd-xi" src="${esc(blobUrlOf(exId))}" alt="">`
+      : '<span class="pd-xi"></span>';
   return `<div class="pd-exw">${pic}<div>${inner}</div></div>`;
 }
 
@@ -61,14 +64,19 @@ function sessionHtml(plan, rs, cv, ctx) {
   const N = 4 + (cv.showLoad ? 1 : 0) + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
   const head = `<tr><th>#</th><th class="ex">Esercizio</th><th>Serie</th><th>Reps</th>${cv.showLoad ? '<th>Carico</th>' : ''}${cv.showRest ? '<th>Rec.</th>' : ''}${cv.showRir ? `<th>${esc(scale)}</th>` : ''}</tr>`;
   const note = (n) => (cv.showNotes && n ? `<div class="pd-exn">${nl(n)}</div>` : '');
-  const more = (r) => detailLines(r, cv).map((t) => `<div class="pd-exn int">${esc(t)}</div>`).join('');
+  const more = (r) =>
+    detailLines(r, cv)
+      .map((t) => `<div class="pd-exn int">${esc(t)}</div>`)
+      .join('');
   const rows = [];
   let nRows = 0;
   for (const r of rs.rows) {
     const c = r.chg ? ' chg' : '';
     if (r.kind === 'text') {
       if (r.vis !== 'client' || (!r.title && !r.body)) continue;
-      rows.push(`<tr class="tx${c}"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`);
+      rows.push(
+        `<tr class="tx${c}"><td colspan="${N}">${r.title ? `<b>${esc(r.title)}</b>` : ''}${r.body ? `<div>${nl(r.body)}</div>` : ''}</td></tr>`,
+      );
       nRows++;
     } else if (r.kind === 'ex') {
       const inner = `<b class="pd-exname">${esc(r.name || '-')}</b>${more(r)}${note(r.noteClient)}`;
@@ -95,14 +103,19 @@ function sessionHtml(plan, rs, cv, ctx) {
       nRows += 1 + r.items.length;
     }
   }
-  const dur = cv.showDuration ? `<span class="pd-dur">  ·  circa ${Math.round(rs.minutes + plan.params.warmupMin)} min</span>` : '';
+  const dur = cv.showDuration
+    ? `<span class="pd-dur">  ·  circa ${Math.round(rs.minutes + plan.params.warmupMin)} min</span>`
+    : '';
   const title = `<h3 class="pd-sess">${esc(rs.name)}${dur}</h3>${rs.note ? `<p class="pd-snote">${nl(rs.note)}</p>` : ''}`;
   const cg = colgroup(cv);
   if (nRows <= (ctx ? 9 : 16))
     return `<div class="pd-sx" data-pu>${title}<table class="pd-t">${cg}<thead>${head}</thead><tbody>${rows.join('')}</tbody></table></div>`;
   // seduta lunga: come nel PDF la tabella si spezza fra le pagine (qui una riga per volta)
   return `<div class="pd-sx"><div data-kn>${title}</div><table class="pd-t" data-kn>${cg}<thead>${head}</thead></table>${rows
-    .map((r, i) => `<table class="pd-t part${i === rows.length - 1 ? ' last' : ''}" data-pu>${cg}<tbody>${r}</tbody></table>`)
+    .map(
+      (r, i) =>
+        `<table class="pd-t part${i === rows.length - 1 ? ' last' : ''}" data-pu>${cg}<tbody>${r}</tbody></table>`,
+    )
     .join('')}</div>`;
 }
 
@@ -113,13 +126,17 @@ export function pagedSheetHtml(plan, allWeeks) {
   const ctx = used.length ? { used: new Set(used) } : null;
   const who = whoOf(plan);
   const out = [];
-  const meta = [plan.date && fmtDate(plan.date), `${plan.protocolName || ''}${plan.variant && plan.variant !== 'Base' ? ' · ' + plan.variant : ''}`]
+  const meta = [
+    plan.date && fmtDate(plan.date),
+    `${plan.protocolName || ''}${plan.variant && plan.variant !== 'Base' ? ' · ' + plan.variant : ''}`,
+  ]
     .filter(Boolean)
     .join('  ·  ');
   out.push(
     `<header class="pd-cover" data-pu><div class="k">${esc(kickerOf(plan, chosen).toUpperCase())}</div><h1>${esc(who ? who.toUpperCase() : 'NOME COGNOME')}</h1><div class="m">${esc(meta)}</div></header>`,
   );
-  if (anyChg(chosen)) out.push('<p class="pd-legend" data-pu>In rosso le modifiche rispetto al programma precedente.</p>');
+  if (anyChg(chosen))
+    out.push('<p class="pd-legend" data-pu>In rosso le modifiche rispetto al programma precedente.</p>');
   if (plan.planNote) out.push(box(nl(plan.planNote), 'pd-note'));
   out.push(genHtml(genForClient(plan)));
   for (const w of chosen) {

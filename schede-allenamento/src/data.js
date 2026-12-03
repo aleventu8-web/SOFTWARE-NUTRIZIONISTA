@@ -14,7 +14,14 @@ const BLANK = {
   desc: 'Parti da zero: una scheda sola, a cui aggiungi sedute, esercizi e blocchi di testo (e, se servono, altre schede)',
   params: { weeks: 1, deload: false },
   profiles: protocolsData.profiles,
-  variants: [{ id: 'base', label: 'Base', sessions: [{ id: 's0', name: 'SEDUTA 1', blocks: [], note: '', noteCoach: '' }], weekNotes: {} }],
+  variants: [
+    {
+      id: 'base',
+      label: 'Base',
+      sessions: [{ id: 's0', name: 'SEDUTA 1', blocks: [], note: '', noteCoach: '' }],
+      weekNotes: {},
+    },
+  ],
 };
 
 export const DEFAULT_PROTOCOLS = [...protocolsData.protocols, ...esempioData.protocols, BLANK];

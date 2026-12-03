@@ -47,10 +47,10 @@ const ADD_ITEMS = (insert, openLib, scope, openReady) =>
       },
     openReady &&
       (scope === 'plan' || scope === 'meal' || scope === 'option') && {
-      icon: 'lib',
-      label: scope === 'plan' ? 'Alternativa pronta (colazione, spuntino…)' : 'Alternativa pronta…',
-      onClick: openReady,
-    },
+        icon: 'lib',
+        label: scope === 'plan' ? 'Alternativa pronta (colazione, spuntino…)' : 'Alternativa pronta…',
+        onClick: openReady,
+      },
     scope !== 'general' && scope !== 'notes' && { sep: true },
     { head: 'Testo' },
     { icon: 'plus', label: 'Titolo di sezione', onClick: () => insert('h2') },
@@ -83,7 +83,12 @@ export function AddMenu({ containerId, index, scope, label, cls = '' }) {
           <Ic n="plus" s={14} />
         )
       }
-      items={ADD_ITEMS(insert, openLib ? () => openLib({ containerId, index }) : null, scope, openAltPick ? () => openAltPick({ containerId, index, scope }) : null)}
+      items={ADD_ITEMS(
+        insert,
+        openLib ? () => openLib({ containerId, index }) : null,
+        scope,
+        openAltPick ? () => openAltPick({ containerId, index, scope }) : null,
+      )}
     />
   );
 }
@@ -216,7 +221,9 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
           </button>
         )}
         {/* etichetta del tipo («Pasto», «Alimenti», «Scambio»…) solo per i blocchi senza titolo (27/11/2026) */}
-        {(tag || b.type === 'pagebreak' || b.type === 'text') && <span className="tag">{tag || TYPE_LABEL[b.type]}</span>}
+        {(tag || b.type === 'pagebreak' || b.type === 'text') && (
+          <span className="tag">{tag || TYPE_LABEL[b.type]}</span>
+        )}
         {title}
         {kindSel}
         <span className="grow" />
@@ -256,7 +263,8 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
             <li key={i} className={f.level} data-txt-flag={f.level}>
               <Ic n="warn" s={13} />
               <span>
-                <b>«{f.word}»</b> — {f.why}. <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
+                <b>«{f.word}»</b> — {f.why}.{' '}
+                <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
               </span>
             </li>
           ))}
@@ -459,7 +467,13 @@ function ExchangeBlock({ b, list, index }) {
             <span className="ex-step-l">Arrotonda</span>
             <div className="seg small">
               {GROUP_STEPS.map((st) => (
-                <button key={st} className={curStep === st ? 'on' : ''} title={`Grammi arrotondati a ${st} g in tutto il gruppo`} data-step={st} onClick={() => setStep(st)}>
+                <button
+                  key={st}
+                  className={curStep === st ? 'on' : ''}
+                  title={`Grammi arrotondati a ${st} g in tutto il gruppo`}
+                  data-step={st}
+                  onClick={() => setStep(st)}
+                >
                   {st}
                 </button>
               ))}
@@ -479,13 +493,13 @@ function ExchangeBlock({ b, list, index }) {
       <RowsTable block={b} exchange />
       {b.note ? (
         <div className="note-in">
-        <AutoTextarea
-          className="t-note"
-          value={b.note || ''}
-          placeholder="Nota sotto il gruppo (facoltativa), es. indicazioni per i legumi"
-          onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
-        />
-      </div>
+          <AutoTextarea
+            className="t-note"
+            value={b.note || ''}
+            placeholder="Nota sotto il gruppo (facoltativa), es. indicazioni per i legumi"
+            onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
+          />
+        </div>
       ) : null}
     </Shell>
   );
@@ -660,7 +674,13 @@ function AltsBlock({ b, list, index }) {
                       icon: 'lib',
                       label: 'Salva tra le alternative pronte…',
                       onClick: () =>
-                        openAltSave({ option: o, name: o.title || '', cat, desc: optionDesc(doc, calc, o), nut: ot || null }),
+                        openAltSave({
+                          option: o,
+                          name: o.title || '',
+                          cat,
+                          desc: optionDesc(doc, calc, o),
+                          nut: ot || null,
+                        }),
                     },
                     { sep: true },
                     {

@@ -716,7 +716,8 @@ function pdfPages(bytes) {
   };
   const rows = [];
   perPage.forEach((pl, page) => {
-    for (const l of pl) if (keep(l) && l.cells.length) rows.push({ cells: l.cells, xs: l.xs, y: l.y, size: l.size, bold: l.bold, page });
+    for (const l of pl)
+      if (keep(l) && l.cells.length) rows.push({ cells: l.cells, xs: l.xs, y: l.y, size: l.size, bold: l.bold, page });
   });
   return { perPage, keep, rows };
 }

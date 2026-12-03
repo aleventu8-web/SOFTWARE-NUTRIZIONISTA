@@ -55,7 +55,8 @@ function rootReducer(state, a) {
     a.fn(doc);
     return { ...state, doc };
   }
-  if (a.type === 'foodsExternal') return JSON.stringify(state.foods) === JSON.stringify(a.foods) ? state : { ...state, foods: a.foods };
+  if (a.type === 'foodsExternal')
+    return JSON.stringify(state.foods) === JSON.stringify(a.foods) ? state : { ...state, foods: a.foods };
   if (a.type === 'foodUnit')
     return {
       ...state,

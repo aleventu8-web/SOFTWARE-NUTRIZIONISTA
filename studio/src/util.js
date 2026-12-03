@@ -9,14 +9,21 @@ export const normName = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-export const clean = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+export const clean = (s) =>
+  String(s || '')
+    .replace(/\s+/g, ' ')
+    .trim();
 export const joinName = (a, b) => clean(`${clean(a)} ${clean(b)}`);
 
 // «ROSSI» e «rossi» diventano «Rossi» (anche dopo apostrofo o trattino); le parole già scritte con maiuscole e minuscole non si toccano
 export const smartCase = (s) =>
   clean(s)
     .split(' ')
-    .map((w) => (w && (w === w.toUpperCase() || w === w.toLowerCase()) ? w.toLowerCase().replace(/(^|['’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase()) : w))
+    .map((w) =>
+      w && (w === w.toUpperCase() || w === w.toLowerCase())
+        ? w.toLowerCase().replace(/(^|['’-])(\p{L})/gu, (m, a, b) => a + b.toUpperCase())
+        : w,
+    )
     .join(' ');
 
 // firma veloce di un testo (lunghezza + hash): serve a capire se qualcosa è cambiato, non è una protezione

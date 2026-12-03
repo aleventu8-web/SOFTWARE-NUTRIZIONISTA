@@ -25,19 +25,39 @@ const firstTitle = await alts.locator('.option').first().locator('input[aria-lab
 await alts.locator('.option').first().locator('[title="Opzioni alternativa"]').click();
 await page.locator('button:has-text("Salva tra le alternative pronte")').click();
 await page.waitForSelector('[data-ra-name]');
-ok((await page.locator('[data-ra-name]').inputValue()) === firstTitle, 'C. il nome è già quello dell’opzione (' + firstTitle + ')');
-ok((await page.locator('[data-ra-cat]').inputValue()) === 'colazione', 'D. il pasto proposto è «Colazione» perché il blocco si chiama così');
+ok(
+  (await page.locator('[data-ra-name]').inputValue()) === firstTitle,
+  'C. il nome è già quello dell’opzione (' + firstTitle + ')',
+);
+ok(
+  (await page.locator('[data-ra-cat]').inputValue()) === 'colazione',
+  'D. il pasto proposto è «Colazione» perché il blocco si chiama così',
+);
 await page.fill('[data-ra-name]', 'Yogurt greco con frutta e frutta secca');
 await page.selectOption('[data-ra-cat]', 'colazione');
 await page.click('[data-ra-save]');
 await page.waitForTimeout(300);
 let L = await lib();
-ok(L.length === 1 && L[0].name === 'Yogurt greco con frutta e frutta secca' && L[0].cat === 'colazione', 'E. salvata nella libreria con nome e pasto');
-ok(L[0].children.length >= 1 && /Yogurt/i.test(L[0].desc), 'F. conserva gli alimenti e un riassunto leggibile (' + L[0].desc.slice(0, 60) + '…)');
+ok(
+  L.length === 1 && L[0].name === 'Yogurt greco con frutta e frutta secca' && L[0].cat === 'colazione',
+  'E. salvata nella libreria con nome e pasto',
+);
+ok(
+  L[0].children.length >= 1 && /Yogurt/i.test(L[0].desc),
+  'F. conserva gli alimenti e un riassunto leggibile (' + L[0].desc.slice(0, 60) + '…)',
+);
 ok(L[0].nut && L[0].nut.kcal > 50, 'G. conserva i valori nutrizionali (' + Math.round(L[0].nut.kcal) + ' kcal)');
 const raw = JSON.stringify(L);
 ok(!/Rossi/.test(raw) && !/"base"|"patient"/.test(raw), 'H. nella libreria non c’è nulla del paziente');
-ok((await page.locator('.toast').innerText().catch(() => '')).includes('salvata'), 'I. il messaggio conferma il salvataggio');
+ok(
+  (
+    await page
+      .locator('.toast')
+      .innerText()
+      .catch(() => '')
+  ).includes('salvata'),
+  'I. il messaggio conferma il salvataggio',
+);
 
 // --- inserisci con un clic nello stesso blocco
 await alts.locator('[data-ready-menu]').click();
@@ -47,17 +67,32 @@ await item.click();
 await page.waitForTimeout(300);
 ok((await alts.locator('.option').count()) === before + 1, 'K. un clic aggiunge una nuova opzione al blocco');
 const added = alts.locator('.option').last();
-ok((await added.locator('input[aria-label="Nome opzione"]').inputValue()) === 'Yogurt greco con frutta e frutta secca', 'L. la nuova opzione ha il nome della libreria');
-ok((await added.locator('.row').count()) >= 1 && /yogurt/i.test((await added.locator('.row textarea').first().inputValue())), 'M. con gli alimenti già dentro');
-const ids = await page.evaluate(() => [...document.querySelectorAll('[data-option]')].map((e) => e.getAttribute('data-option')));
+ok(
+  (await added.locator('input[aria-label="Nome opzione"]').inputValue()) === 'Yogurt greco con frutta e frutta secca',
+  'L. la nuova opzione ha il nome della libreria',
+);
+ok(
+  (await added.locator('.row').count()) >= 1 &&
+    /yogurt/i.test(await added.locator('.row textarea').first().inputValue()),
+  'M. con gli alimenti già dentro',
+);
+const ids = await page.evaluate(() =>
+  [...document.querySelectorAll('[data-option]')].map((e) => e.getAttribute('data-option')),
+);
 ok(new Set(ids).size === ids.length, 'N. gli identificativi sono nuovi (nessun doppione con le altre opzioni)');
-ok((await added.locator('.chip, .chips').first().innerText()).includes('kcal'), 'O. le calorie della nuova opzione sono calcolate');
+ok(
+  (await added.locator('.chip, .chips').first().innerText()).includes('kcal'),
+  'O. le calorie della nuova opzione sono calcolate',
+);
 
 // una modifica sulla copia non tocca la libreria
 await added.locator('.row [data-cell$=":q"]').first().fill('999');
 await page.waitForTimeout(300);
 L = await lib();
-ok(JSON.stringify(L[0].children).indexOf('999') < 0, 'P. cambiare le quantità nel piano non altera la voce della libreria');
+ok(
+  JSON.stringify(L[0].children).indexOf('999') < 0,
+  'P. cambiare le quantità nel piano non altera la voce della libreria',
+);
 
 // si può inserire più volte
 await alts.locator('[data-ready-menu]').click();
@@ -73,12 +108,16 @@ ok((await alts.locator('.option').count()) === before + 1, 'R. Ctrl+Z toglie l�
 const other = page.locator('.block:has(.options)').nth(1);
 if (await other.count()) {
   await other.locator('[data-ready-menu]').click();
-  ok((await page.locator('.menu-pop button:has-text("Yogurt greco con frutta e frutta secca")').count()) === 1, 'S. disponibile anche negli altri pasti');
+  ok(
+    (await page.locator('.menu-pop button:has-text("Yogurt greco con frutta e frutta secca")').count()) === 1,
+    'S. disponibile anche negli altri pasti',
+  );
   await page.keyboard.press('Escape');
 }
 
 // --- dal «+» del piano: una alternativa pronta diventa un nuovo blocco «Alternative» (con una finestra di scelta)
-const planBlocks = () => page.locator('.blist[data-container="plan"] > .block-wrap, .blist[data-container="plan"] > * > .block').count();
+const planBlocks = () =>
+  page.locator('.blist[data-container="plan"] > .block-wrap, .blist[data-container="plan"] > * > .block').count();
 const nAlts = () => page.locator('.blist[data-container="plan"] .options').count();
 const nAlts0 = await nAlts();
 await page.locator('.blist[data-container="plan"] > .slot').first().locator('.slot-add button').click({ force: true });
@@ -96,7 +135,10 @@ await page.locator('[data-ra-pick] [data-ra-insert]').click();
 await page.waitForTimeout(300);
 ok((await nAlts()) === nAlts0 + 1, 'AE. un clic su «Inserisci» crea un nuovo blocco di alternative nel piano');
 const first = page.locator('.blist[data-container="plan"] .block').first();
-ok(/Colazione/.test(await first.locator('input[placeholder="Nome (es. Colazione)"]').first().inputValue()), 'AF. il blocco si chiama «Colazione»');
+ok(
+  /Colazione/.test(await first.locator('input[placeholder="Nome (es. Colazione)"]').first().inputValue()),
+  'AF. il blocco si chiama «Colazione»',
+);
 ok((await first.locator('.option').count()) === 1, 'AG. e contiene l’alternativa scelta');
 
 // il blocco di alternative nuovo (A e B vuote): le alternative pronte prendono il posto delle opzioni vuote
@@ -108,7 +150,10 @@ ok((await blank.locator('.option').count()) === 2, 'AH. un blocco «Alternative�
 await blank.locator('[data-ready-menu]').click();
 await page.locator('.menu-pop button:has-text("Yogurt greco con frutta e frutta secca")').click();
 await page.waitForTimeout(250);
-ok((await blank.locator('.option').count()) === 2, 'AI. la prima alternativa pronta prende il posto di A (non ne aggiunge una terza)');
+ok(
+  (await blank.locator('.option').count()) === 2,
+  'AI. la prima alternativa pronta prende il posto di A (non ne aggiunge una terza)',
+);
 await blank.locator('[data-ready-menu]').click();
 await page.locator('.menu-pop button:has-text("Yogurt greco con frutta e frutta secca")').click();
 await page.waitForTimeout(250);
@@ -118,7 +163,10 @@ await page.locator('.menu-pop button:has-text("Yogurt greco con frutta e frutta 
 await page.waitForTimeout(250);
 ok((await blank.locator('.option').count()) === 3, 'AK. dalla terza in poi si aggiungono in fondo');
 const titles = await blank.locator('input[aria-label="Nome opzione"]').evaluateAll((els) => els.map((e) => e.value));
-ok(titles.every((t) => t === 'Yogurt greco con frutta e frutta secca'), 'AL. le opzioni hanno il nome della libreria (' + titles.join(' | ') + ')');
+ok(
+  titles.every((t) => t === 'Yogurt greco con frutta e frutta secca'),
+  'AL. le opzioni hanno il nome della libreria (' + titles.join(' | ') + ')',
+);
 
 // dentro un pasto: «+» → alternativa pronta inserisce i suoi alimenti
 await page.locator('.blist[data-container="plan"] > .slot').first().locator('.slot-add button').click({ force: true });
@@ -132,7 +180,14 @@ await page.waitForSelector('[data-ra-pick]');
 await page.locator('[data-ra-pick] [data-ra-insert]').click();
 await page.waitForTimeout(300);
 const mealRows1 = await meal.locator('.row').count();
-ok(mealRows1 >= 1 && (await meal.locator('.row textarea').first().inputValue()).length > 0, 'AM. dentro un pasto vuoto gli alimenti prendono il posto dell’elenco vuoto (' + mealRows0 + ' → ' + mealRows1 + ' righe)');
+ok(
+  mealRows1 >= 1 && (await meal.locator('.row textarea').first().inputValue()).length > 0,
+  'AM. dentro un pasto vuoto gli alimenti prendono il posto dell’elenco vuoto (' +
+    mealRows0 +
+    ' → ' +
+    mealRows1 +
+    ' righe)',
+);
 ok((await meal.locator('.blist .block').count()) === 1, 'AN. senza lasciare un elenco vuoto in più');
 
 // --- gestione: rinomina, cambia pasto, elimina
@@ -161,8 +216,14 @@ await page.click('[data-ra-edit-save]');
 await page.waitForSelector('.ra-list .ra-row');
 await page.waitForTimeout(300);
 L = await lib();
-ok(L[0].nut && L[0].nut.kcal > kcal0 && L[0].name === 'Yogurt e muesli', `U2. «Modifica»: quantità cambiata e valori ricalcolati (${Math.round(kcal0)} → ${Math.round(L[0].nut.kcal)} kcal; ${nutTxt})`);
-ok(JSON.stringify(L[0].children).includes(String((parseFloat(q0) || 50) * 2)), 'U3. la nuova quantità è salvata nella libreria');
+ok(
+  L[0].nut && L[0].nut.kcal > kcal0 && L[0].name === 'Yogurt e muesli',
+  `U2. «Modifica»: quantità cambiata e valori ricalcolati (${Math.round(kcal0)} → ${Math.round(L[0].nut.kcal)} kcal; ${nutTxt})`,
+);
+ok(
+  JSON.stringify(L[0].children).includes(String((parseFloat(q0) || 50) * 2)),
+  'U3. la nuova quantità è salvata nella libreria',
+);
 ok((await page.evaluate(() => localStorage.getItem('sd.doc.v1'))) === planBefore, 'U4. il piano aperto non cambia');
 await page.click('[data-ra-del]');
 await page.waitForTimeout(250);
@@ -180,13 +241,22 @@ await page.click('[data-ra-save]');
 await page.waitForTimeout(300);
 await page.reload();
 await page.waitForSelector('.topbar');
-ok((await lib()).length === 1 && (await lib())[0].name === 'Pane e marmellata', 'X. dopo il ricaricamento la libreria c’è ancora');
+ok(
+  (await lib()).length === 1 && (await lib())[0].name === 'Pane e marmellata',
+  'X. dopo il ricaricamento la libreria c’è ancora',
+);
 
 // --- la libreria viaggia con le altre (copia di sicurezza / sincronizzazione), non con i dati dei pazienti
 const dataJs = fs.readFileSync(path.join(root, 'studio/src/data.js'), 'utf8');
 const libBlock = /export const LIB_KEYS = \[([\s\S]*?)\];/.exec(dataJs)[1];
 const dataBlock = /export const DATA_KEYS = \[([\s\S]*?)\];/.exec(dataJs)[1];
-ok(dataBlock.includes('sd.alts.v1') && !libBlock.includes('sd.alts.v1') && dataBlock.includes('sd.notes.v1') && !libBlock.includes('sd.notes.v1'), 'Y. sd.alts.v1 e sd.notes.v1 sono dati personali (copia dei dati, non nel programma)');
+ok(
+  dataBlock.includes('sd.alts.v1') &&
+    !libBlock.includes('sd.alts.v1') &&
+    dataBlock.includes('sd.notes.v1') &&
+    !libBlock.includes('sd.notes.v1'),
+  'Y. sd.alts.v1 e sd.notes.v1 sono dati personali (copia dei dati, non nel programma)',
+);
 ok(h.errors.length === 0, 'Z. nessun errore in console');
 h.errors.length && console.log(h.errors);
 console.log('ui.alternative-pronte: ' + (h.fails() ? 'FAIL' : 'tutto ok'));

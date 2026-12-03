@@ -14,9 +14,17 @@ export function RangeBar({ label, value, unit, zones, min, max, text }) {
         <span>{label}</span>
         <b>{has ? `${f1(value)}${unit ? ' ' + unit : ''}` : '—'}</b>
       </div>
-      <div className="rb-bar" role="img" aria-label={`${label}: ${has ? f1(value) : 'non disponibile'}${unit ? ' ' + unit : ''}${text ? ', ' + text : ''}`}>
+      <div
+        className="rb-bar"
+        role="img"
+        aria-label={`${label}: ${has ? f1(value) : 'non disponibile'}${unit ? ' ' + unit : ''}${text ? ', ' + text : ''}`}
+      >
         {zones.map((z, i) => (
-          <i key={i} style={{ left: pct(z.from) + '%', width: Math.max(0, pct(z.to) - pct(z.from)) + '%', background: z.color }} title={z.label} />
+          <i
+            key={i}
+            style={{ left: pct(z.from) + '%', width: Math.max(0, pct(z.to) - pct(z.from)) + '%', background: z.color }}
+            title={z.label}
+          />
         ))}
         {has && <u style={{ left: pct(value) + '%' }} />}
       </div>
@@ -34,12 +42,31 @@ export function Donut({ parts, center, size = 104 }) {
   let acc = 0;
   return (
     <div className="dn" data-chart="donut">
-      <svg viewBox="0 0 100 100" width={size} height={size} role="img" aria-label={parts.map((p) => `${p.label} ${Math.round((p.value / tot) * 100)}%`).join(', ')}>
+      <svg
+        viewBox="0 0 100 100"
+        width={size}
+        height={size}
+        role="img"
+        aria-label={parts.map((p) => `${p.label} ${Math.round((p.value / tot) * 100)}%`).join(', ')}
+      >
         <circle cx="50" cy="50" r={r} fill="none" stroke="#eef2f5" strokeWidth="14" />
         {parts.map((p, i) => {
           if (!(p.value > 0)) return null;
           const len = (p.value / tot) * C;
-          const el = <circle key={i} cx="50" cy="50" r={r} fill="none" stroke={p.color} strokeWidth="14" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-acc} transform="rotate(-90 50 50)" />;
+          const el = (
+            <circle
+              key={i}
+              cx="50"
+              cy="50"
+              r={r}
+              fill="none"
+              stroke={p.color}
+              strokeWidth="14"
+              strokeDasharray={`${len} ${C - len}`}
+              strokeDashoffset={-acc}
+              transform="rotate(-90 50 50)"
+            />
+          );
           acc += len;
           return el;
         })}
@@ -72,9 +99,18 @@ export function DevBars({ rows, warn = 10, unit = '%' }) {
           <span>{r.label}</span>
           <div className="db-t">
             <i className="db-0" />
-            <b style={{ width: (Math.abs(r.value) / max) * 50 + '%', [r.value >= 0 ? 'left' : 'right']: '50%', background: Math.abs(r.value) > warn ? '#b91c1c' : '#0f766e' }} />
+            <b
+              style={{
+                width: (Math.abs(r.value) / max) * 50 + '%',
+                [r.value >= 0 ? 'left' : 'right']: '50%',
+                background: Math.abs(r.value) > warn ? '#b91c1c' : '#0f766e',
+              }}
+            />
           </div>
-          <em>{(r.value > 0 ? '+' : r.value < 0 ? '−' : '') + f1(Math.abs(r.value))}{unit}</em>
+          <em>
+            {(r.value > 0 ? '+' : r.value < 0 ? '−' : '') + f1(Math.abs(r.value))}
+            {unit}
+          </em>
         </div>
       ))}
     </div>
@@ -87,8 +123,20 @@ export function Stack({ parts, unit = 'kcal' }) {
   if (!(tot > 0)) return null;
   return (
     <div className="sk" data-chart="stack">
-      <div className="sk-bar" role="img" aria-label={parts.map((p) => `${p.label} ${Math.round(p.value)} ${unit}`).join(', ')}>
-        {parts.map((p, i) => (p.value > 0 ? <i key={i} style={{ width: (p.value / tot) * 100 + '%', background: p.color }} title={`${p.label}: ${Math.round(p.value)} ${unit}`} /> : null))}
+      <div
+        className="sk-bar"
+        role="img"
+        aria-label={parts.map((p) => `${p.label} ${Math.round(p.value)} ${unit}`).join(', ')}
+      >
+        {parts.map((p, i) =>
+          p.value > 0 ? (
+            <i
+              key={i}
+              style={{ width: (p.value / tot) * 100 + '%', background: p.color }}
+              title={`${p.label}: ${Math.round(p.value)} ${unit}`}
+            />
+          ) : null,
+        )}
       </div>
       <ul className="dn-l">
         {parts.map((p, i) => (

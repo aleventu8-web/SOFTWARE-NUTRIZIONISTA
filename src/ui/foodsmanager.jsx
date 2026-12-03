@@ -91,7 +91,9 @@ function EyeEditor({ f, upd, num }) {
               onClick={() =>
                 upd(f.id, (c) => {
                   const a = auto[0];
-                  c.eye = a ? { name: a.name, plural: a.plural, grams: a.grams } : { name: 'porzione', plural: 'porzioni', grams: 100 };
+                  c.eye = a
+                    ? { name: a.name, plural: a.plural, grams: a.grams }
+                    : { name: 'porzione', plural: 'porzioni', grams: 100 };
                 })
               }
             >
@@ -167,7 +169,12 @@ export function FoodsManager({ onClose }) {
           lsRawSet(LS.foodsExp, sg);
           setExpSig(sg);
           const note = syncNote(r);
-          setIoMsg('Importati ' + arr.length + ' alimenti (sostituiscono la tabella attuale).' + (note ? ' ' + note + '.' : ''));
+          setIoMsg(
+            'Importati ' +
+              arr.length +
+              ' alimenti (sostituiscono la tabella attuale).' +
+              (note ? ' ' + note + '.' : ''),
+          );
           if (toast) toast('Alimenti importati');
         }
       } catch (e) {

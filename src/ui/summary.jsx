@@ -64,11 +64,15 @@ export function Summary({ doc, calc, withImportant = true }) {
       {withImportant && <ImportantCard doc={doc} />}
       {withImportant && doc.base && (
         <div className={'sum-card chg-card' + (changes ? '' : ' off')} data-changes-card>
-          <span className="eyebrow">Modifiche rispetto al piano {doc.base.at ? 'del ' + fmtDate(doc.base.at) : 'precedente'}</span>
+          <span className="eyebrow">
+            Modifiche rispetto al piano {doc.base.at ? 'del ' + fmtDate(doc.base.at) : 'precedente'}
+          </span>
           {!changes ? (
             <p className="muted">Evidenziazione in rosso spenta (la riattivi dalla vista Paziente).</p>
           ) : changes.count === 0 ? (
-            <p className="muted">Nessuna modifica finora. Ciò che cambi o aggiungi comparirà in rosso, anche nel PDF.</p>
+            <p className="muted">
+              Nessuna modifica finora. Ciò che cambi o aggiungi comparirà in rosso, anche nel PDF.
+            </p>
           ) : (
             <>
               <p className="chg-n">
@@ -77,14 +81,19 @@ export function Summary({ doc, calc, withImportant = true }) {
                   changes.nNew && `${changes.nNew} ${changes.nNew === 1 ? 'nuovo' : 'nuovi'}`,
                   changes.nManual && `${changes.nManual} ${changes.nManual === 1 ? 'segnato' : 'segnati'} a mano`,
                   changes.nTexts && `${changes.nTexts} ${changes.nTexts === 1 ? 'testo' : 'testi'}`,
-                  changes.removed.length && `${changes.removed.length} ${changes.removed.length === 1 ? 'tolto' : 'tolti'}`,
+                  changes.removed.length &&
+                    `${changes.removed.length} ${changes.removed.length === 1 ? 'tolto' : 'tolti'}`,
                 ]
                   .filter(Boolean)
                   .join(' · ')}
               </p>
               {changes.removed.length > 0 && (
                 <p className="muted chg-rm">
-                  Tolti (non compaiono nel PDF): {changes.removed.map((x) => x[0]).slice(0, 6).join(', ')}
+                  Tolti (non compaiono nel PDF):{' '}
+                  {changes.removed
+                    .map((x) => x[0])
+                    .slice(0, 6)
+                    .join(', ')}
                   {changes.removed.length > 6 ? '…' : ''}
                 </p>
               )}

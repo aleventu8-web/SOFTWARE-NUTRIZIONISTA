@@ -82,7 +82,9 @@ export const TOUR_CSS = `
 .tour-foot{display:flex;align-items:center;gap:8px}
 .tour-foot .sp{flex:1}
 `;
-export const APP_CSS = TOUR_CSS + `
+export const APP_CSS =
+  TOUR_CSS +
+  `
 :root{
   --bg:#f4f6f8;--card:#fff;--ink:#18222d;--mut:#5b6a79;--line:#dbe2e9;--line2:#edf1f5;
   --pri:#0f766e;--pri-d:#0b5c56;--pri-l:#e3f4f2;

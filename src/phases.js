@@ -53,7 +53,8 @@ export function addMonths(iso, n) {
 // giorno in cui comincia la scheda successiva
 export const afterDur = (iso, d) => (d.u === 'm' ? addMonths(iso, d.n) : addDays(iso, d.n * 7));
 const MESI = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
-export const fmtDay = (iso, year = true) => (isIso(iso) ? `${+iso.slice(8, 10)} ${MESI[+iso.slice(5, 7) - 1]}${year ? ' ' + iso.slice(0, 4) : ''}` : '');
+export const fmtDay = (iso, year = true) =>
+  isIso(iso) ? `${+iso.slice(8, 10)} ${MESI[+iso.slice(5, 7) - 1]}${year ? ' ' + iso.slice(0, 4) : ''}` : '';
 // «1 dic 2026 – 25 gen 2027», senza ripetere l'anno se è lo stesso
 export function fmtSpan(a, b) {
   if (!isIso(a) || !isIso(b)) return '';
@@ -65,7 +66,8 @@ export const startOf = (plan) => (plan && isIso(plan.start) ? plan.start : plan 
 // programma «settimana per settimana»: ogni scheda è una settimana
 export const isWeekly = (params) => !!params && params.split === 'settimane';
 // come si chiama una scheda in generale: «scheda» o «settimana» (per i testi dell'interfaccia)
-export const phaseWord = (params, plural = false) => (isWeekly(params) ? (plural ? 'settimane' : 'settimana') : plural ? 'schede' : 'scheda');
+export const phaseWord = (params, plural = false) =>
+  isWeekly(params) ? (plural ? 'settimane' : 'settimana') : plural ? 'schede' : 'scheda';
 
 // ---------- una scheda ----------
 // { w, name, label, short, dur, own (durata scritta per questa scheda), deload, n }
@@ -78,10 +80,14 @@ export function phaseOf(plan, w) {
   const def = weekly ? { n: 1, u: 'w' } : deload ? normDur(p.deloadDur, DEF_DELOAD_DUR) : normDur(p.dur, DEF_DUR);
   const dur = own.dur && !weekly ? normDur(own.dur, def) : def;
   return {
-    w, deload, n: deload ? null : Number(w), name,
+    w,
+    deload,
+    n: deload ? null : Number(w),
+    name,
     label: name || (deload ? 'Scarico' : `${weekly ? 'Settimana' : 'Scheda'} ${w}`),
     short: deload ? 'Scarico' : `S${w}`,
-    dur, own: !!own.dur && !weekly,
+    dur,
+    own: !!own.dur && !weekly,
   };
 }
 
@@ -115,9 +121,20 @@ export function programSummary(plan) {
   const weekly = isWeekly(plan && plan.params);
   const bits = weekly
     ? [`${n === 1 ? '1 settimana' : n + ' settimane'}${dl ? ' + scarico' : ''}`]
-    : [`${n === 1 ? '1 scheda' : n + ' schede'}${dl ? ' + scarico' : ''}`, `${allW ? '' : 'circa '}${weeks === 1 ? '1 settimana' : weeks + ' settimane'}`];
+    : [
+        `${n === 1 ? '1 scheda' : n + ' schede'}${dl ? ' + scarico' : ''}`,
+        `${allW ? '' : 'circa '}${weeks === 1 ? '1 settimana' : weeks + ' settimane'}`,
+      ];
   if (first && first.start) bits.push(fmtSpan(first.start, last.end));
-  return { n, deload: dl, weeks, start: first ? first.start : '', end: last ? last.end : '', text: bits.join(' · '), list };
+  return {
+    n,
+    deload: dl,
+    weeks,
+    start: first ? first.start : '',
+    end: last ? last.end : '',
+    text: bits.join(' · '),
+    list,
+  };
 }
 
 // la scheda in corso in un giorno (per «in corso» nell'elenco), '' se il programma non è cominciato o è finito
@@ -131,7 +148,14 @@ export function phaseAt(plan, today) {
 export function phaseFileSuffix(plan, w) {
   if (!w || w === 'all') return '';
   const ph = phaseOf(plan, w);
-  return ' - ' + ph.label.toUpperCase().replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  return (
+    ' - ' +
+    ph.label
+      .toUpperCase()
+      .replace(/[\\/:*?"<>|]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+  );
 }
 
 // ---------- settimane dentro una scheda (per il registro carichi) ----------
@@ -148,7 +172,9 @@ export const logKeyParts = (key) => {
 export function setPhase(p, w, patch) {
   const cur = { ...((p.phases && p.phases[w]) || {}) };
   if ('name' in patch) {
-    const nm = String(patch.name || '').trim().slice(0, 60);
+    const nm = String(patch.name || '')
+      .trim()
+      .slice(0, 60);
     if (nm) cur.name = nm;
     else delete cur.name;
   }
@@ -183,10 +209,20 @@ export function removeLastPhase(p) {
     if (o.over) delete o.over[w];
     if (o.weekNote) delete o.weekNote[w];
   };
-  for (const s of p.sessions || []) for (const b of s.blocks || []) { strip(b); if (b.items) b.items.forEach(strip); }
+  for (const s of p.sessions || [])
+    for (const b of s.blocks || []) {
+      strip(b);
+      if (b.items) b.items.forEach(strip);
+    }
   if (p.weekNotes) delete p.weekNotes[w];
-  if (p.phases) { delete p.phases[w]; if (!Object.keys(p.phases).length) delete p.phases; }
-  if (p.sent) { delete p.sent[w]; if (!Object.keys(p.sent).length) delete p.sent; }
+  if (p.phases) {
+    delete p.phases[w];
+    if (!Object.keys(p.phases).length) delete p.phases;
+  }
+  if (p.sent) {
+    delete p.sent[w];
+    if (!Object.keys(p.sent).length) delete p.sent;
+  }
   if (p.base && p.base.w) delete p.base.w[w];
   if (p.log && p.log.s) for (const k of Object.keys(p.log.s)) if (logKeyParts(k).w === w) delete p.log.s[k];
   p.params = { ...p.params, weeks: n - 1, spec: (p.params.spec || []).filter((r) => r.week !== n) };
@@ -230,7 +266,10 @@ export function progressOf(plan, today) {
   const next = i >= 0 && i < keys.length - 1 ? keys[i + 1] : '';
   const lab = (w) => phaseInText(phaseOf(plan, w));
   let text = '';
-  if (cur) text = `${lab(cur).charAt(0).toUpperCase()}${lab(cur).slice(1)} inviata il ${fmtDay(sent[cur])}` + (next ? ` · prossima: ${lab(next)}` : ' · programma completato');
+  if (cur)
+    text =
+      `${lab(cur).charAt(0).toUpperCase()}${lab(cur).slice(1)} inviata il ${fmtDay(sent[cur])}` +
+      (next ? ` · prossima: ${lab(next)}` : ' · programma completato');
   return { last: cur, current: base, next, done: !!cur && !next, text, sent };
 }
 

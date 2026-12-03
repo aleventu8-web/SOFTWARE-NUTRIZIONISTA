@@ -9,7 +9,13 @@ import { pdfRows } from '../pdftext.js';
 import { readDietPdf, draftStats, cleanDraft } from '../importpdf.js';
 import { makeDB, uid } from '../engine.js';
 
-const KIND = { alts: 'Opzioni a scelta', meal: 'Pasto', exchange: 'Scegli una (gruppo di scambio)', foods: 'Elenco di alimenti', text: 'Testo' };
+const KIND = {
+  alts: 'Opzioni a scelta',
+  meal: 'Pasto',
+  exchange: 'Scegli una (gruppo di scambio)',
+  foods: 'Elenco di alimenti',
+  text: 'Testo',
+};
 const TEXT_KIND = { h2: 'Titolo di sezione', p: 'Testo', note: 'Nota' };
 const MARK = { ok: '', check: 'da controllare', none: 'alimento non trovato' };
 
@@ -53,7 +59,13 @@ function Tools({ list, i, onChange }) {
       <button type="button" className="icon-btn" title="Sposta su" disabled={!i} onClick={() => mv(-1)}>
         <Ic n="up" s={14} />
       </button>
-      <button type="button" className="icon-btn" title="Sposta giù" disabled={i === list.length - 1} onClick={() => mv(1)}>
+      <button
+        type="button"
+        className="icon-btn"
+        title="Sposta giù"
+        disabled={i === list.length - 1}
+        onClick={() => mv(1)}
+      >
         <Ic n="down" s={14} />
       </button>
       <button
@@ -117,7 +129,8 @@ function RowEd({ r, rows, i, db, onChange }) {
             r.match = 'ok';
             delete r.free;
             delete r.label;
-            if (r.unit !== 'g' && !(f.units || []).some((u) => u.name === r.unit)) r.unit = (f.units || [])[0] ? f.units[0].name : 'g';
+            if (r.unit !== 'g' && !(f.units || []).some((u) => u.name === r.unit))
+              r.unit = (f.units || [])[0] ? f.units[0].name : 'g';
             onChange();
           }}
           onFree={(t) => {
@@ -129,7 +142,11 @@ function RowEd({ r, rows, i, db, onChange }) {
         />
         {st !== 'ok' && (
           <small className="ip-src">
-            {r.why || (st === 'none' ? 'Non trovato: cerca l’alimento giusto, oppure resta come testo.' : 'Controlla l’alimento.')} Nel PDF: «{r.src}»
+            {r.why ||
+              (st === 'none'
+                ? 'Non trovato: cerca l’alimento giusto, oppure resta come testo.'
+                : 'Controlla l’alimento.')}{' '}
+            Nel PDF: «{r.src}»
           </small>
         )}
       </div>
@@ -346,20 +363,41 @@ export function ImportPdfDialog({ foods, protocols, patientName, onClose, onCrea
       {!draft ? (
         <div className="imp-pick" data-ip-pick>
           <p>
-            Scegli il PDF di una dieta{patientName ? <> di <b>{patientName}</b></> : null}. Leggo solo i pasti a blocchi (colazioni e le
-            loro opzioni, spuntini, pranzo, cena, gruppi «scegli una», condimenti) con alimenti e grammi; la parte generale e le note
-            finali le prendi da un protocollo. Prima di creare il piano vedi la bozza e la correggi.
+            Scegli il PDF di una dieta
+            {patientName ? (
+              <>
+                {' '}
+                di <b>{patientName}</b>
+              </>
+            ) : null}
+            . Leggo solo i pasti a blocchi (colazioni e le loro opzioni, spuntini, pranzo, cena, gruppi «scegli una»,
+            condimenti) con alimenti e grammi; la parte generale e le note finali le prendi da un protocollo. Prima di
+            creare il piano vedi la bozza e la correggi.
           </p>
-          <button type="button" className="imp-drop" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>
+          <button
+            type="button"
+            className="imp-drop"
+            onClick={() => fileRef.current && fileRef.current.click()}
+            disabled={busy}
+          >
             <Ic n="upload" s={18} /> {busy ? 'Leggo il PDF…' : 'Scegli il PDF…'}
           </button>
-          <input ref={fileRef} type="file" accept=".pdf,application/pdf" hidden data-ip-file onChange={(e) => pick(e.target.files[0])} />
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".pdf,application/pdf"
+            hidden
+            data-ip-file
+            onChange={(e) => pick(e.target.files[0])}
+          />
           {err && (
             <p className="imp-err" data-ip-err>
               {err}
             </p>
           )}
-          <p className="muted small">Il file non esce dal computer: si legge qui nel browser. I PDF scansionati (foto) non si leggono.</p>
+          <p className="muted small">
+            Il file non esce dal computer: si legge qui nel browser. I PDF scansionati (foto) non si leggono.
+          </p>
         </div>
       ) : (
         <div className="ip" data-ip-draft>
@@ -378,16 +416,19 @@ export function ImportPdfDialog({ foods, protocols, patientName, onClose, onCrea
               </span>
             )}
             {!st.check && !st.none && <span className="imp-n ok">tutti riconosciuti</span>}
-            <span className="muted">Parte generale e note del PDF saltate: vengono dal protocollo che scegli in fondo.</span>
+            <span className="muted">
+              Parte generale e note del PDF saltate: vengono dal protocollo che scegli in fondo.
+            </span>
           </div>
           {other && (
             <p className="callout warn" data-ip-other>
-              <Ic n="warn" s={14} /> Nel PDF c’è scritto «{draft.who}», ma il piano va nella cartella di {patientName}: controlla di aver scelto il file giusto.
+              <Ic n="warn" s={14} /> Nel PDF c’è scritto «{draft.who}», ma il piano va nella cartella di {patientName}:
+              controlla di aver scelto il file giusto.
             </p>
           )}
           <p className="muted small">
-            Tutto qui si può cambiare: titoli, tipo di blocco, alimento (scrivi per cercarlo), grammi, unità; frecce per spostare, cestino
-            per togliere. In giallo gli alimenti da controllare, in rosso quelli non trovati.
+            Tutto qui si può cambiare: titoli, tipo di blocco, alimento (scrivi per cercarlo), grammi, unità; frecce per
+            spostare, cestino per togliere. In giallo gli alimenti da controllare, in rosso quelli non trovati.
           </p>
           <BlockList list={draft.plan} db={db} onChange={changed} />
         </div>

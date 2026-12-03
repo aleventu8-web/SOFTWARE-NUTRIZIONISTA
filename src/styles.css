@@ -3526,7 +3526,6 @@ th:hover > .wk-mini,
   }
 }
 
-
 /* ================= Stile allineato alle schede di allenamento ================= */
 /* Stessa tavolozza, stessi raggi e stesse ombre della parte «Schede di allenamento»; sempre chiaro (niente tema scuro). */
 :root {
@@ -4026,8 +4025,13 @@ input[readonly] {
   color: var(--muted);
   font-size: 12px;
 }
-.cons-banner .cb-lab { font-weight: 600; color: var(--warn); }
-.cons-banner .cb-lab.alto { color: var(--bad); }
+.cons-banner .cb-lab {
+  font-weight: 600;
+  color: var(--warn);
+}
+.cons-banner .cb-lab.alto {
+  color: var(--bad);
+}
 .cons-banner .cb-act {
   display: flex;
   gap: 8px;
@@ -4335,15 +4339,24 @@ input[readonly] {
   color: inherit;
   display: block;
 }
-.food-in textarea.fit:hover { background: var(--surface); border-color: var(--line); }
+.food-in textarea.fit:hover {
+  background: var(--surface);
+  border-color: var(--line);
+}
 .food-in textarea.fit:focus {
   background: var(--surface);
   border-color: var(--focus);
   outline: 0;
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--focus) 30%, transparent);
 }
-.food-in.unlinked textarea.fit { color: var(--warn); font-style: italic; }
-.food-in.is-free textarea.fit { font-style: italic; color: var(--muted); }
+.food-in.unlinked textarea.fit {
+  color: var(--warn);
+  font-style: italic;
+}
+.food-in.is-free textarea.fit {
+  font-style: italic;
+  color: var(--muted);
+}
 .wk-name textarea.fit {
   width: 100%;
   min-height: 34px;
@@ -4361,7 +4374,9 @@ input[readonly] {
 .wk-name.unlinked textarea.fit {
   border-color: color-mix(in srgb, var(--warn) 55%, var(--line));
 }
-.wdb-lk .wk-name textarea.fit { min-height: 32px; }
+.wdb-lk .wk-name textarea.fit {
+  min-height: 32px;
+}
 
 /* note importanti del piano (solo professionista; nel PDF solo se attivate) */
 .imp-card {
@@ -4581,10 +4596,18 @@ input[readonly] {
 }
 
 /* alternative: «Tra le opzioni… Rendi simili» e «Nel totale conta» sono ravvicinati */
-.ex-spread { padding: 3px 7px 0; }
-.ex-ctl.tight { padding: 0 7px 4px; }
-.b-alts > .block-body > .t-intro { margin-top: 2px; }
-.ex-spread { margin: 2px 0 0; }
+.ex-spread {
+  padding: 3px 7px 0;
+}
+.ex-ctl.tight {
+  padding: 0 7px 4px;
+}
+.b-alts > .block-body > .t-intro {
+  margin-top: 2px;
+}
+.ex-spread {
+  margin: 2px 0 0;
+}
 
 /* porzioni a occhio: colonna accanto alla quantità, scelta nel riepilogo e legenda per il paziente */
 .rows.eye-on .rows-head,
@@ -5289,7 +5312,8 @@ input[readonly] {
   display: block;
   height: 3pt;
   margin: 8pt 0 12pt;
-  background: linear-gradient(#e3e8e5, #e3e8e5) 56pt 1.2pt / calc(100% - 56pt) 0.6pt no-repeat,
+  background:
+    linear-gradient(#e3e8e5, #e3e8e5) 56pt 1.2pt / calc(100% - 56pt) 0.6pt no-repeat,
     linear-gradient(#0f766e, #0f766e) 0 0 / 56pt 3pt no-repeat;
 }
 .paper.pdfish .p-legend {

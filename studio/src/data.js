@@ -6,7 +6,20 @@ import { mergeMeas } from '../../src/track.js';
 import { normAnam } from '../../src/constraints.js';
 import { normFatt, FATT_KEY } from './fatturato.js';
 import {
-  normName, clean, joinName, smartCase, uid, readJSON, writeJSON, lsRaw, lsRawSet, lsDel, isEmptyRaw, sigStr, tsOf, todayStamp,
+  normName,
+  clean,
+  joinName,
+  smartCase,
+  uid,
+  readJSON,
+  writeJSON,
+  lsRaw,
+  lsRawSet,
+  lsDel,
+  isEmptyRaw,
+  sigStr,
+  tsOf,
+  todayStamp,
 } from './util.js';
 
 // ---- quali dati sono di cosa ----
@@ -24,7 +37,16 @@ export const LIB_KEYS = [
 // DATI: pazienti e dati personali. Restano solo sul dispositivo e nei file di copia: mai nel programma.
 // Sono personali anche le note precompilate e le alternative pronte: lavoro del professionista, non del programma (passando il programma a un'altra persona non restano).
 // Personale anche il fatturato (incassi, spese, impostazioni fiscali): solo dispositivo e copie protette, mai nel programma.
-export const DATA_KEYS = ['studio.prac.v1', 'studio.patients.v1', 'sd.pat.v1', 'schede.v1.plans', 'sd.notes.v1', 'sd.alts.v1', FATT_KEY, TRASH_KEY];
+export const DATA_KEYS = [
+  'studio.prac.v1',
+  'studio.patients.v1',
+  'sd.pat.v1',
+  'schede.v1.plans',
+  'sd.notes.v1',
+  'sd.alts.v1',
+  FATT_KEY,
+  TRASH_KEY,
+];
 // Profilo professionale: sta nei dati (file di copia) e, come impostazione, anche con la libreria nello spazio privato dell'utente
 export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
 
@@ -63,7 +85,23 @@ export function splitName(full) {
 // ---- profilo professionale ----
 // name, title, studio, contact: intestazione dei PDF (le leggono anche dieta e allenamento); albo: iscrizione all'albo, nei PDF se pdfAlbo;
 // piva, pec: solo per il professionista; studios: gli studi (sedi) in cui lavora, scelti nell'anamnesi di ogni paziente; online: visite a distanza
-export const emptyPrac = () => ({ name: '', title: '', studio: '', contact: '', albo: '', pdfAlbo: true, piva: '', pec: '', studios: [], online: true, mailSubj: '', mailBody: '', mailFrom: '', mailCopy: true, mailTpl: {} });
+export const emptyPrac = () => ({
+  name: '',
+  title: '',
+  studio: '',
+  contact: '',
+  albo: '',
+  pdfAlbo: true,
+  piva: '',
+  pec: '',
+  studios: [],
+  online: true,
+  mailSubj: '',
+  mailBody: '',
+  mailFrom: '',
+  mailCopy: true,
+  mailTpl: {},
+});
 const str60 = (x, n = 60) => clean(x).slice(0, n);
 export const normStudios = (a) => {
   const out = [];
@@ -74,12 +112,21 @@ export const normStudios = (a) => {
     const k = normName(name);
     if (!name || seen.has(k)) continue;
     seen.add(k);
-    out.push({ id: typeof x.id === 'string' && x.id ? x.id : uid('st'), name, addr: str60(x.addr, 120), city: str60(x.city), note: str60(x.note, 160) });
+    out.push({
+      id: typeof x.id === 'string' && x.id ? x.id : uid('st'),
+      name,
+      addr: str60(x.addr, 120),
+      city: str60(x.city),
+      note: str60(x.note, 160),
+    });
   }
   return out.slice(0, 20);
 };
 // bozze dell'email ai pazienti, una per tipo di documento: diet (diete), train (schede di allenamento), altro (anamnesi, relazione…)
-const txt2k = (x, n) => String(x || '').replace(/\r\n?/g, '\n').slice(0, n);
+const txt2k = (x, n) =>
+  String(x || '')
+    .replace(/\r\n?/g, '\n')
+    .slice(0, n);
 export const normMailTpl = (t) => {
   const out = {};
   for (const k of ['diet', 'train', 'altro']) {
@@ -91,15 +138,35 @@ export const normMailTpl = (t) => {
 export const readPrac = () => {
   const p = readJSON(K.prac, null);
   if (!p || typeof p !== 'object') return null;
-  return { ...emptyPrac(), ...p, studios: normStudios(p.studios), pdfAlbo: p.pdfAlbo !== false, online: p.online !== false, mailCopy: p.mailCopy !== false, mailTpl: normMailTpl(p.mailTpl) };
+  return {
+    ...emptyPrac(),
+    ...p,
+    studios: normStudios(p.studios),
+    pdfAlbo: p.pdfAlbo !== false,
+    online: p.online !== false,
+    mailCopy: p.mailCopy !== false,
+    mailTpl: normMailTpl(p.mailTpl),
+  };
 };
 export const writePrac = (p) =>
   writeJSON(K.prac, {
-    name: clean(p.name), title: clean(p.title), studio: clean(p.studio), contact: clean(p.contact),
-    albo: str60(p.albo, 120), pdfAlbo: p.pdfAlbo !== false, piva: str60(p.piva, 20), pec: str60(p.pec, 80),
-    studios: normStudios(p.studios), online: p.online !== false,
-    mailSubj: str60(p.mailSubj, 160), mailBody: String(p.mailBody || '').replace(/\r\n?/g, '\n').slice(0, 2000),
-    mailFrom: str60(p.mailFrom, 120), mailCopy: p.mailCopy !== false, mailTpl: normMailTpl(p.mailTpl),
+    name: clean(p.name),
+    title: clean(p.title),
+    studio: clean(p.studio),
+    contact: clean(p.contact),
+    albo: str60(p.albo, 120),
+    pdfAlbo: p.pdfAlbo !== false,
+    piva: str60(p.piva, 20),
+    pec: str60(p.pec, 80),
+    studios: normStudios(p.studios),
+    online: p.online !== false,
+    mailSubj: str60(p.mailSubj, 160),
+    mailBody: String(p.mailBody || '')
+      .replace(/\r\n?/g, '\n')
+      .slice(0, 2000),
+    mailFrom: str60(p.mailFrom, 120),
+    mailCopy: p.mailCopy !== false,
+    mailTpl: normMailTpl(p.mailTpl),
   });
 // intestazione vecchia della parte dieta (se c'è già il nome scritto dall'utente, lo propone al primo avvio)
 export const legacyPrac = () => {
@@ -131,7 +198,13 @@ export function reconcile() {
     const k = keyOf(joinName(surname, first));
     if (!k || seen.has(k)) return;
     seen.add(k);
-    out.push({ id: uid('pz'), surname: smartCase(surname), first: smartCase(first), createdAt: ts || Date.now(), updatedAt: ts || Date.now() });
+    out.push({
+      id: uid('pz'),
+      surname: smartCase(surname),
+      first: smartCase(first),
+      createdAt: ts || Date.now(),
+      updatedAt: ts || Date.now(),
+    });
     changed = true;
   };
   train.forEach((pl) => add(pl.client.surname, pl.client.name, tsOf(pl.date)));
@@ -163,8 +236,15 @@ export function deriveList() {
       const dLast = dPlans[0] ? tsOf(dPlans[0].date) || dPlans[0].savedAt || 0 : 0;
       const tLast = tPlans[0] ? tsOf(tPlans[0].date) : 0;
       return {
-        ...p, key, full: fullName(p), pz, dPlans, tPlans,
-        dLast, tLast, last: Math.max(dLast, tLast, 0),
+        ...p,
+        key,
+        full: fullName(p),
+        pz,
+        dPlans,
+        tPlans,
+        dLast,
+        tLast,
+        last: Math.max(dLast, tLast, 0),
       };
     })
     .sort((a, b) => (b.last || b.updatedAt || 0) - (a.last || a.updatedAt || 0) || a.full.localeCompare(b.full, 'it'));
@@ -200,14 +280,25 @@ export function createPatient({ surname, first, contact = '', notes = '' }) {
   const ex = reg.find((p) => keyOf(fullName(p)) === key);
   if (ex) return { ok: true, id: ex.id, existed: true };
   const now = Date.now();
-  const p = { id: uid('pz'), surname: smartCase(surname), first: smartCase(first), contact: clean(contact), notes, createdAt: now, updatedAt: now };
+  const p = {
+    id: uid('pz'),
+    surname: smartCase(surname),
+    first: smartCase(first),
+    contact: clean(contact),
+    notes,
+    createdAt: now,
+    updatedAt: now,
+  };
   writeJSON(K.pats, [p, ...reg]);
   return { ok: true, id: p.id, existed: false };
 }
 
 export function updatePatientFields(id, patch) {
   const { reg } = readAll();
-  writeJSON(K.pats, reg.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p)));
+  writeJSON(
+    K.pats,
+    reg.map((p) => (p.id === id ? { ...p, ...patch, updatedAt: Date.now() } : p)),
+  );
 }
 
 // Marketing: studio, «come ci ha trovato», chi l'ha consigliato, consenso alle comunicazioni promozionali.
@@ -234,20 +325,30 @@ export function setMail(id, anamPatch, mailPatch) {
   const patch = {};
   if (anamPatch) {
     const a = normAnam(p.anam);
-    const c1 = Object.fromEntries(Object.entries(anamPatch).filter(([k]) => MAIL_FIELDS.includes(k)).map(([k, v]) => [k, clean(v).slice(0, 80)]));
+    const c1 = Object.fromEntries(
+      Object.entries(anamPatch)
+        .filter(([k]) => MAIL_FIELDS.includes(k))
+        .map(([k, v]) => [k, clean(v).slice(0, 80)]),
+    );
     patch.anam = normAnam({ ...a, ...c1, mktAt: Date.now() });
   }
   if (mailPatch) {
     const m = readMail(p);
     const next = { ...m, ...mailPatch };
-    patch.mail = { pass: String(next.pass || '').slice(0, 40), log: (Array.isArray(next.log) ? next.log : []).slice(-200) };
+    patch.mail = {
+      pass: String(next.pass || '').slice(0, 40),
+      log: (Array.isArray(next.log) ? next.log : []).slice(-200),
+    };
   }
   updatePatientFields(id, patch);
   return true;
 }
 export const readMail = (p) => {
   const m = p && p.mail && typeof p.mail === 'object' ? p.mail : {};
-  return { pass: typeof m.pass === 'string' ? m.pass : '', log: Array.isArray(m.log) ? m.log.filter((x) => x && typeof x === 'object') : [] };
+  return {
+    pass: typeof m.pass === 'string' ? m.pass : '',
+    log: Array.isArray(m.log) ? m.log.filter((x) => x && typeof x === 'object') : [],
+  };
 };
 
 // studio rinominato nel Profilo: si aggiorna in tutte le anamnesi che lo usavano (e nell'elenco delle voci scritte a mano)
@@ -265,7 +366,8 @@ export function renameStudio(from, to) {
   });
   if (n) writeJSON(K.pats, out);
   const c = readJSON(K.custom, null);
-  if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0)) writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
+  if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0))
+    writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
   return n;
 }
 // voce sbagliata fra gli studi trovati nelle anamnesi (es. un testo finito per errore nel campo «Studio»): si toglie da tutte
@@ -283,13 +385,17 @@ export function dropFoundStudio(name) {
   });
   if (n) writeJSON(K.pats, out);
   const c = readJSON(K.custom, null);
-  if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0)) writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
+  if (c && Array.isArray(c.studios) && c.studios.some((x) => normName(x) === a0))
+    writeJSON(K.custom, { ...c, studios: c.studios.filter((x) => normName(x) !== a0) });
   return n;
 }
 // voci scritte a mano nell'anamnesi (studi di prima del Profilo, «come ci ha trovato» aggiunti da te)
 export const readCustom = () => {
   const o = readJSON(K.custom, {}) || {};
-  return { studios: Array.isArray(o.studios) ? o.studios.filter((x) => typeof x === 'string') : [], sources: Array.isArray(o.sources) ? o.sources.filter((x) => typeof x === 'string') : [] };
+  return {
+    studios: Array.isArray(o.studios) ? o.studios.filter((x) => typeof x === 'string') : [],
+    sources: Array.isArray(o.sources) ? o.sources.filter((x) => typeof x === 'string') : [],
+  };
 };
 
 // ---- fatturato (dati personali del professionista) ----
@@ -307,15 +413,35 @@ export function renamePatient(id, { surname, first }) {
   const newKey = keyOf(newFull);
   if (!newKey) return { ok: false, reason: 'empty' };
   const oldKey = keyOf(fullName(p));
-  if (newKey !== oldKey && reg.some((x) => x.id !== id && keyOf(fullName(x)) === newKey)) return { ok: false, reason: 'exists' };
-  writeJSON(K.pats, reg.map((x) => (x.id === id ? { ...x, surname: sn, first: fn, updatedAt: Date.now() } : x)));
+  if (newKey !== oldKey && reg.some((x) => x.id !== id && keyOf(fullName(x)) === newKey))
+    return { ok: false, reason: 'exists' };
+  writeJSON(
+    K.pats,
+    reg.map((x) => (x.id === id ? { ...x, surname: sn, first: fn, updatedAt: Date.now() } : x)),
+  );
   if (diet.some((pz) => keyOf(pz.name) === oldKey))
-    writeJSON(K.diet, diet.map((pz) =>
-      keyOf(pz.name) === oldKey
-        ? { ...pz, name: newFull, plans: pz.plans.map((pl) => ({ ...pl, doc: pl.doc ? { ...pl.doc, patient: { ...(pl.doc.patient || {}), name: newFull } } : pl.doc })) }
-        : pz));
+    writeJSON(
+      K.diet,
+      diet.map((pz) =>
+        keyOf(pz.name) === oldKey
+          ? {
+              ...pz,
+              name: newFull,
+              plans: pz.plans.map((pl) => ({
+                ...pl,
+                doc: pl.doc ? { ...pl.doc, patient: { ...(pl.doc.patient || {}), name: newFull } } : pl.doc,
+              })),
+            }
+          : pz,
+      ),
+    );
   if (train.some((pl) => keyOf(trainName(pl)) === oldKey))
-    writeJSON(K.train, train.map((pl) => (keyOf(trainName(pl)) === oldKey ? { ...pl, client: { ...pl.client, surname: sn, name: fn } } : pl)));
+    writeJSON(
+      K.train,
+      train.map((pl) =>
+        keyOf(trainName(pl)) === oldKey ? { ...pl, client: { ...pl.client, surname: sn, name: fn } } : pl,
+      ),
+    );
   return { ok: true };
 }
 
@@ -324,9 +450,18 @@ export function deletePatient(id) {
   const p = reg.find((x) => x.id === id);
   if (!p) return;
   const key = keyOf(fullName(p));
-  writeJSON(K.pats, reg.filter((x) => x.id !== id));
-  writeJSON(K.diet, diet.filter((pz) => keyOf(pz.name) !== key));
-  writeJSON(K.train, train.filter((pl) => keyOf(trainName(pl)) !== key));
+  writeJSON(
+    K.pats,
+    reg.filter((x) => x.id !== id),
+  );
+  writeJSON(
+    K.diet,
+    diet.filter((pz) => keyOf(pz.name) !== key),
+  );
+  writeJSON(
+    K.train,
+    train.filter((pl) => keyOf(trainName(pl)) !== key),
+  );
   deleteAllOf(id).catch(() => {}); // foto e PDF del paziente (solo sul dispositivo)
 }
 // eliminare un piano lo sposta nel cestino (src/trash.js): si ripristina entro 15 giorni, poi si cancella da solo
@@ -335,7 +470,10 @@ export function deleteDietPlan(pzId, planId) {
   const pz = diet.find((x) => x.id === pzId);
   const pl = pz && pz.plans.find((x) => x.id === planId);
   if (pl) addToTrash('diet', pl, { id: pz.id, name: pz.name });
-  writeJSON(K.diet, diet.map((x) => (x.id === pzId ? { ...x, plans: x.plans.filter((y) => y.id !== planId) } : x)));
+  writeJSON(
+    K.diet,
+    diet.map((x) => (x.id === pzId ? { ...x, plans: x.plans.filter((y) => y.id !== planId) } : x)),
+  );
 }
 // copia una dieta o una scheda nella cartella di un'altra persona: nasce «in sospeso» e senza i dati personali del paziente di partenza
 // (vincoli dell'anamnesi, note importanti, registro dei carichi, confronto in rosso)
@@ -349,32 +487,75 @@ export function copyPlanTo(app, planId, destId) {
     if (!src || !src.doc) return null;
     let pz = diet.find((x) => keyOf(x.name) === keyOf(full));
     const id = uid('d');
-    const { avoid, cond, anamSig, anamVariants, important, showImportant, base, showChanges, sent, copyOfLast, week, ...keep } = src.doc; // eslint-disable-line no-unused-vars
-    const doc = { ...keep, ...(week ? { week } : {}), id, patientId: pz ? pz.id : undefined, patient: { ...(src.doc.patient || {}), name: full } };
+    const {
+      avoid,
+      cond,
+      anamSig,
+      anamVariants,
+      important,
+      showImportant,
+      base,
+      showChanges,
+      sent,
+      copyOfLast,
+      week,
+      ...keep
+    } = src.doc; // eslint-disable-line no-unused-vars
+    const doc = {
+      ...keep,
+      ...(week ? { week } : {}),
+      id,
+      patientId: pz ? pz.id : undefined,
+      patient: { ...(src.doc.patient || {}), name: full },
+    };
     const entry = { ...src, id, savedAt: Date.now(), draft: true, doc };
-    if (!pz) { pz = { id: uid('pz'), name: full, plans: [] }; doc.patientId = pz.id; writeJSON(K.diet, [pz, ...diet]); }
-    writeJSON(K.diet, readAll().diet.map((x) => (x.id === pz.id ? { ...x, plans: [entry, ...x.plans] } : x)));
+    if (!pz) {
+      pz = { id: uid('pz'), name: full, plans: [] };
+      doc.patientId = pz.id;
+      writeJSON(K.diet, [pz, ...diet]);
+    }
+    writeJSON(
+      K.diet,
+      readAll().diet.map((x) => (x.id === pz.id ? { ...x, plans: [entry, ...x.plans] } : x)),
+    );
     return full;
   }
   const src = train.find((x) => x.id === planId);
   if (!src) return null;
   const { important, log, copyOfLast, sent, start, base, ...keep } = src; // eslint-disable-line no-unused-vars
   const { surname, first } = { surname: dest.surname, first: dest.first };
-  writeJSON(K.train, [{ ...keep, id: uid('t'), draft: true, savedAt: Date.now(), client: { ...(src.client || {}), surname, name: first } }, ...train]);
+  writeJSON(K.train, [
+    {
+      ...keep,
+      id: uid('t'),
+      draft: true,
+      savedAt: Date.now(),
+      client: { ...(src.client || {}), surname, name: first },
+    },
+    ...train,
+  ]);
   return full;
 }
 export function deleteTrainPlan(planId) {
   const train = readAll().train;
   const pl = train.find((x) => x.id === planId);
   if (pl) addToTrash('train', pl);
-  writeJSON(K.train, train.filter((x) => x.id !== planId));
+  writeJSON(
+    K.train,
+    train.filter((x) => x.id !== planId),
+  );
 }
 
 // ---- uscita da un piano aperto (studio/src/Uscita.jsx) ----
 // Entrando in dieta o allenamento il guscio tiene il contenuto della chiave dei piani com'era (`raw`): uscendo da un piano
 // «in sospeso» si può tornare a quella versione («Esci senza salvare»). Un piano che allora non c'era si toglie e basta.
 const planList = (app, raw) => {
-  try { const v = JSON.parse(raw == null ? 'null' : raw); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  try {
+    const v = JSON.parse(raw == null ? 'null' : raw);
+    return Array.isArray(v) ? v : [];
+  } catch (e) {
+    return [];
+  }
 };
 export function planRecord(app, planId, raw) {
   const list = planList(app, raw === undefined ? lsRaw(app === 'diet' ? K.diet : K.train) : raw);
@@ -397,7 +578,9 @@ export function restorePlanFrom(app, planId, raw) {
       .map((pz) => {
         if (!pz.plans.some((y) => y.id === planId)) return pz;
         const { who, pzId, ...entry } = before || {}; // eslint-disable-line no-unused-vars
-        const plans = before ? pz.plans.map((y) => (y.id === planId ? entry : y)) : pz.plans.filter((y) => y.id !== planId);
+        const plans = before
+          ? pz.plans.map((y) => (y.id === planId ? entry : y))
+          : pz.plans.filter((y) => y.id !== planId);
         return { ...pz, plans };
       })
       .filter((pz) => pz.plans.length || was.some((x) => x.id === pz.id)); // cartella dieta nata solo per quel piano: si toglie
@@ -417,7 +600,11 @@ export function exportPatientFile(id) {
   const { key, full, pz, dPlans, tPlans, last, dLast, tLast, ...reg } = p; // eslint-disable-line no-unused-vars
   return {
     name: `cartella ${p.full}.json`,
-    text: JSON.stringify({ studio: 1, kind: 'patient', v: 2, savedAt: new Date().toISOString(), patient: reg, diet: pz, train: tPlans }, null, 1),
+    text: JSON.stringify(
+      { studio: 1, kind: 'patient', v: 2, savedAt: new Date().toISOString(), patient: reg, diet: pz, train: tPlans },
+      null,
+      1,
+    ),
   };
 }
 
@@ -444,23 +631,30 @@ const anamAt = (x) => Math.max(Number(x && x.updated) || 0, Number(x && x.mktAt)
 const newerAnam = (a, b) => (a && b ? (anamAt(b) > anamAt(a) ? b : a) : a || b);
 export function mergeReg(cur, inc) {
   const out = [...cur];
-  inc.filter((p) => p && p.id && (p.surname || p.first)).forEach((p) => {
-    const i = out.findIndex((x) => x.id === p.id || keyOf(fullName(x)) === keyOf(fullName(p)));
-    if (i < 0) out.push(p);
-    else {
-      const merged = { ...p, ...Object.fromEntries(Object.entries(out[i]).filter(([, v]) => v !== '' && v != null)) };
-      const an = newerAnam(out[i].anam, p.anam);
-      if (an) merged.anam = an;
-      const me = mergeMeas(out[i].meas, p.meas); // controlli: le righe si sommano, per ogni riga vince la più recente
-      if (me) merged.meas = me;
-      out[i] = merged;
-    }
-  });
+  inc
+    .filter((p) => p && p.id && (p.surname || p.first))
+    .forEach((p) => {
+      const i = out.findIndex((x) => x.id === p.id || keyOf(fullName(x)) === keyOf(fullName(p)));
+      if (i < 0) out.push(p);
+      else {
+        const merged = { ...p, ...Object.fromEntries(Object.entries(out[i]).filter(([, v]) => v !== '' && v != null)) };
+        const an = newerAnam(out[i].anam, p.anam);
+        if (an) merged.anam = an;
+        const me = mergeMeas(out[i].meas, p.meas); // controlli: le righe si sommano, per ogni riga vince la più recente
+        if (me) merged.meas = me;
+        out[i] = merged;
+      }
+    });
   return out;
 }
 
 // ---- copie di sicurezza ----
-export const KIND_LABEL = { data: 'copia dei pazienti e dei dati personali', library: 'copia della libreria', full: 'copia completa (libreria e pazienti)', patient: 'cartella di un paziente' };
+export const KIND_LABEL = {
+  data: 'copia dei pazienti e dei dati personali',
+  library: 'copia della libreria',
+  full: 'copia completa (libreria e pazienti)',
+  patient: 'cartella di un paziente',
+};
 
 // raccolta delle chiavi in forma di testo; i valori vuoti («[]», «{}») equivalgono a «non c'è»
 export function collect(keys) {
@@ -473,7 +667,13 @@ export function collect(keys) {
 }
 export const sigOfKeys = (keys) => {
   const d = collect(keys);
-  return sigStr(JSON.stringify(Object.keys(d).sort().map((k) => [k, d[k]])));
+  return sigStr(
+    JSON.stringify(
+      Object.keys(d)
+        .sort()
+        .map((k) => [k, d[k]]),
+    ),
+  );
 };
 export function buildBackup(kind) {
   const keys = kind === 'data' ? DATA_KEYS : kind === 'library' ? LIB_KEYS : [...LIB_KEYS, ...DATA_KEYS];
@@ -504,11 +704,18 @@ export function parseAnyFile(text) {
     const kind = j.kind || 'full'; // le copie del vecchio programma unico non avevano il tipo: erano complete
     const keys = Object.keys(j.data).filter((k) => LIB_KEYS.includes(k) || DATA_KEYS.includes(k));
     if (!keys.length) return { type: 'unknown' };
-    return { type: 'backup', kind, savedAt: j.savedAt || '', data: Object.fromEntries(keys.map((k) => [k, String(j.data[k])])) };
+    return {
+      type: 'backup',
+      kind,
+      savedAt: j.savedAt || '',
+      data: Object.fromEntries(keys.map((k) => [k, String(j.data[k])])),
+    };
   }
   if (j && j.studio === 1 && j.kind === 'patient' && j.patient) return { type: 'patient', file: j };
-  if (j && j.app === 'software-dieta' && Array.isArray(j.patients) && j.patients.every(isDietPz)) return { type: 'diet-folders', patients: j.patients };
-  if (j && j.app === 'schede-allenamento' && Array.isArray(j.plans) && j.plans.every(isTrainPlan)) return { type: 'train-folders', plans: j.plans };
+  if (j && j.app === 'software-dieta' && Array.isArray(j.patients) && j.patients.every(isDietPz))
+    return { type: 'diet-folders', patients: j.patients };
+  if (j && j.app === 'schede-allenamento' && Array.isArray(j.plans) && j.plans.every(isTrainPlan))
+    return { type: 'train-folders', plans: j.plans };
   if (Array.isArray(j) && j.length && j.every(isDietPz)) return { type: 'diet-folders', patients: j };
   if (Array.isArray(j) && j.length && j.every(isTrainPlan)) return { type: 'train-folders', plans: j };
   if (j && Array.isArray(j.sessions) && j.params && Array.isArray(j.profiles)) return { type: 'single-plan' };

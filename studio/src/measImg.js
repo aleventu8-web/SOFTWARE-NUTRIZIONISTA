@@ -8,15 +8,26 @@ function embeddedFonts() {
   try {
     for (const sheet of Array.from(document.styleSheets)) {
       let rules;
-      try { rules = sheet.cssRules; } catch (e) { continue; }
+      try {
+        rules = sheet.cssRules;
+      } catch (e) {
+        continue;
+      }
       for (const r of Array.from(rules || [])) {
         if (r.type !== 5) continue; // CSSFontFaceRule
         const fam = r.style.getPropertyValue('font-family') || '';
         const wt = r.style.getPropertyValue('font-weight') || '400';
-        if (/poppins/i.test(fam) && (wt === '400' || wt === '700') && /data:/.test(r.style.getPropertyValue('src') || '')) fontCss += r.cssText + '\n';
+        if (
+          /poppins/i.test(fam) &&
+          (wt === '400' || wt === '700') &&
+          /data:/.test(r.style.getPropertyValue('src') || '')
+        )
+          fontCss += r.cssText + '\n';
       }
     }
-  } catch (e) { fontCss = ''; }
+  } catch (e) {
+    fontCss = '';
+  }
   return fontCss;
 }
 // aggiunge i font all'SVG (subito dopo il tag di apertura)
@@ -42,8 +53,20 @@ export async function svgToPng(svg, scale = 2) {
   const { w, h } = sizeOf(svg);
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(withFonts(svg));
   const img = await loadImage(url);
-  if (img.decode) { try { await img.decode(); } catch (e) { /* si disegna lo stesso */ } }
-  if (document.fonts && document.fonts.ready) { try { await document.fonts.ready; } catch (e) { /* idem */ } }
+  if (img.decode) {
+    try {
+      await img.decode();
+    } catch (e) {
+      /* si disegna lo stesso */
+    }
+  }
+  if (document.fonts && document.fonts.ready) {
+    try {
+      await document.fonts.ready;
+    } catch (e) {
+      /* idem */
+    }
+  }
   const cv = document.createElement('canvas');
   cv.width = Math.round(w * scale);
   cv.height = Math.round(h * scale);

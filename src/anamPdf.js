@@ -16,8 +16,16 @@ function pdfBase(p) {
     pageMargins: [44, 50, 44, 60],
     footer: (cur, total) => ({
       stack: [
-        { canvas: [{ type: 'line', x1: 0, y1: 0, x2: W, y2: 0, lineWidth: 0.5, lineColor: '#e3e8e5' }], margin: [0, 0, 0, 5] },
-        { columns: [{ text: clean([p.name, p.title].filter(Boolean).join(' · ')), style: 'foot', width: '*' }, { text: `Pagina ${cur} di ${total}`, alignment: 'right', style: 'foot', width: '*' }] },
+        {
+          canvas: [{ type: 'line', x1: 0, y1: 0, x2: W, y2: 0, lineWidth: 0.5, lineColor: '#e3e8e5' }],
+          margin: [0, 0, 0, 5],
+        },
+        {
+          columns: [
+            { text: clean([p.name, p.title].filter(Boolean).join(' · ')), style: 'foot', width: '*' },
+            { text: `Pagina ${cur} di ${total}`, alignment: 'right', style: 'foot', width: '*' },
+          ],
+        },
       ],
       margin: [44, 14, 44, 0],
     }),
@@ -36,14 +44,17 @@ function pdfBase(p) {
   };
 }
 
-const dmy = (iso) => (/^(\d{4})-(\d{2})-(\d{2})/.test(iso || '') ? iso.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '');
+const dmy = (iso) =>
+  /^(\d{4})-(\d{2})-(\d{2})/.test(iso || '') ? iso.replace(/^(\d{4})-(\d{2})-(\d{2}).*/, '$3/$2/$1') : '';
 export function buildAnamPdfDef({ prac, name, anam, meas, on } = {}) {
   const p = prac || {};
   const sn = snapshot({ anam, meas, on });
   const secs = anamSections({ a: sn.a, sex: sn.sex, age: sn.age, height: sn.height, kg: sn.kg });
   // esami del sangue: tabella con una colonna per data (al massimo le ultime 6), come nell'anamnesi
   const labMetrics = metricsOfGroup(sn.m, 'lab');
-  const labDates = [...new Set(sn.rows.filter((r) => labMetrics.some((m) => r.v[m.id] != null)).map((r) => r.d))].sort().slice(-6);
+  const labDates = [...new Set(sn.rows.filter((r) => labMetrics.some((m) => r.v[m.id] != null)).map((r) => r.d))]
+    .sort()
+    .slice(-6);
   const labRows = labMetrics.filter((m) => sn.rows.some((r) => labDates.includes(r.d) && r.v[m.id] != null));
   const content = [];
   if (p.name) content.push({ text: clean(p.name).toUpperCase(), style: 'prac' });
@@ -54,8 +65,22 @@ export function buildAnamPdfDef({ prac, name, anam, meas, on } = {}) {
   for (const sc of secs) {
     content.push(h2(sc.t));
     content.push({
-      table: { widths: [150, '*'], body: sc.rows.map(([k, v]) => [{ text: clean(k), style: 'lbl' }, { text: clean(v), style: 'td' }]) },
-      layout: { hLineWidth: () => 0.4, hLineColor: () => '#e3e8e5', vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 6, paddingTop: () => 3, paddingBottom: () => 3 },
+      table: {
+        widths: [150, '*'],
+        body: sc.rows.map(([k, v]) => [
+          { text: clean(k), style: 'lbl' },
+          { text: clean(v), style: 'td' },
+        ]),
+      },
+      layout: {
+        hLineWidth: () => 0.4,
+        hLineColor: () => '#e3e8e5',
+        vLineWidth: () => 0,
+        paddingLeft: () => 0,
+        paddingRight: () => 6,
+        paddingTop: () => 3,
+        paddingBottom: () => 3,
+      },
     });
   }
   if (labRows.length) {
@@ -66,7 +91,10 @@ export function buildAnamPdfDef({ prac, name, anam, meas, on } = {}) {
         headerRows: 1,
         widths: ['*', ...labDates.map(() => cw)],
         body: [
-          [{ text: 'Esame', style: 'lbl' }, ...labDates.map((d) => ({ text: dmy(d), style: 'lbl', alignment: 'right' }))],
+          [
+            { text: 'Esame', style: 'lbl' },
+            ...labDates.map((d) => ({ text: dmy(d), style: 'lbl', alignment: 'right' })),
+          ],
           ...labRows.map((m) => [
             { text: clean(m.label) + (m.unit ? '  (' + clean(m.unit) + ')' : ''), style: 'td' },
             ...labDates.map((d) => {
@@ -76,7 +104,15 @@ export function buildAnamPdfDef({ prac, name, anam, meas, on } = {}) {
           ]),
         ],
       },
-      layout: { hLineWidth: () => 0.4, hLineColor: () => '#e3e8e5', vLineWidth: () => 0, paddingLeft: () => 0, paddingRight: () => 6, paddingTop: () => 3, paddingBottom: () => 3 },
+      layout: {
+        hLineWidth: () => 0.4,
+        hLineColor: () => '#e3e8e5',
+        vLineWidth: () => 0,
+        paddingLeft: () => 0,
+        paddingRight: () => 6,
+        paddingTop: () => 3,
+        paddingBottom: () => 3,
+      },
     });
   }
   if (!secs.length && !labRows.length) content.push({ text: 'Nessun dato compilato.', style: 'note' });
@@ -87,6 +123,10 @@ export async function makeAnamPdfBlob(args) {
   const pm = await ensurePdfMake();
   const def = buildAnamPdfDef(args);
   return new Promise((resolve, reject) => {
-    try { pm.createPdf(def).getBlob(resolve); } catch (e) { reject(e); }
+    try {
+      pm.createPdf(def).getBlob(resolve);
+    } catch (e) {
+      reject(e);
+    }
   });
 }

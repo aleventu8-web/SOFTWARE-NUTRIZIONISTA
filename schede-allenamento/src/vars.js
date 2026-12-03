@@ -12,12 +12,18 @@ const round2 = (x) => Math.round(x * 100) / 100;
 // numero all'italiana: 22,5
 export const nf = (x) => String(round2(x)).replace('.', ',');
 const rng = (r) => (r[0] === r[1] ? nf(r[0]) : `${nf(r[0])}${ND}${nf(r[1])}`);
-const nums = (s) => (String(s).replace(/[−—–]/g, '-').match(/\d+(?:[.,]\d+)?/g) || []).map((x) => parseFloat(x.replace(',', '.')));
+const nums = (s) =>
+  (
+    String(s)
+      .replace(/[−—–]/g, '-')
+      .match(/\d+(?:[.,]\d+)?/g) || []
+  ).map((x) => parseFloat(x.replace(',', '.')));
 // intervallo «a–b» (o un numero solo) entro [min, max]; null se non va
 function rangeIn(s, min, max) {
   const m = nums(s);
   if (!m.length) return null;
-  const a = m[0]; const b = m.length > 1 ? m[1] : a;
+  const a = m[0];
+  const b = m.length > 1 ? m[1] : a;
   const r = a <= b ? [a, b] : [b, a];
   return r[0] >= min && r[1] <= max ? r.map(round2) : null;
 }
@@ -47,7 +53,8 @@ export function parseLoad(s, prev) {
 export const fmtLoad = (l) => (!l || !l.v ? '' : l.u === '%' ? `${rng(l.v)}% 1RM` : `${rng(l.v)} kg`);
 // come si scrive nella casella (più corto): «60», «70%»
 export const loadInput = (l) => (!l || !l.v ? '' : l.u === '%' ? `${rng(l.v)}%` : rng(l.v));
-export const fmtStep = (l) => (l && l.step ? `${l.step > 0 ? '+' : '−'}${nf(Math.abs(l.step))}${l.u === '%' ? '%' : ' kg'} a scheda` : '');
+export const fmtStep = (l) =>
+  l && l.step ? `${l.step > 0 ? '+' : '−'}${nf(Math.abs(l.step))}${l.u === '%' ? '%' : ' kg'} a scheda` : '';
 // carico di una scheda: con l'aumento a scheda, la scheda n vale da + aumento × (n − 1); lo scarico tiene il carico dell'ultima scheda
 export function loadAt(l, n) {
   if (!l || !l.v) return null;
@@ -60,7 +67,9 @@ export const kgFromPct = (pct, oneRm) => (oneRm > 0 ? Math.round((pct / 100) * o
 // ---------- tempo esecutivo ----------
 // «3-1-1-0»: secondi di discesa (eccentrica), pausa in basso, salita (concentrica), pausa in alto; X = più veloce possibile
 export function parseTempo(s) {
-  const t = String(s == null ? '' : s).trim().toUpperCase();
+  const t = String(s == null ? '' : s)
+    .trim()
+    .toUpperCase();
   if (!t) return CLEAR;
   const parts = /[-/\s.,:]/.test(t) ? t.split(/[-/\s.,:]+/).filter(Boolean) : t.split('');
   if (parts.length < 3 || parts.length > 4 || !parts.every((p) => /^(\d{1,2}|X)$/.test(p))) return null;
@@ -68,14 +77,30 @@ export function parseTempo(s) {
 }
 export const fmtTempo = (t) => (t ? `Tempo ${t}` : '');
 // secondi di una ripetizione con quel tempo (X conta 1 secondo)
-export const tempoSec = (t) => String(t).split('-').reduce((a, p) => a + (p === 'X' ? 1 : Number(p) || 0), 0);
-export const TEMPO_HELP = 'Tempo esecutivo: secondi di discesa – pausa in basso – salita – pausa in alto (X = più veloce che puoi).';
+export const tempoSec = (t) =>
+  String(t)
+    .split('-')
+    .reduce((a, p) => a + (p === 'X' ? 1 : Number(p) || 0), 0);
+export const TEMPO_HELP =
+  'Tempo esecutivo: secondi di discesa – pausa in basso – salita – pausa in alto (X = più veloce che puoi).';
 
 // ---------- tecniche di intensità ----------
 // { k, n?: quante volte (o ripetizioni per blocco nel cluster), all?: true = in ogni serie (altrimenti solo nell'ultima) }
 export const TECHS = [
-  { k: 'drop', label: 'Drop set', short: 'Drop set', n: { label: 'Riduzioni del carico', min: 1, max: 3, def: 2 }, where: true },
-  { k: 'rp', label: 'Rest-pause', short: 'Rest-pause', n: { label: 'Mini-serie dopo la serie', min: 1, max: 3, def: 2 }, where: true },
+  {
+    k: 'drop',
+    label: 'Drop set',
+    short: 'Drop set',
+    n: { label: 'Riduzioni del carico', min: 1, max: 3, def: 2 },
+    where: true,
+  },
+  {
+    k: 'rp',
+    label: 'Rest-pause',
+    short: 'Rest-pause',
+    n: { label: 'Mini-serie dopo la serie', min: 1, max: 3, def: 2 },
+    where: true,
+  },
   { k: 'pyr', label: 'Piramidale crescente', short: 'Piramidale ↑' },
   { k: 'pyrd', label: 'Piramidale decrescente', short: 'Piramidale ↓' },
   { k: 'cluster', label: 'Cluster', short: 'Cluster', n: { label: 'Ripetizioni per blocco', min: 1, max: 6, def: 3 } },
@@ -103,7 +128,13 @@ export function techTiny(t) {
   const d = t && techDef(t.k);
   if (!d) return '';
   const n = t.n || (d.n ? d.n.def : 1);
-  return { drop: `Drop ×${n}${t.all ? ' (tutte)' : ''}`, rp: `Rest-pause ×${n}${t.all ? ' (tutte)' : ''}`, pyr: 'Piramidale ↑', pyrd: 'Piramidale ↓', cluster: `Cluster da ${n}` }[d.k];
+  return {
+    drop: `Drop ×${n}${t.all ? ' (tutte)' : ''}`,
+    rp: `Rest-pause ×${n}${t.all ? ' (tutte)' : ''}`,
+    pyr: 'Piramidale ↑',
+    pyrd: 'Piramidale ↓',
+    cluster: `Cluster da ${n}`,
+  }[d.k];
 }
 // spiegazione per il paziente
 export function techText(t) {
@@ -112,12 +143,18 @@ export function techText(t) {
   const n = t.n || (d.n ? d.n.def : 1);
   const where = t.all ? 'in ogni serie' : 'nell’ultima serie';
   switch (d.k) {
-    case 'drop': return `Drop set ${where}: finite le ripetizioni togli il 20–30% del carico e continua senza pausa${n > 1 ? ` (${times(n)})` : ''}.`;
-    case 'rp': return `Rest-pause ${where}: finite le ripetizioni riposa 15 secondi e fai altre ripetizioni con lo stesso carico${n > 1 ? ` (${times(n)})` : ''}.`;
-    case 'pyr': return 'Piramidale: parti con più ripetizioni e un carico leggero, poi a ogni serie aumenta il carico e fai meno ripetizioni.';
-    case 'pyrd': return 'Piramidale decrescente: la prima serie è la più pesante, poi a ogni serie riduci il carico e fai più ripetizioni.';
-    case 'cluster': return `Cluster: dividi ogni serie in blocchi da ${n} ripetizioni con 15–20 secondi di pausa tra un blocco e l’altro.`;
-    default: return '';
+    case 'drop':
+      return `Drop set ${where}: finite le ripetizioni togli il 20–30% del carico e continua senza pausa${n > 1 ? ` (${times(n)})` : ''}.`;
+    case 'rp':
+      return `Rest-pause ${where}: finite le ripetizioni riposa 15 secondi e fai altre ripetizioni con lo stesso carico${n > 1 ? ` (${times(n)})` : ''}.`;
+    case 'pyr':
+      return 'Piramidale: parti con più ripetizioni e un carico leggero, poi a ogni serie aumenta il carico e fai meno ripetizioni.';
+    case 'pyrd':
+      return 'Piramidale decrescente: la prima serie è la più pesante, poi a ogni serie riduci il carico e fai più ripetizioni.';
+    case 'cluster':
+      return `Cluster: dividi ogni serie in blocchi da ${n} ripetizioni con 15–20 secondi di pausa tra un blocco e l’altro.`;
+    default:
+      return '';
   }
 }
 // secondi in più che la tecnica aggiunge a una serie (per la durata stimata)
@@ -139,7 +176,10 @@ export function parseWarm(s) {
   return n >= 1 && n <= 5 ? n : null;
 }
 export const warmShort = (n) => (n ? `${n} di riscaldamento` : '');
-export const warmText = (n) => (n ? `Prima ${n === 1 ? 'una serie' : `${n} serie`} di riscaldamento con un carico leggero (non contano nelle serie).` : '');
+export const warmText = (n) =>
+  n
+    ? `Prima ${n === 1 ? 'una serie' : `${n} serie`} di riscaldamento con un carico leggero (non contano nelle serie).`
+    : '';
 
 // ---------- cardio ----------
 export const ZONES = [
@@ -168,7 +208,9 @@ export const fmtSec = (s) => (s < 60 ? `${s}″` : s % 60 ? `${Math.floor(s / 60
 // intervalli: { n: ripetute, on: secondi intensi, off: secondi di recupero }
 export function normHiit(h) {
   if (!h) return null;
-  const n = Math.round(Number(h.n)); const on = Math.round(Number(h.on)); const off = Math.round(Number(h.off) || 0);
+  const n = Math.round(Number(h.n));
+  const on = Math.round(Number(h.on));
+  const off = Math.round(Number(h.off) || 0);
   if (!(n >= 1 && n <= 40 && on >= 5 && on <= 900 && off >= 0 && off <= 900)) return null;
   return { n, on, off };
 }
@@ -180,7 +222,8 @@ export function parseHiit(s) {
   return m.length >= 2 ? normHiit({ n: m[0], on: m[1], off: m[2] || 0 }) : null;
 }
 export const hiitInput = (h) => (h ? `${h.n} × ${h.on}/${h.off}` : '');
-export const fmtHiit = (h) => (h ? `${h.n} × ${fmtSec(h.on)} intenso${h.off ? ` + ${fmtSec(h.off)} recupero` : ''}` : '');
+export const fmtHiit = (h) =>
+  h ? `${h.n} × ${fmtSec(h.on)} intenso${h.off ? ` + ${fmtSec(h.off)} recupero` : ''}` : '';
 export const hiitMin = (h) => (h ? (h.n * (h.on + h.off)) / 60 : 0);
 
 // ---------- righe di testo ----------
@@ -189,15 +232,26 @@ export function cardioLine(r, patient) {
   const z = r.zone ? ZONES[r.zone] : null;
   return [
     z ? (patient ? `${z.short} (${z.text})` : z.short) : '',
-    fmtHr(r.hr), fmtSpeed(r.speed), fmtIncline(r.incline), fmtHiit(r.hiit), r.intensity || '',
-  ].filter(Boolean).join(' · ');
+    fmtHr(r.hr),
+    fmtSpeed(r.speed),
+    fmtIncline(r.incline),
+    fmtHiit(r.hiit),
+    r.intensity || '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
 }
 export function strengthLine(r, patient) {
-  return [fmtTempo(r.tempo), patient ? '' : techShort(r.tech), patient ? '' : (r.warm ? `+${warmShort(r.warm)}` : '')].filter(Boolean).join(' · ');
+  return [fmtTempo(r.tempo), patient ? '' : techShort(r.tech), patient ? '' : r.warm ? `+${warmShort(r.warm)}` : '']
+    .filter(Boolean)
+    .join(' · ');
 }
 // righe per il paziente sotto il nome: dettagli (tempo, cardio) e indicazioni (tecnica, riscaldamento)
 export function patientLines(r) {
-  if (r.cardio) { const c = cardioLine(r, true); return c ? [c] : []; }
+  if (r.cardio) {
+    const c = cardioLine(r, true);
+    return c ? [c] : [];
+  }
   return [fmtTempo(r.tempo), techText(r.tech), warmText(r.warm)].filter(Boolean);
 }
 // firma delle variabili per il rosso delle modifiche: vuota se non ce n'è nessuna (così le schede fatte prima non cambiano)
@@ -208,13 +262,18 @@ export function varSig(r) {
   return parts.some(Boolean) ? parts.join('|') : '';
 }
 // c'è almeno un carico (decide se nel PDF c'è la colonna «Carico»)
-export const rowHasLoad = (r) => (r.kind === 'ex' ? !!r.load : r.kind === 'group' ? r.items.some((it) => !!it.load) : false);
+export const rowHasLoad = (r) =>
+  r.kind === 'ex' ? !!r.load : r.kind === 'group' ? r.items.some((it) => !!it.load) : false;
 // spiegazioni in fondo alla scheda del paziente, solo per quello che compare
 export function legendFor(rows) {
-  let pct = false; let tempo = false;
+  let pct = false;
+  let tempo = false;
   for (const r of rows) {
     const list = r.kind === 'group' ? r.items : r.kind === 'ex' ? [r] : [];
-    for (const x of list) { if (x.load && x.load.u === '%') pct = true; if (x.tempo) tempo = true; }
+    for (const x of list) {
+      if (x.load && x.load.u === '%') pct = true;
+      if (x.tempo) tempo = true;
+    }
   }
   return [
     pct ? '1RM: il carico massimo con cui riesci a fare una sola ripetizione con buona tecnica.' : '',
@@ -224,8 +283,12 @@ export function legendFor(rows) {
 
 // ---------- scheda del paziente (vista Consegna, pagine A4, PDF, pagina stampabile, testo per WhatsApp) ----------
 // righe sotto il nome dell'esercizio; con «Tempo, tecnica e cardio» spento resta solo il testo libero del cardio (come prima)
-export const detailLines = (r, cv) => (cv && cv.showVars === false ? (r.intensity ? [r.intensity] : []) : patientLines(r));
+export const detailLines = (r, cv) =>
+  cv && cv.showVars === false ? (r.intensity ? [r.intensity] : []) : patientLines(r);
 // colonna «Carico»: quando almeno un esercizio ha un carico (o sempre, vuota, per scriverci a mano; o mai)
-export const wantLoadCol = (cv, weeks) => (cv && cv.loadCol === 'always') || (!(cv && cv.loadCol === 'never') && weeks.some((w) => w.sessions.some((s) => s.rows.some(rowHasLoad))));
+export const wantLoadCol = (cv, weeks) =>
+  (cv && cv.loadCol === 'always') ||
+  (!(cv && cv.loadCol === 'never') && weeks.some((w) => w.sessions.some((s) => s.rows.some(rowHasLoad))));
 // spiegazioni in fondo alla scheda (1RM, tempo esecutivo) per le schede scelte
-export const docLegend = (cv, weeks) => (cv && cv.showVars === false ? [] : legendFor(weeks.flatMap((w) => w.sessions.flatMap((s) => s.rows))));
+export const docLegend = (cv, weeks) =>
+  cv && cv.showVars === false ? [] : legendFor(weeks.flatMap((w) => w.sessions.flatMap((s) => s.rows)));

@@ -20,10 +20,22 @@ const rid = () => 'x' + Date.now().toString(36) + Math.random().toString(36).sli
 // ---------- funzioni pure ----------
 // voce del cestino. diet: item = voce del piano in sd.pat.v1 ({id, doc, …}), pz = {id, name} della cartella; train: item = programma
 export function trashEntry(app, item, pz, now = Date.now()) {
-  const who = app === 'diet' ? (pz && pz.name) || (item.doc && item.doc.patient && item.doc.patient.name) || '' : `${(item.client && item.client.surname) || ''} ${(item.client && item.client.name) || ''}`.trim();
+  const who =
+    app === 'diet'
+      ? (pz && pz.name) || (item.doc && item.doc.patient && item.doc.patient.name) || ''
+      : `${(item.client && item.client.surname) || ''} ${(item.client && item.client.name) || ''}`.trim();
   const label = app === 'diet' ? item.label || 'Piano alimentare' : item.protocolName || 'Programma di allenamento';
   const date = app === 'diet' ? item.date || (item.doc && item.doc.date) || '' : item.date || '';
-  return { id: rid(), app, deletedAt: now, who, label, date, pz: app === 'diet' && pz ? { id: pz.id, name: pz.name } : undefined, item };
+  return {
+    id: rid(),
+    app,
+    deletedAt: now,
+    who,
+    label,
+    date,
+    pz: app === 'diet' && pz ? { id: pz.id, name: pz.name } : undefined,
+    item,
+  };
 }
 // giorni che restano prima della cancellazione definitiva (almeno 0)
 export const daysLeft = (e, now = Date.now()) => Math.max(0, Math.ceil((e.deletedAt + TRASH_DAYS * DAY - now) / DAY));
