@@ -241,8 +241,8 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
             </label>
             <div className="sw-row">
               <Switch
-                on={v.mailCopy !== false}
-                onChange={(on) => change({ ...v, mailCopy: on })}
+                on={v.mailBcc === true}
+                onChange={(on) => change({ ...v, mailBcc: on })}
                 label="Copia nascosta a te"
                 id="mail-copy"
               />

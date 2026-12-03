@@ -236,6 +236,8 @@ async function open(withClaude) {
     !((await prac()).mailDrafts || []).length && !(await page.locator(`[data-mail-tpl="${dr.id}"]`).count()),
     'B10. bozza eliminata',
   );
+  ok(!(await page.locator('[data-mail-copy]').isChecked()), 'B11. la copia nascosta a te parte spenta');
+  await page.locator('[data-mail-copy]').check();
   await page.click('[data-mail-tpl="altro"]');
   const pass = (await page.locator('[data-mail-pass]').innerText()).trim();
   ok(/^[A-Za-z2-9]{5}-[A-Za-z2-9]{5}$/.test(pass), 'C. password del paziente proposta (' + pass + ')');
@@ -360,6 +362,7 @@ async function open(withClaude) {
   await page.fill('[data-mail-to]', 'mario.rossi@esempio.it');
   await page.check('[data-mail-check]');
   await page.check('[data-mail-consent]');
+  await page.check('[data-mail-copy]'); // la copia nascosta a te si accende a mano
   await page.screenshot({ path: path.join(out, 'studio-email.png') });
   const pass = (await page.locator('[data-mail-pass]').innerText()).trim();
   await page.evaluate(() => {

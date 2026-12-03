@@ -56,7 +56,7 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   const [pass, setPass] = useState(mail.pass || newDocPassword());
   // mittente: l'email scritta nel Profilo (se manca si chiede qui e si salva nel Profilo)
   const [from, setFrom] = useState(prac.mailFrom || '');
-  const [copyMe, setCopyMe] = useState(prac.mailCopy !== false);
+  const [copyMe, setCopyMe] = useState(prac.mailBcc === true);
   const names0 = { nome: first, professionista: prac.name };
   const fill = (t) => fillTemplate(t, names0);
   // bozze: le tre di serie (diete, schede, altri documenti) e quelle salvate da te; si scelgono, si scrivono e si salvano qui
@@ -168,8 +168,8 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   const persist = (logEntry) => {
     const today = todayStamp();
     const pr = readPrac();
-    if (pr && (pr.mailFrom !== from.trim() || pr.mailCopy !== copyMe))
-      writePrac({ ...pr, mailFrom: from.trim(), mailCopy: copyMe });
+    if (pr && (pr.mailFrom !== from.trim() || pr.mailBcc !== copyMe))
+      writePrac({ ...pr, mailFrom: from.trim(), mailBcc: copyMe });
     const anamPatch = {
       email: to.trim(),
       mailOk: consent ? a.mailOk || today : '',

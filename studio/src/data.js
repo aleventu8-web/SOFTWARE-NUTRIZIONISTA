@@ -53,7 +53,7 @@ export const DATA_KEYS = [
 export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
 
 export const K = {
-  prac: 'studio.prac.v1', // profilo: {name, title, studio, contact, albo, pdfAlbo, piva, pec, studios:[{id,name,addr,city,note,hours,color,cal}], online, mailFrom, mailCopy, mailTpl, mailDrafts, agenda}
+  prac: 'studio.prac.v1', // profilo: {name, title, studio, contact, albo, pdfAlbo, piva, pec, studios:[{id,name,addr,city,note,hours,color,cal}], online, mailFrom, mailBcc, mailTpl, mailDrafts, agenda}
   pats: 'studio.patients.v1', // anagrafica pazienti
   settings: 'studio.settings.v1', // {cloud:boolean}
   setup: 'studio.setup.v1', // avvio iniziale fatto o saltato
@@ -103,7 +103,7 @@ export const emptyPrac = () => ({
   mailSubj: '',
   mailBody: '',
   mailFrom: '',
-  mailCopy: true,
+  mailBcc: false, // copia nascosta a sé: spenta finché non la si accende (3/12/2026; il vecchio `mailCopy` non vale più)
   mailTpl: {},
   mailDrafts: [],
   agenda: normAgendaSet({}),
@@ -164,7 +164,7 @@ export const readPrac = () => {
     studios: normStudios(p.studios),
     pdfAlbo: p.pdfAlbo !== false,
     online: p.online !== false,
-    mailCopy: p.mailCopy !== false,
+    mailBcc: p.mailBcc === true,
     mailTpl: normMailTpl(p.mailTpl),
     mailDrafts: normMailDrafts(p.mailDrafts),
     agenda: normAgendaSet(p.agenda),
@@ -187,7 +187,7 @@ export const writePrac = (p) =>
       .replace(/\r\n?/g, '\n')
       .slice(0, 2000),
     mailFrom: str60(p.mailFrom, 120),
-    mailCopy: p.mailCopy !== false,
+    mailBcc: p.mailBcc === true,
     mailTpl: normMailTpl(p.mailTpl),
     mailDrafts: normMailDrafts(p.mailDrafts),
     agenda: normAgendaSet(p.agenda),
