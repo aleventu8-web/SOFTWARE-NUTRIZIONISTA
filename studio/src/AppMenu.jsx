@@ -1,5 +1,5 @@
 // Menu del programma: si apre cliccando il nome «Software Coach» in alto a sinistra e porta alle sezioni
-// (Profilo, Pazienti, Libreria, Marketing, Fatturato), ai dati e copie di sicurezza e alla guida.
+// (Profilo, Pazienti, Agenda, Libreria, Marketing, Fatturato, Cestino), ai dati e copie di sicurezza e alla guida.
 import React, { useState, useEffect, useRef } from 'react';
 import { Ic, cx } from './ui.jsx';
 import { Brand } from './Setup.jsx';
@@ -7,6 +7,12 @@ import { Brand } from './Setup.jsx';
 export const SECTIONS = [
   { id: 'profile', label: 'Profilo', icon: 'user', desc: 'I tuoi dati e gli studi in cui lavori' },
   { id: 'home', label: 'Pazienti', icon: 'users', desc: 'Elenco e cartelle dei pazienti' },
+  {
+    id: 'agenda',
+    label: 'Agenda',
+    icon: 'calendar',
+    desc: 'Appuntamenti, visite e controlli (anche con Google Calendar)',
+  },
   { id: 'lib', label: 'Libreria', icon: 'book', desc: 'Protocolli, alimenti ed esercizi' },
   { id: 'mkt', label: 'Marketing', icon: 'target', desc: 'Da dove arrivano i pazienti, per studio' },
   { id: 'fatt', label: 'Fatturato', icon: 'euro', desc: 'Incassi, tasse, spese e netto' },
@@ -73,7 +79,7 @@ export function AppMenu({ section, onGo, onData, onGuide, warnData }) {
         aria-expanded={open}
         data-nav-menu
         data-tour="nav-menu"
-        title="Menu: Profilo, Pazienti, Libreria, Marketing, Fatturato"
+        title="Menu: Profilo, Pazienti, Agenda, Libreria, Marketing, Fatturato"
       >
         <Brand s={28} />
         <span className="brand-t">

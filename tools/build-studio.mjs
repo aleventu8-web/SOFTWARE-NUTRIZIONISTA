@@ -27,7 +27,15 @@ const out = await build({
   legalComments: 'none',
   logLevel: 'warning',
   jsx: 'transform',
-  define: { 'process.env.NODE_ENV': '"production"' },
+  define: {
+    'process.env.NODE_ENV': '"production"',
+    // agenda fuori da Claude: ID client di Google preimpostato per tutti (facoltativo, vedi docs/GUIDA-AGENDA.md)
+    __GCAL_CLIENT_ID__: JSON.stringify(
+      /^[\w.-]+\.apps\.googleusercontent\.com$/.test(process.env.GCAL_CLIENT_ID || '')
+        ? process.env.GCAL_CLIENT_ID
+        : '',
+    ),
+  },
 });
 const js = out.outputFiles[0].text.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 const w2 = (f) => readFileSync(path.join(root, 'node_modules/@fontsource/poppins/files', f)).toString('base64');

@@ -22,6 +22,7 @@ import { readTrash, TRASH_DAYS } from '../../src/trash.js';
 import { hasMeas, labAlerts, normMeas, lastVisitOf } from '../../src/track.js';
 import { constraintsOf, docDrift, hasAnam } from '../../src/constraints.js';
 import { fmtDay, agoText, daysAgo, initials, clean, smartCase } from './util.js';
+import { fmtDayShort, fmtWhen } from './agenda.js';
 
 const DUE_DAYS = 42; // «da ricontrollare»: nessun piano da più di 6 settimane
 
@@ -146,7 +147,7 @@ const wipOf = (p) =>
 // i pazienti con piani in lavorazione vanno in cima (ordine stabile: dentro i due gruppi resta l'ordine di prima)
 const pinWip = (arr, searching) =>
   searching ? arr : [...arr.filter((p) => wipOf(p).length), ...arr.filter((p) => !wipOf(p).length)];
-function Row({ p, sel, onOpen, onNew, late }) {
+function Row({ p, sel, onOpen, onNew, late, next }) {
   const due = isDue(p);
   const empty = !p.dPlans.length && !p.tPlans.length;
   const wip = wipOf(p);
@@ -193,6 +194,11 @@ function Row({ p, sel, onOpen, onNew, late }) {
           {late && (
             <span className="badge warn" data-late-badge title={'Ultima misurazione: ' + fmtDay(lastVisit(p))}>
               <Ic n="ruler" s={11} /> Ultima visita {fmtDay(lastVisit(p))}
+            </span>
+          )}
+          {next && (
+            <span className="badge appt" data-next-badge title={'Prossimo appuntamento: ' + fmtWhen(next.start)}>
+              <Ic n="calendar" s={11} /> {fmtDayShort(next.start)} {next.start.slice(11, 16)}
             </span>
           )}
         </span>
@@ -248,7 +254,7 @@ function Row({ p, sel, onOpen, onNew, late }) {
   );
 }
 
-export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenFile }) {
+export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenFile, nextBy }) {
   const [filter, setFilter] = useState('all');
   const [sel, setSel] = useState(0);
   const [limit, setLimit] = useState(40);
@@ -413,7 +419,15 @@ export function Home({ list, q, setQ, inputRef, onOpen, onNew, onCreate, onOpenF
 
       <section className="plist" data-tour="plist" aria-label="Elenco pazienti">
         {shown.slice(0, limit).map((p, i) => (
-          <Row key={p.id} p={p} sel={i === sel && !!clean(q)} onOpen={onOpen} onNew={onNew} late={filter === 'late'} />
+          <Row
+            key={p.id}
+            p={p}
+            sel={i === sel && !!clean(q)}
+            onOpen={onOpen}
+            onNew={onNew}
+            late={filter === 'late'}
+            next={nextBy ? nextBy.get(p.id) : null}
+          />
         ))}
         {shown.length > limit && (
           <button
@@ -670,6 +684,9 @@ export function Folder({
   onExportSheet,
   studios,
   onAddStudio,
+  nextAppt,
+  onSchedule,
+  onEditAppt,
 }) {
   // aprendo un paziente si parte dall'anamnesi (27/11/2026); le altre schede si aprono se richieste
   const [copy, setCopy] = useState(null);
@@ -751,11 +768,27 @@ export function Folder({
           <h1>{p.full}</h1>
           <p className="fh-sub">
             <span>{p.dPlans.length || p.tPlans.length ? `Ultimo piano ${agoText(p.last)}` : 'Cartella nuova'}</span>
+            {nextAppt && (
+              <button
+                type="button"
+                className="fh-appt"
+                onClick={() => onEditAppt && onEditAppt(nextAppt.id)}
+                title="Apri l’appuntamento"
+                data-folder-next
+              >
+                <Ic n="calendar" s={13} /> Prossimo appuntamento: {fmtWhen(nextAppt.start)}
+              </button>
+            )}
           </p>
           {onStatus && <StatusBar p={p} onStatus={onStatus} />}
           <ConsChips cons={cons} labs={labs} onClick={() => setTab('anam')} />
         </div>
         <div className="fh-act">
+          {onSchedule && (
+            <button type="button" className="btn" onClick={onSchedule} data-schedule>
+              <Ic n="calendar" s={14} /> Fissa appuntamento
+            </button>
+          )}
           <button type="button" className="btn" onClick={onEdit} data-edit>
             <Ic n="edit" s={14} /> Modifica dati
           </button>

@@ -6,7 +6,9 @@
 // I PDF arrivano qui GIÀ CIFRATI (src/pdfcrypt.js): Gmail e Claude vedono solo il file protetto, l'indirizzo e il testo.
 
 export const MAIL_SERVER = 'Gmail'; // nome del connettore, come dichiarato nel manifest dell'artifact
-// bozze di serie, una per tipo: si cambiano nel Profilo («Email ai pazienti»). Niente dati sulla salute: quelli stanno negli allegati.
+// bozze di serie, una per tipo. Si scelgono, si scrivono e si salvano nella finestra di invio (dal 3/12/2026 non più nel Profilo):
+// il testo cambiato di una bozza di serie sta in `prac.mailTpl[tipo]`, le bozze nuove in `prac.mailDrafts`.
+// Niente dati sulla salute: quelli stanno negli allegati.
 export const DEFAULT_TPL = {
   diet: {
     subj: 'Il tuo piano alimentare – {professionista}',
@@ -45,6 +47,31 @@ export const tplOf = (prac, kind) => {
 
 export const fillTemplate = (tpl, v) =>
   String(tpl || '').replace(/\{(nome|professionista)\}/g, (m, k) => String(v[k] || '').trim());
+// testo scritto per un paziente → bozza riutilizzabile: il nome del paziente torna {nome}, il tuo {professionista}
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+export function toTemplate(text, v) {
+  let t = String(text || '');
+  const swap = (word, ph) => {
+    const w = String(word || '').trim();
+    if (w.length < 2) return;
+    t = t.replace(new RegExp('(^|[^\\p{L}])' + escRe(w) + '(?![\\p{L}])', 'gu'), (m, a) => a + ph);
+  };
+  swap(v.professionista, '{professionista}');
+  swap(v.nome, '{nome}');
+  return t;
+}
+// bozze da scegliere nella finestra di invio: le tre di serie (con il tuo testo, se l'hai cambiato) e quelle salvate da te
+export function draftsOf(prac) {
+  const own = Array.isArray(prac && prac.mailDrafts) ? prac.mailDrafts : [];
+  return [
+    ...TPL_KINDS.map(([id, name]) => {
+      const t = tplOf(prac, id);
+      const mine = !!(prac && prac.mailTpl && prac.mailTpl[id] && (prac.mailTpl[id].subj || prac.mailTpl[id].body));
+      return { id, name, subj: t.subj, body: t.body, builtIn: true, changed: mine };
+    }),
+    ...own.map((d) => ({ id: d.id, name: d.name, subj: d.subj, body: d.body, builtIn: false })),
+  ];
+}
 export const isEmail = (s) => /^[^\s@<>(),;:"[\]]+@[^\s@<>(),;:"[\]]+\.[a-z]{2,}$/i.test(String(s || '').trim());
 
 // parole che non dovrebbero stare in oggetto o testo dell'email (il contenuto sanitario va solo negli allegati protetti)

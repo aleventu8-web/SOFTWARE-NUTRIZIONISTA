@@ -1,6 +1,7 @@
-// Programma principale: una sola barra con il menu (Profilo, Pazienti, Libreria, Marketing, Fatturato), un solo elenco di pazienti,
-// una cartella per paziente con dieta e allenamento. Le due parti (dieta, allenamento) girano in riquadri e ricevono comandi da qui;
-// i dati stanno nell'archivio del browser (src/kv.js: IndexedDB, o localStorage se non disponibile).
+// Programma principale: una sola barra con il menu (Profilo, Pazienti, Agenda, Libreria, Marketing, Fatturato), un solo elenco di
+// pazienti, una cartella per paziente con dieta e allenamento, l'agenda degli appuntamenti (con Google Calendar). Le due parti
+// (dieta, allenamento) girano in riquadri e ricevono comandi da qui; i dati stanno nell'archivio del browser (src/kv.js: IndexedDB,
+// o localStorage se non disponibile).
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { Ic, Avatar, Menu, MenuItem, MenuSep, ToastHost, toast, Confirm, cx } from './ui.jsx';
 import { Brand, Setup } from './Setup.jsx';
@@ -9,6 +10,10 @@ import { AppMenu } from './AppMenu.jsx';
 import { Profilo } from './Profilo.jsx';
 import { Marketing } from './Marketing.jsx';
 import { Fatturato } from './Fatturato.jsx';
+import { Agenda } from './Agenda.jsx';
+import { ApptDialog } from './agenda/Appuntamento.jsx';
+import { connect as gConnect, onG, gState } from './agenda/sync.js';
+import { apptIndex, nowStr, dayOf, todayStr } from './agenda.js';
 import { studiosOf } from './marketing.js';
 import { DataDialog, RestoreDialog, ConflictDialog, PasswordSaveDialog, PasswordOpenDialog } from './Data.jsx';
 import { encryptText, decryptText, isProtected, cryptoReady } from './crypt.js';
@@ -58,6 +63,7 @@ import {
   renameStudio,
   readCustom,
   normStudios,
+  readAgenda,
 } from './data.js';
 import { startCloud, syncNow, getCloud, onCloud, resolveConflict } from './cloud.js';
 import { saveFile, saveMessage, toLocalData } from './host.js';
@@ -209,7 +215,7 @@ export default function App() {
   const [boot, setBoot] = useState('loading'); // loading | conflict | ready
   const [gen, setGen] = useState(0); // cambia quando i riquadri vanno ricaricati
   const [tick, setTick] = useState(0);
-  const [page, setPage] = useState({ name: 'home' }); // home | folder{id} | lib | app{app, id?, lib?, intent} | profile | mkt | fatt
+  const [page, setPage] = useState({ name: 'home' }); // home | folder{id} | lib | app{app, id?, lib?, intent} | profile | agenda | mkt | fatt
   const [q, setQ] = useState('');
   const [prac, setPrac] = useState(() => readPrac());
   const [fatt, setFatt] = useState(() => readFatt());
@@ -259,6 +265,19 @@ export default function App() {
   }, [scheduleSync]);
 
   useEffect(() => onCloud(setCloud), []);
+  // agenda aggiornata da Google Calendar (prenotazioni collegate, appuntamenti spostati): si ridisegnano elenco e cartelle
+  const gDataV = useRef(gState().dataV);
+  useEffect(
+    () =>
+      onG((g) => {
+        if (g.dataV !== gDataV.current) {
+          gDataV.current = g.dataV;
+          setPrac(readPrac()); // calendari abbinati agli studi alla prima connessione
+          setTick((t) => t + 1);
+        }
+      }),
+    [],
+  );
 
   // ---------- collegamento con le due parti ----------
   const whenReady = (app) =>
@@ -676,6 +695,30 @@ export default function App() {
     };
   }, [page, boot, gen]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ---------- agenda ----------
+  // finestra del nuovo appuntamento (o della modifica): si apre da ogni pagina; collega Google Calendar se non l'ha già fatto
+  const openAppt = (init) => {
+    if (gState().status === 'idle') gConnect();
+    setDlg({ t: 'appt', init: init || {} });
+  };
+  // cartella creata al volo dall'agenda (nuovo paziente di una prima visita o di una prenotazione)
+  const quickPatient = (nm) => {
+    const r = createPatient(nm || {});
+    if (!r.ok) return r;
+    afterOwnWrite();
+    const p = deriveList().find((x) => x.id === r.id);
+    if (!r.existed) toast(`Cartella creata: ${p ? p.full : ''}`);
+    return { ...r, full: p ? p.full : '' };
+  };
+  const agendaNow = useMemo(() => {
+    const ag = readAgenda();
+    const today = todayStr();
+    return {
+      by: apptIndex(ag.appts, nowStr()).next, // prossimo appuntamento di ogni paziente
+      today: ag.appts.filter((a) => dayOf(a.start) === today && a.status !== 'cancelled').length,
+    };
+  }, [lst, tick]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // ---------- azioni sui pazienti ----------
   const onCreate = (nm) =>
     setDlg({ t: 'new', initial: nm && (nm.surname || nm.first) ? { surname: nm.surname, first: nm.first } : {} });
@@ -715,8 +758,11 @@ export default function App() {
           <p className="para">
             Verranno eliminati dal dispositivo l’anagrafica, {p.dPlans.length}{' '}
             {p.dPlans.length === 1 ? 'piano alimentare' : 'piani alimentari'} e {p.tPlans.length}{' '}
-            {p.tPlans.length === 1 ? 'programma di allenamento' : 'programmi di allenamento'}. L’operazione non si può
-            annullare.
+            {p.tPlans.length === 1 ? 'programma di allenamento' : 'programmi di allenamento'}
+            {readAgenda().appts.some((a) => a.pid === p.id)
+              ? ', con i suoi appuntamenti in agenda (in Google Calendar restano: se serve, cancellali da lì)'
+              : ''}
+            . L’operazione non si può annullare.
           </p>
           <p className="hint">
             Se vuoi conservarli, chiudi questa finestra e usa prima «Salva la cartella in un file».
@@ -952,7 +998,7 @@ export default function App() {
   };
 
   // ---------- guida ----------
-  const pageTour = ['home', 'folder', 'lib', 'profile', 'mkt', 'fatt'].includes(page.name) ? page.name : null;
+  const pageTour = ['home', 'folder', 'lib', 'profile', 'agenda', 'mkt', 'fatt'].includes(page.name) ? page.name : null;
   useEffect(() => {
     if (boot !== 'ready' || !configured || !pageTour || tour || dlg || tourSeen(pageTour)) return undefined;
     const t = setTimeout(() => setTour(pageTour), 700);
@@ -999,7 +1045,7 @@ export default function App() {
   const section =
     page.name === 'lib' || (inApp && page.lib)
       ? 'lib'
-      : ['profile', 'mkt', 'fatt', 'trash'].includes(page.name)
+      : ['profile', 'agenda', 'mkt', 'fatt', 'trash'].includes(page.name)
         ? page.name
         : 'home';
   const custom = readCustom();
@@ -1066,6 +1112,23 @@ export default function App() {
         )}
         <span className="sp" />
         {page.name !== 'home' && <TopSearch list={lst} onOpen={openFolder} onCreate={onCreate} inputRef={topInput} />}
+        {page.name !== 'agenda' && (
+          <button
+            type="button"
+            className="btn ghost nav-agenda"
+            onClick={() => go({ name: 'agenda' })}
+            title="Agenda: appuntamenti, visite e controlli"
+            data-nav="agenda"
+          >
+            <Ic n="calendar" s={15} />
+            <span className="hide-s">Agenda</span>
+            {agendaNow.today > 0 && (
+              <small className="nb" title="Appuntamenti di oggi">
+                {agendaNow.today}
+              </small>
+            )}
+          </button>
+        )}
         <button
           type="button"
           className="btn ghost"
@@ -1166,6 +1229,7 @@ export default function App() {
           onNew={newPlan}
           onCreate={onCreate}
           onOpenFile={() => fileInput.current && fileInput.current.click()}
+          nextBy={agendaNow.by}
         />
       )}
       {page.name === 'folder' &&
@@ -1211,6 +1275,9 @@ export default function App() {
             }}
             studios={studioNames}
             onAddStudio={addStudio}
+            nextAppt={agendaNow.by.get(cur.id) || null}
+            onSchedule={() => openAppt({ pid: cur.id })}
+            onEditAppt={(id) => openAppt({ id })}
           />
         ) : (
           <main className="page">
@@ -1226,7 +1293,7 @@ export default function App() {
       {page.name === 'profile' && (
         <Profilo
           key={'pr' + gen}
-          prac={prac || emptyPrac()}
+          prac={readPrac() || emptyPrac()} // sempre quello salvato: la finestra di invio e l'agenda scrivono nel profilo anche da sole
           list={lst}
           custom={custom}
           onSave={saveProfile}
@@ -1237,7 +1304,27 @@ export default function App() {
             toast(n ? `«${name}» tolto da ${n} ${n === 1 ? 'anamnesi' : 'anamnesi'}` : `«${name}» tolto dall’elenco`);
           }}
           onOpenMkt={() => go({ name: 'mkt' })}
+          onOpenAgenda={() => go({ name: 'agenda' })}
           onAsk={setAsk}
+        />
+      )}
+      {page.name === 'agenda' && (
+        <Agenda
+          list={lst}
+          prac={prac || emptyPrac()}
+          tick={tick}
+          onNew={openAppt}
+          onEdit={(id) => openAppt({ id })}
+          onOpenFolder={openFolder}
+          onCreatePatient={quickPatient}
+          onAsk={setAsk}
+          onAfter={afterOwnWrite}
+          onSavePrac={(v) => {
+            writePrac(v);
+            setPrac(readPrac());
+            afterOwnWrite();
+          }}
+          onOpenProfile={() => go({ name: 'profile' })}
         />
       )}
       {page.name === 'mkt' && (
@@ -1308,6 +1395,18 @@ export default function App() {
           onSave={doSave}
           onOpenFile={() => fileInput.current && fileInput.current.click()}
           onClose={() => setDlg(null)}
+        />
+      )}
+      {dlg && dlg.t === 'appt' && (
+        <ApptDialog
+          init={dlg.init}
+          list={lst}
+          prac={prac || emptyPrac()}
+          onClose={() => setDlg(null)}
+          onSaved={() => setTick((t) => t + 1)}
+          onCreatePatient={quickPatient}
+          onOpenFolder={openFolder}
+          onAsk={setAsk}
         />
       )}
       {dlg && dlg.t === 'leave' && <UscitaDialog st={dlg.st} onChoose={dlg.res} />}

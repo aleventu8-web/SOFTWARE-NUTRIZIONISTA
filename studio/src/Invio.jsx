@@ -7,7 +7,7 @@
 // programma di posta, oppure solo i PDF protetti da allegare a mano. Logica senza interfaccia in studio/src/mail.js.
 import React, { useEffect, useMemo, useState } from 'react';
 import { Ic, Modal, cx, toast } from './ui.jsx';
-import { fmtDay, todayStamp } from './util.js';
+import { fmtDay, todayStamp, clean, uid } from './util.js';
 import { readMail, readPrac, writePrac } from './data.js';
 import { saveFile, saveMessage } from './host.js';
 import { protectPdf, newDocPassword } from '../../src/pdfcrypt.js';
@@ -23,8 +23,8 @@ import {
   gmailError,
   errDetail,
   tplKind,
-  tplOf,
-  TPL_KINDS,
+  draftsOf,
+  toTemplate,
 } from './mail.js';
 
 const HOW = {
@@ -57,14 +57,19 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
   // mittente: l'email scritta nel Profilo (se manca si chiede qui e si salva nel Profilo)
   const [from, setFrom] = useState(prac.mailFrom || '');
   const [copyMe, setCopyMe] = useState(prac.mailCopy !== false);
-  const fill = (t) => fillTemplate(t, { nome: first, professionista: prac.name });
+  const names0 = { nome: first, professionista: prac.name };
+  const fill = (t) => fillTemplate(t, names0);
+  // bozze: le tre di serie (diete, schede, altri documenti) e quelle salvate da te; si scelgono, si scrivono e si salvano qui
+  const [drafts, setDrafts] = useState(() => draftsOf(prac));
+  const draftOf = (id) => drafts.find((d) => d.id === id) || null;
   const kind0 = tplKind(
     files.filter((f) => (pre && pre.length ? pre : files.slice(-1).map((x) => x.id)).includes(f.id)),
   );
-  const [kind, setKind] = useState(kind0);
-  const [subj, setSubj] = useState(fill(tplOf(prac, kind0).subj));
-  const [body, setBody] = useState(fill(tplOf(prac, kind0).body));
+  const [kind, setKind] = useState(kind0); // bozza scelta (id) oppure 'new' = messaggio nuovo
+  const [subj, setSubj] = useState(fill((draftOf(kind0) || {}).subj));
+  const [body, setBody] = useState(fill((draftOf(kind0) || {}).body));
   const [edited, setEdited] = useState(false);
+  const [naming, setNaming] = useState(null); // nome della bozza nuova mentre la scrivi
   const [detail, setDetail] = useState('');
   const [conn, setConn] = useState(undefined); // undefined: sto controllando; null: Gmail non disponibile
   const [busy, setBusy] = useState('');
@@ -80,15 +85,72 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
 
   const chosen = files.filter((f) => sel.has(f.id));
   // la bozza segue i PDF scelti (diete, schede o altro) finché non cambi tu il testo
-  const applyTpl = (k) => {
+  const applyTpl = (k, list = drafts) => {
     setKind(k);
-    setSubj(fill(tplOf(prac, k).subj));
-    setBody(fill(tplOf(prac, k).body));
+    setNaming(null);
+    if (k === 'new') {
+      setSubj('');
+      setBody(fill('Gentile {nome},\n\n\nUn saluto,\n{professionista}'));
+    } else {
+      const d = list.find((x) => x.id === k) || {};
+      setSubj(fill(d.subj));
+      setBody(fill(d.body));
+    }
     setEdited(false);
+  };
+  // salvataggio delle bozze nel profilo (solo testo: il nome del paziente torna {nome})
+  const savePracDrafts = (fn, msg) => {
+    const pr = readPrac();
+    if (!pr) return;
+    writePrac(fn(pr));
+    const list = draftsOf(readPrac());
+    setDrafts(list);
+    setEdited(false);
+    if (msg) toast(msg);
+    return list;
+  };
+  const asTpl = () => ({ subj: toTemplate(subj, names0), body: toTemplate(body, names0) });
+  const cur = kind === 'new' ? null : draftOf(kind);
+  const updateDraft = () => {
+    if (!cur) return;
+    savePracDrafts(
+      (pr) =>
+        cur.builtIn
+          ? { ...pr, mailTpl: { ...(pr.mailTpl || {}), [cur.id]: asTpl() } }
+          : { ...pr, mailDrafts: (pr.mailDrafts || []).map((d) => (d.id === cur.id ? { ...d, ...asTpl() } : d)) },
+      `Bozza «${cur.name}» salvata`,
+    );
+  };
+  const saveNewDraft = () => {
+    const name = clean(naming);
+    if (!name) return;
+    const id = uid('dr');
+    const list = savePracDrafts(
+      (pr) => ({ ...pr, mailDrafts: [...(pr.mailDrafts || []), { id, name, ...asTpl() }] }),
+      `Bozza «${name}» salvata: la trovi qui le prossime volte`,
+    );
+    setNaming(null);
+    if (list && list.some((d) => d.id === id)) setKind(id);
+  };
+  const dropDraft = () => {
+    if (!cur || cur.builtIn) return;
+    const list = savePracDrafts(
+      (pr) => ({ ...pr, mailDrafts: (pr.mailDrafts || []).filter((d) => d.id !== cur.id) }),
+      `Bozza «${cur.name}» eliminata`,
+    );
+    if (list) applyTpl(tplKind(chosen), list);
+  };
+  const resetDraft = () => {
+    if (!cur || !cur.builtIn) return;
+    const list = savePracDrafts(
+      (pr) => ({ ...pr, mailTpl: { ...(pr.mailTpl || {}), [cur.id]: { subj: '', body: '' } } }),
+      'Tornata al testo di serie',
+    );
+    if (list) applyTpl(cur.id, list);
   };
   const autoKind = tplKind(chosen);
   useEffect(() => {
-    if (!edited && chosen.length && autoKind !== kind) applyTpl(autoKind);
+    if (!edited && kind !== 'new' && chosen.length && autoKind !== kind) applyTpl(autoKind);
   }, [autoKind]); // eslint-disable-line react-hooks/exhaustive-deps
   const names = useMemo(() => attachNames(chosen), [chosen.map((f) => f.id).join()]); // eslint-disable-line react-hooks/exhaustive-deps
   const warn = healthWords(subj + ' ' + body);
@@ -445,18 +507,32 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
 
         <section className="mail-sec">
           <h3>{step(!warn.length)} Messaggio</h3>
-          <div className="seg" role="group" aria-label="Bozza">
-            {TPL_KINDS.map(([k, l]) => (
+          <p className="hint">
+            Scegli una bozza oppure scrivi un messaggio nuovo: puoi salvarlo come bozza per le prossime volte.
+          </p>
+          <div className="mail-drafts" role="group" aria-label="Bozze dell’email" data-mail-drafts>
+            {drafts.map((d) => (
               <button
                 type="button"
-                key={k}
-                className={cx('seg-b', kind === k && 'on')}
-                onClick={() => applyTpl(k)}
-                data-mail-tpl={k}
+                key={d.id}
+                className={cx('chipb', kind === d.id && 'on')}
+                onClick={() => applyTpl(d.id)}
+                data-mail-tpl={d.id}
+                title={
+                  d.builtIn ? (d.changed ? 'Bozza di serie con il tuo testo' : 'Bozza di serie') : 'Bozza salvata da te'
+                }
               >
-                {l}
+                {!d.builtIn && <Ic n="edit" s={12} />} {d.name}
               </button>
             ))}
+            <button
+              type="button"
+              className={cx('chipb', 'mail-new', kind === 'new' && 'on')}
+              onClick={() => applyTpl('new')}
+              data-mail-tpl="new"
+            >
+              <Ic n="plus" s={12} /> Scrivi un messaggio nuovo
+            </button>
           </div>
           <label className="fld">
             <span>Oggetto</span>
@@ -495,10 +571,62 @@ export function InvioEmail({ p, files, pre, onClose, onSave }) {
             </div>
           ) : (
             <p className="hint">
-              Oggetto e testo non sono protetti: niente dati sulla salute, quelli stanno solo nei PDF. Le bozze per
-              diete, schede e altri documenti si cambiano nel Profilo.
+              Oggetto e testo non sono protetti: niente dati sulla salute, quelli stanno solo nei PDF.
             </p>
           )}
+          <div className="mail-draft-act" data-mail-draft-act>
+            {edited && cur && (
+              <button type="button" className="btn sm" onClick={updateDraft} data-mail-draft-update>
+                <Ic n="check" s={13} /> Salva nella bozza «{cur.name}»
+              </button>
+            )}
+            {(edited || kind === 'new') && naming === null && (
+              <button type="button" className="btn sm" onClick={() => setNaming('')} data-mail-draft-new>
+                <Ic n="plus" s={13} /> Salva come nuova bozza…
+              </button>
+            )}
+            {naming !== null && (
+              <span className="mail-draft-name">
+                <input
+                  className="inp"
+                  value={naming}
+                  onChange={(e) => setNaming(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      saveNewDraft();
+                    }
+                  }}
+                  placeholder="Nome della bozza (es. Controllo del mese)"
+                  maxLength={60}
+                  autoFocus
+                  data-mail-draft-name
+                />
+                <button
+                  type="button"
+                  className="btn sm primary"
+                  disabled={!clean(naming)}
+                  onClick={saveNewDraft}
+                  data-mail-draft-save
+                >
+                  Salva
+                </button>
+                <button type="button" className="btn sm ghost" onClick={() => setNaming(null)}>
+                  Annulla
+                </button>
+              </span>
+            )}
+            {cur && !cur.builtIn && !edited && naming === null && (
+              <button type="button" className="link small mail-draft-del" onClick={dropDraft} data-mail-draft-del>
+                Elimina la bozza «{cur.name}»
+              </button>
+            )}
+            {cur && cur.builtIn && cur.changed && !edited && naming === null && (
+              <button type="button" className="link small" onClick={resetDraft} data-mail-draft-reset>
+                Torna al testo di serie
+              </button>
+            )}
+          </div>
         </section>
 
         <details className="mail-why">

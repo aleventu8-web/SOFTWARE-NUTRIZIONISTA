@@ -1,4 +1,4 @@
-// Programma unico: menu dal nome «Software Coach» (Profilo, Pazienti, Libreria, Marketing, Fatturato), Profilo con albo e studi
+// Programma unico: menu dal nome «Software Coach» (Profilo, Pazienti, Agenda, Libreria, Marketing, Fatturato), Profilo con albo e studi
 // (rinominare uno studio aggiorna le anamnesi; gli studi si scelgono nell'anamnesi), Marketing (numeri, tabella per classificare che
 // non segna l'anamnesi come compilata, consenso alle promozioni), Fatturato (mesi, Invio al mese dopo, extra, spese, tasse, impostazioni).
 // PRIVACY: fatturato mai nella copia della libreria; «Consigliato da» nell'Excel ma non nel PDF dell'anamnesi. Serve dist-studio/.
@@ -121,8 +121,9 @@ ok(
 await page.click('[data-nav-menu]');
 const voci = await page.locator('.appmenu [data-go]').evaluateAll((els) => els.map((e) => e.getAttribute('data-go')));
 ok(
-  JSON.stringify(voci) === JSON.stringify(['profile', 'home', 'lib', 'mkt', 'fatt', 'trash', 'dati', 'guida']),
-  `A2. menu: Profilo, Pazienti, Libreria, Marketing, Fatturato, Cestino, Dati, Guida (${voci.join(', ')})`,
+  JSON.stringify(voci) ===
+    JSON.stringify(['profile', 'home', 'agenda', 'lib', 'mkt', 'fatt', 'trash', 'dati', 'guida']),
+  `A2. menu: Profilo, Pazienti, Agenda, Libreria, Marketing, Fatturato, Cestino, Dati, Guida (${voci.join(', ')})`,
 );
 ok(
   (await page.locator('.appmenu [aria-current="page"]').getAttribute('data-go')) === 'home',
@@ -130,7 +131,7 @@ ok(
 );
 await page.keyboard.press('ArrowDown');
 ok(
-  (await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-go'))) === 'lib',
+  (await page.evaluate(() => document.activeElement && document.activeElement.getAttribute('data-go'))) === 'agenda',
   'A4. frecce per muoversi nel menu',
 );
 await page.keyboard.press('Escape');

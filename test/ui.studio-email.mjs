@@ -1,7 +1,8 @@
 // Invio dei PDF per email dalla cartella (studio/src/Invio.jsx, dist-studio/). Regole GDPR: senza indirizzo valido, verifica
 // dell'indirizzo e consenso non si invia; parole sulla salute nel testo segnalate; i PDF partono cifrati (AES-256) con la
 // password del paziente, che si mostra per mandarla a parte; registro degli invii nella cartella. Modi: bozza .eml (qualsiasi
-// programma di posta), solo PDF protetti, Gmail (connettore di Claude simulato: invio, bozza, errore). Persona inventata: «Rossi Mario».
+// programma di posta), solo PDF protetti, Gmail (connettore di Claude simulato: invio, bozza, errore). Bozze dell'email scelte,
+// scritte e salvate nella finestra di invio (non più nel Profilo). Persona inventata: «Rossi Mario».
 import { chromium } from 'playwright-core';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -186,6 +187,56 @@ async function open(withClaude) {
     'B3. «dieta» nell’oggetto: avviso',
   );
   await page.fill('[data-mail-subj]', 'Documenti da Dott. Prova');
+  // ---- bozze: si scelgono, si scrivono e si salvano qui (dal 3/12/2026 non più nel Profilo) ----
+  const prac = () => page.evaluate(() => JSON.parse(window.__kv.getItem('studio.prac.v1')));
+  await page.click('[data-mail-tpl="new"]');
+  ok(
+    (await page.locator('[data-mail-subj]').inputValue()) === '' &&
+      /^Gentile Mario,/.test(await page.locator('[data-mail-body]').inputValue()),
+    'B4. «Scrivi un messaggio nuovo»: oggetto vuoto, testo da completare',
+  );
+  await page.fill('[data-mail-subj]', 'Il controllo del mese');
+  await page.fill('[data-mail-body]', 'Ciao Mario,\nin allegato il riepilogo del controllo.\nDott. Prova');
+  await page.click('[data-mail-draft-new]');
+  await page.fill('[data-mail-draft-name]', 'Controllo del mese');
+  await page.click('[data-mail-draft-save]');
+  const dr = ((await prac()).mailDrafts || [])[0] || {};
+  ok(
+    dr.name === 'Controllo del mese' &&
+      dr.body === 'Ciao {nome},\nin allegato il riepilogo del controllo.\n{professionista}' &&
+      !/Mario/.test(JSON.stringify((await prac()).mailDrafts)),
+    'B5. bozza nuova salvata: il nome del paziente diventa {nome}, il tuo {professionista}',
+  );
+  ok(
+    (await page.locator(`[data-mail-tpl="${dr.id}"].on`).count()) === 1,
+    'B6. la bozza nuova compare fra le bozze ed è scelta',
+  );
+  await page.click('[data-mail-tpl="altro"]');
+  await page.click(`[data-mail-tpl="${dr.id}"]`);
+  ok(
+    /^Ciao Mario,/.test(await page.locator('[data-mail-body]').inputValue()),
+    'B7. riprendendola si riempie con il nome del paziente',
+  );
+  await page.click('[data-mail-tpl="diet"]');
+  await page.fill('[data-mail-subj]', 'Nuovo piano per Mario');
+  await page.click('[data-mail-draft-update]');
+  ok(
+    (await prac()).mailTpl.diet.subj === 'Nuovo piano per {nome}',
+    'B8. «Salva nella bozza»: cambia la bozza di serie delle diete',
+  );
+  await page.click('[data-mail-draft-reset]');
+  ok(
+    /Il tuo piano alimentare/.test(await page.locator('[data-mail-subj]').inputValue()) &&
+      !(await prac()).mailTpl.diet.subj,
+    'B9. «Torna al testo di serie»',
+  );
+  await page.click(`[data-mail-tpl="${dr.id}"]`);
+  await page.click('[data-mail-draft-del]');
+  ok(
+    !((await prac()).mailDrafts || []).length && !(await page.locator(`[data-mail-tpl="${dr.id}"]`).count()),
+    'B10. bozza eliminata',
+  );
+  await page.click('[data-mail-tpl="altro"]');
   const pass = (await page.locator('[data-mail-pass]').innerText()).trim();
   ok(/^[A-Za-z2-9]{5}-[A-Za-z2-9]{5}$/.test(pass), 'C. password del paziente proposta (' + pass + ')');
   const dl = page.waitForEvent('download');
@@ -281,6 +332,16 @@ async function open(withClaude) {
     'H. nell’anamnesi (Consensi) si vedono le due date',
   );
   await page.screenshot({ path: path.join(out, 'studio-email-consensi.png') });
+  // nel Profilo resta la tua email, senza bozze
+  await page.click('[data-nav-menu]');
+  await page.click('[data-go="profile"]');
+  await page.waitForSelector('[data-prof="mail"]');
+  ok(
+    (await page.locator('[data-prof="mail"] [data-f="mailFrom"]').inputValue()) === 'dott.prova@esempio.it' &&
+      !(await page.locator('[data-f="tpl-subj"], [data-f="tpl-body"], [data-tpl-tab]').count()) &&
+      (await page.locator('[data-mail-drafts-hint]').isVisible()),
+    'H2. nel Profilo la tua email c’è, le bozze no (si scelgono quando invii)',
+  );
   ok(errors.length === 0, 'I. nessun errore in console' + (errors.length ? ': ' + errors.slice(0, 3).join(' | ') : ''));
   await ctx.close();
 }

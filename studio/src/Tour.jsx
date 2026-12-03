@@ -22,7 +22,7 @@ export const TOURS = {
     {
       sel: '[data-tour="nav-menu"]',
       title: 'Il menu',
-      body: 'Clicca il nome del programma per aprire il menu: Profilo (i tuoi dati e i tuoi studi), Pazienti, Libreria (protocolli, alimenti, esercizi), Marketing (da dove arrivano i pazienti) e Fatturato (incassi, tasse e netto).',
+      body: 'Clicca il nome del programma per aprire il menu: Profilo (i tuoi dati e i tuoi studi), Pazienti, Agenda (appuntamenti, anche con Google Calendar), Libreria (protocolli, alimenti, esercizi), Marketing (da dove arrivano i pazienti) e Fatturato (incassi, tasse e netto).',
     },
     {
       sel: '[data-tour="nav-data"]',
@@ -71,7 +71,28 @@ export const TOURS = {
     {
       sel: '[data-prof="studi"]',
       title: 'I tuoi studi',
-      body: 'Scrivi gli studi in cui ricevi: li scegli nell’anamnesi di ogni paziente e nel Marketing vedi quanti pazienti segui in ognuno. Se rinomini uno studio, si aggiorna anche nelle cartelle.',
+      body: 'Scrivi gli studi in cui ricevi, con giorni e orari: li scegli nell’anamnesi di ogni paziente, l’agenda propone le visite in quegli orari e nel Marketing vedi quanti pazienti segui in ognuno. Se rinomini uno studio, si aggiorna anche nelle cartelle.',
+    },
+  ],
+  agenda: [
+    {
+      title: 'Agenda',
+      body: 'Gli appuntamenti come in Google Calendar, con gli orari dei tuoi studi in trasparenza. Clicca un orario libero per fissare una visita; trascina un appuntamento per spostarlo.',
+    },
+    {
+      sel: '[data-tour="ag-new"]',
+      title: 'Nuovo appuntamento',
+      body: 'Scegli il paziente: ti propongo il tipo di visita, lo studio scritto nell’anamnesi e i primi orari liberi. Dopo il salvataggio la conferma è pronta per WhatsApp.',
+    },
+    {
+      sel: '[data-tour="ag-side"]',
+      title: 'Promemoria e controlli',
+      body: '«Domani»: promemoria su WhatsApp con un clic. «Da fissare»: chi è da richiamare per il controllo. «Da collegare»: prenotazioni arrivate in Google Calendar da abbinare a una cartella.',
+    },
+    {
+      sel: '[data-gpill]',
+      title: 'Google Calendar',
+      body: 'Collegalo per avere le visite anche sul telefono e ricevere le prenotazioni online. Dentro Claude basta un clic; la guida (i) spiega come fare anche sul tuo sito.',
     },
   ],
   mkt: [

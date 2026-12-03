@@ -1,5 +1,6 @@
-// Pagina «Profilo»: i dati del professionista (intestazione dei PDF, iscrizione all'albo, dati fiscali) e gli studi in cui lavora.
-// Gli studi si scelgono nell'anamnesi di ogni paziente e servono al Marketing. Si salva da sola mentre scrivi.
+// Pagina «Profilo»: i dati del professionista (intestazione dei PDF, iscrizione all'albo, dati fiscali, la sua email) e gli studi
+// in cui lavora, con gli orari che usa l'agenda. Gli studi si scelgono nell'anamnesi di ogni paziente e servono al Marketing.
+// Si salva da sola mentre scrivi. Le bozze dell'email ai pazienti non stanno qui: si scelgono e si scrivono quando si invia.
 // Il profilo sta nei dati personali e, come impostazione, anche nello spazio privato del programma insieme alla libreria.
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Ic, Switch, cx, toast } from './ui.jsx';
@@ -7,11 +8,12 @@ import { ProfileForm, PdfPreview } from './Setup.jsx';
 import { studiosOf } from './marketing.js';
 import { ONLINE } from '../../src/constraints.js';
 import { clean, normName, uid, fmtTime } from './util.js';
-import { DEFAULT_TPL, TPL_KINDS, healthWords } from './mail.js';
+import { OrariStudio, ColorPick } from './agenda/Orari.jsx';
+import { colorOf } from './agenda.js';
 
 const sameName = (a, b) => normName(a) === normName(b);
 
-export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFound, onOpenMkt, onAsk }) {
+export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFound, onOpenMkt, onOpenAgenda, onAsk }) {
   const [v, setV] = useState(prac);
   const [savedAt, setSavedAt] = useState(0);
   const [focusId, setFocusId] = useState(null); // studio appena aggiunto: il cursore va sul suo nome, subito dopo averlo disegnato
@@ -37,20 +39,12 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
     timer.current = setTimeout(flush, 450);
   };
   const S = (k) => (e) => change({ ...v, [k]: e.target.value });
-  // bozze dell'email per tipo (diete, schede, altri documenti); la vecchia bozza unica vale per «altri documenti»
-  const [tplTab, setTplTab] = useState('diet');
-  const tplAll = v.mailTpl || {};
-  const tplCur = {
-    subj: (tplAll[tplTab] && tplAll[tplTab].subj) || (tplTab === 'altro' ? v.mailSubj || '' : ''),
-    body: (tplAll[tplTab] && tplAll[tplTab].body) || (tplTab === 'altro' ? v.mailBody || '' : ''),
-  };
-  const setTpl = (patch) => change({ ...v, mailTpl: { ...tplAll, [tplTab]: { ...tplCur, ...patch } } });
   const studios = v.studios || [];
   const setStudio = (id, patch) =>
     change({ ...v, studios: studios.map((s) => (s.id === id ? { ...s, ...patch } : s)) });
   const addStudio = (name = '') => {
     const id = uid('st');
-    change({ ...v, studios: [...studios, { id, name, addr: '', city: '', note: '' }] });
+    change({ ...v, studios: [...studios, { id, name, addr: '', city: '', note: '', hours: [] }] });
     if (name) committed.current[id] = name;
     else setFocusId(id);
   };
@@ -61,7 +55,7 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
     setFocusId(null);
   }, [focusId]);
   const addAll = (names) => {
-    const add = names.map((name) => ({ id: uid('st'), name, addr: '', city: '', note: '' }));
+    const add = names.map((name) => ({ id: uid('st'), name, addr: '', city: '', note: '', hours: [] }));
     add.forEach((x) => {
       committed.current[x.id] = x.name;
     });
@@ -254,60 +248,10 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
               />
               <label htmlFor="mail-copy">Mandami una copia nascosta (Ccn) di ogni invio</label>
             </div>
-            <p className="para muted">
-              Bozze dell’email, una per tipo di documento: si sceglie da sola in base ai PDF che mandi.{' '}
-              <b>{'{nome}'}</b> diventa il nome del paziente, <b>{'{professionista}'}</b> il tuo nome. Lascia vuoto per
-              usare la bozza di serie.
+            <p className="hint" data-mail-drafts-hint>
+              Il testo dell’email lo scegli o lo scrivi quando invii (scheda «PDF» del paziente → «Invia per email»): lì
+              trovi le bozze per diete, schede e altri documenti e puoi salvarne di nuove.
             </p>
-            <div className="seg" role="group" aria-label="Bozza">
-              {TPL_KINDS.map(([k, l]) => (
-                <button
-                  type="button"
-                  key={k}
-                  className={cx('seg-b', tplTab === k && 'on')}
-                  onClick={() => setTplTab(k)}
-                  data-tpl-tab={k}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
-            <label className="fld">
-              <span>Oggetto</span>
-              <input
-                className="inp"
-                value={tplCur.subj}
-                onChange={(e) => setTpl({ subj: e.target.value })}
-                placeholder={DEFAULT_TPL[tplTab].subj}
-                maxLength={160}
-                data-f="tpl-subj"
-              />
-            </label>
-            <label className="fld">
-              <span>Testo</span>
-              <textarea
-                className="inp"
-                rows={7}
-                value={tplCur.body}
-                onChange={(e) => setTpl({ body: e.target.value })}
-                placeholder={DEFAULT_TPL[tplTab].body}
-                maxLength={2000}
-                data-f="tpl-body"
-              />
-            </label>
-            {healthWords(tplCur.subj + ' ' + tplCur.body).length > 0 ? (
-              <div className="callout warn">
-                <Ic n="alert" s={14} />
-                <span>
-                  Togli le parole che riguardano la salute ({healthWords(tplCur.subj + ' ' + tplCur.body).join(', ')}):
-                  oggetto e testo dell’email non sono protetti.
-                </span>
-              </div>
-            ) : (
-              <p className="hint">
-                Niente dati sulla salute: oggetto e testo non sono protetti, solo i PDF allegati lo sono.
-              </p>
-            )}
           </section>
 
           <section className="card" data-prof="studi" id="prof-studi">
@@ -320,68 +264,90 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
             </p>
             {!studios.length && <p className="empty">Nessuno studio ancora: aggiungi il primo.</p>}
             <div className="st-list">
-              {studios.map((s) => {
+              {studios.map((s, si) => {
                 const n = usage.get(normName(s.name)) || 0;
                 return (
                   <div className="st-row" key={s.id} data-studio={s.id}>
-                    <label className="fld st-name">
-                      <span>
-                        Nome <small>(come lo scegli nell’anamnesi)</small>
-                      </span>
-                      <input
-                        className="inp"
-                        value={s.name}
-                        onChange={(e) => setStudio(s.id, { name: e.target.value })}
-                        onBlur={() => nameDone(s)}
-                        placeholder="es. Studio centro"
-                        maxLength={60}
-                        data-f="st-name"
-                      />
-                    </label>
-                    <label className="fld">
-                      <span>Indirizzo</span>
-                      <input
-                        className="inp"
-                        value={s.addr}
-                        onChange={(e) => setStudio(s.id, { addr: e.target.value })}
-                        placeholder="es. Via Roma 1"
-                        data-f="st-addr"
-                      />
-                    </label>
-                    <label className="fld">
-                      <span>Città</span>
-                      <input
-                        className="inp"
-                        value={s.city}
-                        onChange={(e) => setStudio(s.id, { city: e.target.value })}
-                        placeholder="es. Milano"
-                        data-f="st-city"
-                      />
-                    </label>
-                    <label className="fld st-note">
-                      <span>
-                        Giorni e orari <small>(promemoria)</small>
-                      </span>
-                      <input
-                        className="inp"
-                        value={s.note}
-                        onChange={(e) => setStudio(s.id, { note: e.target.value })}
-                        placeholder="es. lunedì e giovedì pomeriggio"
-                        data-f="st-note"
-                      />
-                    </label>
-                    <div className="st-side">
-                      <span className={cx('st-n', !n && 'off')} title="Pazienti con questo studio nell’anamnesi">
-                        {n} {n === 1 ? 'paziente' : 'pazienti'}
-                      </span>
-                      <button
-                        type="button"
-                        className="iconbtn"
-                        onClick={() => dropStudio(s)}
-                        aria-label={`Togli lo studio ${s.name || ''}`}
-                      >
-                        <Ic n="trash" s={15} />
-                      </button>
+                    <div className="st-top">
+                      <div className="fld st-name">
+                        <span>
+                          Nome <small>(come lo scegli nell’anamnesi)</small>
+                        </span>
+                        <span className="st-name-in">
+                          <ColorPick
+                            value={colorOf(s, si)}
+                            onChange={(c) => setStudio(s.id, { color: c })}
+                            label={`Colore di ${s.name || 'questo studio'} nell’agenda`}
+                          />
+                          <input
+                            className="inp"
+                            value={s.name}
+                            onChange={(e) => setStudio(s.id, { name: e.target.value })}
+                            onBlur={() => nameDone(s)}
+                            placeholder="es. Studio centro"
+                            maxLength={60}
+                            aria-label="Nome dello studio"
+                            data-f="st-name"
+                          />
+                        </span>
+                      </div>
+                      <label className="fld">
+                        <span>Indirizzo</span>
+                        <input
+                          className="inp"
+                          value={s.addr}
+                          onChange={(e) => setStudio(s.id, { addr: e.target.value })}
+                          placeholder="es. Via Roma 1"
+                          data-f="st-addr"
+                        />
+                      </label>
+                      <label className="fld">
+                        <span>Città</span>
+                        <input
+                          className="inp"
+                          value={s.city}
+                          onChange={(e) => setStudio(s.id, { city: e.target.value })}
+                          placeholder="es. Milano"
+                          data-f="st-city"
+                        />
+                      </label>
+                      <div className="st-side">
+                        <span className={cx('st-n', !n && 'off')} title="Pazienti con questo studio nell’anamnesi">
+                          {n} {n === 1 ? 'paziente' : 'pazienti'}
+                        </span>
+                        <button
+                          type="button"
+                          className="iconbtn"
+                          onClick={() => dropStudio(s)}
+                          aria-label={`Togli lo studio ${s.name || ''}`}
+                        >
+                          <Ic n="trash" s={15} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="st-bottom">
+                      <div className="fld st-hours">
+                        <span>
+                          Giorni e orari <small>(l’agenda propone le visite in questi orari)</small>
+                        </span>
+                        <OrariStudio
+                          hours={s.hours || []}
+                          note={s.note}
+                          onChange={(hours) => setStudio(s.id, { hours })}
+                        />
+                      </div>
+                      <label className="fld st-memo">
+                        <span>
+                          Nota <small>(facoltativa, solo per te)</small>
+                        </span>
+                        <input
+                          className="inp"
+                          value={s.note}
+                          onChange={(e) => setStudio(s.id, { note: e.target.value })}
+                          placeholder="es. citofono 2, parcheggio interno"
+                          data-f="st-note"
+                        />
+                      </label>
                     </div>
                   </div>
                 );
@@ -444,6 +410,22 @@ export function Profilo({ prac, list, custom, onSave, onRenameStudio, onDropFoun
               />
               <label htmlFor="prof-online">Visite anche online: «{ONLINE}» si può scegliere come studio</label>
             </div>
+            {onOpenAgenda && (
+              <p className="hint">
+                Gli orari servono all’agenda per proporti i primi posti liberi in ogni studio:{' '}
+                <button
+                  type="button"
+                  className="link"
+                  onClick={() => {
+                    flush();
+                    onOpenAgenda();
+                  }}
+                >
+                  apri l’agenda
+                </button>
+                .
+              </p>
+            )}
             {onOpenMkt && (
               <p className="hint">
                 Quanti pazienti per studio e da dove arrivano:{' '}

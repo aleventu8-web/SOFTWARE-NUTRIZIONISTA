@@ -5,6 +5,7 @@ import { deleteAllOf } from './media.js';
 import { mergeMeas } from '../../src/track.js';
 import { normAnam } from '../../src/constraints.js';
 import { normFatt, FATT_KEY } from './fatturato.js';
+import { AGENDA_KEY, normAgenda, mergeAgenda, normHours, normAgendaSet } from './agenda.js';
 import {
   normName,
   clean,
@@ -46,12 +47,13 @@ export const DATA_KEYS = [
   'sd.alts.v1',
   FATT_KEY,
   TRASH_KEY,
+  AGENDA_KEY, // appuntamenti (nome del paziente, giorno, ora, note): dati personali come le cartelle
 ];
 // Profilo professionale: sta nei dati (file di copia) e, come impostazione, anche con la libreria nello spazio privato dell'utente
 export const SYNC_KEYS = [...LIB_KEYS, 'studio.prac.v1'];
 
 export const K = {
-  prac: 'studio.prac.v1', // profilo: {name, title, studio, contact, albo, pdfAlbo, piva, pec, studios:[{id,name,addr,city,note}], online}
+  prac: 'studio.prac.v1', // profilo: {name, title, studio, contact, albo, pdfAlbo, piva, pec, studios:[{id,name,addr,city,note,hours,color,cal}], online, mailFrom, mailCopy, mailTpl, mailDrafts, agenda}
   pats: 'studio.patients.v1', // anagrafica pazienti
   settings: 'studio.settings.v1', // {cloud:boolean}
   setup: 'studio.setup.v1', // avvio iniziale fatto o saltato
@@ -64,6 +66,8 @@ export const K = {
   legacyPrac: 'sd.prac.v1',
   fatt: FATT_KEY, // fatturato: incassi del mese, extra, spese, impostazioni fiscali
   trash: TRASH_KEY, // cestino dei piani eliminati (15 giorni)
+  agenda: AGENDA_KEY, // appuntamenti (studio/src/Agenda.jsx)
+  agendaUi: 'studio.agenda.ui.v1', // vista dell'agenda (settimana, giorno…) e studi nascosti: solo interfaccia, fuori dalle copie
   custom: 'anam.custom.v1', // voci aggiunte a mano nell'anamnesi («come ci ha trovato», vecchi studi)
 };
 
@@ -101,6 +105,8 @@ export const emptyPrac = () => ({
   mailFrom: '',
   mailCopy: true,
   mailTpl: {},
+  mailDrafts: [],
+  agenda: normAgendaSet({}),
 });
 const str60 = (x, n = 60) => clean(x).slice(0, n);
 export const normStudios = (a) => {
@@ -118,6 +124,9 @@ export const normStudios = (a) => {
       addr: str60(x.addr, 120),
       city: str60(x.city),
       note: str60(x.note, 160),
+      hours: normHours(x.hours), // orari per l'agenda: [{ d: 0-6, from: 'HH:MM', to: 'HH:MM' }]
+      color: /^#[0-9a-f]{6}$/i.test(x.color || '') ? x.color : '', // colore nell'agenda (vuoto = di serie)
+      cal: typeof x.cal === 'string' ? x.cal.slice(0, 200) : '', // calendario di Google dello studio
     });
   }
   return out.slice(0, 20);
@@ -135,6 +144,17 @@ export const normMailTpl = (t) => {
   }
   return out;
 };
+// bozze scritte da chi usa il programma, salvate dalla finestra «Invia per email» (non più nel Profilo)
+export const normMailDrafts = (a) =>
+  (Array.isArray(a) ? a : [])
+    .filter((x) => x && typeof x === 'object' && clean(x.name) && (clean(x.subj) || clean(x.body)))
+    .map((x) => ({
+      id: typeof x.id === 'string' && x.id ? x.id.slice(0, 40) : uid('dr'),
+      name: clean(x.name).slice(0, 60),
+      subj: txt2k(x.subj, 160).replace(/\n/g, ' '),
+      body: txt2k(x.body, 2000),
+    }))
+    .slice(0, 30);
 export const readPrac = () => {
   const p = readJSON(K.prac, null);
   if (!p || typeof p !== 'object') return null;
@@ -146,6 +166,8 @@ export const readPrac = () => {
     online: p.online !== false,
     mailCopy: p.mailCopy !== false,
     mailTpl: normMailTpl(p.mailTpl),
+    mailDrafts: normMailDrafts(p.mailDrafts),
+    agenda: normAgendaSet(p.agenda),
   };
 };
 export const writePrac = (p) =>
@@ -167,6 +189,8 @@ export const writePrac = (p) =>
     mailFrom: str60(p.mailFrom, 120),
     mailCopy: p.mailCopy !== false,
     mailTpl: normMailTpl(p.mailTpl),
+    mailDrafts: normMailDrafts(p.mailDrafts),
+    agenda: normAgendaSet(p.agenda),
   });
 // intestazione vecchia della parte dieta (se c'è già il nome scritto dall'utente, lo propone al primo avvio)
 export const legacyPrac = () => {
@@ -398,6 +422,10 @@ export const readCustom = () => {
   };
 };
 
+// ---- agenda (appuntamenti): dati personali, solo dispositivo e copie protette ----
+export const readAgenda = () => normAgenda(readJSON(K.agenda, null));
+export const writeAgenda = (a) => writeJSON(K.agenda, normAgenda(a));
+
 // ---- fatturato (dati personali del professionista) ----
 export const readFatt = () => normFatt(readJSON(K.fatt, null));
 export const writeFatt = (f) => writeJSON(K.fatt, normFatt(f));
@@ -462,6 +490,8 @@ export function deletePatient(id) {
     K.train,
     train.filter((pl) => keyOf(trainName(pl)) !== key),
   );
+  const ag = readAgenda(); // i suoi appuntamenti (in Google Calendar restano: si cancellano da lì)
+  if (ag.appts.some((a) => a.pid === id)) writeAgenda({ ...ag, appts: ag.appts.filter((a) => a.pid !== id) });
   deleteAllOf(id).catch(() => {}); // foto e PDF del paziente (solo sul dispositivo)
 }
 // eliminare un piano lo sposta nel cestino (src/trash.js): si ripristina entro 15 giorni, poi si cancella da solo
@@ -598,10 +628,20 @@ export function exportPatientFile(id) {
   const p = deriveList().find((x) => x.id === id);
   if (!p) return null;
   const { key, full, pz, dPlans, tPlans, last, dLast, tLast, ...reg } = p; // eslint-disable-line no-unused-vars
+  const agenda = readAgenda().appts.filter((a) => a.pid === id);
   return {
     name: `cartella ${p.full}.json`,
     text: JSON.stringify(
-      { studio: 1, kind: 'patient', v: 2, savedAt: new Date().toISOString(), patient: reg, diet: pz, train: tPlans },
+      {
+        studio: 1,
+        kind: 'patient',
+        v: 2,
+        savedAt: new Date().toISOString(),
+        patient: reg,
+        diet: pz,
+        train: tPlans,
+        ...(agenda.length ? { agenda } : {}),
+      },
       null,
       1,
     ),
@@ -760,6 +800,7 @@ export function applyBackup(data, { scope, mode }) {
     if (incoming[K.pats]) writeJSON(K.pats, mergeReg(readAll().reg, arr(parse(K.pats))));
     if (incoming[K.diet]) writeJSON(K.diet, mergeDiet(readAll().diet, arr(parse(K.diet))));
     if (incoming[K.train]) writeJSON(K.train, mergeTrain(readAll().train, arr(parse(K.train))));
+    if (incoming[K.agenda]) writeAgenda(mergeAgenda(readAgenda(), parse(K.agenda)));
     if (incoming[K.prac] && !(readPrac() && clean(readPrac().name))) lsRawSet(K.prac, incoming[K.prac]);
   }
   reconcile();
@@ -771,6 +812,12 @@ export function applyPatientFile(f) {
   writeJSON(K.pats, mergeReg(reg, [p]));
   if (f.diet && isDietPz(f.diet)) writeJSON(K.diet, mergeDiet(diet, [f.diet]));
   if (Array.isArray(f.train)) writeJSON(K.train, mergeTrain(train, f.train));
+  if (Array.isArray(f.agenda)) {
+    // gli appuntamenti seguono il paziente: se nel file ha un altro id, prendono quello della cartella in cui finisce
+    const here = readAll().reg.find((x) => x.id === p.id || keyOf(fullName(x)) === keyOf(fullName(p)));
+    const appts = f.agenda.map((a) => ({ ...a, pid: here ? here.id : a.pid }));
+    writeAgenda(mergeAgenda(readAgenda(), { appts }));
+  }
   reconcile();
   return fullName(p);
 }
