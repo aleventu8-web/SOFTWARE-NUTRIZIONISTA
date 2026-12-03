@@ -571,5 +571,35 @@ ok(
 );
 eq(foodConflicts(food('f-emmental'), none, 'sl'), [], 'emmental (stagionato) senza avvisi nella dieta senza lattosio');
 
+// decisioni di Alessio del 3/12
+ok(
+  [
+    'f-fiocchi-d-avena-o-altri-cereali-con-10-di-',
+    'f-fiocchi-d-avena',
+    'f-fette-biscottate',
+    'f-gallette-crackers-grissini-fette-biscottat',
+    'f-gallette-o-fette-biscottate',
+  ].every((id) => food(id).labels.ck === null && food(id).rev === 4 && 'ck' in food(id).was),
+  'chetogenica: avena, fette biscottate e gallette non previste (arriva anche nelle tabelle salvate)',
+);
+ok(
+  food('f-farina-di-mandorle').per100.cho === 10 && food('f-farina-di-mandorle').per100.kcal === 574,
+  'farina di mandorle: 10 g di carboidrati netti',
+);
+ok(
+  food('f-avocado').per100.fat === 14.2 &&
+    /svizzera/.test(food('f-avocado').src) &&
+    food('f-avocado').was100.fat === 23,
+  'avocado dalla banca dati svizzera',
+);
+{
+  const old = FOODS.map((f) => (f.id === 'f-avocado' ? { ...f, per100: { ...f.was100 } } : f));
+  const r = syncFoods(old, FOODS, 3);
+  ok(
+    r.foods.find((f) => f.id === 'f-avocado').per100.fat === 14.2,
+    'la correzione dell’avocado arriva nelle tabelle salvate',
+  );
+}
+
 console.log(bad ? `\n${bad} controlli falliti` : '\nTutto a posto');
 process.exit(bad ? 1 : 0);

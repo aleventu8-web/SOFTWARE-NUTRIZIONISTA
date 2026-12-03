@@ -233,7 +233,8 @@ export function buildSessions(lib, autoIn, opts = {}) {
       e.cat !== 'mobilità' &&
       e.cat !== 'condizionamento' &&
       e.role !== undefined &&
-      e.auto !== false,
+      e.auto !== false &&
+      !e.dup,
   );
   const ok = pool.filter(
     (e) => (e.lv || 1) <= maxLv && allowedEquip(e, a.equip) && !flagsOf(e).some((f) => f.level === 'hard'),

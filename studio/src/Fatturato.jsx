@@ -10,6 +10,8 @@ import {
   SOGLIA_SPORT,
   SOGLIA_SPORT_INPS,
   DEFAULT_TAX,
+  REGIMES,
+  taxMissing,
   EXTRA_KINDS,
   SPESA_KINDS,
   calcYear,
@@ -227,6 +229,9 @@ export function Fatturato({ fatt, onChange, onAsk }) {
   const series = chartYears.map((y, i) => ({ key: y, label: y, color: SERIES[i], values: yearOf(fatt, y).m }));
   const taxCols = years.filter((y) => res[y].F > 0 || res[y].E > 0 || res[y].S > 0 || y === sel);
   const t = fatt.tax;
+  const ord = t.regime === 'ord';
+  const missing = taxMissing(t);
+  const pct = (v) => (v == null ? '—' : fmtPct(v / 100));
   const upd = (f) => onChange(f);
   const addPrevYear = () => upd(addYear(fatt, String(+years[0] - 1)));
   const addNextYear = () => upd(addYear(fatt, String(+years[years.length - 1] + 1)));
@@ -313,13 +318,15 @@ export function Fatturato({ fatt, onChange, onAsk }) {
         />
       </div>
       <div className="meters">
-        <Meter
-          label="Soglia del regime forfettario"
-          value={proj != null ? Math.max(r.F, proj) : r.F}
-          max={SOGLIA_FORF}
-          fmt={(n) => fmtEur(n)}
-          note={proj != null ? 'con la proiezione a fine anno' : 'oltre 100.000 € si esce subito dal forfettario'}
-        />
+        {!ord && (
+          <Meter
+            label="Soglia del regime forfettario"
+            value={proj != null ? Math.max(r.F, proj) : r.F}
+            max={SOGLIA_FORF}
+            fmt={(n) => fmtEur(n)}
+            note={proj != null ? 'con la proiezione a fine anno' : 'oltre 100.000 € si esce subito dal forfettario'}
+          />
+        )}
         {r.sport > 0 && (
           <Meter
             label="Compensi sportivi esenti"
@@ -464,11 +471,11 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 ))}
               </tr>
               <tr className="grp">
-                <td colSpan={taxCols.length + 1}>Cassa di previdenza ({t.cassa})</td>
+                <td colSpan={taxCols.length + 1}>Cassa di previdenza{t.cassa ? ` (${t.cassa})` : ''}</td>
               </tr>
               <tr>
                 <td>
-                  Contributo integrativo {fmtPct(t.integr / 100)}
+                  Contributo integrativo {pct(t.integr)}
                   {t.incl4 ? ' (compreso negli incassi)' : ''}
                 </td>
                 {taxCols.map((y) => (
@@ -480,7 +487,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
               </tr>
               {t.incl4 && (
                 <tr>
-                  <td>Compensi senza il {fmtPct(t.integr / 100)}</td>
+                  <td>Compensi senza il {pct(t.integr)}</td>
                   {taxCols.map((y) => (
                     <td key={y} className="num muted">
                       {eur2(res[y].C)}
@@ -489,7 +496,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 </tr>
               )}
               <tr>
-                <td>Reddito forfettario ({fmtPct(t.coeff / 100)})</td>
+                <td>{ord ? 'Reddito (compensi meno le spese)' : `Reddito forfettario (${pct(t.coeff)})`}</td>
                 {taxCols.map((y) => (
                   <td key={y} className="num muted">
                     {eur2(res[y].RL)}
@@ -497,12 +504,12 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 ))}
               </tr>
               <tr>
-                <td>Contributo soggettivo {fmtPct(t.sogg / 100)} del reddito</td>
+                <td>Contributo soggettivo {pct(t.sogg)} del reddito</td>
                 {taxCols.map((y) => (
                   <td key={y} className="num">
                     {eur2(res[y].SO)}
                     {res[y].soggAtMin ? (
-                      <i className="tag" title={`Il ${fmtPct(t.sogg / 100)} è sotto il minimo: si paga il minimo`}>
+                      <i className="tag" title={`Il ${pct(t.sogg)} è sotto il minimo: si paga il minimo`}>
                         minimo
                       </i>
                     ) : null}
@@ -518,7 +525,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 ))}
               </tr>
               <tr className="grp">
-                <td colSpan={taxCols.length + 1}>Regime forfettario</td>
+                <td colSpan={taxCols.length + 1}>{ord ? 'Regime ordinario (IRPEF)' : 'Regime forfettario'}</td>
               </tr>
               {t.deduct && (
                 <tr>
@@ -538,8 +545,38 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                   </td>
                 ))}
               </tr>
+              {ord && (
+                <tr>
+                  <td>IRPEF lorda (23% · 33% · 43%)</td>
+                  {taxCols.map((y) => (
+                    <td key={y} className="num muted">
+                      {eur2(res[y].LORDA)}
+                    </td>
+                  ))}
+                </tr>
+              )}
+              {ord && t.detr ? (
+                <tr>
+                  <td>Detrazioni</td>
+                  {taxCols.map((y) => (
+                    <td key={y} className="num muted">
+                      −{eur2(res[y].DETR)}
+                    </td>
+                  ))}
+                </tr>
+              ) : null}
+              {ord && t.addiz ? (
+                <tr>
+                  <td>Addizionali regionale e comunale ({pct(t.addiz)})</td>
+                  {taxCols.map((y) => (
+                    <td key={y} className="num muted">
+                      {eur2(res[y].ADD)}
+                    </td>
+                  ))}
+                </tr>
+              ) : null}
               <tr>
-                <td>Imposta sostitutiva</td>
+                <td>{ord ? 'Imposte sul reddito' : 'Imposta sostitutiva'}</td>
                 {taxCols.map((y) => (
                   <td key={y} className="num">
                     {eur2(res[y].IS)} <i className="tag soft">{res[y].rate}%</i>
@@ -589,6 +626,12 @@ export function Fatturato({ fatt, onChange, onAsk }) {
             </tbody>
           </table>
         </div>
+        {missing.length > 0 && (
+          <p className="hint warn" data-tax-missing>
+            Per una stima completa scrivi nelle impostazioni fiscali qui sotto: {missing.join(', ')}. Finché mancano
+            valgono 0.
+          </p>
+        )}
         <p className="hint">
           Stima per orientarti: usa le impostazioni qui sotto. Le date e gli importi dei versamenti (acconti e saldi) li
           calcola il tuo commercialista.
@@ -654,8 +697,14 @@ export function Fatturato({ fatt, onChange, onAsk }) {
             <Ic n="sliders" s={16} /> Impostazioni fiscali
           </h2>
           <span className="muted">
-            Forfettario {fmtPct(t.coeff / 100)} · imposta {t.rate}%{t.start ? ` (dal ${+t.start + 5}: 15%)` : ''} ·{' '}
-            {t.cassa} {t.sogg}% + {t.integr}%
+            {ord
+              ? `Ordinario · IRPEF a scaglioni${t.addiz ? ` + addizionali ${pct(t.addiz)}` : ''}`
+              : `Forfettario ${pct(t.coeff)} · imposta ${t.rate == null ? '—' : t.rate + '%'}${
+                  t.start ? ` (dal ${+t.start + 5}: 15%)` : ''
+                }`}
+            {' · '}
+            {t.cassa || 'cassa'} {pct(t.sogg)} + {pct(t.integr)}
+            {missing.length > 0 ? ' · da completare' : ''}
           </span>
           <Ic n="chevron" s={16} />
         </button>
@@ -663,46 +712,105 @@ export function Fatturato({ fatt, onChange, onAsk }) {
           <div className="set-b">
             <div className="grid3">
               <label className="fld">
-                <span>Coefficiente di redditività (%)</span>
-                <Field
-                  inputMode="decimal"
-                  value={t.coeff}
-                  onCommit={(x) => upd(setTax(fatt, { coeff: x }))}
-                  dk="coeff"
-                />
-              </label>
-              <label className="fld">
-                <span>Imposta sostitutiva</span>
+                <span>Regime fiscale</span>
                 <select
                   className="sel"
-                  value={t.rate}
-                  onChange={(e) => upd(setTax(fatt, { rate: +e.target.value }))}
-                  data-tax="rate"
+                  value={t.regime}
+                  onChange={(e) => upd(setTax(fatt, { regime: e.target.value }))}
+                  data-tax="regime"
                 >
-                  <option value={5}>5% (nuova attività, primi 5 anni)</option>
-                  <option value={15}>15%</option>
-                  {t.rate !== 5 && t.rate !== 15 && <option value={t.rate}>{t.rate}%</option>}
+                  {REGIMES.map(([k, l]) => (
+                    <option key={k} value={k}>
+                      {l}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <label className="fld">
-                <span>Anno di apertura della partita IVA</span>
-                <Field
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={t.start}
-                  placeholder="es. 2024"
-                  onCommit={(x) => upd(setTax(fatt, { start: x }))}
-                  dk="start"
-                />
-              </label>
             </div>
-            <p className="hint">
-              Con il 5% e l’anno di apertura scritto, dal sesto anno il conto passa da solo al 15%.
-            </p>
+            {ord ? (
+              <>
+                <div className="grid3">
+                  <label className="fld">
+                    <span>Addizionali regionale e comunale (%)</span>
+                    <Field
+                      inputMode="decimal"
+                      value={t.addiz}
+                      placeholder="es. 2,5"
+                      onCommit={(x) => upd(setTax(fatt, { addiz: x }))}
+                      dk="addiz"
+                    />
+                  </label>
+                  <label className="fld">
+                    <span>Detrazioni d’imposta (€ l’anno)</span>
+                    <EuroIn
+                      className="boxed"
+                      value={t.detr}
+                      onCommit={(n) => upd(setTax(fatt, { detr: n }))}
+                      label="Detrazioni d’imposta"
+                      dk="detr"
+                    />
+                  </label>
+                </div>
+                <p className="hint">
+                  Nell’ordinario il reddito è dato dai compensi meno le spese che scrivi qui sopra; l’IRPEF si calcola
+                  con gli scaglioni 2026 (23% fino a 28.000 €, 33% fino a 50.000 €, 43% oltre). Le detrazioni le trovi
+                  nella dichiarazione dell’anno prima o te le dice il commercialista.
+                </p>
+              </>
+            ) : (
+              <>
+                <div className="grid3">
+                  <label className="fld">
+                    <span>Coefficiente di redditività (%)</span>
+                    <Field
+                      inputMode="decimal"
+                      value={t.coeff}
+                      onCommit={(x) => upd(setTax(fatt, { coeff: x }))}
+                      dk="coeff"
+                    />
+                  </label>
+                  <label className="fld">
+                    <span>Imposta sostitutiva</span>
+                    <select
+                      className="sel"
+                      value={t.rate == null ? '' : t.rate}
+                      onChange={(e) => upd(setTax(fatt, { rate: e.target.value }))}
+                      data-tax="rate"
+                    >
+                      <option value="">Scegli…</option>
+                      <option value={5}>5% (nuova attività, primi 5 anni)</option>
+                      <option value={15}>15%</option>
+                      {t.rate != null && t.rate !== 5 && t.rate !== 15 && <option value={t.rate}>{t.rate}%</option>}
+                    </select>
+                  </label>
+                  <label className="fld">
+                    <span>Anno di apertura della partita IVA</span>
+                    <Field
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={t.start}
+                      placeholder="es. 2024"
+                      onCommit={(x) => upd(setTax(fatt, { start: x }))}
+                      dk="start"
+                    />
+                  </label>
+                </div>
+                <p className="hint">
+                  Il coefficiente dipende dalla tua attività (codice ATECO): per esempio 78% per le professioni
+                  sanitarie e tecniche. Con il 5% e l’anno di apertura scritto, dal sesto anno il conto passa da solo al
+                  15%.
+                </p>
+              </>
+            )}
             <div className="grid3">
               <label className="fld">
                 <span>Cassa di previdenza</span>
-                <Field value={t.cassa} onCommit={(x) => upd(setTax(fatt, { cassa: x }))} dk="cassa" />
+                <Field
+                  value={t.cassa}
+                  placeholder="es. ENPAB, INPS gestione separata"
+                  onCommit={(x) => upd(setTax(fatt, { cassa: x }))}
+                  dk="cassa"
+                />
               </label>
               <label className="fld">
                 <span>Contributo soggettivo (% del reddito)</span>
@@ -713,7 +821,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 <EuroIn
                   className="boxed"
                   value={t.soggMin}
-                  onCommit={(n) => upd(setTax(fatt, { soggMin: n ?? 0 }))}
+                  onCommit={(n) => upd(setTax(fatt, { soggMin: n }))}
                   label="Soggettivo minimo"
                   dk="soggMin"
                 />
@@ -732,7 +840,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 <EuroIn
                   className="boxed"
                   value={t.integrMin}
-                  onCommit={(n) => upd(setTax(fatt, { integrMin: n ?? 0 }))}
+                  onCommit={(n) => upd(setTax(fatt, { integrMin: n }))}
                   label="Integrativo minimo"
                   dk="integrMin"
                 />
@@ -742,16 +850,16 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 <EuroIn
                   className="boxed"
                   value={t.mat}
-                  onCommit={(n) => upd(setTax(fatt, { mat: n ?? 0 }))}
+                  onCommit={(n) => upd(setTax(fatt, { mat: n }))}
                   label="Contributo di maternità"
                   dk="mat"
                 />
               </label>
             </div>
             <p className="hint">
-              Valori ENPAB 2026: soggettivo 15% con minimo {fmtEur(DEFAULT_TAX.soggMin)} (654,50 € in misura ridotta),
-              integrativo 4% con minimo {fmtEur(DEFAULT_TAX.integrMin)}, maternità {eur2(DEFAULT_TAX.mat)}. Scrivi 0 nei
-              minimi per non applicarli.
+              Scrivi i valori della tua cassa (li trovi sul suo sito o te li dà il commercialista). Per esempio ENPAB
+              2026, biologi: soggettivo 15% con minimo 1.309 € (654,50 € in misura ridotta), integrativo 4% con minimo
+              106 €, maternità 103,29 €. Lascia vuoti i minimi che non hai.
             </p>
             <div className="sw-row">
               <Switch
@@ -761,7 +869,7 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 id="tax-incl4"
               />
               <label htmlFor="tax-incl4">
-                Gli incassi che scrivi comprendono già il {t.integr}% integrativo addebitato in fattura
+                Gli incassi che scrivi comprendono già il contributo integrativo addebitato in fattura
               </label>
             </div>
             <div className="sw-row">
@@ -772,12 +880,12 @@ export function Fatturato({ fatt, onChange, onAsk }) {
                 id="tax-deduct"
               />
               <label htmlFor="tax-deduct">
-                Sottrai soggettivo e maternità dal reddito su cui paghi l’imposta (nel forfettario i contributi versati
-                si deducono)
+                Sottrai soggettivo e maternità dal reddito su cui paghi l’imposta (i contributi obbligatori versati si
+                deducono)
               </label>
             </div>
             <button type="button" className="btn sm" onClick={() => upd(setTax(fatt, DEFAULT_TAX))} data-tax-reset>
-              Torna ai valori di serie
+              Svuota le impostazioni
             </button>
           </div>
         )}

@@ -1,5 +1,6 @@
 // Fatturato del professionista: incassi di ogni mese per anno, guadagni extra non tassati, spese extra, tasse e contributi
-// stimati (regime forfettario e cassa di previdenza, di serie quella dei biologi: ENPAB). Funzioni pure, senza DOM: si provano in Node.
+// stimati (regime forfettario od ordinario, e cassa di previdenza). Funzioni pure, senza DOM: si provano in Node.
+// Il programma è per qualunque libero professionista: oltre al regime (di serie il forfettario) i valori fiscali li scrive chi lo usa.
 // DATI PERSONALI: chiave studio.fatt.v1, solo sul dispositivo e nelle copie protette da password; mai nello spazio del programma (db).
 // È una stima per orientarsi: i versamenti veri li calcola il commercialista.
 
@@ -26,21 +27,62 @@ export const SOGLIA_FORF = 85000;
 export const SOGLIA_SPORT = 15000;
 export const SOGLIA_SPORT_INPS = 5000;
 
-// impostazioni fiscali di partenza (si cambiano nella pagina): forfettario 78% (attività dei biologi), imposta sostitutiva 5% nei
-// primi cinque anni, poi 15%; ENPAB 2026: soggettivo 15% del reddito (minimo 1.309 €), integrativo 4% (minimo 106 €), maternità 103,29 €
+// regimi fiscali che il conto sa stimare
+export const REGIMES = [
+  ['forf', 'Forfettario'],
+  ['ord', 'Ordinario (IRPEF a scaglioni)'],
+];
+// scaglioni IRPEF 2026 (art. 11 TUIR, legge di bilancio 2026, L. 199/2025): fino a 28.000 € 23%, fino a 50.000 € 33%, oltre 43%
+export const IRPEF_2026 = [
+  [28000, 23],
+  [50000, 33],
+  [Infinity, 43],
+];
+
+// impostazioni fiscali di partenza: il regime è il forfettario, tutto il resto è vuoto («da inserire»): coefficiente, imposta,
+// cassa e contributi dipendono dalla professione e li scrive chi usa il programma. null = non ancora scritto (nel conto vale 0).
+// Esempio per i biologi (ENPAB 2026): coefficiente 78%, imposta 5% nei primi cinque anni poi 15%, soggettivo 15% (minimo 1.309 €,
+// 654,50 € in misura ridotta), integrativo 4% (minimo 106 €), maternità 103,29 €.
 export const DEFAULT_TAX = {
-  coeff: 78, // coefficiente di redditività (%)
-  rate: 5, // imposta sostitutiva (%): 5 per le nuove attività nei primi 5 anni, poi 15
-  start: '', // anno di apertura della partita IVA: con l'aliquota al 5%, dal sesto anno si passa da solo al 15%
-  cassa: 'ENPAB', // nome della cassa (solo per le etichette)
-  sogg: 15, // contributo soggettivo (% del reddito)
-  soggMin: 1309, // contributo soggettivo minimo (€; 654,50 in misura ridotta; 0 = non applicare)
-  integr: 4, // contributo integrativo (% addebitato in fattura)
-  integrMin: 106, // contributo integrativo minimo (€; 0 = non applicare)
-  incl4: true, // gli incassi scritti comprendono già il 4% integrativo
-  mat: 103.29, // contributo di maternità (€ l'anno)
+  regime: 'forf', // 'forf' forfettario · 'ord' ordinario
+  coeff: null, // forfettario: coefficiente di redditività (%)
+  rate: null, // forfettario: imposta sostitutiva (%): 5 per le nuove attività nei primi 5 anni, poi 15
+  start: '', // forfettario: anno di apertura della partita IVA: con l'aliquota al 5%, dal sesto anno si passa da solo al 15%
+  addiz: null, // ordinario: addizionali regionale e comunale insieme (% del reddito)
+  detr: null, // ordinario: detrazioni d'imposta (€ l'anno)
+  cassa: '', // nome della cassa (solo per le etichette)
+  sogg: null, // contributo soggettivo (% del reddito)
+  soggMin: null, // contributo soggettivo minimo (€; vuoto o 0 = non applicare)
+  integr: null, // contributo integrativo (% addebitato in fattura)
+  integrMin: null, // contributo integrativo minimo (€; vuoto o 0 = non applicare)
+  incl4: true, // gli incassi scritti comprendono già il contributo integrativo
+  mat: null, // contributo di maternità (€ l'anno)
   deduct: true, // i contributi (soggettivo e maternità) si sottraggono dal reddito su cui si paga l'imposta
 };
+const z = (v) => (v == null ? 0 : v); // valore non ancora scritto = 0 nel conto
+// impostazioni che mancano per una stima sensata (etichette per l'avviso nella pagina)
+export function taxMissing(t0) {
+  const t = normTax(t0);
+  const out = [];
+  if (t.regime === 'forf') {
+    if (t.coeff == null) out.push('coefficiente di redditività');
+    if (t.rate == null) out.push('imposta sostitutiva');
+  }
+  if (t.sogg == null) out.push('contributo soggettivo');
+  if (t.integr == null) out.push('contributo integrativo');
+  return out;
+}
+// IRPEF lorda a scaglioni
+export function irpef(imp, brackets = IRPEF_2026) {
+  let tax = 0;
+  let prev = 0;
+  for (const [top, pct] of brackets) {
+    if (imp <= prev) break;
+    tax += ((Math.min(imp, top) - prev) * pct) / 100;
+    prev = top;
+  }
+  return tax;
+}
 
 export const EXTRA_KINDS = [
   ['sport', 'Compenso sportivo'],
@@ -127,9 +169,12 @@ export function normTax(t) {
   const x = t && typeof t === 'object' ? t : {};
   const start = isYear(x.start) ? String(x.start) : '';
   return {
+    regime: x.regime === 'ord' ? 'ord' : 'forf',
     coeff: numIn(x.coeff, 1, 100, d.coeff),
     rate: numIn(x.rate, 0, 50, d.rate),
     start,
+    addiz: numIn(x.addiz, 0, 10, d.addiz),
+    detr: numIn(x.detr, 0, 100000, d.detr),
     cassa: str(x.cassa, 30) || d.cassa,
     sogg: numIn(x.sogg, 0, 50, d.sogg),
     soggMin: numIn(x.soggMin, 0, 20000, d.soggMin),
@@ -154,11 +199,13 @@ export const yearOf = (f, y) => f.years[String(y)] || emptyYear();
 const sum = (a) => a.reduce((s, x) => s + (fin(x) ? x : 0), 0);
 // aliquota dell'imposta sostitutiva per quell'anno: al 5% solo nei primi cinque anni dall'apertura (se l'anno di apertura è scritto)
 export function rateFor(year, tax) {
+  if (tax.rate == null) return 0;
   if (tax.start && tax.rate < 15 && +year >= +tax.start + 5) return 15;
   return tax.rate;
 }
 
-// Conto dell'anno: incassi (senza extra) → reddito forfettario → contributi alla cassa → imposta sostitutiva → netto.
+// Conto dell'anno: incassi (senza extra) → reddito (forfettario: per il coefficiente; ordinario: meno le spese) → contributi alla
+// cassa → imposta (sostitutiva, oppure IRPEF a scaglioni meno detrazioni più addizionali) → netto.
 // Gli importi minimi della cassa valgono solo per gli anni con incassi.
 export function calcYear(yr, tax0, year) {
   const tax = normTax(tax0);
@@ -169,17 +216,27 @@ export function calcYear(yr, tax0, year) {
   const sport = r2(sum((y.extra || []).filter((x) => x.k === 'sport').map((x) => x.v)));
   const months = y.m.filter((v) => fin(v)).length;
   const has = F > 0;
-  const r4 = tax.integr / 100;
+  const ord = tax.regime === 'ord';
+  const r4 = z(tax.integr) / 100;
   const i0 = tax.incl4 ? (F * r4) / (1 + r4) : F * r4; // integrativo sugli incassi
-  const I = has ? Math.max(i0, tax.integrMin) : 0;
-  const C = tax.incl4 ? F - i0 : F; // compensi senza il 4%
-  const RL = (C * tax.coeff) / 100; // reddito forfettario
-  const SO = has ? Math.max((RL * tax.sogg) / 100, tax.soggMin) : 0; // soggettivo
-  const MAT = has ? tax.mat : 0;
+  const I = has ? Math.max(i0, z(tax.integrMin)) : 0;
+  const C = tax.incl4 ? F - i0 : F; // compensi senza l'integrativo
+  // reddito: forfettario = compensi per il coefficiente; ordinario = compensi meno le spese
+  const RL = ord ? Math.max(0, C - S) : (C * z(tax.coeff)) / 100;
+  const SO = has ? Math.max((RL * z(tax.sogg)) / 100, z(tax.soggMin)) : 0; // soggettivo
+  const MAT = has ? z(tax.mat) : 0;
   const DED = tax.deduct ? SO + MAT : 0; // contributi che si sottraggono dal reddito
   const IMP = Math.max(0, RL - DED); // reddito su cui si paga l'imposta
-  const rate = rateFor(year || new Date().getFullYear(), tax);
-  const IS = (IMP * rate) / 100;
+  const LORDA = ord ? irpef(IMP) : 0; // ordinario: IRPEF lorda
+  const DETR = ord ? Math.min(LORDA, z(tax.detr)) : 0;
+  const ADD = ord ? (IMP * z(tax.addiz)) / 100 : 0;
+  const IS = ord ? LORDA - DETR + ADD : (IMP * rateFor(year || new Date().getFullYear(), tax)) / 100;
+  // aliquota: sostitutiva, oppure media effettiva dell'ordinario (imposta ÷ reddito)
+  const rate = ord
+    ? IMP > 0
+      ? Math.round((IS / IMP) * 1000) / 10
+      : 0
+    : rateFor(year || new Date().getFullYear(), tax);
   const T = IS + SO + I + MAT; // tasse e contributi
   const N = F - T + E - S; // netto dell'anno
   return {
@@ -195,14 +252,17 @@ export function calcYear(yr, tax0, year) {
     MAT: r2(MAT),
     DED: r2(DED),
     IMP: r2(IMP),
+    LORDA: r2(LORDA),
+    DETR: r2(DETR),
+    ADD: r2(ADD),
     rate,
     IS: r2(IS),
     T: r2(T),
     N: r2(N),
     perMonth: r2(N / 12),
     setAside: has ? T / F : 0, // quota di ogni incasso da mettere da parte per tasse e contributi
-    soggAtMin: has && tax.soggMin > 0 && (RL * tax.sogg) / 100 < tax.soggMin,
-    integrAtMin: has && tax.integrMin > 0 && i0 < tax.integrMin,
+    soggAtMin: has && z(tax.soggMin) > 0 && (RL * z(tax.sogg)) / 100 < z(tax.soggMin),
+    integrAtMin: has && z(tax.integrMin) > 0 && i0 < z(tax.integrMin),
     total: r2(F + E), // incassi più guadagni extra (la riga «Totale» del confronto)
   };
 }

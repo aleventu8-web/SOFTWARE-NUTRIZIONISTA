@@ -7161,3 +7161,8 @@ button.mb-row:hover {
     font-size: 17px;
   }
 }
+
+/* Fatturato: impostazioni fiscali da completare */
+.hint.warn {
+  color: var(--warn, #b45309);
+}

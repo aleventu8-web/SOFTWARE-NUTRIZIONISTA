@@ -6,6 +6,7 @@ import { EMBED } from './embed.js';
 import {
   allExercises,
   visibleExercises,
+  isDup,
   saveEx,
   addEx,
   removeEx,
@@ -66,7 +67,10 @@ export default function ExerciseManager({
   const im = useExImages();
 
   const all = useMemo(() => allExercises(base, custom), [base, custom]);
-  const shown = useMemo(() => (showHidden ? all : visibleExercises(base, custom)), [all, base, custom, showHidden]);
+  const shown = useMemo(
+    () => (showHidden ? all.filter((e) => !isDup(e)) : visibleExercises(base, custom)),
+    [all, base, custom, showHidden],
+  );
   const hiddenIds = useMemo(() => new Set(custom.removed), [custom.removed]);
   const uses = useMemo(() => usageMap(plans), [plans]);
   const cats = useMemo(

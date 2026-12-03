@@ -10,8 +10,12 @@ export const normCustom = (c) => ({
 
 // tutti gli esercizi (anche i nascosti): servono a leggere le schede già fatte
 export const allExercises = (base, c) => [...base.map((e) => c.edited[e.id] || e), ...c.added];
+// `dup`: doppione di un altro esercizio della libreria di base (il suo id). Resta solo per leggere le schede già fatte:
+// non compare nella libreria, nel selettore né nella scheda automatica.
+export const isDup = (e) => !!(e && e.dup);
 // quelli che si vedono nella libreria e nel selettore
-export const visibleExercises = (base, c) => allExercises(base, c).filter((e) => !c.removed.includes(e.id));
+export const visibleExercises = (base, c) =>
+  allExercises(base, c).filter((e) => !c.removed.includes(e.id) && !isDup(e));
 
 export const isBase = (base, id) => base.some((e) => e.id === id);
 

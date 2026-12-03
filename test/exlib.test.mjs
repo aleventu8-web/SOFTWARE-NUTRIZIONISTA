@@ -254,4 +254,22 @@ ok(
   'TKE con elastico: solo da valutare con dolore al ginocchio (è un esercizio di recupero)',
 );
 
+// doppioni scelti da Alessio (3/12): restano per le schede già fatte ma non si propongono più
+{
+  const by = new Map(LIB.map((e) => [e.id, e]));
+  ok(
+    by.get('straight-arm-pulldown-ai-cavi').dup === 'pushdown-ai-cavi' &&
+      by.get('chest-press-orizzontale').dup === 'chest-press' &&
+      by.get('hip-extension').dup === 'hyperextension' &&
+      !by.get('croci-alla-pec-deck').dup &&
+      !by.get('pectoral-machine-pec-deck').dup &&
+      by.get('kickback').name === 'Kickback ai cavi',
+    'doppioni nascosti (pushdown, chest press, hyperextension tenuti; croci e pectoral entrambi); kickback ai cavi',
+  );
+  ok(
+    LIB.filter((e) => e.dup).every((e) => by.has(e.dup) && !by.get(e.dup).dup),
+    'ogni doppione rimanda a un esercizio tenuto',
+  );
+}
+
 process.exit(bad ? 1 : 0);

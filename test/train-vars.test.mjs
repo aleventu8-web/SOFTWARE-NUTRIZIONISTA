@@ -281,5 +281,19 @@ ok(
   'D3. il programma resta coerente',
 );
 
+// tecniche aggiunte il 3/12 (richiesta di Alessio): myo-reps, tenuta isometrica, ripetizioni parziali
+ok(
+  techShort({ k: 'myo', n: 3 }) === 'Myo-reps ×3 · ultima serie' &&
+    techShort({ k: 'iso', n: 20, all: true }) === 'Tenuta isometrica 20" · ogni serie' &&
+    techShort({ k: 'part', n: 5 }) === 'Parziali ×5 · ultima serie',
+  'T9. myo-reps, tenuta isometrica e parziali per il professionista',
+);
+ok(
+  /3–5 respiri/.test(techText({ k: 'myo', n: 3 })) &&
+    /resta fermo .* per 20 secondi/.test(techText({ k: 'iso', n: 20 })) &&
+    /altre 5 ripetizioni a metà movimento/.test(techText({ k: 'part', n: 5 })),
+  'T10. e spiegate a parole per il paziente',
+);
+
 console.log(bad ? `\n${bad} controlli NON superati` : '\nTutto a posto');
 process.exit(bad ? 1 : 0);

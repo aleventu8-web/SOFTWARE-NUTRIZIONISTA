@@ -104,6 +104,27 @@ export const TECHS = [
   { k: 'pyr', label: 'Piramidale crescente', short: 'Piramidale ↑' },
   { k: 'pyrd', label: 'Piramidale decrescente', short: 'Piramidale ↓' },
   { k: 'cluster', label: 'Cluster', short: 'Cluster', n: { label: 'Ripetizioni per blocco', min: 1, max: 6, def: 3 } },
+  {
+    k: 'myo',
+    label: 'Myo-reps',
+    short: 'Myo-reps',
+    n: { label: 'Mini-serie dopo la serie', min: 1, max: 5, def: 3 },
+    where: true,
+  },
+  {
+    k: 'iso',
+    label: 'Tenuta isometrica a fine serie',
+    short: 'Tenuta isometrica',
+    n: { label: 'Secondi di tenuta', min: 5, max: 60, def: 15 },
+    where: true,
+  },
+  {
+    k: 'part',
+    label: 'Ripetizioni parziali',
+    short: 'Parziali',
+    n: { label: 'Ripetizioni parziali dopo la serie', min: 2, max: 15, def: 5 },
+    where: true,
+  },
 ];
 export const techDef = (k) => TECHS.find((t) => t.k === k) || null;
 export function normTech(t) {
@@ -120,6 +141,7 @@ export function techShort(t) {
   const d = t && techDef(t.k);
   if (!d) return '';
   if (d.k === 'cluster') return `Cluster da ${t.n || d.n.def}`;
+  if (d.k === 'iso') return `Tenuta isometrica ${t.n || d.n.def}" · ${t.all ? 'ogni serie' : 'ultima serie'}`;
   if (d.where) return `${d.short} ×${t.n || d.n.def} · ${t.all ? 'ogni serie' : 'ultima serie'}`;
   return d.short;
 }
@@ -134,6 +156,9 @@ export function techTiny(t) {
     pyr: 'Piramidale ↑',
     pyrd: 'Piramidale ↓',
     cluster: `Cluster da ${n}`,
+    myo: `Myo-reps ×${n}${t.all ? ' (tutte)' : ''}`,
+    iso: `Isometria ${n}"${t.all ? ' (tutte)' : ''}`,
+    part: `Parziali ×${n}${t.all ? ' (tutte)' : ''}`,
   }[d.k];
 }
 // spiegazione per il paziente
@@ -153,6 +178,12 @@ export function techText(t) {
       return 'Piramidale decrescente: la prima serie è la più pesante, poi a ogni serie riduci il carico e fai più ripetizioni.';
     case 'cluster':
       return `Cluster: dividi ogni serie in blocchi da ${n} ripetizioni con 15–20 secondi di pausa tra un blocco e l’altro.`;
+    case 'myo':
+      return `Myo-reps ${where}: finite le ripetizioni fai 3–5 respiri profondi (10–15 secondi), poi una mini-serie di 3–5 ripetizioni con lo stesso carico; ripeti ${times(n)}.`;
+    case 'iso':
+      return `Tenuta isometrica ${where}: dopo l’ultima ripetizione resta fermo nel punto più difficile del movimento per ${n} secondi.`;
+    case 'part':
+      return `Ripetizioni parziali ${where}: finite le ripetizioni complete, fai subito altre ${n} ripetizioni a metà movimento, senza pausa.`;
     default:
       return '';
   }
@@ -165,6 +196,9 @@ export function techSec(t, sets) {
   if (d.k === 'drop') return (t.all ? sets : 1) * n * 20;
   if (d.k === 'rp') return (t.all ? sets : 1) * n * 25;
   if (d.k === 'cluster') return sets * 30;
+  if (d.k === 'myo') return (t.all ? sets : 1) * n * 20;
+  if (d.k === 'iso') return (t.all ? sets : 1) * n;
+  if (d.k === 'part') return (t.all ? sets : 1) * n * 2;
   return 0;
 }
 
