@@ -4,7 +4,7 @@
 // i fogli, i margini e il piè di pagina li mette Paged. Nessun appunto privato: si parte dagli stessi dati del PDF.
 import { fmtRange, fmtRest, fmtRir, rowCells } from './engine.js';
 import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
-import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf, anyChg } from './Client.jsx';
+import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf, anyChg, sessPage } from './Client.jsx';
 import { images, blobUrlOf, creditLine } from './eximg.js';
 import { genForClient, genGroups } from './general.js';
 
@@ -146,7 +146,10 @@ export function pagedSheetHtml(plan, allWeeks) {
     if (sub) out.push(`<p class="pd-wsub" data-kn>${esc(sub)}</p>`);
     out.push('<i class="pd-wline" data-kn></i>');
     if (w.note) out.push(box(nl(w.note), 'pd-wnote'));
-    for (const rs of w.sessions) out.push(sessionHtml(plan, rs, cv, ctx));
+    w.sessions.forEach((rs, j) => {
+      if (j > 0 && sessPage(cv)) out.push('<i class="pd-pb" data-pb></i>'); // come nel PDF: ogni seduta su una pagina nuova
+      out.push(sessionHtml(plan, rs, cv, ctx));
+    });
   }
   const legend = docLegend(cv, chosen);
   const credit = ctx ? creditLine([...ctx.used]) : '';

@@ -395,7 +395,7 @@ export default function Picker({ spec, exercises, profiles, onClose, onAdd, onUp
                   aria-selected={e.id === current}
                   onClick={() => pick(e.id)}
                 >
-                  <Thumb id={e.id} size={36} ph />
+                  <Thumb id={e.id} size={42} ph />
                   <b>{e.name}</b>
                   {e.alias && <i className="alias">{e.alias}</i>}
                   <span className="chips">

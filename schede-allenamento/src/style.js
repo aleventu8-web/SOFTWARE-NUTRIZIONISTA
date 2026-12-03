@@ -44,7 +44,7 @@ export const CS_CSS = `
 .cs-t tr{break-inside:avoid}
 .cs-t .exw{display:flex;align-items:flex-start;gap:9px}
 .cs-t .exb{min-width:0;flex:1}
-.cs-t .xi{flex:none;display:block;width:46px;height:46px;border-radius:6px;border:1px solid #e3e9ee;background:#fff;object-fit:contain}
+.cs-t .xi{flex:none;display:block;width:56px;height:56px;border-radius:6px;border:1px solid #e3e9ee;background:#fff;object-fit:contain}
 .cs-t .xi.sp{border-color:transparent;visibility:hidden}
 .cs-foot{margin-top:28px;padding-top:14px;border-top:1px solid #e3e9ee;font-size:12px;color:#44525f}
 .cs-foot p{margin-bottom:4px}
@@ -65,6 +65,7 @@ body{margin:0;background:#f4f6f8;padding:24px}
   .cs-bar{display:none}
   .cs{box-shadow:none;padding:0;max-width:none;border-radius:0}
   .cs-week{break-before:page;margin-top:0}
+  .cs-sp .cs-sess+.cs-sess{break-before:page;page-break-before:always}
   .cs-t td{padding:5px 7px}
   .cs-sess{margin:10px 0 12px}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -959,7 +960,7 @@ export const PG_CSS = `
 .pdfish .pd-t tr.chg td,.pdfish .pd-t tr.chg td b,.pdfish .pd-t tr.chg .pd-exn{color:#c62828}
 .pdfish .pd-exw{display:flex;gap:8pt;align-items:flex-start}
 .pdfish .pd-exw > div{min-width:0;flex:1}
-.pdfish .pd-xi{flex:none;display:block;width:34pt;height:34pt;object-fit:contain}
+.pdfish .pd-xi{flex:none;display:block;width:44pt;height:44pt;object-fit:contain}
 .pdfish .pd-end{margin:16pt 0 0;font-size:8.5pt;color:#5b6a79}
 .pdfish .pd-endline{display:block;border-top:.6pt solid #dbe2e9;margin:0 0 8pt}
 .pdfish .pd-end .tip{font-size:9.5pt;color:#18222d;margin:0 0 3pt}

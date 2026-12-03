@@ -68,6 +68,8 @@ function genHtml(b) {
 // ---------- immagini degli esercizi nella scheda ----------
 // Le immagini compaiono solo se: l'interruttore generale è acceso, la scheda non le ha escluse e almeno un esercizio mostrato ne ha una.
 // Altrimenti la scheda è identica a quella senza immagini.
+// ogni seduta su una pagina nuova (di serie sì)
+export const sessPage = (cv) => cv.sessPage !== false;
 export const imagesWanted = (cv) => cv.showImages !== false && images.on && images.canShow && images.count > 0;
 export function exIdsOf(chosenWeeks) {
   const ids = new Set();
@@ -108,8 +110,8 @@ function exCell(ctx, exId, name, noteHtml) {
   if (exId && ctx.used.has(exId))
     pic =
       ctx.mode === 'doc'
-        ? `<img class="xi" data-x="${esc(exId)}" alt="" width="46" height="46">`
-        : `<img class="xi" src="${esc(blobUrlOf(exId))}" alt="" width="46" height="46">`;
+        ? `<img class="xi" data-x="${esc(exId)}" alt="" width="56" height="56">`
+        : `<img class="xi" src="${esc(blobUrlOf(exId))}" alt="" width="56" height="56">`;
   return `<div class="exw">${pic}<div class="exb">${inner}</div></div>`;
 }
 
@@ -168,7 +170,7 @@ function sessionHtml(plan, rs, cv, N, ctx) {
 function weekHtml(plan, wk, cv, ctx) {
   const N = 4 + (cv.showLoad ? 1 : 0) + (cv.showRest ? 1 : 0) + (cv.showRir ? 1 : 0);
   const sub = phaseSub(wk, cv);
-  return `<section class="cs-week"><h2 class="cs-wk">${esc(wk.label)}</h2>${sub ? `<p class="cs-wdur">${esc(sub)}</p>` : ''}${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N, ctx)).join('')}</section>`;
+  return `<section class="cs-week${sessPage(cv) ? ' cs-sp' : ''}"><h2 class="cs-wk">${esc(wk.label)}</h2>${sub ? `<p class="cs-wdur">${esc(sub)}</p>` : ''}${wk.note ? `<p class="cs-wnote">${nl(wk.note)}</p>` : ''}${wk.sessions.map((rs) => sessionHtml(plan, rs, cv, N, ctx)).join('')}</section>`;
 }
 
 export function clientSheetHtml(plan, allWeeks, mode, ctxOut) {
@@ -267,6 +269,7 @@ export function clientText(plan, allWeeks, weekKey) {
 const OPT = [
   ['general', 'Parte generale (testi iniziali)'],
   ['showPhaseDur', 'Durata e date di ogni scheda'],
+  ['sessPage', 'Ogni seduta su una pagina nuova'],
 ];
 const COLS = [
   ['showRest', 'Recuperi'],
@@ -300,7 +303,7 @@ export default function ClientView({ plan, allWeeks, dispatch, onPdf, onSaveHtml
     <label key={k} className="chk">
       <input
         type="checkbox"
-        checked={k === 'general' ? cv.general !== false : !!cv[k]}
+        checked={k === 'general' || k === 'sessPage' ? cv[k] !== false : !!cv[k]}
         onChange={(e) => set({ [k]: e.target.checked })}
       />{' '}
       {l}

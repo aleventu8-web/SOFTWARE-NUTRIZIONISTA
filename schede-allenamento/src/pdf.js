@@ -2,7 +2,7 @@
 import { proOf } from './embed.js';
 import { weekList, fmtRange, fmtRest, fmtRir, rowCells, planFileName } from './engine.js';
 import { fmtLoad, detailLines, wantLoadCol, docLegend } from './vars.js';
-import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf } from './Client.jsx';
+import { whoOf, fmtDate, imagesWanted, exIdsOf, chosenWeeks, phaseSub, kickerOf, sessPage } from './Client.jsx';
 import { images, jpegOf, loadImages, loadLibrary, creditLine } from './eximg.js';
 import { genForClient, genGroups } from './general.js';
 
@@ -41,7 +41,7 @@ const box = (nodes, fill, bar) => ({
   margin: [0, 0, 0, 10],
 });
 
-const PIC = 34; // lato dell'immagine di un esercizio nel PDF (punti)
+const PIC = 44; // lato dell'immagine di un esercizio nel PDF (punti)
 // cella del nome: se la scheda ha le immagini, miniatura a sinistra (o uno spazio vuoto, per tenere allineati i nomi)
 const nameCell = (imgs, exId, nodes, extra) => {
   if (!imgs) return { stack: nodes, ...(extra || {}) };
@@ -276,7 +276,11 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
       margin: [0, 0, 0, 8],
     });
     if (w.note) content.push(box([{ text: clean(w.note), fontSize: 9.5 }], AMBER, '#e8a317'));
-    w.sessions.forEach((rs) => sessionNode(plan, rs, cv, scale, imgs).forEach((n) => content.push(n)));
+    w.sessions.forEach((rs, j) => {
+      const nodes = sessionNode(plan, rs, cv, scale, imgs);
+      if (j > 0 && sessPage(cv)) nodes[0].pageBreak = 'before'; // ogni seduta su una pagina nuova (la prima resta col titolo della scheda)
+      nodes.forEach((n) => content.push(n));
+    });
   });
   const legend = docLegend(cv, chosen);
   const credit = imgs ? creditLine([...imgs.map.keys()]) : '';

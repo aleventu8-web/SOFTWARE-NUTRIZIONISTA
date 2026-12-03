@@ -179,7 +179,7 @@ export default function ExRow({
         <div className="c-lab">{row.label}</div>
         <div className={cx('c-name', nameCell.selected && 'gsel')} {...nameCell.props}>
           <div className="nm-wrap">
-            <Thumb id={row.exId} size={30} ph zoom name={row.name} />
+            <Thumb id={row.exId} size={36} ph zoom name={row.name} />
             <div className="nm-body">
               <button
                 type="button"

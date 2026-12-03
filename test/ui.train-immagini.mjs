@@ -129,6 +129,13 @@ if (await page.locator('.xbig').count()) {
 await page.click('[data-step="patient"]');
 await T(800);
 await page.screenshot({ path: path.join(out, 'train-immagini-consegna.png') });
+ok(
+  await page
+    .locator('.client-opts label.chk', { hasText: 'Ogni seduta su una pagina nuova' })
+    .locator('input')
+    .isChecked(),
+  'H0. Consegna: «Ogni seduta su una pagina nuova» acceso di serie',
+);
 const nPd = await page.locator('img.pd-xi').count();
 ok(nPd > 0, `H. Consegna (vista a pagine): ${nPd} immagini`);
 ok(
@@ -142,6 +149,13 @@ const pdf = path.join(out, 'train-immagini.pdf');
 await dl.saveAs(pdf);
 const txt = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).replace(/\s+/g, ' ');
 ok(/Illustrazioni degli esercizi: Workout Guide \(Bryl Lim\).*CC BY-SA 4\.0/.test(txt), 'J. PDF: riga dei crediti');
+const pages = execFileSync('pdftotext', ['-layout', pdf, '-'], { encoding: 'utf8' }).split('\f');
+const sessNames = ['UPPER A', 'LOWER A', 'UPPER B', 'LOWER B'];
+ok(
+  pages.every((pg) => sessNames.filter((n) => pg.includes(n)).length <= 1) &&
+    sessNames.every((n) => pages.some((pg) => pg.includes(n))),
+  'J2. PDF: ogni seduta su una pagina sua',
+);
 let nImg = 0;
 try {
   nImg = execFileSync('pdfimages', ['-list', pdf], { encoding: 'utf8' }).trim().split('\n').length - 2;

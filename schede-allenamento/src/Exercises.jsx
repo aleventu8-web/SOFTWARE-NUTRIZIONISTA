@@ -246,7 +246,7 @@ export default function ExerciseManager({
                     setAskDel(false);
                   }}
                 >
-                  <Thumb id={e.id} size={32} ph />
+                  <Thumb id={e.id} size={38} ph />
                   <span className="fm-it">
                     <span>
                       {e.name}
