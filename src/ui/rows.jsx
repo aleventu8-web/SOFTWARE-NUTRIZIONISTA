@@ -4,18 +4,22 @@ import { Ctx, Ic, Menu } from './common.jsx';
 import { FoodSearchInput } from './foodsearch.jsx';
 import { ops, emptyRow } from '../store.js';
 import { displayName, parseQty, fmtNum, plural, unitInfo } from '../engine.js';
+import { worst } from '../constraints.js';
+import { wasText } from '../changes.js';
+import { portionMode, eyePortion, eyeConvertible } from '../occhio.js';
 
 const STEPS_G = [1, 5, 10, 25, 50];
 const STEPS_U = [0.25, 0.5, 1];
 
 // ---- alimento: campo di ricerca della riga ---------------------------------
-function FoodInput({ row, food, cellId, onPick, onFree, onNext }) {
-  const { db, variant, view } = useContext(Ctx);
+function FoodInput({ row, food, cellId, conflicts, onPick, onFree, onNext, onEmpty }) {
+  const { db, variant, avoid, view } = useContext(Ctx);
   const shown = food ? displayName(food, variant).name : row.label || '';
   return (
     <FoodSearchInput
       db={db}
       variant={variant}
+      avoid={avoid}
       className={'food-in' + (food ? '' : row.free ? ' is-free' : shown ? ' unlinked' : '')}
       shown={shown}
       inputProps={{ 'data-cell': cellId + ':f' }}
@@ -23,18 +27,27 @@ function FoodInput({ row, food, cellId, onPick, onFree, onNext }) {
       onFree={onFree}
       onClear={() => onFree('')}
       onDone={onNext}
+      onEmpty={onEmpty}
       badge={
-        !food &&
-        shown &&
-        !row.free &&
-        view === 'pro' && (
-          <span
-            className="chip-warn"
-            title="Non collegato al database: calorie e macro non calcolati. Scrivi per cercare un alimento."
-          >
-            <Ic n="warn" s={13} />
-          </span>
-        )
+        <>
+          {!food && shown && !row.free && view === 'pro' && (
+            <span
+              className="chip-warn"
+              title="Non collegato al database: calorie e macro non calcolati. Scrivi per cercare un alimento."
+            >
+              <Ic n="warn" s={13} />
+            </span>
+          )}
+          {conflicts && conflicts.length > 0 && (
+            <span
+              className={'chip-avoid ' + worst(conflicts)}
+              data-avoid={worst(conflicts)}
+              title={conflicts.map((c) => c.why).join(' · ')}
+            >
+              <Ic n="warn" s={13} /> {conflicts[0].why.replace(/: controlla l'etichetta.*$/, '')}
+            </span>
+          )}
+        </>
       }
     />
   );
@@ -175,8 +188,27 @@ function UnitSelect({ row, food, r, onChange }) {
   );
 }
 
+// la porzione a occhio che vedrà il paziente (solo per le righe in grammi: «2 uova» è già una misura a occhio)
+function EyeHint({ r, food }) {
+  if (!food || r.qty == null || !eyeConvertible(r.unit)) return '';
+  const e = eyePortion(food, r.shownGrams != null ? r.shownGrams : r.grams);
+  return e ? (
+    <span className="eye-h" data-eye-hint title="Così nel PDF del paziente">
+      {e.text}
+    </span>
+  ) : (
+    <span
+      className="eye-h none"
+      title="Nessuna misura a occhio per questo alimento: resta in grammi (la aggiungi da Alimenti)"
+    >
+      —
+    </span>
+  );
+}
+
 export function RowsTable({ block, exchange }) {
-  const { db, calc, dispatch, view } = useContext(Ctx);
+  const { db, calc, dispatch, view, changes, doc } = useContext(Ctx);
+  const eyeOn = portionMode(doc) !== 'g'; // porzioni a occhio attive: si vedono nella colonna accanto alla quantità
   const rows = block.rows;
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const focusCell = (i, col) => {
@@ -186,6 +218,15 @@ export function RowsTable({ block, exchange }) {
       return true;
     }
     return false;
+  };
+  // Invio su una riga vuota in fondo: si passa al primo alimento del pasto successivo
+  const focusNextMeal = () => {
+    const all = [...document.querySelectorAll('[data-cell$=":f"]')];
+    const mine = all.filter((e) => (e.getAttribute('data-cell') || '').startsWith(block.id + ':'));
+    const last = mine[mine.length - 1];
+    const nx = last ? all[all.indexOf(last) + 1] : null;
+    if (nx) nx.focus();
+    return !!nx;
   };
   const ruleOn = exchange && block.rule && block.rule !== 'free';
   const refId = exchange ? block.refId || (rows[0] && rows[0].id) : null;
@@ -202,12 +243,12 @@ export function RowsTable({ block, exchange }) {
   const [over, setOver] = useState(null);
 
   return (
-    <div className={'rows' + (exchange ? ' exch' : '')}>
+    <div className={'rows' + (exchange ? ' exch' : '') + (eyeOn ? ' eye-on' : '')}>
       <div className="rows-head" aria-hidden="true">
         <span className="c-grip" />
         <span className="c-food">Alimento</span>
         <span className="c-qty">Quantità</span>
-        <span className="c-g">≈ g</span>
+        <span className="c-g">{eyeOn ? 'a occhio' : '≈ g'}</span>
         {view === 'pro' && (
           <>
             <span className="c-n">kcal</span>
@@ -233,6 +274,8 @@ export function RowsTable({ block, exchange }) {
         const showG = row.unit && row.unit !== 'g' && r.grams != null;
         const patch = (p, key) => edit(ops.patchRow(block.id, row.id, p), key || `row:${row.id}`);
         const step = row.step || (row.unit === 'g' || !row.unit ? 5 : 1);
+        const chg = changes && changes.rows.get(row.id); // nuova o cambiata rispetto al piano ripreso
+        const hasNote = typeof row.note === 'string'; // una riga con la nota (anche ancora vuota) mostra il campo sotto l'alimento
         return (
           <div
             key={row.id}
@@ -242,7 +285,19 @@ export function RowsTable({ block, exchange }) {
               (isRef ? ' is-ref' : '') +
               (row.hidden ? ' is-hidden' : '') +
               (over === i ? ' drop' : '') +
-              (r.status === 'unit-missing' ? ' bad' : '')
+              (r.conflicts ? ' avoid-' + worst(r.conflicts) : '') +
+              (r.status === 'unit-missing' ? ' bad' : '') +
+              (chg ? ' chg chg-' + chg.kind : '')
+            }
+            data-chg={chg ? chg.kind : undefined}
+            title={
+              chg
+                ? chg.kind === 'new'
+                  ? 'Nuovo rispetto al piano ripreso'
+                  : chg.kind === 'manual'
+                    ? 'Segnato in rosso a mano'
+                    : 'Prima: ' + wasText(chg)
+                : undefined
             }
             onDragOver={(e) => {
               if (dragRow.current != null) {
@@ -299,6 +354,7 @@ export function RowsTable({ block, exchange }) {
                 row={row}
                 food={food}
                 cellId={cid}
+                conflicts={r.conflicts}
                 onPick={(f) => {
                   const keep = row.unit && f.units && f.units.some((u) => u.name === row.unit) ? row.unit : 'g';
                   const q =
@@ -311,6 +367,10 @@ export function RowsTable({ block, exchange }) {
                 }}
                 onFree={(t) => patch(t ? { foodId: null, label: t } : { foodId: null, label: undefined }, null)}
                 onNext={() => focusCell(i, 'q')}
+                onEmpty={() => {
+                  if (i === rows.length - 1 && i > 0 && focusNextMeal()) return;
+                  focusCell(i, 'q');
+                }}
               />
             </span>
             <span className="c-qty">
@@ -325,6 +385,7 @@ export function RowsTable({ block, exchange }) {
                 onNext={() => {
                   if (!focusCell(i + 1, 'q')) {
                     if (rows[i].foodId || rows[i].label) addAfter(i);
+                    else focusNextMeal();
                   }
                 }}
                 onPrev={() => focusCell(i - 1, 'q')}
@@ -341,7 +402,15 @@ export function RowsTable({ block, exchange }) {
                 }}
               />
             </span>
-            <span className="c-g num">{showG ? `${fmtNum(r.grams, r.grams % 1 ? 1 : 0)} g` : ''}</span>
+            <span className="c-g num">
+              {eyeOn && eyeConvertible(r.unit) ? (
+                <EyeHint r={r} food={food} />
+              ) : showG ? (
+                `${fmtNum(r.grams, r.grams % 1 ? 1 : 0)} g`
+              ) : (
+                ''
+              )}
+            </span>
             {view === 'pro' && (
               <>
                 <span className="c-n num">{r.food && r.grams != null ? fmtNum(n.kcal, 1) : ''}</span>
@@ -380,7 +449,24 @@ export function RowsTable({ block, exchange }) {
                 trigger={<Ic n="dots" />}
                 items={[
                   { icon: 'plus', label: 'Aggiungi riga sotto', hint: 'Ctrl+↵', onClick: () => addAfter(i) },
+                  {
+                    icon: 'edit',
+                    label: hasNote ? 'Togli la nota sotto l’alimento' : 'Aggiungi una nota sotto l’alimento',
+                    onClick: () => patch({ note: hasNote ? undefined : '' }, null),
+                  },
                   { icon: 'copy', label: 'Duplica riga', onClick: () => edit(ops.duplicateRow(block.id, row.id)) },
+                  {
+                    // rosso a mano: si toglie da una riga cambiata, si mette su una riga non cambiata (vale anche nel PDF)
+                    icon: 'edit',
+                    label: chg ? 'Togli il rosso' : 'Segna in rosso',
+                    onClick: () =>
+                      patch(
+                        {
+                          red: chg ? (chg.kind === 'manual' ? undefined : false) : row.red === false ? undefined : true,
+                        },
+                        null,
+                      ),
+                  },
                   {
                     icon: 'up',
                     label: 'Sposta su',
@@ -446,6 +532,28 @@ export function RowsTable({ block, exchange }) {
                 ]}
               />
             </span>
+            {hasNote && (
+              <div className="c-note">
+                <input
+                  className="row-note"
+                  data-cell={cid + ':n'}
+                  value={row.note}
+                  placeholder="Nota sotto l’alimento (es. a crudo, senza condimento, a scelta…)"
+                  aria-label="Nota sotto l’alimento"
+                  autoFocus={row.note === ''}
+                  onChange={(e) => patch({ note: e.target.value }, `rownote:${row.id}`)}
+                  onBlur={(e) => {
+                    if (!e.target.value.trim()) patch({ note: undefined }, null); // nota lasciata vuota: il campo sparisce
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      e.target.blur();
+                    }
+                  }}
+                />
+              </div>
+            )}
           </div>
         );
       })}

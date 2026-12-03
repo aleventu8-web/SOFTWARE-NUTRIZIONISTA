@@ -106,15 +106,25 @@ ok(nLines >= 3, `BL. la cella mostra le sue righe (${nLines})`);
 const gIdx = await page.$$eval('.wk-ln [data-line-qty]', (els) => els.findIndex((e) => /^\d+ g$/.test(e.value)));
 const qtyIn = page.locator('.wk-ln [data-line-qty]').nth(gIdx);
 const q0 = await qtyIn.inputValue();
-await qtyIn.fill('85');
+// la settimana si genera a caso: se la riga è già a 85 g si usa 95 g, altrimenti la cella non cambierebbe
+const qNew = q0 === '85 g' ? '95' : '85';
+await qtyIn.fill(qNew);
 await qtyIn.press('Enter');
 await page.waitForTimeout(150);
 ok(
-  (await page.locator('.wk-ln [data-line-qty]').nth(gIdx).inputValue()) === '85 g',
-  `BM. quantità modificata: ${q0} → 85 g`,
+  (await page.locator('.wk-ln [data-line-qty]').nth(gIdx).inputValue()) === `${qNew} g`,
+  `BM. quantità modificata: ${q0} → ${qNew} g`,
 );
+// sul runner di GitHub (più lento) la griglia dietro può aggiornarsi dopo qualche centinaio di ms
+await page
+  .waitForFunction(
+    ([k, q]) => new RegExp(`\\b${q} g`).test(document.querySelector(`[data-cell="${k}"]`)?.innerText || ''),
+    [target, qNew],
+    { timeout: 3000 },
+  )
+  .catch(() => {});
 const afterQ = await cellText(target);
-ok(/85 g/.test(afterQ) && afterQ !== before, 'BN. la griglia dietro si aggiorna subito');
+ok(new RegExp(`\\b${qNew} g`).test(afterQ) && afterQ !== before, 'BN. la griglia dietro si aggiorna subito');
 ok(
   (await page.locator(`[data-cell="${target}"] .wk-dot`).count()) === 1,
   'BO. la cella è segnata come modificata a mano',
@@ -191,7 +201,7 @@ await q2.fill('a piacere');
 await q2.press('Enter');
 await page.waitForTimeout(100);
 ok(/a piacere/.test(await cellText(target)), 'BW2. "a piacere" come quantità libera');
-await q2.fill('85');
+await q2.fill(qNew);
 await q2.press('Enter');
 await page.waitForTimeout(100);
 await page.click('[data-cell-done]');
@@ -336,7 +346,7 @@ await tab('Settimana').click();
 await page.waitForSelector('[data-week-grid]');
 ok(JSON.stringify(await cells()) === JSON.stringify(C), "CN. cambiando vista la settimana resta com'è");
 await page.waitForTimeout(1200);
-const stored = await page.evaluate(() => localStorage.getItem('sd.pat.v1') || '');
+const stored = await page.evaluate(() => window.__kv.getItem('sd.pat.v1') || '');
 ok(/"week":\{"v":1/.test(stored), 'CO. il piano settimanale è salvato nella cartella del paziente');
 await page.reload();
 await page.waitForSelector('.pcard');

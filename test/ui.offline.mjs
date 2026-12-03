@@ -38,7 +38,7 @@ await page.waitForSelector('.row');
 // salvataggio immediato: niente attesa del ritardo di mezzo secondo
 await page.fill(TITLE, 'Titolo salvato subito');
 await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
-const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.doc.v1')).title);
+const saved = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.doc.v1')).title);
 ok(saved === 'Titolo salvato subito', 'E. alla chiusura della scheda il piano è già salvato');
 await page.reload();
 await page.waitForSelector('[data-resume]');

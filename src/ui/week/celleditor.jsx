@@ -151,6 +151,7 @@ export function CellEditor({ doc, db, calc, edit, onGen, onRegram, wdb, slotId, 
                   line={l}
                   db={db}
                   variant={variant}
+                  avoid={doc.avoid}
                   autoFocus={focusId === l.id}
                   onPick={(f) => pick(l, f)}
                   onFree={(t) => patch(l.id, { n: t, f: null }, `${key}-${l.id}-n`)}

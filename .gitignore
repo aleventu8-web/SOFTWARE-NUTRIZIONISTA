@@ -4,3 +4,7 @@ dist-cdn/
 test/out/
 *.log
 dist-desktop/
+dist-studio/
+dist-cdn-vendita/
+dist-studio-vendita/
+schede-allenamento/dist-vendita/

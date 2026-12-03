@@ -4,6 +4,8 @@ import { React, useContext, useRef } from '../react-shim.js';
 import { Ctx, Ic, Menu } from './common.jsx';
 import { ops } from '../store.js';
 import { REG } from '../registry.js';
+import { EMBED } from '../embed.js';
+import { variantKeys, joinVariants } from '../constraints.js';
 
 export function TopBar({
   screen,
@@ -11,11 +13,14 @@ export function TopBar({
   setView,
   editProto,
   savedAt,
+  draft,
+  onSettle,
   canUndo,
   canRedo,
   busy,
   goHome,
   setShowFoods,
+  onGuide,
   exportPdf,
   exportWeekPdf,
   saveJson,
@@ -27,7 +32,12 @@ export function TopBar({
 }) {
   const { doc, edit, dispatch } = useContext(Ctx);
   const fileRef = useRef(null);
-  const varName = (REG.variants.find((v) => v.key === doc.variant) || {}).name;
+  const vk = variantKeys(doc.variant);
+  // le varianti si possono combinare (es. senza lattosio + senza glutine): ogni voce si accende e si spegne
+  const varName = vk
+    .map((k) => (REG.variants.find((v) => v.key === k) || {}).name)
+    .filter(Boolean)
+    .join(' + ');
   return (
     <header className="topbar">
       <div
@@ -44,41 +54,65 @@ export function TopBar({
           D
         </span>
         <b>Software Dieta</b>
-        <small>prototipo</small>
       </div>
       <button className="tb-btn" data-home onClick={goHome} title="Torna alla pagina iniziale">
         <Ic n="file" s={15} /> Home
       </button>
       {screen === 'work' && (
-        <Menu
-          align="left"
-          title="Variante alimentare"
-          btn="tb-btn"
-          trigger={
-            <>
-              {varName || 'Nessuna variante'} <Ic n="down" s={13} />
-            </>
-          }
-          items={[
-            { head: 'Variante (cambia i nomi degli alimenti)' },
-            {
-              label: 'Nessuna variante',
-              checked: !doc.variant,
-              onClick: () => edit(ops.setField(['variant'], null)),
-            },
-            ...REG.variants.map((v) => ({
-              label: v.name,
-              checked: doc.variant === v.key,
-              onClick: () => edit(ops.setField(['variant'], v.key)),
-            })),
-          ]}
-        />
+        <span className="tb-wrap" data-tour="tb-var">
+          <Menu
+            align="left"
+            title="Variante alimentare"
+            btn="tb-btn"
+            trigger={
+              <>
+                {varName || 'Nessuna variante'} <Ic n="down" s={13} />
+              </>
+            }
+            items={[
+              { head: 'Variante (cambia i nomi degli alimenti): se ne possono unire più di una' },
+              {
+                label: 'Nessuna variante',
+                checked: !doc.variant,
+                onClick: () => edit(ops.setField(['variant'], null)),
+              },
+              ...REG.variants.map((v) => ({
+                label: v.name,
+                checked: vk.includes(v.key),
+                onClick: () =>
+                  edit(
+                    ops.setField(
+                      ['variant'],
+                      joinVariants(vk.includes(v.key) ? vk.filter((k) => k !== v.key) : [...vk, v.key]),
+                    ),
+                  ),
+              })),
+            ]}
+          />
+        </span>
       )}
-      <button className="tb-btn" onClick={() => setShowFoods(true)}>
+      <button className="tb-btn" data-tour="tb-foods" onClick={() => setShowFoods(true)}>
         <Ic n="db" s={15} /> Alimenti
       </button>
       <span className="grow" />
-      {screen === 'work' && !editProto && savedAt > 0 && doc.patient.name.trim() && (
+      <button className="tb-btn" data-guide onClick={onGuide} title="Rivedi la guida di questa schermata">
+        <Ic n="info" s={15} /> Guida
+      </button>
+      {screen === 'work' && !editProto && doc.patient.name.trim() && draft && (
+        <>
+          <span
+            className="saved-note draft"
+            data-draft
+            title="Il piano resta in lavorazione nella cartella del paziente finché non lo salvi"
+          >
+            In sospeso{doc.copyOfLast ? " · nuovo piano dall'ultimo" : ''}
+          </span>
+          <button className="tb-btn" onClick={onSettle} data-settle>
+            <Ic n="check" s={15} /> Salva piano
+          </button>
+        </>
+      )}
+      {screen === 'work' && !editProto && savedAt > 0 && !draft && doc.patient.name.trim() && (
         <span className="saved-note" data-saved title={`Salvato nella cartella di ${doc.patient.name.trim()}`}>
           Salvato<span className="sn-more"> nella cartella di {doc.patient.name.trim()}</span>
         </span>
@@ -101,7 +135,7 @@ export function TopBar({
           >
             <Ic n="redo" />
           </button>
-          <div className="seg view-sw" role="tablist" aria-label="Vista">
+          <div className="seg view-sw" role="tablist" aria-label="Vista" data-tour="tb-view">
             <button
               role="tab"
               aria-selected={view === 'pro'}
@@ -156,13 +190,21 @@ export function TopBar({
               { icon: 'copy', label: 'Copia / incolla JSON…', onClick: () => setShowIO(true) },
               { icon: 'plus', label: 'Salva come protocollo…', onClick: saveAsProto },
               { sep: true },
-              { icon: 'file', label: 'Intestazione del documento…', onClick: () => setShowPrac(true) },
-              { sep: true },
               {
-                icon: 'trash',
-                label: 'Annulla tutte le modifiche locali',
-                onClick: resetLocal,
+                icon: 'file',
+                label: EMBED ? 'Profilo (intestazione dei PDF)…' : 'Intestazione del documento…',
+                onClick: () => setShowPrac(true),
               },
+              ...(resetLocal
+                ? [
+                    { sep: true },
+                    {
+                      icon: 'trash',
+                      label: 'Annulla tutte le modifiche locali',
+                      onClick: resetLocal,
+                    },
+                  ]
+                : []),
             ]}
           />
           <input

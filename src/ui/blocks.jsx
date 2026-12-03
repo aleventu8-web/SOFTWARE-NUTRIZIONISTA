@@ -2,8 +2,11 @@
 import { React, useState, useContext, useEffect, Fragment, createContext } from '../react-shim.js';
 import { Ctx, Ic, Menu, AutoTextarea } from './common.jsx';
 import { RowsTable } from './rows.jsx';
+import { GridTable } from './gridtable.jsx';
 import { ops, newBlock } from '../store.js';
 import { fmtNum, equalizeAlts, findBlock } from '../engine.js';
+import { rowShown } from '../changes.js';
+import { guessCat, optionFromReady, menuOrder, catLabel } from '../readyalts.js';
 
 const blockOf = (d, id) => findBlock(d, id).block; // il blocco con quell'id dentro il documento
 let dragId = null;
@@ -23,7 +26,7 @@ function Chips({ t, dim }) {
   );
 }
 
-const ADD_ITEMS = (insert, openLib, scope) =>
+const ADD_ITEMS = (insert, openLib, scope, openReady) =>
   [
     scope !== 'general' && scope !== 'notes' && { head: 'Alimenti' },
     scope !== 'general' &&
@@ -42,6 +45,12 @@ const ADD_ITEMS = (insert, openLib, scope) =>
         label: 'Gruppo di scambio (una a scelta)',
         onClick: () => insert('exchange'),
       },
+    openReady &&
+      (scope === 'plan' || scope === 'meal' || scope === 'option') && {
+        icon: 'lib',
+        label: scope === 'plan' ? 'Alternativa pronta (colazione, spuntino…)' : 'Alternativa pronta…',
+        onClick: openReady,
+      },
     scope !== 'general' && scope !== 'notes' && { sep: true },
     { head: 'Testo' },
     { icon: 'plus', label: 'Titolo di sezione', onClick: () => insert('h2') },
@@ -53,12 +62,12 @@ const ADD_ITEMS = (insert, openLib, scope) =>
     { sep: true },
     { head: 'Impaginazione' },
     { icon: 'plus', label: 'Interruzione di pagina (nuova pagina nel PDF)', onClick: () => insert('pagebreak') },
-    { sep: true },
-    { icon: 'lib', label: 'Da un altro protocollo…', onClick: openLib },
+    openLib && { sep: true },
+    openLib && { icon: 'lib', label: 'Da un altro protocollo…', onClick: openLib },
   ].filter(Boolean);
 
 export function AddMenu({ containerId, index, scope, label, cls = '' }) {
-  const { dispatch, openLib } = useContext(Ctx);
+  const { dispatch, openLib, openAltPick } = useContext(Ctx);
   const insert = (kind) => dispatch({ type: 'edit', fn: ops.insertBlock(containerId, index, newBlock(kind)) });
   return (
     <Menu
@@ -74,7 +83,12 @@ export function AddMenu({ containerId, index, scope, label, cls = '' }) {
           <Ic n="plus" s={14} />
         )
       }
-      items={ADD_ITEMS(insert, () => openLib({ containerId, index }), scope)}
+      items={ADD_ITEMS(
+        insert,
+        openLib ? () => openLib({ containerId, index }) : null,
+        scope,
+        openAltPick ? () => openAltPick({ containerId, index, scope }) : null,
+      )}
     />
   );
 }
@@ -139,7 +153,8 @@ const TYPE_LABEL = {
 };
 
 function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, chips, extraMenu, tag, cls = '' }) {
-  const { dispatch, fold } = useContext(Ctx);
+  const { dispatch, fold, textBy } = useContext(Ctx);
+  const tf = (textBy && textBy.get(b.id)) || [];
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const [collapsed, setCollapsed] = useState(false);
   useEffect(() => {
@@ -205,7 +220,10 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
             <Ic n={collapsed ? 'chev' : 'down'} s={14} />
           </button>
         )}
-        <span className="tag">{tag || TYPE_LABEL[b.type]}</span>
+        {/* etichetta del tipo («Pasto», «Alimenti», «Scambio»…) solo per i blocchi senza titolo (27/11/2026) */}
+        {(tag || b.type === 'pagebreak' || b.type === 'text') && (
+          <span className="tag">{tag || TYPE_LABEL[b.type]}</span>
+        )}
         {title}
         {kindSel}
         <span className="grow" />
@@ -233,12 +251,32 @@ function Shell({ b, list, index, children, title, titleKey = 'title', kindSel, c
               onClick: () => edit(ops.patchBlock(b.id, { hidden: !b.hidden })),
             },
             ...(extraMenu || []),
+            b.type !== 'pagebreak' &&
+              dc && {
+                icon: 'plus',
+                label: 'Nuova pagina prima di questo blocco',
+                onClick: () => edit(ops.insertBlock(dc.containerId, dc.index, newBlock('pagebreak'))),
+              },
             { sep: true },
             { icon: 'trash', label: 'Elimina blocco', danger: true, onClick: () => edit(ops.removeBlock(b.id)) },
           ]}
         />
       </header>
       {!collapsed && <div className="block-body">{children}</div>}
+      {!collapsed && tf.length > 0 && (
+        <ul className="txt-flags" data-txt-flags>
+          {tf.slice(0, 8).map((f, i) => (
+            <li key={i} className={f.level} data-txt-flag={f.level}>
+              <Ic n="warn" s={13} />
+              <span>
+                <b>«{f.word}»</b> — {f.why}.{' '}
+                <i>{f.sentence.length > 90 ? f.sentence.slice(0, 90) + '…' : f.sentence}</i>
+              </span>
+            </li>
+          ))}
+          {tf.length > 8 && <li className="more">… e altri {tf.length - 8}</li>}
+        </ul>
+      )}
     </section>
   );
 }
@@ -317,35 +355,11 @@ function TextBlock({ b, list, index }) {
 function TableBlock({ b, list, index }) {
   const { dispatch } = useContext(Ctx);
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
-  const cols = Math.max(1, ...b.rows.map((r) => r.length));
-  const setCell = (i, j, v) =>
+  // la tabella lavora su righe intere: scrivere una cella, incollare o eliminare righe e colonne sostituiscono le righe del blocco
+  const apply = (rows, key) =>
     edit((d) => {
-      const x = blockOf(d, b.id);
-      x.rows[i][j] = v;
-    }, `cell:${b.id}:${i}:${j}`);
-  const addRow = () =>
-    edit((d) => {
-      const x = blockOf(d, b.id);
-      x.rows.push(Array(cols).fill(''));
-    });
-  const addCol = () =>
-    edit((d) => {
-      const x = blockOf(d, b.id);
-      x.rows.forEach((r) => {
-        while (r.length < cols) r.push('');
-        r.push('');
-      });
-    });
-  const delRow = () =>
-    edit((d) => {
-      const x = blockOf(d, b.id);
-      if (x.rows.length > 1) x.rows.pop();
-    });
-  const delCol = () =>
-    edit((d) => {
-      const x = blockOf(d, b.id);
-      if (cols > 1) x.rows.forEach((r) => r.pop());
-    });
+      blockOf(d, b.id).rows = rows;
+    }, key);
   return (
     <Shell
       b={b}
@@ -361,42 +375,7 @@ function TableBlock({ b, list, index }) {
         },
       ]}
     >
-      <div className="grid-tbl" style={{ gridTemplateColumns: `repeat(${cols}, minmax(80px, 1fr))` }}>
-        {b.rows.map((r, i) =>
-          Array.from({ length: cols }).map((_, j) => (
-            <input
-              key={i + '-' + j}
-              className={b.header && i === 0 ? 'th' : ''}
-              value={r[j] || ''}
-              aria-label={`Cella ${i + 1}.${j + 1}`}
-              onChange={(e) => setCell(i, j, e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  const nx = document.querySelector(
-                    `[data-block="${b.id}"] .grid-tbl input:nth-child(${(i + 1) * cols + j + 1})`,
-                  );
-                  if (nx) nx.focus();
-                }
-              }}
-            />
-          )),
-        )}
-      </div>
-      <div className="tbl-tools">
-        <button className="btn tiny" onClick={addRow}>
-          + riga
-        </button>
-        <button className="btn tiny" onClick={addCol}>
-          + colonna
-        </button>
-        <button className="btn tiny" onClick={delRow}>
-          − riga
-        </button>
-        <button className="btn tiny" onClick={delCol}>
-          − colonna
-        </button>
-      </div>
+      <GridTable id={b.id} rows={b.rows} header={!!b.header} apply={apply} />
     </Shell>
   );
 }
@@ -433,12 +412,6 @@ const RULES = [
   ['pro', 'Stesse proteine (isoproteico)', 'Isoproteico'],
   ['free', 'Quantità libere, nessun calcolo', 'Libero'],
 ];
-const COUNTS = {
-  avg: 'Media delle opzioni',
-  ref: 'Solo la riga di riferimento',
-  pin: 'Opzione scelta',
-  none: 'Non contare nel totale',
-};
 
 function ExchangeBlock({ b, list, index }) {
   const { calc, dispatch, view } = useContext(Ctx);
@@ -458,54 +431,61 @@ function ExchangeBlock({ b, list, index }) {
         }
       });
     });
+  // passo di arrotondamento comune alle righe in grammi (5 g se non scelto); null se le righe ne hanno di diversi
+  const gRows = b.rows.filter((r) => r.foodId && !r.hidden && (!r.unit || r.unit === 'g'));
+  const steps = [...new Set(gRows.map((r) => r.step || 5))];
+  const curStep = steps.length === 1 ? steps[0] : null;
+  const setStep = (st) =>
+    edit((d) => {
+      blockOf(d, b.id).rows.forEach((r) => {
+        if (!r.unit || r.unit === 'g') r.step = st;
+      });
+    });
   return (
     <Shell
       b={b}
       list={list}
       index={index}
       title={<TitleInput b={b} placeholder="Titolo del gruppo (es. Carboidrati)" />}
-      chips={<Chips t={info && info.avg} dim />}
+      chips={
+        <>
+          {/* tipo di scambio a destra, accanto ai valori (27/11/2026) */}
+          {b.rows.filter((r) => !r.hidden).length > 1 && (
+            <div className="ex-rule" role="group" aria-label="Tipo di scambio">
+              <div className="seg small">
+                {RULES.map(([k, v, short]) => (
+                  <button key={k} className={(b.rule || 'free') === k ? 'on' : ''} title={v} onClick={() => setRule(k)}>
+                    {short}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          <Chips t={info && info.avg} dim />
+        </>
+      }
     >
       {b.hint && b.hint !== b.title && <div className="hint-line">{b.hint}</div>}
       <div className="ex-ctl">
-        {b.rows.filter((r) => !r.hidden).length > 1 && (
-          <div className="ex-rule" role="group" aria-label="Tipo di scambio">
-            <span className="ex-rule-l">Scambia per</span>
+        {/* passo di arrotondamento di tutto il gruppo in un clic (1/12/2026); la singola riga si cambia ancora dal suo menu ⋯ */}
+        {(b.rule || 'free') !== 'free' && gRows.length > 1 && (
+          <div className="ex-step" role="group" aria-label="Passo di arrotondamento" data-ex-step>
+            <span className="ex-step-l">Arrotonda</span>
             <div className="seg small">
-              {RULES.map(([k, v, short]) => (
-                <button key={k} className={(b.rule || 'free') === k ? 'on' : ''} title={v} onClick={() => setRule(k)}>
-                  {short}
+              {GROUP_STEPS.map((st) => (
+                <button
+                  key={st}
+                  className={curStep === st ? 'on' : ''}
+                  title={`Grammi arrotondati a ${st} g in tutto il gruppo`}
+                  data-step={st}
+                  onClick={() => setStep(st)}
+                >
+                  {st}
                 </button>
               ))}
             </div>
+            <span className="ex-step-l">g</span>
           </div>
-        )}
-        <label>
-          Nel totale conta{' '}
-          <select value={b.count || 'avg'} onChange={(e) => edit(ops.patchBlock(b.id, { count: e.target.value }))}>
-            {Object.entries(COUNTS).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-        {b.count === 'pin' && (
-          <label>
-            scelta{' '}
-            <select value={b.pinId || ''} onChange={(e) => edit(ops.patchBlock(b.id, { pinId: e.target.value }))}>
-              <option value="">—</option>
-              {b.rows.map((r, i) => (
-                <option key={r.id} value={r.id}>
-                  {i + 1}.{' '}
-                  {(calc.byRow[r.id] && calc.byRow[r.id].food
-                    ? calc.byRow[r.id].food.name
-                    : r.label || 'riga ' + (i + 1)
-                  ).slice(0, 38)}
-                </option>
-              ))}
-            </select>
-          </label>
         )}
         {b.repaired && view === 'pro' && (
           <span
@@ -517,18 +497,21 @@ function ExchangeBlock({ b, list, index }) {
         )}
       </div>
       <RowsTable block={b} exchange />
-      <div className="note-in">
-        <AutoTextarea
-          className="t-note"
-          value={b.note || ''}
-          placeholder="Nota sotto il gruppo (facoltativa), es. indicazioni per i legumi"
-          onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
-        />
-      </div>
+      {b.note ? (
+        <div className="note-in">
+          <AutoTextarea
+            className="t-note"
+            value={b.note || ''}
+            placeholder="Nota sotto il gruppo (facoltativa), es. indicazioni per i legumi"
+            onChange={(v) => edit(ops.patchBlock(b.id, { note: v }), 'note:' + b.id)}
+          />
+        </div>
+      ) : null}
     </Shell>
   );
 }
 
+const GROUP_STEPS = [1, 5, 10, 25];
 function PageBreakBlock({ b, list, index }) {
   return (
     <Shell
@@ -577,67 +560,73 @@ function MealBlock({ b, list, index }) {
   );
 }
 
-const ALT_COUNT = {
-  first: 'La prima opzione',
-  avg: 'La media delle opzioni',
-  pin: "L'opzione scelta",
-  max: "L'opzione più calorica",
-  none: 'Nessuna (non contare)',
-};
+// elenco degli alimenti di una opzione, com'è adesso («Yogurt greco 150 g · Frutta 1 porzione…»), per l'anteprima nella libreria
+export function optionDesc(doc, calc, o) {
+  const out = [];
+  (function walk(blocks) {
+    for (const x of blocks || []) {
+      if (x.hidden) continue;
+      for (const r of x.rows && x.type !== 'table' ? x.rows : []) {
+        const s = rowShown(doc, calc, r);
+        if (s) out.push([s[0], s[1]].filter(Boolean).join(' '));
+      }
+      walk(x.children);
+    }
+  })(o.children);
+  const t = out.join(' · ');
+  return t.length > 160 ? t.slice(0, 157) + '…' : t;
+}
+
 function AltsBlock({ b, list, index }) {
-  const { calc, dispatch, view, db } = useContext(Ctx);
+  const { calc, dispatch, view, db, doc, readyAlts, openAltSave, openAltManage } = useContext(Ctx);
   const edit = (fn, key) => dispatch({ type: 'edit', fn, key });
   const info = calc.byBlock[b.id];
+  const cat = guessCat(b.title);
+  // alternative pronte da inserire con un clic: prima quelle del pasto di questo blocco, poi le altre
+  const { mine, rest } = menuOrder(readyAlts || [], cat);
+  const readyItem = (x) => ({
+    icon: 'plus',
+    label: x.name,
+    hint: x.nut ? Math.round(x.nut.kcal) + ' kcal' : undefined,
+    onClick: () => edit(ops.addReadyOption(b.id, optionFromReady(x))),
+  });
+  const readyItems = [
+    mine.length > 0 && { head: catLabel(cat) },
+    ...mine.map(readyItem),
+    rest.length > 0 && { head: mine.length ? 'Altre alternative pronte' : 'Alternative pronte' },
+    ...rest.map(readyItem),
+    !(readyAlts || []).length && { head: 'Nessuna alternativa pronta' },
+    { sep: true },
+    { icon: 'lib', label: 'Gestisci le alternative pronte…', onClick: openAltManage },
+  ];
   return (
     <Shell
       b={b}
       list={list}
       index={index}
       title={<TitleInput b={b} placeholder="Nome (es. Colazione)" cls="meal-title" />}
-      chips={<Chips t={info && info.tot} />}
+      chips={
+        <>
+          {view === 'pro' && b.options.length > 1 && (
+            <button
+              type="button"
+              className="btn tiny"
+              data-similar-block
+              title="Avvicina calorie e macro delle altre opzioni a quelle della prima"
+              onClick={() => {
+                edit((d) => {
+                  equalizeAlts(db, d, b.id);
+                });
+              }}
+            >
+              Rendi simili
+            </button>
+          )}
+          <Chips t={info && info.tot} />
+        </>
+      }
     >
-      <div className="ex-ctl">
-        <label>
-          Nel totale conta{' '}
-          <select value={b.count || 'first'} onChange={(e) => edit(ops.patchBlock(b.id, { count: e.target.value }))}>
-            {Object.entries(ALT_COUNT).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      {view === 'pro' &&
-        b.options.length > 1 &&
-        (() => {
-          const v = b.options.map((o) => calc.byOption[o.id] && calc.byOption[o.id].tot).filter(Boolean);
-          if (v.length < 2) return null;
-          const rg = (k) => {
-            const x = v.map((n) => n[k]);
-            return [Math.min(...x), Math.max(...x)];
-          };
-          const [k0, k1] = rg('kcal'),
-            [p0, p1] = rg('pro');
-          return (
-            <div className="ex-spread" data-spread>
-              Tra le opzioni: {Math.round(k0)}–{Math.round(k1)} kcal · proteine {p0.toFixed(1).replace('.', ',')}–
-              {p1.toFixed(1).replace('.', ',')} g{' '}
-              <button
-                type="button"
-                className="btn tiny"
-                data-similar-block
-                onClick={() => {
-                  edit((d) => {
-                    equalizeAlts(db, d, b.id);
-                  });
-                }}
-              >
-                Rendi simili
-              </button>
-            </div>
-          );
-        })()}
+      {/* la riga «Tra le opzioni: …» è stata tolta (27/11/2026): i valori del blocco sono già in alto a destra */}
       <AutoTextarea
         className="t-intro"
         value={b.intro || ''}
@@ -647,12 +636,7 @@ function AltsBlock({ b, list, index }) {
       <div className="options">
         {b.options.map((o, i) => {
           const ot = calc.byOption[o.id] && calc.byOption[o.id].tot;
-          const counted =
-            b.count === 'pin'
-              ? b.pinId === o.id || (!b.pinId && i === 0)
-              : b.count === 'first'
-                ? i === 0
-                : b.count === 'avg' || (b.count === 'max' && ot && info && Math.abs(info.tot.kcal - ot.kcal) < 1e-9);
+          const counted = true; // nel totale conta sempre la media delle opzioni
           return (
             <div key={o.id} className={'option' + (counted ? ' counted' : '')} data-option={o.id}>
               <div className="option-head">
@@ -670,14 +654,6 @@ function AltsBlock({ b, list, index }) {
                   onChange={(e) => edit(ops.patchOption(o.id, { title: e.target.value }), 'opt:' + o.id)}
                 />
                 <span className="grow" />
-                {b.count === 'pin' && (
-                  <button
-                    className={'btn tiny' + (counted ? ' on' : '')}
-                    onClick={() => edit(ops.patchBlock(b.id, { pinId: o.id }))}
-                  >
-                    {counted ? '✓ conteggiata' : 'usa questa'}
-                  </button>
-                )}
                 <Chips t={ot} dim={!counted} />
                 <Menu
                   title="Opzioni alternativa"
@@ -700,6 +676,18 @@ function AltsBlock({ b, list, index }) {
                       label: 'Duplica alternativa',
                       onClick: () => edit(ops.duplicateOption(b.id, o.id)),
                     },
+                    {
+                      icon: 'lib',
+                      label: 'Salva tra le alternative pronte…',
+                      onClick: () =>
+                        openAltSave({
+                          option: o,
+                          name: o.title || '',
+                          cat,
+                          desc: optionDesc(doc, calc, o),
+                          nut: ot || null,
+                        }),
+                    },
                     { sep: true },
                     {
                       icon: 'trash',
@@ -716,9 +704,23 @@ function AltsBlock({ b, list, index }) {
           );
         })}
       </div>
-      <button type="button" className="add-row" onClick={() => edit(ops.addOption(b.id))}>
-        <Ic n="plus" s={14} /> Aggiungi alternativa
-      </button>
+      <div className="alts-add">
+        <button type="button" className="add-row" onClick={() => edit(ops.addOption(b.id))} data-add-option>
+          <Ic n="plus" s={14} /> Aggiungi alternativa
+        </button>
+        <Menu
+          title="Inserisci una alternativa già pronta"
+          btn="add-row"
+          align="left"
+          cls="ready-menu"
+          trigger={
+            <span data-ready-menu>
+              <Ic n="lib" s={14} /> Alternative pronte
+            </span>
+          }
+          items={readyItems}
+        />
+      </div>
     </Shell>
   );
 }

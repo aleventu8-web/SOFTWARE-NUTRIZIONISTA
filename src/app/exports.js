@@ -2,8 +2,12 @@
 import { useState } from '../react-shim.js';
 import { makePdfBlob, saveFile } from '../pdf.js';
 import { makeWeekPdf } from '../week/pdf.js';
+import { makeShoppingPdf } from '../week/shoppingpdf.js';
 import { sanitizeWdb, wdbIsDefault } from '../week/db.js';
 import { REG } from '../registry.js';
+import { makeDB } from '../engine.js';
+import { LS, lsSet } from '../storage.js';
+import { foodsRev, syncFoods } from '../foodsync.js';
 import { todayIso, fmtDate } from '../dates.js';
 
 // messaggio da mostrare quando il salvataggio di un file non riesce
@@ -39,6 +43,13 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
         prac,
       });
       await saveFile(`${fileBase()}.pdf`, blob);
+      // il piano è stato consegnato (PDF scaricato): alla prossima ripresa le modifiche in rosso ripartono da questo
+      dispatch({
+        type: 'meta',
+        fn: (d) => {
+          d.sent = true;
+        },
+      });
       toast('PDF per il paziente pronto');
     } catch (e) {
       toast(saveError(e));
@@ -53,6 +64,7 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
         doc: { ...doc, patient: { ...doc.patient, date: fmtDate(doc.patient.date) } },
         week: doc.week,
         prac,
+        db: makeDB(foods),
       });
       await saveFile(`${fileBase().replace(/^DIETA/, 'DIETA SETTIMANALE')}.pdf`, r.blob);
       toast(
@@ -65,6 +77,22 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
     }
     setBusy(false);
   };
+  const exportShoppingPdf = async (list) => {
+    if (!list || !list.count) return;
+    setBusy(true);
+    try {
+      const r = await makeShoppingPdf({
+        list,
+        doc: { ...doc, patient: { ...doc.patient, date: fmtDate(doc.patient.date) } },
+        prac,
+      });
+      await saveFile(`${fileBase().replace(/^DIETA/, 'LISTA DELLA SPESA')}.pdf`, r.blob);
+      toast('PDF della lista della spesa pronto');
+    } catch (e) {
+      toast(saveError(e));
+    }
+    setBusy(false);
+  };
   const saveJson = async () => {
     try {
       const payload = JSON.stringify(
@@ -72,7 +100,7 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
           app: 'software-dieta',
           v: 1,
           doc,
-          ...(foods !== REG.foods ? { foods } : {}),
+          ...(foods !== REG.foods ? { foods, foodsRev: foodsRev(REG.foods) } : {}),
           ...(wdbIsDefault(wdb) ? {} : { wdb }),
         },
         null,
@@ -92,7 +120,12 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
       if (!d || !Array.isArray(d.plan) || !Array.isArray(d.general) || !d.notes)
         throw new Error('formato non riconosciuto');
       dispatch({ type: 'replace', doc: d });
-      if (Array.isArray(j.foods) && j.foods.length) setFoods(j.foods);
+      if (Array.isArray(j.foods) && j.foods.length) {
+        // un piano salvato con una tabella alimenti più vecchia non toglie le novità di serie
+        const r = syncFoods(j.foods, REG.foods, j.foodsRev);
+        setFoods(r.foods);
+        lsSet(LS.foodsSeen, r.rev);
+      }
       const w = j.wdb && sanitizeWdb(j.wdb);
       if (w && w.items.length) setWdb(w);
       toast('Piano caricato (Ctrl+Z per annullare)');
@@ -102,5 +135,5 @@ export function useExports({ doc, calc, foods, wdb, prac, withGrams, toast, disp
       return false;
     }
   };
-  return { busy, exportPdf, exportWeekPdf, saveJson, importText };
+  return { busy, exportPdf, exportWeekPdf, exportShoppingPdf, saveJson, importText };
 }

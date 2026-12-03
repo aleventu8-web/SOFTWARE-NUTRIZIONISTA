@@ -16,7 +16,10 @@ ok(
     .then((t) => /visita/i.test(t)),
   'AJ. la pagina iniziale è "Nuova visita"',
 );
-ok((await page.locator('.pcard:not(.mine):not(.padd)').count()) === 9, 'AK. 9 protocolli di serie');
+ok(
+  (await page.locator('.pcard:not(.mine):not(.padd)').count()) === 10,
+  'AK. 10 protocolli di serie (i 9 di Alessio + l’esempio)',
+);
 ok((await page.locator('.pc-kcal').count()) === 0, 'AL. le calorie non compaiono più nelle schede');
 ok((await page.locator('[data-resume]').count()) === 1, 'AM. c\'è "Riprendi il piano" per il piano in corso');
 // duplico Mediterranea 1300 -> "Reflusso"
@@ -85,7 +88,7 @@ await page.fill('.pcard .pc-ren', 'Gastrite acuta');
 await page.press('.pcard .pc-ren', 'Enter');
 ok((await page.locator('.pcard.mine:has-text("Gastrite acuta")').count()) === 1, 'AV. rinomina');
 // il protocollo creato dal piano non deve contenere il nome del paziente
-const stored = await page.evaluate(() => localStorage.getItem('sd.prot.v1'));
+const stored = await page.evaluate(() => window.__kv.getItem('sd.prot.v1'));
 ok(
   !/Prova Paziente/.test(stored) && !/Bianchi/.test(stored),
   'AW. il protocollo salvato non contiene i dati del paziente',
@@ -105,9 +108,9 @@ await dl.saveAs(f);
 const j = JSON.parse(fs.readFileSync(f, 'utf8'));
 ok(
   /^protocolli_\d{4}-\d{2}-\d{2}\.json$/.test(dl.suggestedFilename()) &&
-    j.protocols.length === 10 &&
+    j.protocols.length === 11 &&
     j.protocols.some((x) => x.name === 'Reflusso') &&
-    j.order.length === 10,
+    j.order.length === 11,
   'AZ. file protocolli esportato',
 );
 ok(

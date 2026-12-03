@@ -11,7 +11,7 @@ const STATUS = { ok: 'ok', low: 'sotto', high: 'sopra', warn: 'da rivedere' };
 const rangeText = (r) => (r.min === r.max ? `${r.min}` : `${r.min}–${r.max}`);
 
 // ---------------------------------------------------------------- pannello laterale (solo per il professionista)
-export function WeekSide({ doc, db, week, stats, onGen, onRegram, onDb, onPdf, busy, gen, edit, setView }) {
+export function WeekSide({ doc, db, week, stats, onGen, onRegram, onDb, onShop, onPdf, busy, gen, edit, setView }) {
   const ref = stats.kcalRef || stats.kcalAvg || 1;
   const top = Math.max(ref, ...stats.kcal) * 1.08;
   const nOk = stats.rules.filter((r) => r.status === 'ok').length;
@@ -69,6 +69,14 @@ export function WeekSide({ doc, db, week, stats, onGen, onRegram, onDb, onPdf, b
             Torna al piano
           </button>
         </div>
+        <button
+          className="btn wk-dbbtn"
+          data-shop-open
+          onClick={onShop}
+          title="Somma gli alimenti della settimana, per reparto"
+        >
+          <Ic n="cart" s={14} /> Lista della spesa…
+        </button>
         <button className="btn wk-dbbtn" data-wdb-open onClick={onDb}>
           <Ic n="list" s={14} /> Alimenti del piano settimanale…
         </button>

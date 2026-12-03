@@ -11,12 +11,13 @@ const canon = (food, u) => {
 };
 
 // ---------------------------------------------------------------- nome alimento con ricerca nel database
-export function NameField({ line, db, variant, onPick, onFree, autoFocus, placeholder }) {
+export function NameField({ line, db, variant, avoid, onPick, onFree, autoFocus, placeholder }) {
   const unlinked = line.q != null && !line.f;
   return (
     <FoodSearchInput
       db={db}
       variant={variant}
+      avoid={avoid}
       className={'wk-name' + (unlinked ? ' unlinked' : '')}
       shown={line.n || ''}
       placeholder={placeholder}

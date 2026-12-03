@@ -27,7 +27,6 @@ const blockMenu = async (id, label) => {
   await page.locator(`[data-block="${id}"] > .block-head .menu button`).last().click();
   await page.locator('.menu-pop .menu-item', { hasText: label }).first().click();
 };
-await page.click('button:has-text("Ho capito")');
 const T0 = await total();
 
 // E. blocchi: aggiungere testo libero, duplicare, spostare, eliminare
@@ -115,7 +114,7 @@ await page.waitForTimeout(100);
 // G. alternativa: aggiungi una opzione + duplica
 const colId = await blockIdByTitle('Colazione');
 const nOpt0 = await page.locator(`[data-block="${colId}"] [data-option]`).count();
-await page.locator(`[data-block="${colId}"] > .block-body > .add-row`).click();
+await page.locator(`[data-block="${colId}"] > .block-body > .alts-add [data-add-option]`).click();
 ok(
   (await page.locator(`[data-block="${colId}"] [data-option]`).count()) === nOpt0 + 1,
   `G. nuova alternativa (${nOpt0} -> ${nOpt0 + 1})`,

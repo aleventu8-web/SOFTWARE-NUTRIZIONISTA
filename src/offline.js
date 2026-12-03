@@ -1,7 +1,8 @@
 // Uso senza connessione e dati al sicuro: registra il service worker (app installabile) e chiede al browser di non cancellare i dati salvati.
 export function startOffline() {
   try {
-    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol))
+    // nel programma unico la parte gira in un riquadro: il service worker serve solo alla pagina intera
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && window.parent === window)
       navigator.serviceWorker.register('sw.js').catch(() => {});
     if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) {

@@ -1,17 +1,20 @@
 // Vista «Professionista»: titolo e paziente, parte generale, piano alimentare, note finali e riepilogo.
 // Dal contesto legge piano, database, calcoli e `edit`; le props portano ciò che dipende dalla schermata.
-import { React, useContext } from '../react-shim.js';
+import { React, useContext, useState } from '../react-shim.js';
 import { Ctx, Ic } from './common.jsx';
 import { BlockList } from './blocks.jsx';
-import { Summary } from './views.jsx';
-import { ops } from '../store.js';
+import { GeneralDoc } from './general.jsx';
+import { Summary } from './summary.jsx';
+import { ConsBanner, CondPanel } from './consbanner.jsx';
+import { ops, newBlock } from '../store.js';
 import { equalizeAlts } from '../engine.js';
 import { REG } from '../registry.js';
 import { todayIso } from '../dates.js';
+import { EMBED } from '../embed.js';
 
-function Section({ title, desc, right, children, id, dim }) {
+function Section({ title, desc, right, children, id, dim, tour }) {
   return (
-    <section className={'section' + (dim ? ' dim' : '')} id={id}>
+    <section className={'section' + (dim ? ' dim' : '')} id={id} data-tour={tour}>
       <header className="sec-head">
         <div>
           <h2>{title}</h2>
@@ -24,13 +27,53 @@ function Section({ title, desc, right, children, id, dim }) {
   );
 }
 
+// «Parte generale» e «Note finali» in un riquadro che si apre e si chiude, come nelle schede di allenamento: chiuso, mostra di
+// cosa è fatto e lascia il resto subito sotto. `extra`: pulsanti sempre visibili a destra; si apre da solo quando si aggiunge un blocco.
+function DocCard({ id, title, sub, blocks, extra, children }) {
+  const [open, setOpen] = useState(false);
+  const n = (blocks || []).length;
+  const prevN = React.useRef(n);
+  React.useEffect(() => {
+    if (n > prevN.current) setOpen(true);
+    prevN.current = n;
+  }, [n]);
+  const heads = [];
+  let tables = 0;
+  let texts = 0;
+  for (const b of blocks || []) {
+    if (b.type === 'table') tables++;
+    else if (b.type === 'text' && /^h/.test(b.kind || '') && (b.text || '').trim())
+      heads.push(b.text.trim().replace(/[:.]+$/, ''));
+    else if (b.type === 'text') texts++;
+  }
+  const short = (t) => (t.length > 34 ? t.slice(0, 33).trimEnd() + '…' : t);
+  const bits = heads.slice(0, 3).map(short);
+  if (heads.length > 3) bits.push(`altri ${heads.length - 3} titoli`);
+  if (!heads.length && texts) bits.push(texts === 1 ? '1 testo' : `${texts} testi`);
+  if (tables) bits.push(tables === 1 ? '1 tabella' : `${tables} tabelle`);
+  return (
+    <section className={'gp' + (open ? ' open' : '')} id={id} data-gp={id}>
+      <div className="gp-hw">
+        <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <span className="gp-t">
+            <h2>{title}</h2>
+            <span className="sub">{sub}</span>
+          </span>
+          <span className="gp-s">{open ? 'Chiudi' : bits.join(' · ') || 'Vuota'}</span>
+          <Ic n={open ? 'down' : 'chev'} s={16} />
+        </button>
+        {extra && <div className="gp-x">{extra}</div>}
+      </div>
+      {open && <div className="gp-b">{children}</div>}
+    </section>
+  );
+}
+
 export function ProView({
   editProto,
   userProts,
   saveEditedProto,
   exitEdit,
-  tip,
-  dismissTip,
   gen,
   createWeek,
   setView,
@@ -60,7 +103,9 @@ export function ProView({
             </div>
           </div>
         )}
-        <div className="docmeta">
+        {!editProto && <ConsBanner />}
+        {!editProto && <CondPanel />}
+        <div className="docmeta" data-tour="w-meta">
           {doc.protocolId && (REG.protocols.find((p) => p.id === doc.protocolId) || {}).name && (
             <span className="from">
               Protocollo di partenza: {(REG.protocols.find((p) => p.id === doc.protocolId) || {}).name} · visibile solo
@@ -81,6 +126,9 @@ export function ProView({
                 <input
                   value={doc.patient.name}
                   placeholder="Cognome Nome"
+                  readOnly={EMBED}
+                  title={EMBED ? 'Il nome si cambia nella cartella del paziente' : undefined}
+                  className={EMBED ? 'ro' : undefined}
                   onChange={(e) => edit(ops.setField(['patient', 'name'], e.target.value), 'pat-name')}
                 />
               </label>
@@ -100,25 +148,17 @@ export function ProView({
             </div>
           )}
         </div>
-        {tip && (
-          <div className="tip" role="note">
-            <b>Come si usa.</b> Scrivi nelle celle come in Excel: <kbd>Invio</kbd> passa alla riga successiva, nella
-            quantità puoi scrivere <i>150</i>, <i>2 cucchiai</i>, <i>1/2 tazza</i>. Trascina i blocchi dalla maniglia{' '}
-            <Ic n="grip" s={13} />, usa <b>+</b> tra i blocchi per aggiungerne.{' '}
-            <button className="btn tiny" onClick={dismissTip}>
-              Ho capito
-            </button>
-          </div>
-        )}
-        <Section
+        <DocCard
           id="sec-general"
           title="Parte generale"
-          desc="Introduzione e indicazioni valide per tutto il piano. Compare all'inizio del PDF."
+          sub={`Introduzione e indicazioni valide per tutto il piano. Compare all'inizio del PDF${editProto ? ' (si salva nel protocollo)' : ''}.`}
+          blocks={doc.general}
         >
-          <BlockList containerId="general" blocks={doc.general} scope="general" emptyHint="Nessun testo iniziale." />
-        </Section>
+          <GeneralDoc blocks={doc.general} />
+        </DocCard>
         <Section
           id="sec-plan"
+          tour="w-plan"
           title="Piano alimentare"
           desc="Pasti, alternative, spuntini e testi liberi, in qualsiasi ordine."
           right={
@@ -153,6 +193,14 @@ export function ProView({
               </button>
               <button
                 className="btn tiny"
+                data-add-pagebreak
+                title="Aggiunge in fondo al piano un'interruzione di pagina: trascinala dove vuoi che inizi la pagina nuova"
+                onClick={() => edit(ops.insertBlock('plan', null, newBlock('pagebreak')))}
+              >
+                <Ic n="plus" s={13} /> Interruzione di pagina
+              </button>
+              <button
+                className="btn tiny"
                 title="Comprime tutti i blocchi: utile per riordinarli trascinandoli"
                 onClick={() => setFold((f) => ({ n: f.n + 1, v: true }))}
               >
@@ -166,22 +214,27 @@ export function ProView({
         >
           <BlockList containerId="plan" blocks={doc.plan} scope="plan" />
         </Section>
-        <Section
+        <DocCard
           id="sec-notes"
           title="Note finali"
-          desc="Facoltative: se ne scrivi, compaiono in fondo al PDF."
-          right={
-            <>
-              <button className="btn tiny" data-notes-lib onClick={() => setNotesOpen(true)}>
-                <Ic n="plus" s={13} /> Note precompilate
-              </button>
-            </>
+          sub="Facoltative: se ne scrivi, compaiono in fondo al PDF."
+          blocks={doc.notes.blocks}
+          extra={
+            <button className="btn tiny" data-notes-lib onClick={() => setNotesOpen(true)}>
+              <Ic n="plus" s={13} /> Note precompilate
+            </button>
           }
         >
-          <BlockList containerId="notes" blocks={doc.notes.blocks} scope="notes" emptyHint="Nessuna nota." />
-        </Section>
+          <GeneralDoc
+            blocks={doc.notes.blocks}
+            containerId="notes"
+            head="Note"
+            empty="Nessuna nota. Aggiungi un titolo, un testo o le note precompilate: compariranno in fondo al PDF."
+            noLib
+          />
+        </DocCard>
       </main>
-      <Summary doc={doc} calc={calc} />
+      <Summary doc={doc} calc={calc} withImportant={!editProto} />
     </div>
   );
 }

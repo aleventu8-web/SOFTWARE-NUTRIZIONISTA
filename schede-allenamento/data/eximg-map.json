@@ -1,0 +1,1502 @@
+{
+ "salto-alla-corda": {
+  "nome": "Salto alla corda",
+  "immagine": "wg:jump-rope",
+  "fotogramma": 0
+ },
+ "ciclismo": {
+  "nome": "Ciclismo",
+  "immagine": "wg:cycling",
+  "fotogramma": 0
+ },
+ "ellittica": {
+  "nome": "Ellittica",
+  "immagine": "wg:elliptical",
+  "fotogramma": 0
+ },
+ "camminata": {
+  "nome": "Camminata",
+  "immagine": "wg:walking",
+  "fotogramma": 0
+ },
+ "camminata-su-stepmill": {
+  "nome": "Camminata su stepmill",
+  "immagine": "wg:stair-climber",
+  "fotogramma": 0
+ },
+ "corsa": {
+  "nome": "Corsa",
+  "immagine": "wg:running",
+  "fotogramma": 0
+ },
+ "bike-stazionaria": {
+  "nome": "Bike stazionaria",
+  "immagine": "wg:cycling",
+  "fotogramma": 0
+ },
+ "camminata-su-tapis-roulant-inclinato": {
+  "nome": "Camminata su tapis roulant inclinato",
+  "immagine": "wg:treadmill-incline-walk",
+  "fotogramma": 0
+ },
+ "camminata-su-tapis-roulant": {
+  "nome": "Camminata su tapis roulant",
+  "immagine": "wg:treadmill-incline-walk",
+  "fotogramma": 0
+ },
+ "corsa-su-tapis-roulant-inclinato": {
+  "nome": "Corsa su tapis roulant inclinato",
+  "immagine": "wg:running",
+  "fotogramma": 0
+ },
+ "corsa-su-tapis-roulant": {
+  "nome": "Corsa su tapis roulant",
+  "immagine": "wg:running",
+  "fotogramma": 0
+ },
+ "vogatore": {
+  "nome": "Vogatore",
+  "immagine": "wg:rowing",
+  "fotogramma": 0
+ },
+ "battle-rope": {
+  "nome": "Battle rope",
+  "immagine": "wg:battle-ropes",
+  "fotogramma": 0
+ },
+ "elbow-to-knee-abs": {
+  "nome": "Elbow to knee (ABS)",
+  "immagine": "ek:0289",
+  "fotogramma": 0
+ },
+ "kettlebell-russian-twist-abs": {
+  "nome": "Kettlebell russian twist (ABS)",
+  "immagine": "wg:weighted-russian-twist",
+  "fotogramma": 0
+ },
+ "reverse-crunch-abs": {
+  "nome": "Reverse crunch (ABS)",
+  "immagine": "wg:reverse-crunch",
+  "fotogramma": 0
+ },
+ "russian-twist-abs": {
+  "nome": "Russian twist (ABS)",
+  "immagine": "wg:russian-twist",
+  "fotogramma": 0
+ },
+ "crunch-a-terra-abs": {
+  "nome": "Crunch a terra (ABS)",
+  "immagine": "ek:0291",
+  "fotogramma": 0
+ },
+ "plank-frontale-abs": {
+  "nome": "Plank frontale (ABS)",
+  "immagine": "wg:plank",
+  "fotogramma": 0
+ },
+ "alzate-gambe-in-sospensione-abs": {
+  "nome": "Alzate gambe in sospensione (ABS)",
+  "immagine": "wg:hanging-leg-raise",
+  "fotogramma": 0
+ },
+ "crunch-in-ginocchio-ai-cavi-abs": {
+  "nome": "Crunch in ginocchio ai cavi (ABS)",
+  "immagine": "wg:cable-crunch",
+  "fotogramma": 1
+ },
+ "squat-libero": {
+  "nome": "Squat libero",
+  "immagine": "wg:bodyweight-squat",
+  "fotogramma": 0
+ },
+ "jump-squat": {
+  "nome": "Jump squat",
+  "immagine": "wg:jump-squat",
+  "fotogramma": 0
+ },
+ "squat-con-bilanciere": {
+  "nome": "Squat con bilanciere",
+  "immagine": "wg:squat",
+  "fotogramma": 0
+ },
+ "squat-con-manubrio": {
+  "nome": "Squat con manubrio",
+  "immagine": "wg:goblet-squat",
+  "fotogramma": 0
+ },
+ "front-squat-con-bilanciere": {
+  "nome": "Front squat con bilanciere",
+  "immagine": "wg:front-squat",
+  "fotogramma": 0
+ },
+ "front-squat-con-safety-bar": {
+  "nome": "Front squat con safety bar",
+  "immagine": "wg:front-squat",
+  "fotogramma": 0
+ },
+ "leg-press-orizzontale": {
+  "nome": "Leg press orizzontale",
+  "immagine": "wg:leg-press",
+  "fotogramma": 0
+ },
+ "leg-press-a-45-gradi-piedi-larghi": {
+  "nome": "Leg press a 45 gradi (piedi larghi)",
+  "immagine": "wg:leg-press",
+  "fotogramma": 0
+ },
+ "leg-press-a-45-gradi": {
+  "nome": "Leg press a 45 gradi",
+  "immagine": "wg:leg-press",
+  "fotogramma": 0
+ },
+ "hip-thrust-con-bilanciere": {
+  "nome": "Hip thrust con bilanciere",
+  "immagine": "wg:hip-thrust",
+  "fotogramma": 0
+ },
+ "belt-squat": {
+  "nome": "Belt squat",
+  "immagine": "wg:belt-squat",
+  "fotogramma": 0
+ },
+ "good-morning-con-bilanciere": {
+  "nome": "Good morning con bilanciere",
+  "immagine": "wg:good-morning",
+  "fotogramma": 0
+ },
+ "hack-squat": {
+  "nome": "Hack squat",
+  "immagine": "wg:hack-squat",
+  "fotogramma": 0
+ },
+ "stacco-da-terra-con-bilanciere": {
+  "nome": "Stacco da terra con bilanciere",
+  "immagine": "wg:deadlift",
+  "fotogramma": 0
+ },
+ "hyperextension": {
+  "nome": "Hyperextension",
+  "immagine": "wg:back-extension",
+  "fotogramma": 0
+ },
+ "stacco-rumeno-con-manubri": {
+  "nome": "Stacco rumeno con manubri",
+  "immagine": "wg:dumbbell-romanian-deadlift",
+  "fotogramma": 0
+ },
+ "stacco-rumeno-con-bilanciere": {
+  "nome": "Stacco rumeno con bilanciere",
+  "immagine": "wg:romanian-deadlift",
+  "fotogramma": 0
+ },
+ "stacco-a-gambe-tese": {
+  "nome": "Stacco a gambe tese",
+  "immagine": "wg:romanian-deadlift",
+  "fotogramma": 0
+ },
+ "step-up-con-manubri": {
+  "nome": "Step up con manubri",
+  "immagine": "wg:step-up",
+  "fotogramma": 0
+ },
+ "affondi-bulgari-con-manubri": {
+  "nome": "Affondi bulgari con manubri",
+  "immagine": "wg:bulgarian-split-squat",
+  "fotogramma": 0
+ },
+ "affondi-bulgari-liberi": {
+  "nome": "Affondi bulgari liberi",
+  "immagine": "wg:bulgarian-split-squat",
+  "fotogramma": 0
+ },
+ "hip-extension": {
+  "nome": "Hip Extension",
+  "immagine": "wg:glute-focused-back-extension",
+  "fotogramma": 0
+ },
+ "affondi-statici-liberi": {
+  "nome": "Affondi statici liberi",
+  "immagine": "wg:split-squat",
+  "fotogramma": 0
+ },
+ "affondi-con-bilanciere": {
+  "nome": "Affondi con bilanciere",
+  "immagine": "ek:0114",
+  "fotogramma": 0
+ },
+ "affondi-con-manubri": {
+  "nome": "Affondi con manubri",
+  "immagine": "ek:0115",
+  "fotogramma": 0
+ },
+ "standing-leg-curl": {
+  "nome": "Standing leg curl",
+  "immagine": "ek:0120",
+  "fotogramma": 0
+ },
+ "leg-curl": {
+  "nome": "Leg curl",
+  "immagine": "wg:leg-curl",
+  "fotogramma": 0
+ },
+ "leg-extension": {
+  "nome": "Leg extension",
+  "immagine": "wg:leg-extension",
+  "fotogramma": 0
+ },
+ "abduzione-anca-al-macchinario": {
+  "nome": "Abduzione anca al macchinario",
+  "immagine": "wg:hip-abduction-machine",
+  "fotogramma": 0
+ },
+ "adduzione-anca-al-macchinario": {
+  "nome": "Adduzione anca al macchinario",
+  "immagine": "wg:hip-adduction-machine",
+  "fotogramma": 0
+ },
+ "sedia-al-muro": {
+  "nome": "Sedia al muro",
+  "immagine": "wg:wall-sit",
+  "fotogramma": 0
+ },
+ "calf-raise-da-seduto": {
+  "nome": "Calf raise da seduto",
+  "immagine": "wg:seated-calf-raise",
+  "fotogramma": 0
+ },
+ "calf-raise-in-piedi": {
+  "nome": "Calf raise in piedi",
+  "immagine": "wg:standing-calf-raise",
+  "fotogramma": 0
+ },
+ "calf-raise-in-piedi-con-manubri": {
+  "nome": "Calf raise in piedi con manubri",
+  "immagine": "wg:calf-raise",
+  "fotogramma": 0
+ },
+ "calf-raise-alla-pressa-polpacci": {
+  "nome": "Calf raise alla pressa (polpacci)",
+  "immagine": "wg:leg-press-calf-raise",
+  "fotogramma": 0
+ },
+ "panca-piana-con-bilanciere": {
+  "nome": "Panca piana con bilanciere",
+  "immagine": "wg:bench-press",
+  "fotogramma": 0
+ },
+ "panca-piana-con-manubri": {
+  "nome": "Panca piana con manubri",
+  "immagine": "wg:dumbbell-bench-press",
+  "fotogramma": 0
+ },
+ "panca-inclinata-con-bilanciere": {
+  "nome": "Panca inclinata con bilanciere",
+  "immagine": "wg:incline-bench-press",
+  "fotogramma": 0
+ },
+ "panca-declinata-con-bilanciere": {
+  "nome": "Panca declinata con bilanciere",
+  "immagine": "wg:decline-bench-press",
+  "fotogramma": 0
+ },
+ "panca-inclinata-presa-stretta-con-bilanciere": {
+  "nome": "Panca inclinata presa stretta con bilanciere",
+  "immagine": "wg:incline-bench-press",
+  "fotogramma": 0
+ },
+ "croci-su-panca-inclinata-con-manubri": {
+  "nome": "Croci su panca inclinata con manubri",
+  "immagine": "ek:0062",
+  "fotogramma": 0
+ },
+ "panca-inclinata-su-multipower": {
+  "nome": "Panca inclinata su multipower",
+  "immagine": "ek:0081",
+  "fotogramma": 0
+ },
+ "panca-inclinata-con-manubri": {
+  "nome": "Panca inclinata con manubri",
+  "immagine": "wg:incline-dumbbell-press",
+  "fotogramma": 0
+ },
+ "pectoral-machine-pec-deck": {
+  "nome": "Pectoral machine / Pec deck",
+  "immagine": "wg:pec-deck",
+  "fotogramma": 0
+ },
+ "chest-press": {
+  "nome": "Chest press",
+  "immagine": "wg:machine-chest-press",
+  "fotogramma": 0
+ },
+ "chest-press-orizzontale": {
+  "nome": "Chest press orizzontale",
+  "immagine": "wg:machine-chest-press",
+  "fotogramma": 0
+ },
+ "chest-press-inclinata": {
+  "nome": "Chest press inclinata",
+  "immagine": "wg:machine-chest-press",
+  "fotogramma": 0
+ },
+ "croci-ai-cavi-da-seduto": {
+  "nome": "Croci ai cavi da seduto",
+  "immagine": "wg:cable-fly",
+  "fotogramma": 0
+ },
+ "croci-con-manubri": {
+  "nome": "Croci con manubri",
+  "immagine": "wg:dumbbell-fly",
+  "fotogramma": 0
+ },
+ "croci-alla-pec-deck": {
+  "nome": "Croci alla pec deck",
+  "immagine": "wg:pec-deck",
+  "fotogramma": 0
+ },
+ "croci-ai-cavi-dall-alto": {
+  "nome": "Croci ai cavi dall'alto",
+  "immagine": "wg:cable-fly",
+  "fotogramma": 0
+ },
+ "croci-centrali-ai-cavi": {
+  "nome": "Croci centrali ai cavi",
+  "immagine": "wg:cable-fly",
+  "fotogramma": 0
+ },
+ "croci-dal-basso-ai-cavi": {
+  "nome": "Croci dal basso ai cavi",
+  "immagine": "wg:incline-cable-fly",
+  "fotogramma": 0
+ },
+ "handstand-push-up": {
+  "nome": "Handstand push up",
+  "immagine": "wg:handstand-push-up",
+  "fotogramma": 0
+ },
+ "dip": {
+  "nome": "Dip",
+  "immagine": "wg:dip",
+  "fotogramma": 0
+ },
+ "dip-zavorrati": {
+  "nome": "Dip zavorrati",
+  "immagine": "wg:weighted-dip",
+  "fotogramma": 0
+ },
+ "dip-alla-macchina": {
+  "nome": "Dip alla macchina",
+  "immagine": "ek:0171",
+  "fotogramma": 0
+ },
+ "dip-assistiti": {
+  "nome": "Dip assistiti",
+  "immagine": "wg:assisted-dip",
+  "fotogramma": 0
+ },
+ "push-up": {
+  "nome": "Push up",
+  "immagine": "wg:push-up",
+  "fotogramma": 0
+ },
+ "push-up-a-presa-stretta": {
+  "nome": "Push up a presa stretta",
+  "immagine": "ek:0188",
+  "fotogramma": 0
+ },
+ "estensioni-tricipiti-con-bilanciere-ez": {
+  "nome": "Estensioni tricipiti con bilanciere EZ",
+  "immagine": "wg:skull-crusher",
+  "fotogramma": 0
+ },
+ "estensioni-tricipiti-con-manubrio-sopra-la-testa": {
+  "nome": "Estensioni tricipiti con manubrio sopra la testa",
+  "immagine": "wg:dumbbell-overhead-tricep-extension",
+  "fotogramma": 0
+ },
+ "estensioni-tricipiti-da-sdraiato-con-manubri": {
+  "nome": "Estensioni tricipiti da sdraiato con manubri",
+  "immagine": "wg:dumbbell-skull-crusher",
+  "fotogramma": 0
+ },
+ "panca-piana-presa-stretta": {
+  "nome": "Panca piana presa stretta",
+  "immagine": "wg:close-grip-bench-press",
+  "fotogramma": 0
+ },
+ "pushdown-tricipiti-ai-cavi": {
+  "nome": "Pushdown tricipiti ai cavi",
+  "immagine": "wg:tricep-pushdown",
+  "fotogramma": 0
+ },
+ "pushdown-tricipiti-a-un-braccio-ai-cavi": {
+  "nome": "Pushdown tricipiti a un braccio ai cavi",
+  "immagine": "ek:0166",
+  "fotogramma": 0
+ },
+ "estensioni-tricipiti-sopra-la-testa-ai-cavi": {
+  "nome": "Estensioni tricipiti sopra la testa ai cavi",
+  "immagine": "wg:overhead-tricep-extension",
+  "fotogramma": 0
+ },
+ "dip-su-sedia": {
+  "nome": "Dip su sedia",
+  "immagine": "wg:chair-dip",
+  "fotogramma": 0
+ },
+ "kick-back-con-manubri": {
+  "nome": "Kick back con manubri",
+  "immagine": "wg:tricep-kickback",
+  "fotogramma": 0
+ },
+ "tricipiti-su-panca-scott-con-macchinario": {
+  "nome": "Tricipiti su panca scott con macchinario",
+  "immagine": "ek:0210",
+  "fotogramma": 0
+ },
+ "rematore-con-bilanciere": {
+  "nome": "Rematore con bilanciere",
+  "immagine": "wg:barbell-row",
+  "fotogramma": 0
+ },
+ "rematore-a-presa-inversa-con-bilanciere": {
+  "nome": "Rematore a presa inversa con bilanciere",
+  "immagine": "ek:0026",
+  "fotogramma": 0
+ },
+ "rematore-a-un-braccio-con-manubri": {
+  "nome": "Rematore a un braccio con manubri",
+  "immagine": "wg:one-arm-dumbbell-row",
+  "fotogramma": 0
+ },
+ "rematore-t-bar": {
+  "nome": "Rematore T-Bar",
+  "immagine": "wg:t-bar-row",
+  "fotogramma": 0
+ },
+ "rematore-con-v-bar": {
+  "nome": "Rematore con V bar",
+  "immagine": "wg:seated-row",
+  "fotogramma": 0
+ },
+ "pullover-con-manubrio": {
+  "nome": "Pullover con manubrio",
+  "immagine": "ek:0046",
+  "fotogramma": 0
+ },
+ "pulldown-macchinario": {
+  "nome": "Pulldown macchinario",
+  "immagine": "wg:lat-pulldown",
+  "fotogramma": 0
+ },
+ "pulley-con-triangolo": {
+  "nome": "Pulley con triangolo",
+  "immagine": "wg:seated-row",
+  "fotogramma": 0
+ },
+ "pulley-con-barra": {
+  "nome": "Pulley con barra",
+  "immagine": "ek:0025",
+  "fotogramma": 0
+ },
+ "lat-machine-con-triangolo": {
+  "nome": "Lat machine con triangolo",
+  "immagine": "ek:0096",
+  "fotogramma": 0
+ },
+ "lat-machine-presa-inversa": {
+  "nome": "Lat machine presa inversa",
+  "immagine": "ek:0093",
+  "fotogramma": 0
+ },
+ "lat-machine": {
+  "nome": "Lat machine",
+  "immagine": "wg:lat-pulldown",
+  "fotogramma": 0
+ },
+ "lat-machine-presa-larga": {
+  "nome": "Lat machine presa larga",
+  "immagine": "wg:wide-grip-lat-pulldown",
+  "fotogramma": 0
+ },
+ "pull-up-a-presa-supina": {
+  "nome": "Pull-up a presa supina",
+  "immagine": "wg:chin-up",
+  "fotogramma": 0
+ },
+ "pull-up-a-presa-prona": {
+  "nome": "Pull-up a presa prona",
+  "immagine": "wg:pull-up",
+  "fotogramma": 0
+ },
+ "pull-up-assistite": {
+  "nome": "Pull-up assistite",
+  "immagine": "wg:assisted-pull-up",
+  "fotogramma": 0
+ },
+ "face-pull": {
+  "nome": "Face pull",
+  "immagine": "wg:face-pull",
+  "fotogramma": 0
+ },
+ "low-row": {
+  "nome": "Low Row",
+  "immagine": "wg:machine-row",
+  "fotogramma": 0
+ },
+ "alzate-posteriori-da-seduto": {
+  "nome": "Alzate posteriori da seduto",
+  "immagine": "wg:bent-over-rear-delt-raise",
+  "fotogramma": 0
+ },
+ "pushdown-ai-cavi": {
+  "nome": "Pushdown ai cavi",
+  "immagine": "wg:straight-arm-pulldown",
+  "fotogramma": 0
+ },
+ "row-machine-presa-stretta": {
+  "nome": "Row machine presa stretta",
+  "immagine": "wg:machine-row",
+  "fotogramma": 0
+ },
+ "row-machine-presa-larga": {
+  "nome": "Row machine presa larga",
+  "immagine": "wg:machine-row",
+  "fotogramma": 0
+ },
+ "scrollate-con-manubri": {
+  "nome": "Scrollate con manubri",
+  "immagine": "wg:dumbbell-shrug",
+  "fotogramma": 0
+ },
+ "scrollate-con-bilanciere": {
+  "nome": "Scrollate con bilanciere",
+  "immagine": "wg:shrug",
+  "fotogramma": 0
+ },
+ "curl-con-bilanciere-ez": {
+  "nome": "Curl con bilanciere EZ",
+  "immagine": "wg:ez-bar-curl",
+  "fotogramma": 0
+ },
+ "curl-con-bilanciere": {
+  "nome": "Curl con bilanciere",
+  "immagine": "ek:0211",
+  "fotogramma": 0
+ },
+ "curl-con-manubri": {
+  "nome": "Curl con manubri",
+  "immagine": "wg:bicep-curl",
+  "fotogramma": 0
+ },
+ "curl-a-martello-con-manubri": {
+  "nome": "Curl a martello con manubri",
+  "immagine": "wg:hammer-curl",
+  "fotogramma": 0
+ },
+ "curl-alternato-con-manubri": {
+  "nome": "Curl alternato con manubri",
+  "immagine": "wg:bicep-curl",
+  "fotogramma": 0
+ },
+ "curl-inclinato-con-manubri": {
+  "nome": "Curl inclinato con manubri",
+  "immagine": "wg:incline-dumbbell-curl",
+  "fotogramma": 0
+ },
+ "curl-ai-cavi": {
+  "nome": "Curl ai cavi",
+  "immagine": "wg:cable-curl",
+  "fotogramma": 0
+ },
+ "curl-a-un-braccio-ai-cavi": {
+  "nome": "Curl a un braccio ai cavi",
+  "immagine": "ek:0247",
+  "fotogramma": 0
+ },
+ "curl-su-panca-scott-con-manubrio-braccio-singolo": {
+  "nome": "Curl su panca scott con manubrio braccio singolo",
+  "immagine": "ek:0237",
+  "fotogramma": 0
+ },
+ "curl-su-panca-scott-macchinario": {
+  "nome": "Curl su panca scott (macchinario)",
+  "immagine": "wg:preacher-curl",
+  "fotogramma": 0
+ },
+ "curl-su-panca-scott-con-bilanciere-ez": {
+  "nome": "Curl su panca scott con bilanciere EZ",
+  "immagine": "ek:0239",
+  "fotogramma": 0
+ },
+ "curl-su-panca-scott-con-bilanciere": {
+  "nome": "Curl su panca scott con bilanciere",
+  "immagine": "ek:0239",
+  "fotogramma": 0
+ },
+ "military-press-in-piedi-con-bilanciere": {
+  "nome": "Military press in piedi con bilanciere",
+  "immagine": "wg:overhead-press",
+  "fotogramma": 0
+ },
+ "shoulder-press-alla-macchina": {
+  "nome": "Shoulder press alla macchina",
+  "immagine": "wg:machine-shoulder-press",
+  "fotogramma": 0
+ },
+ "shoulder-press-da-seduto-con-manubri": {
+  "nome": "Shoulder press da seduto con manubri",
+  "immagine": "wg:seated-dumbbell-press",
+  "fotogramma": 0
+ },
+ "arnold-press-con-manubri": {
+  "nome": "Arnold press con manubri",
+  "immagine": "wg:arnold-press",
+  "fotogramma": 0
+ },
+ "alzate-laterali-a-un-braccio-ai-cavi": {
+  "nome": "Alzate laterali a un braccio ai cavi",
+  "immagine": "wg:cable-lateral-raise",
+  "fotogramma": 0
+ },
+ "alzate-laterali-ai-cavi": {
+  "nome": "Alzate laterali ai cavi",
+  "immagine": "wg:cable-lateral-raise",
+  "fotogramma": 0
+ },
+ "alzate-posteriori-al-macchinario": {
+  "nome": "Alzate posteriori al macchinario",
+  "immagine": "wg:reverse-pec-deck",
+  "fotogramma": 0
+ },
+ "alzate-posteriori-con-manubri": {
+  "nome": "Alzate posteriori con manubri",
+  "immagine": "wg:rear-delt-fly",
+  "fotogramma": 0
+ },
+ "alzate-frontali-con-manubri": {
+  "nome": "Alzate frontali con manubri",
+  "immagine": "wg:front-raise",
+  "fotogramma": 0
+ },
+ "alzate-frontali-con-manubri-alternato": {
+  "nome": "Alzate frontali con manubri alternato",
+  "immagine": "wg:front-raise",
+  "fotogramma": 0
+ },
+ "alzate-laterali-con-manubri": {
+  "nome": "Alzate laterali con manubri",
+  "immagine": "wg:lateral-raise",
+  "fotogramma": 0
+ },
+ "alzate-laterali-con-macchina": {
+  "nome": "Alzate laterali con macchina",
+  "immagine": "wg:machine-lateral-raise",
+  "fotogramma": 0
+ },
+ "curl-polsi-con-bilanciere": {
+  "nome": "Curl polsi con bilanciere",
+  "immagine": "wg:wrist-curl",
+  "fotogramma": 0
+ },
+ "glute-bridge-gamba-singola": {
+  "nome": "Glute bridge gamba singola",
+  "immagine": "wg:single-leg-glute-bridge",
+  "fotogramma": 0
+ },
+ "trazioni-zavorrate": {
+  "nome": "Trazioni zavorrate",
+  "immagine": "wg:weighted-pull-up",
+  "fotogramma": 0
+ },
+ "side-leg-raise": {
+  "nome": "Side leg raise",
+  "immagine": "wg:side-lying-leg-raise",
+  "fotogramma": 0
+ },
+ "kickback": {
+  "nome": "Kickback",
+  "immagine": "wg:cable-kickback",
+  "fotogramma": 0
+ },
+ "donkey-kickback": {
+  "nome": "Donkey Kickback",
+  "immagine": "wg:donkey-kick",
+  "fotogramma": 0
+ },
+ "hip-abduction-ai-cavi": {
+  "nome": "Hip abduction ai cavi",
+  "immagine": "wg:cable-standing-hip-abduction",
+  "fotogramma": 0
+ },
+ "stacco-sumo-con-bilanciere": {
+  "nome": "Stacco sumo con bilanciere",
+  "immagine": "wg:sumo-deadlift",
+  "fotogramma": 0
+ },
+ "squat-sumo-con-manubrio": {
+  "nome": "Squat sumo con manubrio",
+  "immagine": "wg:dumbbell-sumo-squat",
+  "fotogramma": 0
+ },
+ "affondi-camminati": {
+  "nome": "Affondi camminati",
+  "immagine": "wg:walking-lunge",
+  "fotogramma": 0
+ },
+ "affondi-inversi": {
+  "nome": "Affondi inversi",
+  "immagine": "wg:reverse-lunge",
+  "fotogramma": 0
+ },
+ "affondi-laterali": {
+  "nome": "Affondi laterali",
+  "immagine": "wg:lateral-lunge",
+  "fotogramma": 0
+ },
+ "sissy-squat": {
+  "nome": "Sissy squat",
+  "immagine": "wg:sissy-squat",
+  "fotogramma": 0
+ },
+ "nordic-curl": {
+  "nome": "Nordic curl",
+  "immagine": "wg:nordic-hamstring-curl",
+  "fotogramma": 0
+ },
+ "glute-bridge": {
+  "nome": "Glute bridge",
+  "immagine": "wg:glute-bridge",
+  "fotogramma": 0
+ },
+ "hip-thrust-alla-macchina": {
+  "nome": "Hip thrust alla macchina",
+  "immagine": "wg:smith-machine-hip-thrust",
+  "fotogramma": 0
+ },
+ "pull-through-ai-cavi": {
+  "nome": "Pull through ai cavi",
+  "immagine": "wg:cable-pull-through",
+  "fotogramma": 0
+ },
+ "glute-kickback-al-macchinario": {
+  "nome": "Glute kickback al macchinario",
+  "immagine": "wg:machine-glute-kickback",
+  "fotogramma": 0
+ },
+ "clamshell-con-elastico": {
+  "nome": "Clamshell con elastico",
+  "immagine": "wg:banded-clamshell",
+  "fotogramma": 0
+ },
+ "camminata-laterale-con-elastico": {
+  "nome": "Camminata laterale con elastico",
+  "immagine": "wg:banded-lateral-walk",
+  "fotogramma": 0
+ },
+ "panca-declinata-con-manubri": {
+  "nome": "Panca declinata con manubri",
+  "immagine": "wg:decline-dumbbell-press",
+  "fotogramma": 0
+ },
+ "panca-piana-con-manubri-presa-neutra": {
+  "nome": "Panca piana con manubri presa neutra",
+  "immagine": "wg:dumbbell-bench-press",
+  "fotogramma": 0
+ },
+ "push-up-inclinati-mani-rialzate": {
+  "nome": "Push up inclinati (mani rialzate)",
+  "immagine": "wg:incline-push-up",
+  "fotogramma": 0
+ },
+ "push-up-con-piedi-rialzati": {
+  "nome": "Push up con piedi rialzati",
+  "immagine": "wg:decline-push-up",
+  "fotogramma": 0
+ },
+ "stacco-con-trap-bar": {
+  "nome": "Stacco con trap bar",
+  "immagine": "wg:trap-bar-deadlift",
+  "fotogramma": 0
+ },
+ "rack-pull": {
+  "nome": "Rack pull",
+  "immagine": "wg:rack-pull",
+  "fotogramma": 0
+ },
+ "rematore-inverso-australian-row": {
+  "nome": "Rematore inverso (Australian row)",
+  "immagine": "wg:inverted-row",
+  "fotogramma": 0
+ },
+ "straight-arm-pulldown-ai-cavi": {
+  "nome": "Straight arm pulldown ai cavi",
+  "immagine": "wg:straight-arm-pulldown",
+  "fotogramma": 0
+ },
+ "pull-up-a-presa-neutra": {
+  "nome": "Pull-up a presa neutra",
+  "immagine": "wg:neutral-grip-pull-up",
+  "fotogramma": 0
+ },
+ "landmine-press": {
+  "nome": "Landmine press",
+  "immagine": "wg:landmine-press",
+  "fotogramma": 0
+ },
+ "upright-row-tirate-al-mento": {
+  "nome": "Upright row (tirate al mento)",
+  "immagine": "wg:upright-row",
+  "fotogramma": 2
+ },
+ "push-press": {
+  "nome": "Push press",
+  "immagine": "wg:push-press",
+  "fotogramma": 0
+ },
+ "pike-push-up": {
+  "nome": "Pike push up",
+  "immagine": "wg:pike-push-up",
+  "fotogramma": 0
+ },
+ "curl-concentrato": {
+  "nome": "Curl concentrato",
+  "immagine": "wg:concentration-curl",
+  "fotogramma": 0
+ },
+ "curl-spider-su-panca-inclinata": {
+  "nome": "Curl spider su panca inclinata",
+  "immagine": "wg:spider-curl",
+  "fotogramma": 0
+ },
+ "curl-a-martello-ai-cavi-con-corda": {
+  "nome": "Curl a martello ai cavi con corda",
+  "immagine": "wg:rope-hammer-curl",
+  "fotogramma": 0
+ },
+ "pushdown-tricipiti-con-corda-ai-cavi": {
+  "nome": "Pushdown tricipiti con corda ai cavi",
+  "immagine": "wg:rope-tricep-pushdown",
+  "fotogramma": 0
+ },
+ "plank-laterale": {
+  "nome": "Plank laterale",
+  "immagine": "wg:side-plank",
+  "fotogramma": 0
+ },
+ "dead-bug": {
+  "nome": "Dead bug",
+  "immagine": "wg:dead-bug",
+  "fotogramma": 0
+ },
+ "bird-dog": {
+  "nome": "Bird dog",
+  "immagine": "wg:bird-dog",
+  "fotogramma": 0
+ },
+ "mountain-climber": {
+  "nome": "Mountain climber",
+  "immagine": "wg:mountain-climber",
+  "fotogramma": 0
+ },
+ "ab-wheel-ruota-addominale": {
+  "nome": "Ab wheel (ruota addominale)",
+  "immagine": "wg:ab-wheel",
+  "fotogramma": 0
+ },
+ "pallof-press": {
+  "nome": "Pallof press",
+  "immagine": "wg:pallof-press",
+  "fotogramma": 0
+ },
+ "hollow-hold": {
+  "nome": "Hollow hold",
+  "immagine": "wg:hollow-body-hold",
+  "fotogramma": 0
+ },
+ "wood-chop-ai-cavi": {
+  "nome": "Wood chop ai cavi",
+  "immagine": "wg:cable-woodchop",
+  "fotogramma": 0
+ },
+ "leg-raise-a-terra": {
+  "nome": "Leg raise a terra",
+  "immagine": "wg:lying-leg-raise",
+  "fotogramma": 0
+ },
+ "bicycle-crunch": {
+  "nome": "Bicycle crunch",
+  "immagine": "wg:bicycle-crunch",
+  "fotogramma": 0
+ },
+ "alzate-ginocchia-in-sospensione": {
+  "nome": "Alzate ginocchia in sospensione",
+  "immagine": "wg:hanging-knee-raise",
+  "fotogramma": 0
+ },
+ "assault-bike": {
+  "nome": "Assault bike",
+  "immagine": "wg:assault-bike",
+  "fotogramma": 0
+ },
+ "burpees": {
+  "nome": "Burpees",
+  "immagine": "wg:burpee",
+  "fotogramma": 0
+ },
+ "jumping-jack": {
+  "nome": "Jumping jack",
+  "immagine": "wg:jumping-jack",
+  "fotogramma": 0
+ },
+ "kettlebell-swing": {
+  "nome": "Kettlebell swing",
+  "immagine": "wg:kettlebell-swing",
+  "fotogramma": 0
+ },
+ "farmer-s-walk-camminata-del-contadino": {
+  "nome": "Farmer's walk (camminata del contadino)",
+  "immagine": "wg:farmer-carry",
+  "fotogramma": 0
+ },
+ "cat-cow": {
+  "nome": "Cat-cow",
+  "immagine": "wg:cat-cow-stretch",
+  "fotogramma": 0
+ },
+ "world-s-greatest-stretch": {
+  "nome": "World's greatest stretch",
+  "immagine": "wg:worlds-greatest-stretch",
+  "fotogramma": 0
+ },
+ "squat-al-box": {
+  "nome": "Squat al box",
+  "immagine": "wg:bodyweight-squat",
+  "fotogramma": 0
+ },
+ "step-up-a-corpo-libero": {
+  "nome": "Step up a corpo libero",
+  "immagine": "wg:step-up",
+  "fotogramma": 0
+ },
+ "step-down-discesa-controllata": {
+  "nome": "Step down (discesa controllata)",
+  "immagine": "wg:step-down",
+  "fotogramma": 0
+ },
+ "affondo-indietro-con-appoggio": {
+  "nome": "Affondo indietro con appoggio",
+  "immagine": "wg:reverse-lunge",
+  "fotogramma": 0
+ },
+ "split-squat-con-manubri": {
+  "nome": "Split squat con manubri",
+  "immagine": "wg:split-squat",
+  "fotogramma": 0
+ },
+ "squat-a-una-gamba-al-box": {
+  "nome": "Squat a una gamba al box",
+  "immagine": "wg:single-leg-box-squat",
+  "fotogramma": 0
+ },
+ "pistol-squat": {
+  "nome": "Pistol squat",
+  "immagine": "wg:pistol-squat",
+  "fotogramma": 0
+ },
+ "stacco-con-kettlebell": {
+  "nome": "Stacco con kettlebell",
+  "immagine": "wg:kettlebell-romanian-deadlift",
+  "fotogramma": 0
+ },
+ "stacco-rumeno-a-una-gamba": {
+  "nome": "Stacco rumeno a una gamba",
+  "immagine": "wg:single-leg-romanian-deadlift",
+  "fotogramma": 0
+ },
+ "leg-curl-con-fitball": {
+  "nome": "Leg curl con fitball",
+  "immagine": "wg:stability-ball-hamstring-curl",
+  "fotogramma": 0
+ },
+ "nordic-curl-assistito": {
+  "nome": "Nordic curl assistito",
+  "immagine": "wg:nordic-hamstring-curl",
+  "fotogramma": 0
+ },
+ "calf-raise-a-corpo-libero": {
+  "nome": "Calf raise a corpo libero",
+  "immagine": "wg:calf-raise",
+  "fotogramma": 0
+ },
+ "calf-raise-a-una-gamba": {
+  "nome": "Calf raise a una gamba",
+  "immagine": "wg:single-leg-calf-raise",
+  "fotogramma": 0
+ },
+ "hip-thrust-con-manubrio": {
+  "nome": "Hip thrust con manubrio",
+  "immagine": "wg:dumbbell-hip-thrust",
+  "fotogramma": 0
+ },
+ "glute-bridge-con-mini-band": {
+  "nome": "Glute bridge con mini band",
+  "immagine": "wg:banded-glute-bridge",
+  "fotogramma": 0
+ },
+ "fire-hydrant": {
+  "nome": "Fire hydrant",
+  "immagine": "wg:fire-hydrant",
+  "fotogramma": 0
+ },
+ "superman-a-terra": {
+  "nome": "Superman a terra",
+  "immagine": "wg:superman",
+  "fotogramma": 0
+ },
+ "dead-hang-sospensione-alla-sbarra": {
+  "nome": "Dead hang (sospensione alla sbarra)",
+  "immagine": "wg:dead-hang",
+  "fotogramma": 0
+ },
+ "scapular-pull-up": {
+  "nome": "Scapular pull-up",
+  "immagine": "wg:scapular-pull-up",
+  "fotogramma": 0
+ },
+ "pull-up-negative-discesa-lenta": {
+  "nome": "Pull-up negative (discesa lenta)",
+  "immagine": "wg:negative-pull-up",
+  "fotogramma": 0
+ },
+ "rematore-inverso-a-ginocchia-flesse": {
+  "nome": "Rematore inverso a ginocchia flesse",
+  "immagine": "wg:inverted-row",
+  "fotogramma": 0
+ },
+ "rematore-inverso-con-piedi-rialzati": {
+  "nome": "Rematore inverso con piedi rialzati",
+  "immagine": "wg:inverted-row",
+  "fotogramma": 0
+ },
+ "rematore-con-elastico": {
+  "nome": "Rematore con elastico",
+  "immagine": "wg:banded-row",
+  "fotogramma": 0
+ },
+ "push-up-al-muro": {
+  "nome": "Push up al muro",
+  "immagine": "wg:wall-push-up",
+  "fotogramma": 0
+ },
+ "push-up-in-ginocchio": {
+  "nome": "Push up in ginocchio",
+  "immagine": "wg:knee-push-up",
+  "fotogramma": 0
+ },
+ "push-up-archer": {
+  "nome": "Push up archer",
+  "immagine": "wg:archer-push-up",
+  "fotogramma": 0
+ },
+ "pike-push-up-con-piedi-rialzati": {
+  "nome": "Pike push up con piedi rialzati",
+  "immagine": "wg:feet-elevated-pike-push-up",
+  "fotogramma": 0
+ },
+ "band-pull-apart": {
+  "nome": "Band pull-apart",
+  "immagine": "wg:band-pull-apart",
+  "fotogramma": 0
+ },
+ "face-pull-con-elastico": {
+  "nome": "Face pull con elastico",
+  "immagine": "wg:banded-face-pull",
+  "fotogramma": 0
+ },
+ "curl-con-elastico": {
+  "nome": "Curl con elastico",
+  "immagine": "ek:0261",
+  "fotogramma": 0
+ },
+ "pushdown-tricipiti-con-elastico": {
+  "nome": "Pushdown tricipiti con elastico",
+  "immagine": "wg:tricep-pushdown",
+  "fotogramma": 0
+ },
+ "plank-con-tocco-della-spalla": {
+  "nome": "Plank con tocco della spalla",
+  "immagine": "wg:plank-shoulder-tap",
+  "fotogramma": 0
+ },
+ "copenhagen-plank": {
+  "nome": "Copenhagen plank",
+  "immagine": "wg:copenhagen-plank",
+  "fotogramma": 0
+ },
+ "panca-piana-al-multipower": {
+  "nome": "Panca piana al multipower",
+  "immagine": "wg:smith-machine-bench-press",
+  "fotogramma": 0
+ },
+ "chest-press-convergente": {
+  "nome": "Chest press convergente",
+  "immagine": "wg:machine-chest-press",
+  "fotogramma": 0
+ },
+ "squeeze-press-con-manubri": {
+  "nome": "Squeeze press con manubri",
+  "immagine": "wg:dumbbell-bench-press",
+  "fotogramma": 0
+ },
+ "push-up-con-elastico": {
+  "nome": "Push up con elastico",
+  "immagine": "wg:push-up",
+  "fotogramma": 0
+ },
+ "croci-con-elastico": {
+  "nome": "Croci con elastico",
+  "immagine": "ek:0050",
+  "fotogramma": 0
+ },
+ "pulldown-convergente": {
+  "nome": "Pulldown convergente",
+  "immagine": "wg:lat-pulldown",
+  "fotogramma": 0
+ },
+ "pulldown-con-elastico": {
+  "nome": "Pulldown con elastico",
+  "immagine": "wg:banded-lat-pulldown",
+  "fotogramma": 0
+ },
+ "pendlay-row-con-bilanciere": {
+  "nome": "Pendlay row con bilanciere",
+  "immagine": "wg:pendlay-row",
+  "fotogramma": 0
+ },
+ "meadows-row-al-landmine": {
+  "nome": "Meadows row al landmine",
+  "immagine": "wg:meadows-row",
+  "fotogramma": 0
+ },
+ "rematore-al-multipower": {
+  "nome": "Rematore al multipower",
+  "immagine": "wg:barbell-row",
+  "fotogramma": 0
+ },
+ "rematore-convergente": {
+  "nome": "Rematore convergente",
+  "immagine": "wg:machine-row",
+  "fotogramma": 0
+ },
+ "pulldown-a-braccia-tese-con-corda": {
+  "nome": "Pulldown a braccia tese con corda",
+  "immagine": "wg:straight-arm-pulldown",
+  "fotogramma": 0
+ },
+ "shoulder-press-al-multipower": {
+  "nome": "Shoulder press al multipower",
+  "immagine": "wg:overhead-press",
+  "fotogramma": 0
+ },
+ "shoulder-press-da-seduto-con-bilanciere": {
+  "nome": "Shoulder press da seduto con bilanciere",
+  "immagine": "ek:0004",
+  "fotogramma": 0
+ },
+ "shoulder-press-in-piedi-con-manubri": {
+  "nome": "Shoulder press in piedi con manubri",
+  "immagine": "wg:standing-dumbbell-press",
+  "fotogramma": 0
+ },
+ "shoulder-press-a-un-braccio-con-kettlebell": {
+  "nome": "Shoulder press a un braccio con kettlebell",
+  "immagine": "ek:0038",
+  "fotogramma": 0
+ },
+ "alzate-laterali-da-seduto-con-manubri": {
+  "nome": "Alzate laterali da seduto con manubri",
+  "immagine": "wg:lateral-raise",
+  "fotogramma": 0
+ },
+ "alzate-frontali-con-disco": {
+  "nome": "Alzate frontali con disco",
+  "immagine": "wg:plate-front-raise",
+  "fotogramma": 0
+ },
+ "alzate-frontali-ai-cavi": {
+  "nome": "Alzate frontali ai cavi",
+  "immagine": "wg:cable-front-raise",
+  "fotogramma": 0
+ },
+ "alzate-posteriori-ai-cavi": {
+  "nome": "Alzate posteriori ai cavi",
+  "immagine": "wg:cable-rear-delt-fly",
+  "fotogramma": 0
+ },
+ "upright-row-ai-cavi": {
+  "nome": "Upright row ai cavi",
+  "immagine": "ek:0015",
+  "fotogramma": 0
+ },
+ "rotazioni-interne-con-elastico": {
+  "nome": "Rotazioni interne con elastico",
+  "immagine": "ek:0034",
+  "fotogramma": 0
+ },
+ "y-t-w-da-prono": {
+  "nome": "Y-T-W da prono",
+  "immagine": "wg:prone-t-raise",
+  "fotogramma": 0
+ },
+ "curl-con-bilanciere-a-presa-inversa": {
+  "nome": "Curl con bilanciere a presa inversa",
+  "immagine": "wg:reverse-curl",
+  "fotogramma": 0
+ },
+ "curl-zottman-con-manubri": {
+  "nome": "Curl Zottman con manubri",
+  "immagine": "ek:0251",
+  "fotogramma": 0
+ },
+ "estensioni-tricipiti-a-un-braccio-con-manubrio-sopra-la-testa": {
+  "nome": "Estensioni tricipiti a un braccio con manubrio sopra la testa",
+  "immagine": "wg:single-arm-dumbbell-tricep-extension",
+  "fotogramma": 0
+ },
+ "pushdown-tricipiti-con-barra-a-v": {
+  "nome": "Pushdown tricipiti con barra a V",
+  "immagine": "ek:0207",
+  "fotogramma": 0
+ },
+ "pushdown-tricipiti-a-presa-inversa": {
+  "nome": "Pushdown tricipiti a presa inversa",
+  "immagine": "ek:0189",
+  "fotogramma": 0
+ },
+ "estensioni-tricipiti-alla-macchina": {
+  "nome": "Estensioni tricipiti alla macchina",
+  "immagine": "ek:0210",
+  "fotogramma": 0
+ },
+ "panca-presa-stretta-al-multipower": {
+  "nome": "Panca presa stretta al multipower",
+  "immagine": "ek:0195",
+  "fotogramma": 0
+ },
+ "squat-al-multipower": {
+  "nome": "Squat al multipower",
+  "immagine": "wg:smith-machine-squat",
+  "fotogramma": 0
+ },
+ "cyclist-squat": {
+  "nome": "Cyclist squat",
+  "immagine": "wg:heel-elevated-goblet-squat",
+  "fotogramma": 0
+ },
+ "leg-press-a-una-gamba": {
+  "nome": "Leg press a una gamba",
+  "immagine": "wg:leg-press",
+  "fotogramma": 0
+ },
+ "leg-extension-a-una-gamba": {
+  "nome": "Leg extension a una gamba",
+  "immagine": "wg:leg-extension",
+  "fotogramma": 0
+ },
+ "affondi-al-multipower": {
+  "nome": "Affondi al multipower",
+  "immagine": "wg:smith-machine-split-squat",
+  "fotogramma": 0
+ },
+ "leg-curl-da-seduto": {
+  "nome": "Leg curl da seduto",
+  "immagine": "wg:seated-leg-curl",
+  "fotogramma": 0
+ },
+ "leg-curl-sdraiato": {
+  "nome": "Leg curl sdraiato",
+  "immagine": "wg:lying-leg-curl",
+  "fotogramma": 0
+ },
+ "glute-ham-raise": {
+  "nome": "Glute ham raise",
+  "immagine": "wg:nordic-hamstring-curl",
+  "fotogramma": 0
+ },
+ "hip-thrust-al-multipower": {
+  "nome": "Hip thrust al multipower",
+  "immagine": "wg:smith-machine-hip-thrust",
+  "fotogramma": 0
+ },
+ "hip-thrust-con-elastico": {
+  "nome": "Hip thrust con elastico",
+  "immagine": "wg:banded-hip-thrust",
+  "fotogramma": 0
+ },
+ "glute-bridge-con-bilanciere": {
+  "nome": "Glute bridge con bilanciere",
+  "immagine": "wg:barbell-glute-bridge",
+  "fotogramma": 0
+ },
+ "frog-pump": {
+  "nome": "Frog pump",
+  "immagine": "wg:frog-pump",
+  "fotogramma": 0
+ },
+ "monster-walk-con-elastico": {
+  "nome": "Monster walk con elastico",
+  "immagine": "wg:banded-monster-walk",
+  "fotogramma": 0
+ },
+ "abduzione-dell-anca-da-seduto-con-elastico": {
+  "nome": "Abduzione dell'anca da seduto con elastico",
+  "immagine": "wg:banded-seated-hip-abduction",
+  "fotogramma": 0
+ },
+ "reverse-hyperextension": {
+  "nome": "Reverse hyperextension",
+  "immagine": "wg:reverse-hyperextension",
+  "fotogramma": 0
+ },
+ "kickback-con-elastico": {
+  "nome": "Kickback con elastico",
+  "immagine": "wg:banded-kickback",
+  "fotogramma": 0
+ },
+ "adduzione-dell-anca-ai-cavi": {
+  "nome": "Adduzione dell'anca ai cavi",
+  "immagine": "wg:cable-standing-hip-adduction",
+  "fotogramma": 0
+ },
+ "calf-raise-al-multipower": {
+  "nome": "Calf raise al multipower",
+  "immagine": "wg:standing-calf-raise",
+  "fotogramma": 0
+ },
+ "calf-raise-da-seduto-con-manubri": {
+  "nome": "Calf raise da seduto con manubri",
+  "immagine": "ek:0276",
+  "fotogramma": 0
+ },
+ "v-up": {
+  "nome": "V-up",
+  "immagine": "wg:v-up",
+  "fotogramma": 0
+ },
+ "crunch-su-fitball": {
+  "nome": "Crunch su fitball",
+  "immagine": "ek:0295",
+  "fotogramma": 0
+ },
+ "crunch-inverso-su-panca-declinata": {
+  "nome": "Crunch inverso su panca declinata",
+  "immagine": "wg:reverse-crunch",
+  "fotogramma": 0
+ },
+ "alzate-gambe-alla-sedia-romana": {
+  "nome": "Alzate gambe alla sedia romana",
+  "immagine": "wg:captains-chair-knee-raise",
+  "fotogramma": 0
+ },
+ "toes-to-bar": {
+  "nome": "Toes to bar",
+  "immagine": "wg:hanging-leg-raise",
+  "fotogramma": 0
+ },
+ "crunch-obliqui": {
+  "nome": "Crunch obliqui",
+  "immagine": "ek:0289",
+  "fotogramma": 0
+ },
+ "flessioni-laterali-con-manubrio": {
+  "nome": "Flessioni laterali con manubrio",
+  "immagine": "wg:dumbbell-side-bend",
+  "fotogramma": 0
+ },
+ "pallof-press-con-elastico": {
+  "nome": "Pallof press con elastico",
+  "immagine": "wg:banded-pallof-press",
+  "fotogramma": 0
+ },
+ "plank-a-braccia-tese": {
+  "nome": "Plank a braccia tese",
+  "immagine": "wg:plank-shoulder-tap",
+  "fotogramma": 0
+ },
+ "bear-crawl": {
+  "nome": "Bear crawl",
+  "immagine": "wg:bear-crawl",
+  "fotogramma": 0
+ },
+ "estensioni-dei-polsi-con-manubri": {
+  "nome": "Estensioni dei polsi con manubri",
+  "immagine": "wg:wrist-extension",
+  "fotogramma": 0
+ },
+ "scrollate-ai-cavi": {
+  "nome": "Scrollate ai cavi",
+  "immagine": "ek:0009",
+  "fotogramma": 0
+ },
+ "scrollate-al-multipower": {
+  "nome": "Scrollate al multipower",
+  "immagine": "ek:0041",
+  "fotogramma": 0
+ },
+ "camminata-veloce": {
+  "nome": "Camminata veloce",
+  "immagine": "wg:walking",
+  "fotogramma": 0
+ },
+ "skierg": {
+  "nome": "SkiErg",
+  "immagine": "wg:skierg",
+  "fotogramma": 0
+ },
+ "skip-alto": {
+  "nome": "Skip alto",
+  "immagine": "wg:high-knees",
+  "fotogramma": 0
+ },
+ "skater-jump": {
+  "nome": "Skater jump",
+  "immagine": "wg:skater-hop",
+  "fotogramma": 0
+ },
+ "allungamento-dei-flessori-dell-anca-in-affondo": {
+  "nome": "Allungamento dei flessori dell'anca in affondo",
+  "immagine": "wg:kneeling-hip-flexor-stretch",
+  "fotogramma": 0
+ },
+ "posizione-del-bambino": {
+  "nome": "Posizione del bambino",
+  "immagine": "wg:childs-pose",
+  "fotogramma": 0
+ },
+ "allungamento-dei-pettorali-alla-porta": {
+  "nome": "Allungamento dei pettorali alla porta",
+  "immagine": "wg:doorway-chest-stretch",
+  "fotogramma": 0
+ },
+ "accosciata-profonda": {
+  "nome": "Accosciata profonda",
+  "immagine": "wg:bodyweight-squat",
+  "fotogramma": 0
+ },
+ "allungamento-dei-quadricipiti-in-piedi": {
+  "nome": "Allungamento dei quadricipiti in piedi",
+  "immagine": "wg:standing-quad-stretch",
+  "fotogramma": 0
+ },
+ "allungamento-dei-polpacci-al-muro": {
+  "nome": "Allungamento dei polpacci al muro",
+  "immagine": "wg:wall-calf-stretch",
+  "fotogramma": 0
+ },
+ "circonduzioni-delle-braccia": {
+  "nome": "Circonduzioni delle braccia",
+  "immagine": "wg:arm-circles",
+  "fotogramma": 0
+ }
+}

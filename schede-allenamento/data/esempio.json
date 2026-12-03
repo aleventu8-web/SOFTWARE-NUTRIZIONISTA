@@ -1,0 +1,1596 @@
+{
+ "protocols": [
+  {
+   "id": "esempio-fullbody",
+   "name": "Esempio · Full Body 2 volte a settimana",
+   "desc": "Programma di esempio: duplicalo o modificalo per creare i tuoi protocolli, oppure eliminalo",
+   "params": {
+    "weeks": 4,
+    "deload": false,
+    "deloadFactor": 0.5,
+    "blockLen": 4,
+    "scale": "RIR",
+    "level": "principiante",
+    "countMode": "frazionato",
+    "secW": 0.5,
+    "secPerRep": 4,
+    "setupSec": 45,
+    "warmupMin": 13
+   },
+   "variants": [
+    {
+     "id": "base",
+     "label": "Base",
+     "spec": [],
+     "weekNotes": {},
+     "sessions": [
+      {
+       "id": "es-a",
+       "name": "FULL BODY A",
+       "note": "",
+       "noteCoach": "",
+       "blocks": [
+        {
+         "id": "es-a-b1",
+         "type": "ex",
+         "exId": "squat-con-bilanciere",
+         "role": "pri610",
+         "sets": 3,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-a-b2",
+         "type": "ex",
+         "exId": "panca-piana-con-bilanciere",
+         "role": "pri610",
+         "sets": 3,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-a-b3",
+         "type": "ex",
+         "exId": "lat-machine",
+         "role": "sec812",
+         "sets": 3,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-a-b4",
+         "type": "ex",
+         "exId": "leg-curl",
+         "role": "sec812b",
+         "sets": 2,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-a-b5",
+         "type": "ex",
+         "exId": "calf-raise-in-piedi",
+         "role": "iso1020",
+         "sets": 2,
+         "noteClient": "",
+         "noteCoach": ""
+        }
+       ]
+      },
+      {
+       "id": "es-b",
+       "name": "FULL BODY B",
+       "note": "",
+       "noteCoach": "",
+       "blocks": [
+        {
+         "id": "es-b-b1",
+         "type": "ex",
+         "exId": "stacco-rumeno-con-bilanciere",
+         "role": "pri812",
+         "sets": 3,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-b-b2",
+         "type": "ex",
+         "exId": "shoulder-press-alla-macchina",
+         "role": "sec812b",
+         "sets": 3,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-b-b3",
+         "type": "ex",
+         "exId": "pulley-con-triangolo",
+         "role": "sec812",
+         "sets": 3,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-b-b4",
+         "type": "ex",
+         "exId": "affondi-con-manubri",
+         "role": "sec812b",
+         "sets": 2,
+         "noteClient": "",
+         "noteCoach": ""
+        },
+        {
+         "id": "es-b-b5",
+         "type": "ex",
+         "exId": "crunch-a-terra-abs",
+         "role": "iso1220",
+         "sets": 2,
+         "noteClient": "",
+         "noteCoach": ""
+        }
+       ]
+      }
+     ]
+    }
+   ],
+   "profiles": [
+    {
+     "id": "pri610",
+     "tier": "Principale",
+     "name": "Principale 6–10",
+     "waves": [
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        4,
+        6
+       ],
+       "rest": [
+        180,
+        180
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        3,
+        5
+       ],
+       "rest": [
+        180,
+        240
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "pri810",
+     "tier": "Principale",
+     "name": "Principale 8–10",
+     "waves": [
+      {
+       "reps": [
+        8,
+        10
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        5,
+        8
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        5,
+        8
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        10
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "pri812",
+     "tier": "Principale",
+     "name": "Principale 8–12",
+     "waves": [
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        5,
+        8
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        4,
+        6
+       ],
+       "rest": [
+        180,
+        180
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        180
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "sec1015",
+     "tier": "Secondario",
+     "name": "Secondario 10–15",
+     "waves": [
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "sec812",
+     "tier": "Secondario",
+     "name": "Secondario 8–12",
+     "waves": [
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        3
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "sec812b",
+     "tier": "Secondario",
+     "name": "Secondario 8–12 (RIR 0–2)",
+     "waves": [
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        1,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        120,
+        120
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "iso1015",
+     "tier": "Isolamento",
+     "name": "Isolamento 10–15",
+     "waves": [
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "iso1015g",
+     "tier": "Isolamento",
+     "name": "Isolamento 10–15 (rec. 1,5–2′)",
+     "waves": [
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        90,
+        120
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "iso1020",
+     "tier": "Isolamento",
+     "name": "Isolamento 10–20",
+     "waves": [
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "iso1220",
+     "tier": "Isolamento",
+     "name": "Isolamento 12–20",
+     "waves": [
+      {
+       "reps": [
+        12,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        12,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        12,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        12,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        12,
+        20
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "iso812",
+     "tier": "Isolamento",
+     "name": "Isolamento 8–12",
+     "waves": [
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        12
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "iso815",
+     "tier": "Isolamento",
+     "name": "Isolamento 8–15",
+     "waves": [
+      {
+       "reps": [
+        8,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        6,
+        10
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        8,
+        15
+       ],
+       "rest": [
+        60,
+        90
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    },
+    {
+     "id": "core",
+     "tier": "Core",
+     "name": "Core 10–20",
+     "waves": [
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        0,
+        2
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        15
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        0,
+        1
+       ],
+       "sets": 0
+      },
+      {
+       "reps": [
+        10,
+        20
+       ],
+       "rest": [
+        60,
+        60
+       ],
+       "rir": [
+        3,
+        4
+       ],
+       "sets": 0
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

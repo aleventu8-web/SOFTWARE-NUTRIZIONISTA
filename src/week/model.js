@@ -1,5 +1,6 @@
 // Piano settimanale · modello: dal piano (pasti → opzioni → componenti) ai posti da riempire nella settimana, con alimenti candidati, grammature e frequenze.
 import { displayName, plural, unitInfo } from '../engine.js';
+import { variantKeys, foodConflicts } from '../constraints.js';
 import { fqWeight, groupsOfRow, groupOf, effGroup, defaultWdb } from './db.js';
 import { norm } from '../text.js';
 import { parseSchema, parseTable, tagsOfName } from './protocol.js';
@@ -52,6 +53,9 @@ export function buildModel(doc, db, calc, wdb) {
   const egg = db.byId.get('f-uova');
   const eggG =
     egg && (egg.units || []).find((u) => u.name === 'uovo') ? egg.units.find((u) => u.name === 'uovo').grams : 50;
+  // vincoli dell'anamnesi: ciò che è in conflitto (allergie, scelte, alimenti da evitare) non esce da solo nella settimana
+  const blocked = (food) => !!doc.avoid && foodConflicts(food, doc.avoid, variant).some((c) => c.level === 'hard');
+  const vkeys = variantKeys(variant);
   const kcalOf = (lines) => lines.reduce((s, l) => s + lineKcal(db, l), 0);
   // le frequenze del protocollo valgono solo per ciò che può uscire da solo (peso > 0): un alimento «Mai» resta scegliibile a mano ma non fa scattare le regole
   const mk = (lines, w = 1) => {
@@ -62,7 +66,7 @@ export function buildModel(doc, db, calc, wdb) {
   };
   const okFood = (id) => {
     const f = id && db.byId.get(id);
-    return !!f && !displayName(f, variant).unavailable;
+    return !!f && !displayName(f, variant).unavailable && !blocked(f);
   };
 
   // alimenti del database settimanale che possono uscire da una riga generica del protocollo (null se la riga non ha un gruppo)
@@ -73,8 +77,9 @@ export function buildModel(doc, db, calc, wdb) {
     for (const it of W.items) {
       const gk = effGroup(it, table);
       if (!gks.includes(gk)) continue;
-      if (it.only && !it.only.includes(variant)) continue;
-      if (it.not && it.not.includes(variant)) continue;
+      if (it.only && !vkeys.some((k) => it.only.includes(k))) continue;
+      if (it.not && vkeys.some((k) => it.not.includes(k))) continue;
+      if (blocked({ name: it.n })) continue;
       out.push({ n: it.n, id: it.f, w: fqWeight(it.fq), it: it.id, gk, lenient: !!(groupOf(it.g) || {}).lenient });
     }
     return out;

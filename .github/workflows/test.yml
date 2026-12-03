@@ -16,6 +16,10 @@ jobs:
       - run: npm run check
       - name: Installa Chromium per i test dell'interfaccia
         run: npx playwright-core install --with-deps chromium
+      - name: Installa gli strumenti con cui i test leggono PDF ed Excel
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils qpdf libreoffice-calc python3-openpyxl
       - name: Test
         run: |
           export CHROME_PATH="$(find ~/.cache/ms-playwright -name chrome -type f | head -1)"

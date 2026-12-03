@@ -1,5 +1,7 @@
 // Motore di calcolo del piano: funzioni pure, nessuna dipendenza (usato dall'app e dai test Node).
 // Tutti i calcoli lavorano su grammi ESATTI e su valori per 100 g del database alimenti.
+import { variantKeys, foodConflicts } from './constraints.js';
+import { eyePortion, eyeConvertible } from './occhio.js';
 
 export const zero = () => ({ kcal: 0, pro: 0, fat: 0, cho: 0, fib: 0 });
 export const add = (a, b) => ({
@@ -40,13 +42,19 @@ export function nutrientsOf(food, grams) {
   };
 }
 
-// nome mostrato in base alla variante del documento (senza lattosio, FODMAP...)
+// nome mostrato in base alla variante del documento (senza lattosio, FODMAP...). La variante può essere combinata («sl+sg»):
+// l'alimento è «non previsto» se una qualsiasi la esclude; il nome è quello della prima variante (in ordine fisso) che lo rinomina.
 export function displayName(food, variant) {
   if (!food) return { name: '', unavailable: false };
-  if (variant && food.labels && Object.prototype.hasOwnProperty.call(food.labels, variant)) {
-    const l = food.labels[variant];
-    if (l === null) return { name: food.name, unavailable: true };
-    if (l) return { name: l, unavailable: false };
+  if (variant && food.labels) {
+    let name = null;
+    for (const k of variantKeys(variant)) {
+      if (!Object.prototype.hasOwnProperty.call(food.labels, k)) continue;
+      const l = food.labels[k];
+      if (l === null) return { name: food.name, unavailable: true };
+      if (l && name === null && l !== food.name) name = l;
+    }
+    if (name !== null) return { name, unavailable: false };
   }
   return { name: food.name, unavailable: false };
 }
@@ -96,7 +104,8 @@ function resolveRow(db, row, ctx) {
 // ---- calcolo ricorsivo ---------------------------------------------------------
 // Ritorna { byBlock, byRow, byOption, day, warnings }
 export function calcDoc(db, doc, opts) {
-  const mode = (opts && opts.mode) || doc.mode || 'excel';
+  // dal 27/11/2026 i nutrienti usano sempre i grammi prescritti (quelli che legge il paziente); `opts.mode` serve solo ai confronti con l'Excel
+  const mode = (opts && opts.mode) || 'prescribed';
   const res = { byBlock: {}, byRow: {}, byOption: {}, warnings: [], mode };
   const variant = doc.variant || null;
 
@@ -133,6 +142,19 @@ export function calcDoc(db, doc, opts) {
           rowId: row.id,
           where,
           text: `${r.food.name}: non previsto nella variante scelta`,
+        });
+    }
+    if (doc.avoid) {
+      // vincoli dell'anamnesi (allergie, scelte alimentari, alimenti da evitare): vale anche per le righe scritte a mano
+      const subject = r.food || (String(row.label || '').trim() ? { name: row.label } : null);
+      const cf = subject ? foodConflicts(subject, doc.avoid, variant) : [];
+      if (cf.length) r.conflicts = cf;
+      for (const c of cf)
+        res.warnings.push({
+          type: c.level === 'hard' ? 'avoid' : 'avoid-soft',
+          rowId: row.id,
+          where,
+          text: `${subject.name}: ${c.why}`,
         });
     }
     return r;
@@ -180,16 +202,8 @@ export function calcDoc(db, doc, opts) {
           avg = scale(avg, 1 / usable.length);
         }
         const refN = refRow && res.byRow[refRow.id] ? res.byRow[refRow.id].nutr : zero();
-        const pinRow = b.pinId && rows.find((r) => r.id === b.pinId);
-        const mode2 = b.count || 'avg';
-        contrib =
-          mode2 === 'ref'
-            ? refN
-            : mode2 === 'pin' && pinRow
-              ? res.byRow[pinRow.id].nutr
-              : mode2 === 'none'
-                ? zero()
-                : avg;
+        // nel totale conta sempre la media delle opzioni (scelta di Alessio, 27/11/2026): un vecchio `b.count` salvato non conta più
+        contrib = avg;
         res.byBlock[b.id] = { tot: contrib, contrib, avg, ref: refN };
         break;
       }
@@ -200,21 +214,10 @@ export function calcDoc(db, doc, opts) {
           res.byOption[o.id] = { tot: t };
           return t;
         });
-        const mode2 = b.count || 'first';
-        if (!tots.length) contrib = zero();
-        else if (mode2 === 'first') contrib = tots[0];
-        else if (mode2 === 'avg') {
-          contrib = zero();
-          for (const t of tots) contrib = add(contrib, t);
-          contrib = scale(contrib, 1 / tots.length);
-        } else if (mode2 === 'pin') {
-          const k = Math.max(
-            0,
-            opts2.findIndex((o) => o.id === b.pinId),
-          );
-          contrib = tots[k];
-        } else if (mode2 === 'max') contrib = tots.reduce((a, t) => (t.kcal > a.kcal ? t : a), tots[0]);
-        else contrib = zero();
+        // nel totale conta sempre la media delle opzioni (27/11/2026): un vecchio `b.count` salvato non conta più
+        contrib = zero();
+        for (const t of tots) contrib = add(contrib, t);
+        if (tots.length) contrib = scale(contrib, 1 / tots.length);
         res.byBlock[b.id] = { tot: contrib, contrib };
         break;
       }
@@ -302,14 +305,20 @@ export function plural(food, unit, qty) {
   if (!u) return unit;
   return Math.abs(qty - 1) < 1e-9 ? u.name : u.plural || u.name;
 }
-// testo quantità per il paziente: "150 g" / "2 cucchiai (20 g)"
-export function qtyText(food, r, withGrams) {
+// testo quantità per il paziente: "150 g" / "2 cucchiai (20 g)".
+// mode (doc.portions): 'both' aggiunge la porzione a occhio ai grammi ("80 g ≈ 1 pugno"), 'eye' mostra solo quella ("1 pugno").
+// Le righe già scritte in unità («2 uova», «1 cucchiaio») restano come sono: sono già una misura a occhio (non «1 porzione», troppo vaga).
+export function qtyText(food, r, withGrams, mode) {
   if (r == null || r.qty == null) return '';
   const q = fmtNum(r.qty, 2);
-  if (r.unit === 'g' || r.unit === 'ml') return `${q} ${r.unit}`;
-  const base = `${q} ${plural(food, r.unit, r.qty)}`;
   const g = r.shownGrams != null ? r.shownGrams : r.grams;
-  return withGrams && g != null && r.unit !== 'g' ? `${base} (${fmtNum(g, 0)} g)` : base;
+  const base = r.unit === 'g' || r.unit === 'ml' ? `${q} ${r.unit}` : `${q} ${plural(food, r.unit, r.qty)}`;
+  if ((mode === 'both' || mode === 'eye') && eyeConvertible(r.unit)) {
+    const e = eyePortion(food, g);
+    if (e) return mode === 'eye' ? e.text : `${base} ≈ ${e.text}`;
+  }
+  if (r.unit === 'g' || r.unit === 'ml') return base;
+  return withGrams && mode !== 'eye' && g != null ? `${base} (${fmtNum(g, 0)} g)` : base;
 }
 
 // ---- operazioni sull'albero di blocchi ----------------------------------------------------------
@@ -398,14 +407,12 @@ export function isDescendant(block, id) {
   return walk(block);
 }
 
-// riga di testo con calorie e valori nutrizionali (usata solo se il professionista li attiva per il paziente)
-export function nutriLine(t) {
-  if (!t) return '';
+// valori nutrizionali abbreviati, nell'ordine kcal · P (proteine) · G (grassi) · C (carboidrati), come testi interi
+export const NUTRI_HEAD = ['kcal', 'P', 'G', 'C'];
+export function nutriCols(t) {
+  if (!t) return ['', '', '', ''];
   const r = (x) => fmtNum(x, 0);
-  return (
-    `${r(t.kcal)} kcal · Proteine ${r(t.pro)} g · Carboidrati ${r(t.cho)} g · Grassi ${r(t.fat)} g` +
-    (t.fib > 0.5 ? ` · Fibre ${r(t.fib)} g` : '')
-  );
+  return [r(t.kcal), r(t.pro), r(t.fat), r(t.cho)];
 }
 export const ALT_COUNT_NOTE = {
   first: 'opzione A',
@@ -416,7 +423,7 @@ export const ALT_COUNT_NOTE = {
 
 // ---- alternative simili ----------------------------------------------------------
 // Per ogni blocco "alternative" (es. le colazioni) regola le quantità delle opzioni in modo che i valori nutrizionali si avvicinino a quelli
-// dell'opzione di riferimento (la prima/quella scelta, oppure la media se nel totale conta la media).
+// della prima opzione (riferimento fisso dal 27/11/2026).
 // Priorità: 1) calorie (quasi esatte), 2) proteine, 3) carboidrati e grassi (solo un po'). Si muovono le quantità dei singoli alimenti
 // (da 0,5x a 2x), con una piccola penalità per cambiare troppo le ricette. Muta il documento passato (bozza). Ritorna { changed }.
 const W = { kcal: 400, pro: 4, cho: 0.4, fat: 0.4 };
@@ -456,20 +463,9 @@ export function equalizeAlts(db, doc, onlyId) {
   walk(doc.plan, (b) => {
     if (b.type !== 'alts' || (onlyId && b.id !== onlyId) || (b.options || []).length < 2) return;
     const tots = b.options.map((o) => ({ ...zero4(), ...((calc.byOption[o.id] || {}).tot || {}) }));
-    const mode = b.count || 'first';
-    const fixedIdx =
-      mode === 'first'
-        ? 0
-        : mode === 'pin'
-          ? Math.max(
-              0,
-              b.options.findIndex((o) => o.id === b.pinId),
-            )
-          : -1;
-    const T =
-      fixedIdx >= 0
-        ? tots[fixedIdx]
-        : Object.fromEntries(Object.keys(W).map((k) => [k, tots.reduce((s, t) => s + t[k], 0) / tots.length]));
+    // riferimento: sempre la prima opzione (27/11/2026)
+    const fixedIdx = 0;
+    const T = tots[0];
     if (!(T.kcal > 0)) return;
     const sc2 = {
       kcal: T.kcal * T.kcal,

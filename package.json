@@ -10,7 +10,9 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "build:cdn": "node tools/build.mjs --cdn",
-    "pretest": "npm run build && npm run build:cdn",
+    "build:studio": "node tools/build-studio.mjs",
+    "build:vendita": "node tools/build-studio.mjs --vendita",
+    "pretest": "npm run build && npm run build:cdn && npm run build:studio && npm run build:vendita",
     "test": "node test/run_all.mjs",
     "check": "node tools/check.mjs",
     "format": "prettier --write .",

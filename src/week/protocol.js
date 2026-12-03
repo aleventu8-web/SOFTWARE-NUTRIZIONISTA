@@ -1,4 +1,5 @@
 // Piano settimanale · cosa chiede il protocollo: frequenze («pesce 2-3 volte»), classificazione degli alimenti per frequenza e tabella carne/pesce.
+import { hasVariant } from '../constraints.js';
 import { norm } from '../text.js';
 
 // ------------------------------------------------------------------ frequenze del protocollo
@@ -101,7 +102,7 @@ export function parseSchema(doc) {
   }
   if (rules.length) return { rules, lists, source: 'protocollo' };
   return {
-    rules: (doc.variant === 'ck' ? KETO : STD).map(([key, min, max, per]) => ({
+    rules: (hasVariant(doc.variant, 'ck') ? KETO : STD).map(([key, min, max, per]) => ({
       key,
       min,
       max,

@@ -4,7 +4,6 @@ const h = await launch();
 const { page, ok } = h;
 const num = (s) => parseFloat(String(s).replace(/\./g, '').replace(',', '.'));
 const total = async () => num(await page.locator('.summary .sum-kcal b').first().innerText());
-await page.click('button:has-text("Ho capito")');
 const lunch = await page.evaluate(() => {
   const i = [...document.querySelectorAll('.blist[data-container="plan"] > .block > .block-head input.title-in')].find(
     (x) => x.value === 'Pranzo',
@@ -16,7 +15,7 @@ const grp = L.locator('.b-exchange').first();
 const rowsOf = async (g) =>
   g.locator('.row').evaluateAll((rs) =>
     rs.map((r) => ({
-      name: r.querySelector('input[data-cell$=":f"]').value,
+      name: r.querySelector('[data-cell$=":f"]').value,
       qty: r.querySelector('input[data-cell$=":q"]').value,
       auto: r.querySelector('.qty-in').classList.contains('is-auto'),
       ref: r.classList.contains('is-ref'),
@@ -62,15 +61,38 @@ ok(a3[2].ref, 'la riga 3 è la nuova riga di riferimento');
 await L.scrollIntoViewIfNeeded();
 await page.evaluate((id) => document.querySelector(`[data-block="${id}"]`).scrollIntoView(), lunch);
 await h.shot('50-lunch.png');
-// modalità "grammi prescritti"
-const kA = await total();
-await page.getByRole('button', { name: 'Grammi prescritti' }).click();
-await page.waitForTimeout(100);
-const kB = await total();
+// dal 27/11/2026 i nutrienti usano sempre i grammi prescritti: niente più tasto per scegliere
 ok(
-  Math.abs(kB - kA) < 40 && (await page.locator('.summary .seg button.on').innerText()) === 'Grammi prescritti',
-  `modalità grammi prescritti: ${kA} -> ${kB} kcal (differenza dovuta agli arrotondamenti)`,
+  (await page.getByRole('button', { name: 'Grammi prescritti' }).count()) === 0 &&
+    (await page.getByRole('button', { name: 'Grammi esatti' }).count()) === 0,
+  'niente tasto «Grammi esatti / prescritti»',
 );
+// passo di arrotondamento di tutto il gruppo in un clic (1/12/2026)
+{
+  const g = L.locator('.b-exchange').first();
+  const stepBar = g.locator('[data-ex-step]');
+  ok(await stepBar.isVisible(), 'passo di arrotondamento nell’intestazione del gruppo');
+  await stepBar.locator('[data-step="25"]').click();
+  await page.waitForTimeout(150);
+  const q = await rowsOf(g);
+  const autos = q.filter((r) => r.auto && /^\d+$/.test(r.qty));
+  ok(
+    autos.length > 0 && autos.every((r) => +r.qty % 25 === 0),
+    'con «25» le quantità automatiche del gruppo sono multipli di 25 (' + q.map((r) => r.qty).join(', ') + ')',
+  );
+  ok(
+    await stepBar.locator('[data-step="25"]').evaluate((b) => b.classList.contains('on')),
+    'il passo scelto resta evidenziato',
+  );
+  await g.screenshot({ path: out + '/scambio-arrotonda.png' });
+  await stepBar.locator('[data-step="1"]').click();
+  await page.waitForTimeout(150);
+  const q1 = await rowsOf(g);
+  ok(
+    q1.some((r) => r.auto && +r.qty % 5 !== 0) || q1.every((r) => +r.qty % 5 === 0),
+    'con «1» il gruppo torna al grammo',
+  );
+}
 console.log('errori console:', h.errors);
 await h.close();
 process.exit(h.fails() ? 1 : 0);

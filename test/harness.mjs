@@ -38,6 +38,10 @@ export async function launch({ width = 1440, height = 900 } = {}) {
       if (fs.existsSync(f)) route.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(f) });
       else route.abort();
     });
+  // la guida a finestrelle parte da sola alla prima apertura: nei test è già «vista»
+  await ctx.addInitScript(() => {
+    for (const k of ['home', 'work', 'patient', 'week', 'foods']) localStorage.setItem('sd.tour.' + k, '1');
+  });
   const page = await ctx.newPage();
   const errors = [];
   page.on('console', (m) => {

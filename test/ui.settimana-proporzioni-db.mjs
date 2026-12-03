@@ -401,7 +401,7 @@ const newId = await page.locator('[data-wdb-item]').last().getAttribute('data-wd
 await page.locator(`[data-wdb-item="${newId}"] [data-wdb-fq]`).selectOption('3');
 await page.waitForTimeout(100);
 // collego le calorie a un alimento del database
-const lk = page.locator(`[data-wdb-item="${newId}"] .wk-name input`);
+const lk = page.locator(`[data-wdb-item="${newId}"] .wk-name textarea, [data-wdb-item="${newId}"] .wk-name input`);
 await lk.fill('pane int');
 await page.waitForSelector('.ac li');
 await page.locator('.ac li').first().click();
@@ -412,7 +412,7 @@ ok(
 );
 // persistenza
 await page.waitForTimeout(300);
-const st = await page.evaluate(() => JSON.parse(localStorage.getItem('sd.wdb.v1') || 'null'));
+const st = await page.evaluate(() => JSON.parse(window.__kv.getItem('sd.wdb.v1') || 'null'));
 ok(
   st && st.items.some((x) => x.n === 'Pane di segale' && x.fq === 3 && x.f),
   'D8. il database è salvato nel browser (nome, frequenza, calorie)',

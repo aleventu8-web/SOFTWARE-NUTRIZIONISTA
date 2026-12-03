@@ -56,7 +56,7 @@
    {
     "id": "b4",
     "type": "text",
-    "kind": "p",
+    "kind": "h3",
     "text": "Quali pesci scegliere? quali tagli di carne preparare?"
    },
    {
@@ -239,12 +239,6 @@
          },
          {
           "id": "r19",
-          "foodId": "f-fiocchi-d-avena",
-          "unit": "g",
-          "qty": 20
-         },
-         {
-          "id": "r20",
           "foodId": "f-fiocchi-d-avena",
           "unit": "g",
           "qty": 20
@@ -952,7 +946,7 @@
    {
     "id": "b4",
     "type": "text",
-    "kind": "p",
+    "kind": "h3",
     "text": "Quali pesci scegliere? quali tagli di carne preparare?"
    },
    {
@@ -1949,7 +1943,7 @@
    {
     "id": "b4",
     "type": "text",
-    "kind": "p",
+    "kind": "h3",
     "text": "Quali pesci scegliere? quali tagli di carne preparare?"
    },
    {
@@ -2847,7 +2841,7 @@
    {
     "id": "b4",
     "type": "text",
-    "kind": "p",
+    "kind": "h3",
     "text": "Quali pesci scegliere? quali tagli di carne preparare?"
    },
    {
@@ -5153,7 +5147,7 @@
    {
     "id": "b15a",
     "type": "text",
-    "kind": "p",
+    "kind": "h3",
     "text": "Quali pesci scegliere? quali tagli di carne preparare?"
    },
    {
@@ -6295,7 +6289,7 @@
    {
     "id": "b5",
     "type": "text",
-    "kind": "p",
+    "kind": "h3",
     "text": "Quali pesci scegliere? quali tagli di carne preparare?"
    },
    {
