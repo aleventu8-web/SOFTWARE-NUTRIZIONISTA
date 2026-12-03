@@ -42,8 +42,15 @@ function kindPatch(b, k) {
   return p;
 }
 
-export function GeneralDoc({ blocks, containerId = 'general' }) {
-  const { dispatch, textBy, openLib } = useContext(Ctx);
+export function GeneralDoc({
+  blocks,
+  containerId = 'general',
+  head = 'Testi iniziali',
+  empty = 'Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima del piano.',
+  noLib = false,
+}) {
+  const { dispatch, textBy, openLib: lib } = useContext(Ctx);
+  const openLib = noLib ? null : lib;
   const [folded, setFolded] = useState(() => new Set());
   const [focus, setFocus] = useState(null);
   const hid = useMemo(() => hiddenByFold(blocks, folded), [blocks, folded]);
@@ -71,7 +78,7 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
   return (
     <div className="dgen gen" data-gen data-container={containerId}>
       <div className="gen-top">
-        <h5>Testi iniziali</h5>
+        <h5>{head}</h5>
         {heads.length > 0 && (
           <>
             <button
@@ -88,11 +95,7 @@ export function GeneralDoc({ blocks, containerId = 'general' }) {
           </>
         )}
       </div>
-      {!blocks.length && (
-        <p className="hint-line">
-          Nessun testo iniziale. Aggiungi un titolo o un paragrafo: comparirà all’inizio del PDF, prima del piano.
-        </p>
-      )}
+      {!blocks.length && <p className="hint-line">{empty}</p>}
       {blocks.map((b, i) => {
         if (hid.has(b.id)) return null;
         const head = isHead(b);

@@ -5613,3 +5613,20 @@ input[readonly] {
     display: none;
   }
 }
+
+/* riquadro che si apre e si chiude (parte generale, note finali) con pulsanti sempre visibili a destra */
+.gp-hw {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp-hw .gp-h {
+  flex: 1;
+  min-width: 0;
+}
+.gp-x {
+  display: flex;
+  gap: 6px;
+  padding-right: 12px;
+  flex: none;
+}

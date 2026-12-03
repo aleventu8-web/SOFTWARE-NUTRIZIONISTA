@@ -27,9 +27,16 @@ function Section({ title, desc, right, children, id, dim, tour }) {
   );
 }
 
-// «Parte generale» in un riquadro che si apre e si chiude, come nelle schede di allenamento: chiusa, mostra di cosa è fatta e lascia il piano subito sotto.
-function GeneralCard({ blocks, editProto, children }) {
+// «Parte generale» e «Note finali» in un riquadro che si apre e si chiude, come nelle schede di allenamento: chiuso, mostra di
+// cosa è fatto e lascia il resto subito sotto. `extra`: pulsanti sempre visibili a destra; si apre da solo quando si aggiunge un blocco.
+function DocCard({ id, title, sub, blocks, extra, children }) {
   const [open, setOpen] = useState(false);
+  const n = (blocks || []).length;
+  const prevN = React.useRef(n);
+  React.useEffect(() => {
+    if (n > prevN.current) setOpen(true);
+    prevN.current = n;
+  }, [n]);
   const heads = [];
   let tables = 0;
   let texts = 0;
@@ -45,18 +52,18 @@ function GeneralCard({ blocks, editProto, children }) {
   if (!heads.length && texts) bits.push(texts === 1 ? '1 testo' : `${texts} testi`);
   if (tables) bits.push(tables === 1 ? '1 tabella' : `${tables} tabelle`);
   return (
-    <section className={'gp' + (open ? ' open' : '')} id="sec-general" data-gp>
-      <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
-        <span className="gp-t">
-          <h2>Parte generale</h2>
-          <span className="sub">
-            Introduzione e indicazioni valide per tutto il piano. Compare all'inizio del PDF
-            {editProto ? ' (si salva nel protocollo)' : ''}.
+    <section className={'gp' + (open ? ' open' : '')} id={id} data-gp={id}>
+      <div className="gp-hw">
+        <button type="button" className="gp-h" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          <span className="gp-t">
+            <h2>{title}</h2>
+            <span className="sub">{sub}</span>
           </span>
-        </span>
-        <span className="gp-s">{open ? 'Chiudi' : bits.join(' · ') || 'Vuota'}</span>
-        <Ic n={open ? 'down' : 'chev'} s={16} />
-      </button>
+          <span className="gp-s">{open ? 'Chiudi' : bits.join(' · ') || 'Vuota'}</span>
+          <Ic n={open ? 'down' : 'chev'} s={16} />
+        </button>
+        {extra && <div className="gp-x">{extra}</div>}
+      </div>
       {open && <div className="gp-b">{children}</div>}
     </section>
   );
@@ -141,9 +148,14 @@ export function ProView({
             </div>
           )}
         </div>
-        <GeneralCard blocks={doc.general} editProto={editProto}>
+        <DocCard
+          id="sec-general"
+          title="Parte generale"
+          sub={`Introduzione e indicazioni valide per tutto il piano. Compare all'inizio del PDF${editProto ? ' (si salva nel protocollo)' : ''}.`}
+          blocks={doc.general}
+        >
           <GeneralDoc blocks={doc.general} />
-        </GeneralCard>
+        </DocCard>
         <Section
           id="sec-plan"
           tour="w-plan"
@@ -202,27 +214,25 @@ export function ProView({
         >
           <BlockList containerId="plan" blocks={doc.plan} scope="plan" />
         </Section>
-        <Section
+        <DocCard
           id="sec-notes"
           title="Note finali"
-          desc="Facoltative: se ne scrivi, compaiono in fondo al PDF."
-          right={
-            <>
-              <button
-                className="btn tiny"
-                title="Aggiunge in fondo alle note un'interruzione di pagina"
-                onClick={() => edit(ops.insertBlock('notes', null, newBlock('pagebreak')))}
-              >
-                <Ic n="plus" s={13} /> Interruzione di pagina
-              </button>
-              <button className="btn tiny" data-notes-lib onClick={() => setNotesOpen(true)}>
-                <Ic n="plus" s={13} /> Note precompilate
-              </button>
-            </>
+          sub="Facoltative: se ne scrivi, compaiono in fondo al PDF."
+          blocks={doc.notes.blocks}
+          extra={
+            <button className="btn tiny" data-notes-lib onClick={() => setNotesOpen(true)}>
+              <Ic n="plus" s={13} /> Note precompilate
+            </button>
           }
         >
-          <BlockList containerId="notes" blocks={doc.notes.blocks} scope="notes" emptyHint="Nessuna nota." />
-        </Section>
+          <GeneralDoc
+            blocks={doc.notes.blocks}
+            containerId="notes"
+            head="Note"
+            empty="Nessuna nota. Aggiungi un titolo, un testo o le note precompilate: compariranno in fondo al PDF."
+            noLib
+          />
+        </DocCard>
       </main>
       <Summary doc={doc} calc={calc} withImportant={!editProto} />
     </div>

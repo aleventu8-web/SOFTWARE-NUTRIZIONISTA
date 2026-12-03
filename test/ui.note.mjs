@@ -129,6 +129,22 @@ ok(
     (await page.locator('.b-foods input[value="Verdure"]').count()) > 0,
   'CT. titolo "Verdure" + nota in corsivo sotto',
 );
+// CZ. le note finali si scrivono come la parte generale: riquadro che si chiude, titoli, testi, nuova pagina
+{
+  const N = page.locator('#sec-notes');
+  if ((await N.locator('.gp-b').count()) === 0) await N.locator('.gp-h').click();
+  for (const k of ['h2', 'h3', 'p', 'ul', 'note', 'table', 'pagebreak'])
+    ok(
+      (await N.locator(`[data-gen-add=${k}]`).count()) === 1,
+      `CZ. note: si aggiunge «${k}» come nella parte generale`,
+    );
+  ok((await N.locator('[data-gen-lib]').count()) === 0, 'CZ. note: niente «Da un altro protocollo»');
+  await N.locator('.gp-h').click();
+  ok(
+    (await N.locator('.gp-b').count()) === 0 && (await N.locator('[data-notes-lib]').count()) === 1,
+    'CZ. note: il riquadro si chiude e «Note precompilate» resta visibile',
+  );
+}
 ok(h.errors.length === 0, 'CN. nessun errore in console');
 h.errors.length && console.log(h.errors);
 console.log('ui.note: ' + (h.fails() ? 'FAIL' : 'tutto ok'));
