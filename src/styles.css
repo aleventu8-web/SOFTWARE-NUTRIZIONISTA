@@ -5262,10 +5262,7 @@ input[readonly] {
 .pg-sheet {
   position: absolute;
   left: 0;
-  /* fascia colorata in cima, come nel PDF (5pt) */
-  background:
-    linear-gradient(#0f766e, #0f766e) top / 100% 5pt no-repeat,
-    #fff;
+  background: #fff;
   border-radius: 3px;
   box-shadow:
     0 1px 3px rgba(0, 0, 0, 0.12),
@@ -5303,22 +5300,23 @@ input[readonly] {
 }
 .paper.pdfish .p-head {
   border: 0;
+  border-left: 4pt solid #0f766e;
   margin: 0 0 12pt;
   padding: 18pt 20pt 16pt;
-  background: #0f766e;
-  color: #fff;
+  background: #f2f8f7;
+  color: #18222d;
 }
 .paper.pdfish .p-prac {
   display: block;
   margin: 0;
   font-size: 8pt;
-  color: #d7efec;
+  color: #5b6a79;
 }
 .paper.pdfish .p-prac b {
   display: block;
   font-size: 8.5pt;
   font-weight: 600;
-  color: #d7efec;
+  color: #0f766e;
   letter-spacing: 1.6pt;
   text-transform: uppercase;
 }
@@ -5330,11 +5328,11 @@ input[readonly] {
   font: 600 24pt/1.61 var(--ui);
   margin: 6pt 0 3pt;
   letter-spacing: 0;
-  color: #fff;
+  color: #18222d;
 }
 .paper.pdfish .p-meta {
   font-size: 9.5pt;
-  color: #e8f6f4;
+  color: #5b6a79;
   gap: 0 30pt;
   flex-wrap: wrap;
 }
@@ -5411,24 +5409,16 @@ input[readonly] {
 .paper.pdfish .p-mt {
   margin: 12pt 0 5pt;
   padding: 5pt 8pt 5pt 10pt;
-  background: #0f766e;
+  background: #f2f8f7;
   border: 0;
   border-left: 3pt solid #0f766e;
   font: 600 15pt/1.708 var(--ui);
-  color: #fff;
+  color: #18222d;
 }
 .paper.pdfish .p-sub {
   font-size: 7.5pt;
   margin-top: 1pt;
-  color: #d7efec;
-}
-.paper.pdfish .p-mt .p-nut .pn i,
-.paper.pdfish .p-total .p-nut .pn i {
-  color: #d7efec;
-}
-.paper.pdfish .p-mt .p-nut .pn b,
-.paper.pdfish .p-total .p-nut .pn b {
-  color: #fff;
+  color: #5b6a79;
 }
 .paper.pdfish .p-group {
   margin: 0;
@@ -5510,8 +5500,8 @@ input[readonly] {
 }
 .paper.pdfish .p-table th {
   font-size: 9pt;
-  color: #fff;
-  background: #0f766e;
+  color: #0f766e;
+  background: #e6f2ef;
 }
 .paper.pdfish .p-table tr:nth-child(even) > td {
   background: #f5faf9;
@@ -5528,9 +5518,9 @@ input[readonly] {
   border-left-width: 3pt;
   border-radius: 0;
   font-size: 11.5pt;
-  background: #0f766e;
+  background: #f2f8f7;
   border-left-color: #0f766e;
-  color: #fff;
+  color: #18222d;
 }
 .paper.pdfish .p-eye {
   margin: 14pt 0 4pt;

@@ -337,7 +337,7 @@ export function resolveGroup(plan, g, w, info, lib, letter) {
     parts.push(...autoNotes(ex, null));
     return {
       id: it.id,
-      label: `${letter}${i + 1}`,
+      label: `${letter}.${i + 1}`,
       exId,
       name: ex ? ex.name : exId ? '(non in libreria)' : '',
       role: it.role,
@@ -377,20 +377,18 @@ export function resolveGroup(plan, g, w, info, lib, letter) {
   };
 }
 
-const LETTERS = 'ABCDEFGH';
 export function resolveSession(plan, s, w, lib) {
   const info = weekInfo(plan.params, w);
   const spec = specFor(plan, s, info, lib);
-  let ei = 0;
-  let gi = 0;
+  let n = 0; // numerazione unica: esercizi e gruppi 1, 2, 3…; gli esercizi di un gruppo 3.1, 3.2 (niente lettere)
   // rosso delle modifiche: confronto con la scheda da cui è partita («Nuova scheda dall'ultima»), settimana per settimana;
   // `b.red` true/false lo mette o lo toglie a mano. Le Sedute (passo 2, scheda «come progettata») usano la chiave 'P'.
   const bw =
     plan.showChanges === false || !plan.base || !plan.base.w ? null : plan.base.w[plan._asDesigned ? 'P' : w] || null;
   const rows = s.blocks.map((b) => {
     let r;
-    if (b.type === 'ex') r = resolveEx(plan, b, w, info, lib, spec, String(++ei));
-    else if (b.type === 'group') r = resolveGroup(plan, b, w, info, lib, LETTERS[gi++ % LETTERS.length]);
+    if (b.type === 'ex') r = resolveEx(plan, b, w, info, lib, spec, String(++n));
+    else if (b.type === 'group') r = resolveGroup(plan, b, w, info, lib, String(++n));
     else r = { kind: 'text', blockId: b.id, title: b.title, body: b.body, vis: b.vis };
     if (plan.showChanges !== false) {
       const auto = bw ? (!(b.id in bw) ? 'new' : bw[b.id] !== rowSig(r) ? 'changed' : null) : null;

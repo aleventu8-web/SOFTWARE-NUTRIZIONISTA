@@ -116,11 +116,10 @@ export function CellEditor({ doc, db, calc, edit, onGen, onRegram, wdb, slotId, 
                 data-cell-opt={o.id}
                 className={'btn tiny' + (cell.o === o.id ? ' on' : '')}
                 onClick={() => {
-                  if (cell.o !== o.id)
-                    onGen({ cell: { d: day, id: slotId, opt: o.id } }, `Opzione ${String.fromCharCode(65 + i)}`);
+                  if (cell.o !== o.id) onGen({ cell: { d: day, id: slotId, opt: o.id } }, `Opzione ${i + 1}`);
                 }}
               >
-                {String.fromCharCode(65 + i)}
+                {i + 1}
                 {o.title ? ` · ${o.title}` : ''}
               </button>
             ))}

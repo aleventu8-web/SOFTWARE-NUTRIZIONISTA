@@ -550,3 +550,9 @@ export function equalizeAlts(db, doc, onlyId) {
   });
   return { changed };
 }
+
+// titolo di un'opzione da mostrare: i titoli di serie vecchi («Opzione A», «Opzione B»…) diventano «Opzione 1, 2…»
+export const optTitle = (o, i) => {
+  const t = String((o && o.title) || '').trim();
+  return /^Opzione [A-Z]$/i.test(t) ? `Opzione ${i + 1}` : t;
+};

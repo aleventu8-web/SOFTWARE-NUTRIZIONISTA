@@ -4,7 +4,7 @@ import { Ctx, Ic, Menu, AutoTextarea } from './common.jsx';
 import { RowsTable } from './rows.jsx';
 import { GridTable } from './gridtable.jsx';
 import { ops, newBlock } from '../store.js';
-import { fmtNum, equalizeAlts, findBlock } from '../engine.js';
+import { fmtNum, equalizeAlts, findBlock, optTitle } from '../engine.js';
 import { rowShown } from '../changes.js';
 import { guessCat, optionFromReady, menuOrder, catLabel } from '../readyalts.js';
 
@@ -688,11 +688,11 @@ function AltsBlock({ b, list, index }) {
                   className="opt-letter"
                   title={counted ? 'Conteggiata nel totale giornaliero' : 'Non conteggiata nel totale'}
                 >
-                  {String.fromCharCode(65 + i)}
+                  {i + 1}
                 </span>
                 <input
                   className="title-in"
-                  value={o.title || ''}
+                  value={/^Opzione [A-Z]$/i.test(o.title || '') ? optTitle(o, i) : o.title || ''}
                   placeholder="Nome dell'opzione"
                   aria-label="Nome opzione"
                   onChange={(e) => edit(ops.patchOption(o.id, { title: e.target.value }), 'opt:' + o.id)}

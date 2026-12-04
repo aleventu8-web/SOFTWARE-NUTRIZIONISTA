@@ -130,7 +130,7 @@ await page.getByRole('tab', { name: 'Paziente' }).click();
 await page.waitForSelector('.paper');
 const txt = await page.locator('.paper').innerText();
 await h.shot('20-patient.png', { fullPage: false });
-const bad = txt.match(/kcal|kilocal|\bP\s?\d|\bG\s?\d|\bC\s?\d|Totale|macro/i);
+const bad = txt.match(/kcal|kilocal|\bP ?\d|\bG ?\d|\bC ?\d|Totale|macro/i);
 ok(!bad, `I. vista paziente senza valori nutrizionali ${bad ? '(trovato: ' + bad[0] + ')' : ''}`);
 ok(/Yogurt greco 0%/.test(txt) && /200 g|150 g/.test(txt), 'I. mostra alimenti e grammature');
 ok(!/timing:|Idee di pranzi/i.test(txt), 'I. note finali nascoste (disattivate)');

@@ -3,7 +3,7 @@ import { React } from '../react-shim.js';
 // I blocchi del piano sono disegnati qui uno per uno (pasti, alternative, gruppi di scambio, elenchi, testi, tabelle).
 import { changesOf } from '../changes.js';
 import { fmtDate } from '../dates.js';
-import { displayName, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE, qtyText } from '../engine.js';
+import { displayName, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE, qtyText, optTitle } from '../engine.js';
 import { portionMode, eyeSummary, EYE_NOTE } from '../occhio.js';
 import { countRows } from '../pdf.js';
 // data-pu / data-kn / data-pb: blocchi che non si spezzano, titoli attaccati al blocco dopo, nuove pagine (src/paginate.js),
@@ -203,8 +203,8 @@ function PBlock({ b, doc, db, calc, withGrams, chg, level = 0 }) {
               }
             >
               <div className="p-ot" data-kn>
-                <span className="p-ol">{String.fromCharCode(65 + i)}</span>
-                <span className="p-otx">{o.title}</span>
+                <span className="p-ol">{i + 1}</span>
+                <span className="p-otx">{optTitle(o, i) || 'Opzione ' + (i + 1)}</span>
                 {doc.nutriMeals && calc.byOption[o.id] && <PNut t={calc.byOption[o.id].tot} />}
               </div>
               {o.children.map((c) => (

@@ -12,6 +12,8 @@ export const ACC = '#0f766e';
 export const TINT = '#e3f4f2';
 const LINE = '#dbe2e9';
 const AMBER = '#fff7e8';
+const SOFT = '#f2f8f7'; // fondo chiarissimo dell'intestazione: in stampa consuma pochissimo inchiostro
+const TH = '#e6f2ef'; // intestazione delle tabelle
 
 const EMOJI = /[\u{1F000}-\u{1FFFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE00}-\u{FE0F}\u{200D}\u{20E3}]/gu;
 export const clean = (s) =>
@@ -144,7 +146,7 @@ function sessionNode(plan, rs, cv, scale, imgs) {
   const tb = {
     table: { headerRows: 1, widths, body },
     layout: {
-      fillColor: (i) => (i === 0 ? ACC : null),
+      fillColor: (i) => (i === 0 ? TH : null),
       hLineWidth: (i, n) => (i === 0 || i === n.table.body.length ? 0 : 0.4),
       vLineWidth: () => 0,
       hLineColor: () => LINE,
@@ -227,7 +229,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
               {
                 text: kickerOf(plan, chosen).toUpperCase(),
                 fontSize: 8,
-                color: '#d7efec',
+                color: ACC,
                 characterSpacing: 1.8,
                 bold: true,
               },
@@ -235,20 +237,21 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
                 text: clean(who ? who.toUpperCase() : 'NOME COGNOME'),
                 fontSize: 24,
                 bold: true,
-                color: '#ffffff',
+                color: INK,
                 margin: [0, 5, 0, 3],
                 lineHeight: 1.15,
               },
-              { text: meta, fontSize: 9.5, color: '#e8f6f4' },
+              { text: meta, fontSize: 9.5, color: MUTED },
             ],
           },
         ],
       ],
     },
     layout: {
-      fillColor: () => ACC,
+      fillColor: () => SOFT,
       hLineWidth: () => 0,
-      vLineWidth: () => 0,
+      vLineWidth: (k) => (k === 0 ? 4 : 0),
+      vLineColor: () => ACC,
       paddingLeft: () => 20,
       paddingRight: () => 20,
       paddingTop: () => 18,
@@ -341,7 +344,7 @@ export function buildPlanPdfDef({ plan, allWeeks, prac, imgs }) {
       sessDur: { fontSize: 9, color: MUTED },
       p: { margin: [0, 0, 0, 6], lineHeight: 1.3, fontSize: 9.5, color: '#33414e' },
       note: { italics: true, color: MUTED, fontSize: 9.5, margin: [0, 0, 0, 5] },
-      th: { bold: true, fontSize: 8.5, color: '#ffffff' },
+      th: { bold: true, fontSize: 8.5, color: ACC },
       td: { fontSize: 9.5 },
       exName: { bold: true, fontSize: 10 },
       exNote: { fontSize: 8.5, color: MUTED, margin: [0, 1, 0, 0] },

@@ -6,10 +6,10 @@ export const CS_CSS = `
 .cs-legend2{color:#5b6a79;font-size:11.5px;margin:14px 0 0}
 .cs{font-family:'Poppins',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1c2733;font-size:13px;line-height:1.5;max-width:820px;margin:0 auto}
 .cs h1,.cs h2,.cs h3,.cs h4,.cs p,.cs dl,.cs dd{margin:0}
-.cs-cover{padding:28px 28px 22px;border-radius:14px;background:linear-gradient(135deg,#0f766e,#16978d);color:#fff;margin-bottom:18px}
-.cs-kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;font-weight:500}
+.cs-cover{padding:24px 26px 20px;border-radius:10px;background:#f2f8f7;border-left:5px solid #0f766e;color:#18222d;margin-bottom:18px}
+.cs-kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#0f766e;font-weight:600}
 .cs-cover h1{font-size:28px;font-weight:700;margin:6px 0 4px;letter-spacing:.01em;line-height:1.2}
-.cs-meta{font-size:12.5px;opacity:.92}
+.cs-meta{font-size:12.5px;color:#5b6a79}
 .cs-plannote{padding:12px 14px;background:#f1f7f6;border-left:3px solid #0f766e;border-radius:6px;margin-bottom:16px;font-size:12.5px}
 .cs-gen{margin:0 0 18px}
 .cs-gen .cs-pb{border-top:1px dashed #c9d3da;margin:14px 0}
@@ -30,7 +30,7 @@ export const CS_CSS = `
 .cs-dur{font-size:11.5px;color:#6a7886;font-weight:400}
 .cs-snote{font-size:12px;color:#44525f;margin-bottom:6px}
 .cs-t{width:100%;border-collapse:collapse;font-size:12.5px}
-.cs-t th{background:#0f766e;color:#fff;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;text-align:center}
+.cs-t th{background:#e6f2ef;color:#0f766e;font-weight:600;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;padding:6px 8px;text-align:center}
 .cs-t th.ex{text-align:left}
 .cs-t td{padding:7px 8px;border-bottom:1px solid #e8edf1;text-align:center;vertical-align:top}
 .cs-t td.ex{text-align:left}
@@ -916,10 +916,10 @@ export const PG_CSS = `
 .cs.pdfish{max-width:none;margin:0;font:10pt/1.708 'Poppins',system-ui,sans-serif;color:#18222d;display:flex;flex-direction:column}
 .cs.pdfish .pd-grp,.cs.pdfish .pd-sx,.cs.pdfish .pd-end{display:flex;flex-direction:column}
 .pdfish h1,.pdfish h2,.pdfish h3,.pdfish p,.pdfish ul{margin:0}
-.pdfish .pd-cover{background:#0f766e;color:#fff;padding:18pt 20pt 16pt;margin:0 0 14pt}
-.pdfish .pd-cover .k{font-size:8pt;font-weight:600;color:#d7efec;letter-spacing:1.8pt}
+.pdfish .pd-cover{background:#f2f8f7;color:#18222d;border-left:4pt solid #0f766e;padding:18pt 20pt 16pt;margin:0 0 14pt}
+.pdfish .pd-cover .k{font-size:8pt;font-weight:600;color:#0f766e;letter-spacing:1.8pt}
 .pdfish .pd-cover h1{font-size:24pt;font-weight:600;line-height:1.61;margin:5pt 0 3pt}
-.pdfish .pd-cover .m{font-size:9.5pt;color:#e8f6f4}
+.pdfish .pd-cover .m{font-size:9.5pt;color:#5b6a79}
 .pdfish .pd-legend{font-size:9pt;color:#c62828;margin:0 0 8pt}
 .pdfish .pd-legend2{font-size:8.5pt;color:#5b6a79;margin:10pt 0 0}
 .pdfish .pd-box{padding:6pt 8pt 6pt 10pt;border-left:3pt solid #0f766e;background:#f1f7f6;margin:0 0 10pt;font-size:9.5pt;white-space:normal}
@@ -942,7 +942,7 @@ export const PG_CSS = `
 .pdfish .pd-t.part{margin:0}
 .pdfish .pd-t.part.last{margin-bottom:6pt}
 .pdfish .pd-t[data-kn]{margin:0}
-.pdfish .pd-t th{background:#0f766e;color:#fff;font-size:8.5pt;font-weight:600;padding:4.5pt 5pt;text-align:center}
+.pdfish .pd-t th{background:#e6f2ef;color:#0f766e;font-size:8.5pt;font-weight:600;padding:4.5pt 5pt;text-align:center}
 .pdfish .pd-t th.ex{text-align:left}
 .pdfish .pd-t td{padding:4.5pt 5pt;text-align:center;vertical-align:top;border-top:.4pt solid #dbe2e9}
 .pdfish .pd-t thead + tbody tr:first-child td,.pdfish .pd-t.part tbody tr:first-child td{border-top:.4pt solid #dbe2e9}

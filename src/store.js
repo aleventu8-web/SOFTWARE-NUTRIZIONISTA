@@ -75,7 +75,7 @@ export function newBlock(kind) {
 }
 const newOption = (n) => ({
   id: uid('o'),
-  title: `Opzione ${String.fromCharCode(65 + n)}`,
+  title: `Opzione ${n + 1}`,
   children: [{ id: uid('b'), type: 'foods', title: null, rows: [emptyRow()] }],
 });
 

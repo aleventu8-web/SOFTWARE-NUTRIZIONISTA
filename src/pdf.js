@@ -1,6 +1,6 @@
 // Esportazione PDF per il paziente (pdfmake). Calorie e macronutrienti NON compaiono, salvo che il professionista li attivi (doc.nutriMeals, doc.nutriTotal).
 import { host } from './embed.js';
-import { displayName, qtyText, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE } from './engine.js';
+import { displayName, qtyText, nutriCols, NUTRI_HEAD, ALT_COUNT_NOTE, optTitle } from './engine.js';
 import { changesOf, RED } from './changes.js';
 import { portionMode, eyeSummary, EYE_NOTE } from './occhio.js';
 import { fmtDate } from './dates.js';
@@ -17,8 +17,9 @@ export const clean = (s) =>
 
 export const PDF_FONT = { name: 'Roboto' };
 const LINE = '#edf1ef';
-const ZEBRA = '#f5faf9'; // righe alterne degli alimenti e delle tabelle
-const ON_ACC = '#d7efec'; // testi secondari sulle fasce colorate
+const ZEBRA = '#f5faf9';
+const SOFT = '#f2f8f7'; // fondo chiarissimo di intestazione e titoli: in stampa consuma pochissimo inchiostro
+const TH = '#e6f2ef'; // intestazione delle tabelle // righe alterne degli alimenti e delle tabelle
 
 function rowsFor(doc, calc, rows, withGrams, chg) {
   const out = [];
@@ -85,8 +86,8 @@ function bandTitle(t, nut, sub, size) {
         { ...left, margin: [0, 3, 0, 0] },
         ...nut.map((v, i) => ({
           stack: [
-            { text: NUTRI_HEAD[i], style: 'nutH', color: ON_ACC, alignment: 'right' },
-            { text: v, style: i === 0 ? 'nutK' : 'nutV', color: '#ffffff', alignment: 'right' },
+            { text: NUTRI_HEAD[i], style: 'nutH', alignment: 'right' },
+            { text: v, style: i === 0 ? 'nutK' : 'nutV', alignment: 'right' },
           ],
         })),
       ]
@@ -94,7 +95,7 @@ function bandTitle(t, nut, sub, size) {
   return {
     table: { widths: nut ? ['*', ...NUT_W] : ['*'], body: [cells] },
     layout: {
-      fillColor: () => ACC,
+      fillColor: () => SOFT,
       hLineWidth: () => 0,
       vLineWidth: (k) => (k === 0 ? 3 : 0),
       vLineColor: () => ACC,
@@ -106,12 +107,12 @@ function bandTitle(t, nut, sub, size) {
     margin: [0, 12, 0, 5],
   };
 }
-// riga del titolo di un'alternativa (A, B, C…) con, a destra, i suoi valori sotto le stesse colonne della fascia
-function optHead(letter, title, nut) {
+// riga del titolo di un'opzione (numerata 1, 2, 3…) con, a destra, i suoi valori sotto le stesse colonne della fascia
+function optHead(num, title, nut) {
   const left = {
     text: [
-      { text: ' ' + letter + ' ', style: 'optL', background: ACC, color: '#ffffff' },
-      { text: title ? '   ' + title : '', style: 'optT' },
+      { text: ' ' + num + ' ', style: 'optL', background: ACC, color: '#ffffff' },
+      { text: '   ' + (title || 'Opzione ' + num), style: 'optT' },
     ],
   };
   if (!nut) return { ...left, margin: [0, 8, 0, 3] };
@@ -204,7 +205,7 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
           Array.from({ length: cols }).map((_, j) => ({
             text: clean(r[j]),
             style: b.header && i === 0 ? 'th' : 'td',
-            fillColor: b.header && i === 0 ? ACC : (b.header ? i % 2 === 0 : i % 2 === 1) ? ZEBRA : null,
+            fillColor: b.header && i === 0 ? TH : (b.header ? i % 2 === 0 : i % 2 === 1) ? ZEBRA : null,
           })),
         );
         const tb = {
@@ -285,8 +286,8 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
           const kids = o.children.flatMap(blockNodes);
           if (!kids.length) return;
           const title = optHead(
-            String.fromCharCode(65 + i),
-            clean(o.title),
+            String(i + 1),
+            clean(optTitle(o, i)),
             doc.nutriMeals && calc.byOption[o.id] ? nutOf(calc.byOption[o.id].tot) : null,
           );
           if (countRows({ children: o.children }) <= 14 && !kids.some((k) => k._pb))
@@ -338,9 +339,10 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       ],
     },
     layout: {
-      fillColor: () => ACC,
+      fillColor: () => SOFT,
       hLineWidth: () => 0,
-      vLineWidth: () => 0,
+      vLineWidth: (k) => (k === 0 ? 4 : 0),
+      vLineColor: () => ACC,
       paddingLeft: () => 20,
       paddingRight: () => 20,
       paddingTop: () => 18,
@@ -425,8 +427,6 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
   return {
     pageSize: 'A4',
     pageMargins: [44, 50, 44, 60],
-    // sottile fascia colorata in cima a ogni pagina (non sposta il testo)
-    background: () => ({ canvas: [{ type: 'rect', x: 0, y: 0, w: 595.28, h: 5, color: ACC }] }),
     info: { title: clean(doc.title || 'Piano alimentare'), author: clean(prac.name || '') },
     content,
     footer: (cur, total) => ({
@@ -447,18 +447,18 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
     }),
     defaultStyle: { font: PDF_FONT.name, fontSize: 10, color: INK, lineHeight: 1.22 },
     styles: {
-      prac: { fontSize: 8.5, bold: true, color: ON_ACC, characterSpacing: 1.6 },
-      pracSub: { fontSize: 8, color: ON_ACC, margin: [0, 1, 0, 0] },
-      title: { fontSize: 24, bold: true, color: '#ffffff', margin: [0, 6, 0, 3], lineHeight: 1.15 },
-      meta: { fontSize: 9.5, color: '#e8f6f4' },
+      prac: { fontSize: 8.5, bold: true, color: ACC, characterSpacing: 1.6 },
+      pracSub: { fontSize: 8, color: MUTED, margin: [0, 1, 0, 0] },
+      title: { fontSize: 24, bold: true, color: INK, margin: [0, 6, 0, 3], lineHeight: 1.15 },
+      meta: { fontSize: 9.5, color: MUTED },
       h2: { fontSize: 15, bold: true, color: ACC, margin: [0, 18, 0, 6] },
       h3: { fontSize: 12.5, bold: true, margin: [0, 10, 0, 3] },
       p: { margin: [0, 0, 0, 6], lineHeight: 1.3 },
       note: { italics: true, color: MUTED, fontSize: 9.5, margin: [0, 1, 0, 6] },
       intro: { color: MUTED, italics: true, margin: [0, 0, 0, 4] },
-      meal: { fontSize: 15, bold: true, color: '#ffffff' },
+      meal: { fontSize: 15, bold: true, color: INK },
       gt: { fontSize: 11, bold: true, color: ACC, margin: [0, 10, 0, 2] },
-      mealSub: { fontSize: 7.5, color: ON_ACC, italics: true, margin: [0, 1, 0, 0] },
+      mealSub: { fontSize: 7.5, color: MUTED, italics: true, margin: [0, 1, 0, 0] },
       nutH: { fontSize: 6.5, color: MUTED, characterSpacing: 0.3 },
       nutK: { fontSize: 11, bold: true, color: ACC },
       nutV: { fontSize: 9.5, bold: true, color: INK },
@@ -473,7 +473,7 @@ export function buildPdfDef({ doc, calc, withGrams, prac }) {
       optT: { bold: true, fontSize: 11.5 },
       rowName: { fontSize: 10.5 },
       rowQty: { fontSize: 10.5, bold: true },
-      th: { bold: true, fontSize: 9, color: '#ffffff' },
+      th: { bold: true, fontSize: 9, color: ACC },
       td: { fontSize: 9.5 },
       foot: { fontSize: 7.5, color: MUTED },
       eyeT: { fontSize: 11, bold: true, color: ACC, margin: [0, 0, 0, 3] },
